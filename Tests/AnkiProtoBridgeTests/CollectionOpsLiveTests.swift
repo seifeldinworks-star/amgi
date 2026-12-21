@@ -51,4 +51,13 @@ import AnkiKit
             #expect(direct.config.newPerDay == preset.config.newPerDay)
         }
     }
+
+    @Test func progressAndAbortAnswerWhileNothingIsRunning() throws {
+        try withScratchCollection("progress") { backend, _ in
+            #expect(try backend.invoke(.packageProgress) == nil)
+            try backend.invoke(.requestAbort)
+            // The request must not cancel the next operation.
+            #expect(try backend.invoke(.checkDatabase).isEmpty)
+        }
+    }
 }

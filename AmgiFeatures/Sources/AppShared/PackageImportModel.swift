@@ -1,0 +1,157 @@
+import AnkiBackend
+import AnkiKit
+import AnkiServices
+import AppCore
+import Dependencies
+import Foundation
+import Theme
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// Runs one import from start to finish: a deck package is added to the
+/// collection, a collection package replaces it.
+@Observable @MainActor
+final class PackageImportModel {
+    enum Phase: Equatable {
+        case ready
+        case running(detail: String?)
+        case finished(summary: String)
+        case failed(String)
+    }
+
+    let url: URL
+    let kind: PackageKind
+    var keepsProgress = true
+    var keepsDeckOptions = true
+    private(set) var phase = Phase.ready
+    private(set) var isCancelling = false
+
+    @ObservationIgnored @Dependency(\.importExportService) private var service
+    @ObservationIgnored private var ranOutOfBackgroundTime = false
+
+    init(url: URL, kind: PackageKind) {
+        self.url = url
+        self.kind = kind
+    }
+
+    var isRunning: Bool {
+        if case .running = phase { true } else { false }
+    }
+
+    var isFinished: Bool {
+        if case .finished = phase { true } else { false }
+    }
+
+    var fileSize: Int64? {
+        (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+    }
+
+    /// Free space when it is smaller than the file. A repeated import can
+    /// still fit, because pictures that are already here are skipped.
+    var shortFreeSpace: Int64? {
+        let free = try? URL.documentsDirectory
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage
+        guard let free, let fileSize, free < fileSize else { return nil }
+        return free
+    }
+
+    func run() async {
+        guard !isRunning else { return }
+        phase = .running(detail: nil)
+        ranOutOfBackgroundTime = false
+        let release = keepAwake()
+        let progress = Task { await reportProgress() }
+        let result: Result<String, any Error>
+        do { result = .success(try await importPackage()) } catch { result = .failure(error) }
+        progress.cancel()
+        release()
+        isCancelling = false
+        await writeWidgetSnapshot()
+
+        switch result {
+        case .success(let summary):
+            phase = .finished(summary: summary)
+        case .failure where ranOutOfBackgroundTime:
+            phase = .failed(L("Amgi was in the background for too long, so the import stopped. Import the file again and keep Amgi open. Pictures that were already copied are skipped."))
+        case .failure(let error as BackendError) where error.kind == .interrupted:
+            phase = .ready
+        case .failure(let error):
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    func cancel() {
+        guard isRunning, !isCancelling else { return }
+        isCancelling = true
+        try? service.abort()
+    }
+
+    private func importPackage() async throws -> String {
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+
+        // The engine reads the file where it is. A copy would need the size
+        // of the deck a second time.
+        let (service, url, scheduling, options) = (service, url, keepsProgress, keepsDeckOptions)
+        switch kind {
+        case .deck:
+            let log = try await backendOffload {
+                try readInPlace(url) { try service.importAnkiPackage($0.path, scheduling, options) }
+            }
+            return L("\(log.newCount) added, \(log.updatedCount) updated, \(log.duplicateCount) already here")
+        case .collection:
+            let safetyFolder = BackupLibrary.backups(profileName: AccountStore.shared.current.displayName).folder
+            try await CollectionTransition.replaceCollection {
+                try await backendOffload {
+                    try readInPlace(url) { try service.restoreCollection($0.path, safetyFolder) }
+                }
+            }
+            return L("Your cards were restored.")
+        }
+    }
+
+    private func reportProgress() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard isRunning, !Task.isCancelled else { return }
+            // Each stage of the import starts by clearing an earlier request,
+            // so one that arrives between two stages has to be repeated.
+            if isCancelling { try? service.abort() }
+            if let detail = try? service.progress() { phase = .running(detail: detail) }
+        }
+    }
+
+    /// Keeps the screen on, and asks for time to stop cleanly if the user
+    /// leaves the app. Being suspended halfway through a write gets it killed.
+    private func keepAwake() -> () -> Void {
+        #if canImport(UIKit)
+        let app = UIApplication.shared
+        app.isIdleTimerDisabled = true
+        let task = app.beginBackgroundTask(withName: "AmgiImport") { [weak self] in
+            self?.ranOutOfBackgroundTime = true
+            self?.cancel()
+        }
+        return {
+            app.isIdleTimerDisabled = false
+            app.endBackgroundTask(task)
+        }
+        #else
+        return {}
+        #endif
+    }
+}
+
+/// Reads a file another app may own. The coordinator first downloads it when
+/// it is still in iCloud Drive.
+private func readInPlace<T>(_ url: URL, _ body: (URL) throws -> T) throws -> T {
+    var coordinationError: NSError?
+    var result: Result<T, any Error>?
+    NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &coordinationError) { url in
+        result = Result { try body(url) }
+    }
+    if let coordinationError { throw coordinationError }
+    guard let result else { throw CocoaError(.fileReadUnknown) }
+    return try result.get()
+}

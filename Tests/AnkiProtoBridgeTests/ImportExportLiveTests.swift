@@ -8,8 +8,6 @@
 import Foundation
 import Testing
 import AnkiKit
-import AnkiProto
-import SwiftProtobuf
 @testable import AnkiProtoBridge
 @testable import AnkiBackend
 
@@ -64,7 +62,7 @@ import SwiftProtobuf
             try withScratchCollection("apkg-import") { target, _ in
                 #expect(try target.invoke(.searchNoteIds(query: "deck:*")).isEmpty)
 
-                let log = try target.invoke(.importAnkiPackage(path: path))
+                let log = try target.invoke(.importAnkiPackage(path: path, withScheduling: false, withDeckConfigs: false))
                 #expect(log.newCount == 2)
                 #expect(log.updatedCount == 0)
                 #expect(log.duplicateCount == 0)
@@ -90,7 +88,7 @@ import SwiftProtobuf
             try expectPackageArchive(at: first, "merge export")
 
             try withScratchCollection("merge-import") { target, _ in
-                #expect(try target.invoke(.importAnkiPackage(path: first)).newCount == 2)
+                #expect(try target.invoke(.importAnkiPackage(path: first, withScheduling: false, withDeckConfigs: false)).newCount == 2)
 
                 Thread.sleep(forTimeInterval: 1.1)
 
@@ -131,20 +129,14 @@ import SwiftProtobuf
 
             let restored = dir.appendingPathComponent("restored-media")
             try FileManager.default.createDirectory(at: restored, withIntermediateDirectories: true)
-            let request = Anki_ImportExport_ImportCollectionPackageRequest.with {
-                $0.backupPath = archive
-                $0.colPath = dir.appendingPathComponent("restored.anki2").path
-                $0.mediaFolder = restored.path
-                $0.mediaDb = dir.appendingPathComponent("restored.db").path
-            }
-            try backend.invoke(Request<Void>(
-                serviceId: ServiceID.importExport,
-                methodId: ImportExportMethod.importCollectionPackage,
-                encode: { try request.serializedData() },
-                decode: { _ in () }
-            ))
+            let paths = AnkiBackend.CollectionPaths(
+                collection: dir.appendingPathComponent("restored.anki2").path,
+                mediaFolder: restored.path,
+                mediaDb: dir.appendingPathComponent("restored.db").path
+            )
+            try backend.invoke(.importCollectionPackage(path: archive, into: paths))
             try backend.openCollection(
-                collectionPath: request.colPath, mediaFolderPath: request.mediaFolder, mediaDbPath: request.mediaDb
+                collectionPath: paths.collection, mediaFolderPath: paths.mediaFolder, mediaDbPath: paths.mediaDb
             )
             #expect(try backend.invoke(.searchNoteIds(query: "alpha")) == [noteID])
             #expect(try Data(contentsOf: restored.appendingPathComponent("probe.bin")) == bytes)

@@ -49,6 +49,8 @@ struct DispatchTableTests {
 
     private static let methods: [Method] = [
         // backend_collection_service (3)
+        Method(ServiceID.collection, CollectionOpsMethod.latestProgress, "latest_progress"),
+        Method(ServiceID.collection, CollectionOpsMethod.setWantsAbort, "set_wants_abort"),
         Method(ServiceID.collection, CollectionOpsMethod.checkDatabase, "check_database"),
         Method(ServiceID.collection, CollectionOpsMethod.getUndoStatus, "get_undo_status"),
         Method(ServiceID.collection, CollectionOpsMethod.undo, "undo"),

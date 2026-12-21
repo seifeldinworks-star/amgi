@@ -69,6 +69,25 @@ package struct CollectionTransition {
         try clearCredentials(profileID)
     }
 
+    /// Puts another collection in place of the open one, in the same profile.
+    /// A failed `replace` must leave the previous collection open.
+    static func replaceCollection(
+        lifecycle: CollectionLifecycle = .shared,
+        revokeSnapshots: @MainActor () throws -> Void = invalidateWidgetSnapshots,
+        replace: @MainActor () async throws -> Void
+    ) async throws {
+        guard lifecycle.beginTransition() else { throw CancellationError() }
+        var replaced = false
+        defer {
+            if replaced { lifecycle.markAvailable() }
+            lifecycle.finishTransition(collectionUnchanged: !replaced)
+        }
+        try revokeSnapshots()
+        await lifecycle.drain()
+        try await replace()
+        replaced = true
+    }
+
     package func switchProfile(
         from previous: String,
         to target: String,

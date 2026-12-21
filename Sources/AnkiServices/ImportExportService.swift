@@ -10,10 +10,25 @@ import AnkiProtoBridge
 public import AnkiKit
 public import Dependencies
 import DependenciesMacros
+public import Foundation
 
 @DependencyClient
 public struct ImportExportService: Sendable {
-    public var importAnkiPackage: @Sendable (_ path: String) throws -> String
+    public var importAnkiPackage: @Sendable (
+        _ path: String, _ withScheduling: Bool, _ withDeckConfigs: Bool
+    ) throws -> ImportLogSummary
+
+    /// Replaces the open collection with the .colpkg at `path`, then opens the
+    /// result. The current cards are first kept in `safetyFolder`: as a .colpkg
+    /// when the collection is open, as a plain file copy when it is damaged.
+    /// Media files are only added, never removed.
+    public var restoreCollection: @Sendable (_ path: String, _ safetyFolder: URL) throws -> Void
+
+    /// What the running import or export is doing. Nil when there is nothing to report.
+    public var progress: @Sendable () throws -> String?
+    /// Asks the running import or export to stop.
+    public var abort: @Sendable () throws -> Void
+
     public var exportCollectionPackage: @Sendable (_ outPath: String, _ includeMedia: Bool) throws -> Void
     public var exportDeckPackage: @Sendable (
         _ deckId: DeckID,
@@ -39,10 +54,30 @@ extension ImportExportService: DependencyKey {
     public static let liveValue: Self = {
         @Dependency(\.ankiBackend) var backend
         return Self(
-            importAnkiPackage: { path in
-                let log = try backend.invoke(.importAnkiPackage(path: path))
-                return "Imported: \(log.newCount) new, \(log.updatedCount) updated, \(log.duplicateCount) duplicates"
+            importAnkiPackage: { path, withScheduling, withDeckConfigs in
+                try backend.invoke(.importAnkiPackage(
+                    path: path, withScheduling: withScheduling, withDeckConfigs: withDeckConfigs
+                ))
             },
+            restoreCollection: { path, safetyFolder in
+                guard let paths = backend.collectionPaths else {
+                    throw BackendError(kind: .invalidInput, message: "No collection to replace")
+                }
+                let restored = Result {
+                    try keepCurrentCollection(backend, paths, in: safetyFolder)
+                    try backend.invoke(.importCollectionPackage(path: path, into: paths))
+                    // A damaged collection can leave its journal behind, and
+                    // SQLite would replay it into the restored file.
+                    for suffix in ["-wal", "-shm"] {
+                        try? FileManager.default.removeItem(atPath: paths.collection + suffix)
+                    }
+                }
+                let reopened = Result { try backend.reopenCollection() }
+                try restored.get()
+                try reopened.get()
+            },
+            progress: { try backend.invoke(.packageProgress) },
+            abort: { try backend.invoke(.requestAbort) },
             exportCollectionPackage: { outPath, includeMedia in
                 let export = Result { try backend.invoke(.exportCollectionPackage(outPath: outPath, includeMedia: includeMedia)) }
                 try backend.reopenCollection()
@@ -67,6 +102,32 @@ extension ImportExportService: DependencyKey {
             }
         )
     }()
+}
+
+/// Leaves the collection closed, which the restore needs.
+private func keepCurrentCollection(
+    _ backend: AnkiBackend, _ paths: AnkiBackend.CollectionPaths, in folder: URL
+) throws {
+    let fileManager = FileManager.default
+    try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+    // Milliseconds: a second restore must not overwrite the copy it reads from.
+    let stamp = Date.now.formatted(.verbatim(
+        "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)_\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))-\(minute: .twoDigits)-\(second: .twoDigits)-\(secondFraction: .fractional(3))",
+        locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: Calendar(identifier: .gregorian)
+    ))
+    let copy = folder.appendingPathComponent("\(stamp) before restore")
+    if (try? backend.invoke(.hasUndoableAction)) != nil {
+        try backend.invoke(.exportCollectionPackage(
+            outPath: copy.appendingPathExtension("colpkg").path, includeMedia: false
+        ))
+        return
+    }
+    for suffix in ["", "-wal"] where fileManager.fileExists(atPath: paths.collection + suffix) {
+        try fileManager.copyItem(
+            atPath: paths.collection + suffix,
+            toPath: copy.appendingPathExtension("anki2").path + suffix
+        )
+    }
 }
 
 extension ImportExportService: TestDependencyKey {

@@ -26,12 +26,18 @@ public final class AnkiBackend: Sendable {
     /// that would have said so.
     private let mediaFolderStorage = Mutex<String?>(nil)
 
-    private struct OpenPaths: Sendable {
-        let collection: String
-        let mediaFolder: String
-        let mediaDb: String
+    public struct CollectionPaths: Sendable {
+        public let collection: String
+        public let mediaFolder: String
+        public let mediaDb: String
     }
-    private let openPathsStorage = Mutex<OpenPaths?>(nil)
+    private let pathsStorage = Mutex<CollectionPaths?>(nil)
+
+    /// Where the collection last passed to `openCollection` lives. Set even
+    /// when opening failed, so a backup can be restored over a damaged file.
+    public var collectionPaths: CollectionPaths? {
+        pathsStorage.withLock { $0 }
+    }
 
     /// Absolute path of the open collection's media folder, or nil if no
     /// collection is currently open. Safe to read from any thread; callers
@@ -118,6 +124,13 @@ public final class AnkiBackend: Sendable {
         mediaFolderPath: String,
         mediaDbPath: String
     ) throws {
+        pathsStorage.withLock {
+            $0 = CollectionPaths(
+                collection: collectionPath,
+                mediaFolder: mediaFolderPath,
+                mediaDb: mediaDbPath
+            )
+        }
         var req = Anki_Collection_OpenCollectionRequest()
         req.collectionPath = collectionPath
         req.mediaFolderPath = mediaFolderPath
@@ -125,17 +138,10 @@ public final class AnkiBackend: Sendable {
         try callVoid(service: Service.collection, method: CollectionMethod.open, request: req)
 
         mediaFolderStorage.withLock { $0 = mediaFolderPath }
-        openPathsStorage.withLock {
-            $0 = OpenPaths(
-                collection: collectionPath,
-                mediaFolder: mediaFolderPath,
-                mediaDb: mediaDbPath
-            )
-        }
     }
 
     public func reopenCollection() throws {
-        guard let paths = openPathsStorage.withLock({ $0 }) else {
+        guard let paths = collectionPaths else {
             throw BackendError(
                 kind: .invalidInput,
                 message: "reopenCollection called before any collection was opened"

@@ -54,3 +54,37 @@ extension Request where Response == Bool {
         )
     }
 }
+
+// MARK: - progress / abort
+
+extension Request where Response == String? {
+    /// What a running import or export is doing, in the engine's own words.
+    /// Skips the backend lock, which the running operation holds.
+    public static var packageProgress: Self {
+        var request = Self.empty(
+            serviceId: ServiceID.collection,
+            methodId: CollectionOpsMethod.latestProgress,
+            decode: { bytes in
+                switch try Anki_Collection_Progress(serializedBytes: bytes).value {
+                case .importing(let text), .exporting(let text): text
+                default: nil
+                }
+            }
+        )
+        request.bypassesLock = true
+        return request
+    }
+}
+
+extension Request where Response == Void {
+    /// Asks the running operation to stop. It ends with an `interrupted` error.
+    public static var requestAbort: Self {
+        var request = Self.empty(
+            serviceId: ServiceID.collection,
+            methodId: CollectionOpsMethod.setWantsAbort,
+            decode: { _ in () }
+        )
+        request.bypassesLock = true
+        return request
+    }
+}

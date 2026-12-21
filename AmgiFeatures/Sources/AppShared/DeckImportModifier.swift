@@ -13,16 +13,22 @@ private struct DeckImportModifier: ViewModifier {
     @Binding var isPresented: Bool
     let onRefresh: () -> Void
 
-    @State private var status: ImportStatusBanner.Status?
+    @State private var selection: URL?
     @State private var failure: String?
 
     func body(content: Content) -> some View {
         content
             .fileImporter(isPresented: $isPresented, allowedContentTypes: [.data]) { result in
-                handleImport(result)
+                switch result {
+                case .success(let url) where PackageKind(url) != nil:
+                    selection = url
+                case .success:
+                    failure = L("Unsupported file type. Please select an .apkg or .colpkg file.")
+                case .failure(let error):
+                    failure = L("Could not select file: \(error.localizedDescription)")
+                }
             }
-            .overlay(alignment: .top) { ImportStatusBanner(status: status) }
-            .animation(AmgiMotion.momentum, value: status)
+            .packageImport($selection, onImported: onRefresh)
             .alert(
                 L("Couldn't import deck"),
                 isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
@@ -33,39 +39,27 @@ private struct DeckImportModifier: ViewModifier {
                 Text(message)
             }
     }
-
 }
 
-private extension DeckImportModifier {
-    func handleImport(_ result: Result<URL, any Error>) {
-        switch result {
-        case .success(let url):
-            let ext = url.pathExtension.lowercased()
-            guard ext == "apkg" || ext == "colpkg" else {
-                failure = L("Unsupported file type. Please select an .apkg or .colpkg file.")
-                return
-            }
-            Task {
-                status = .importing(fileName: url.lastPathComponent)
-                do {
-                    let summary = try await ImportHelper.importPackage(from: url)
-                    onRefresh()
-                    status = .finished(summary: summary)
-                    try? await Task.sleep(for: .seconds(3))
-                    status = nil
-                } catch {
-                    status = nil
-                    failure = error.localizedDescription
-                }
-            }
-        case .failure(let error):
-            failure = L("Could not select file: \(error.localizedDescription)")
-        }
-    }
+private struct PackageSelection: Identifiable {
+    let url: URL
+    let kind: PackageKind
+    var id: URL { url }
 }
 
 extension View {
+    /// Lets the user pick an Anki file and import it.
     public func deckImport(isPresented: Binding<Bool>, onRefresh: @escaping () -> Void) -> some View {
         modifier(DeckImportModifier(isPresented: isPresented, onRefresh: onRefresh))
+    }
+
+    /// Shows the import sheet for `url` while it is set to an Anki package.
+    package func packageImport(_ url: Binding<URL?>, onImported: @escaping () -> Void = {}) -> some View {
+        sheet(item: Binding(
+            get: { url.wrappedValue.flatMap { file in PackageKind(file).map { PackageSelection(url: file, kind: $0) } } },
+            set: { url.wrappedValue = $0?.url }
+        )) {
+            PackageImportSheet(url: $0.url, kind: $0.kind, onImported: onImported)
+        }
     }
 }
