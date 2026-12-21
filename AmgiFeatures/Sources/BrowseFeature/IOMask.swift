@@ -46,8 +46,7 @@ enum IOMask: Equatable {
     /// left/top = top-left anchor; scale/fs match upstream image-occlusion text props.
     case text(left: CGFloat, top: CGFloat, text: String, scale: CGFloat, fontSize: CGFloat, extras: [String: String])
 
-    func occlusionText(index: Int) -> String {
-        let n = serializationOrdinal ?? (index + 1)
+    func occlusionText(ordinal n: Int) -> String {
         switch self {
         case .rect(let l, let t, let w, let h, let extras):
             return clozeText(
@@ -95,11 +94,47 @@ enum IOMask: Equatable {
         }
     }
 
+    /// The card number stored on the mask, including 0 ("always shown").
+    private var storedOrdinal: Int? {
+        extras[Self.internalOrdinalKey].flatMap(Int.init)
+    }
+
+    /// The stored card number when it makes a card; masks sharing it are a group.
     var serializationOrdinal: Int? {
-        guard let raw = extras[Self.internalOrdinalKey], let ordinal = Int(raw) else {
-            return nil
+        storedOrdinal.flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    private var isText: Bool {
+        if case .text = self { return true }
+        return false
+    }
+
+    /// Card number for every mask, using the same rules as Anki's own editor
+    /// (`to-cloze.ts`): stored numbers never change, text labels default to 0,
+    /// and new masks fill gaps before counting on from the highest number.
+    /// Numbering by list position instead gave a new mask a number another
+    /// mask already had, which merged their cards.
+    static func ordinals(for masks: [IOMask]) -> [Int] {
+        let stored = Set(masks.compactMap(\.storedOrdinal))
+        var next = 1
+        return masks.map { mask in
+            if let ordinal = mask.storedOrdinal { return ordinal }
+            if mask.isText { return 0 }
+            while stored.contains(next) { next += 1 }
+            defer { next += 1 }
+            return next
         }
-        return ordinal > 0 ? ordinal : nil
+    }
+
+    static func occlusionText(for masks: [IOMask]) -> String {
+        zip(masks, ordinals(for: masks))
+            .map { $0.occlusionText(ordinal: $1) }
+            .joined(separator: "\n")
+    }
+
+    /// Whether saving would produce at least one card.
+    static func makesCards(_ masks: [IOMask]) -> Bool {
+        ordinals(for: masks).contains { $0 > 0 }
     }
 
     var occludesInactive: Bool {
@@ -179,10 +214,15 @@ private extension IOMask {
             guard !key.hasPrefix(Self.internalKeyPrefix) else {
                 return nil
             }
-            return "\(key)=\(value)"
+            return "\(key)=\(Self.escaped(value))"
         }
-        let allTokens = properties.map { "\($0)=\($1)" } + extraTokens
+        let allTokens = properties.map { "\($0)=\(Self.escaped($1))" } + extraTokens
         return "{{c\(index)::image-occlusion:\(shape):\(allTokens.joined(separator: ":"))}}"
+    }
+
+    /// Anki ends a value at the first unescaped colon.
+    static func escaped(_ value: String) -> String {
+        value.replacingOccurrences(of: ":", with: "\\:")
     }
 
     func f(_ v: CGFloat) -> String { String(format: "%.3g", v) }

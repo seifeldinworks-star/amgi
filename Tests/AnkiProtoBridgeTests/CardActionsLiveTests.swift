@@ -88,7 +88,7 @@ import AnkiKit
             // Undo is what recovery looks like today, and the card returns where
             // it would have been — which is why suspending is not a grade.
             #expect(try backend.invoke(.hasUndoableAction))
-            try backend.invoke(.undoLastAction)
+            _ = try backend.invoke(.undoLastAction)
             let restored = try backend.invoke(.getQueuedCards(fetchLimit: 200))
             #expect(Set(restored.cards.map { $0.card.id }) == Set(siblings))
         }

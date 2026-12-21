@@ -112,16 +112,22 @@ extension Request where Response == ImageOcclusionNoteData {
 
 /// Reconstructs the cloze-syntax occlusion string from the proto's
 /// structured shape list, matching the format the editor produces:
-/// `{{cN::image-occlusion:<shape>[:k=v:...]}}` per occlusion, joined
-/// with newlines.
+/// `{{cN::image-occlusion:<shape>[:k=v:...]}}` per shape, joined with
+/// newlines.
+///
+/// One occlusion holds every shape that shares its card number (grouped
+/// masks), and ordinal 0 marks shapes that are always shown, so both must
+/// survive the round trip. The engine returns occlusions in hash order.
 private func occlusionsString(_ occlusions: [Anki_ImageOcclusion_GetImageOcclusionNoteResponse.ImageOcclusion]) -> String {
-    occlusions.enumerated().map { (i, occ) -> String in
-        let n = occ.ordinal > 0 ? Int(occ.ordinal) : (i + 1)
-        guard let shape = occ.shapes.first else { return "" }
-        let propertyTokens = shape.properties.map { "\($0.name)=\($0.value)" }.joined(separator: ":")
-        let suffix = propertyTokens.isEmpty ? "" : ":\(propertyTokens)"
-        return "{{c\(n)::image-occlusion:\(shape.shape)\(suffix)}}"
-    }
-    .filter { !$0.isEmpty }
-    .joined(separator: "\n")
+    occlusions
+        .sorted { $0.ordinal < $1.ordinal }
+        .flatMap { occlusion in
+            occlusion.shapes.map { shape in
+                let properties = shape.properties
+                    .map { ":\($0.name)=\($0.value.replacingOccurrences(of: ":", with: "\\:"))" }
+                    .joined()
+                return "{{c\(occlusion.ordinal)::image-occlusion:\(shape.shape)\(properties)}}"
+            }
+        }
+        .joined(separator: "\n")
 }

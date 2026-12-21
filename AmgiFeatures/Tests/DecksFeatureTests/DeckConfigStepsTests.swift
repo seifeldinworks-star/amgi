@@ -45,4 +45,75 @@ struct DeckConfigStepsTests {
         #expect(model.formatSteps([]).isEmpty)
         #expect(model.parseSteps("").isEmpty)
     }
+
+    private func preset() -> DeckConfig {
+        DeckConfig(config: .init(
+            learnSteps: [1],
+            fsrsParams6: (0..<21).map { Float($0) + 0.123456 },
+            capAnswerTimeToSecs: 3,
+            desiredRetention: 0.9,
+            easyDaysPercentages: [0, 0.5, 1, 1, 1, 0.75, 1]
+        ))
+    }
+
+    private func context(deckRetention: Float? = nil) -> DeckConfigsForUpdate {
+        DeckConfigsForUpdate(
+            currentDeck: .init(name: "d", configID: DeckConfigID(1), limits: .init(desiredRetention: deckRetention)),
+            fsrs: true
+        )
+    }
+
+    /// Opening options and saving used to raise 0% easy days to 50%, round the
+    /// FSRS weights and copy the deck's own retention over the shared preset.
+    @Test func savingWithoutAChangeWritesTheSameOptions() {
+        let model = model()
+        let config = preset()
+        model.apply(config: config, context: context(deckRetention: 0.8))
+        #expect(!model.hasUnsavedChanges)
+        #expect(model.editedConfig(from: config) == config)
+        #expect(model.editedDeckRetention == nil)
+    }
+
+    @Test func turningFsrsOffKeepsTheWeights() {
+        let model = model()
+        let config = preset()
+        model.apply(config: config, context: context())
+        model.fsrsEnabled = false
+        #expect(model.hasUnsavedChanges)
+        #expect(model.editedConfig(from: config).config.fsrsParams6 == config.config.fsrsParams6)
+    }
+
+    @Test func oneChangeLeavesEveryOtherOptionAlone() {
+        let model = model()
+        let config = preset()
+        model.apply(config: config, context: context())
+        model.newCardsPerDay = 77
+        var expected = config
+        expected.config.newPerDay = 77
+        #expect(model.editedConfig(from: config) == expected)
+    }
+
+    @Test func retentionIsWrittenWhereItCameFrom() {
+        let model = model()
+        let config = preset()
+        model.apply(config: config, context: context(deckRetention: 0.8))
+        model.desiredRetentionPercent = 85
+        #expect(model.editedDeckRetention == 0.85)
+        #expect(model.editedConfig(from: config).config.desiredRetention == 0.9)
+
+        model.apply(config: config, context: context())
+        model.desiredRetentionPercent = 85
+        #expect(model.editedDeckRetention == nil)
+        #expect(model.editedConfig(from: config).config.desiredRetention == 0.85)
+    }
+
+    @Test func aWrongNumberOfWeightsIsRefused() {
+        let model = model()
+        model.fsrsWeightsText = "0.1, 0.2"
+        #expect(!model.hasValidWeights)
+        model.fsrsWeightsText = (0..<20).map(String.init).joined(separator: " ") + " x"
+        #expect(!model.hasValidWeights)
+        model.fsrsWeightsText = (0..<21).map(String.init).joined(separator: ", ")
+        #expect(model.hasValidWeights)
+    }
 }

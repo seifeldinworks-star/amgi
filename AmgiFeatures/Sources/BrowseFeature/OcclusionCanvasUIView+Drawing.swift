@@ -73,9 +73,11 @@ extension OcclusionCanvasUIView {
         }
     }
 
-    func drawOrdinal(ctx: CGContext, index: Int, mask: IOMask, imgRect: CGRect) {
+    func drawOrdinal(ctx: CGContext, ordinal: Int, mask: IOMask, imgRect: CGRect) {
+        // 0 is a label that is always shown, not a card.
+        guard ordinal > 0 else { return }
         let center = maskCenter(for: mask, imgRect: imgRect)
-        let label = "\(mask.serializationOrdinal ?? (index + 1))" as NSString
+        let label = "\(ordinal)" as NSString
         let attrs: [NSAttributedString.Key: Any] = [
             .font: UIFont.boldSystemFont(ofSize: 10),
             .foregroundColor: UIColor.darkText

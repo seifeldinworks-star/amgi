@@ -31,12 +31,29 @@ final class EditImageOcclusionModel {
     @ObservationIgnored @Dependency(\.imageOcclusionClient) private var client
     @ObservationIgnored private let noteId: NoteID
 
+    @ObservationIgnored private var baseline: Draft?
+
+    private struct Draft: Equatable {
+        var masks: [IOMask]
+        var header: String
+        var backExtra: String
+        var tagsText: String
+    }
+
     init(noteId: NoteID) {
         self.noteId = noteId
     }
 
+    private var draft: Draft {
+        Draft(masks: masks, header: header, backExtra: backExtra, tagsText: tagsText)
+    }
+
+    var hasUnsavedChanges: Bool {
+        baseline.map { $0 != draft } ?? false
+    }
+
     var canSave: Bool {
-        !isLoading && !masks.isEmpty && !isSaving
+        !isLoading && IOMask.makesCards(masks) && !isSaving
     }
 
     func loadNote() async {
@@ -53,6 +70,7 @@ final class EditImageOcclusionModel {
             backExtra = data.backExtra
             tagsText = data.tags.joined(separator: " ")
             masks = parseMasks(from: data.occlusions)
+            baseline = draft
         } catch {
             loadError = error.localizedDescription
         }
@@ -62,18 +80,17 @@ final class EditImageOcclusionModel {
     /// Persist the edited occlusions/fields/tags. Returns whether the write
     /// succeeded; on failure `saveError` carries the reason.
     func save() async -> Bool {
-        guard !masks.isEmpty else { return false }
+        guard IOMask.makesCards(masks) else { return false }
         isSaving = true
         saveError = nil
         defer { isSaving = false }
 
-        let occlusions = masks.enumerated().map { idx, mask in
-            mask.occlusionText(index: idx)
-        }.joined(separator: "\n")
+        let occlusions = IOMask.occlusionText(for: masks)
         let tags = tagsText.split(separator: " ").map(String.init).filter { !$0.isEmpty }
 
         do {
             try await client.updateNote(noteId, occlusions, header, backExtra, tags)
+            baseline = draft
             return true
         } catch {
             saveError = error.localizedDescription
@@ -85,23 +102,21 @@ final class EditImageOcclusionModel {
 // MARK: - Occlusion string parser
 
 /// Parses "{{c1::image-occlusion:rect:left=X:top=Y:width=W:height=H}}" etc. → [IOMask]
-private func parseMasks(from occlusions: String) -> [IOMask] {
-    let lines = occlusions.components(separatedBy: "\n")
+///
+/// Matches over the whole string, because a text label can contain line breaks.
+func parseMasks(from occlusions: String) -> [IOMask] {
     var result: [IOMask] = []
-    result.reserveCapacity(lines.count)
-    for line in lines {
-        guard let payload = extractClozePayload(line) else { continue }
-        let parts = payload.body.components(separatedBy: ":")
-        guard parts.count >= 2, parts[0] == "image-occlusion" else { continue }
-        let shapeName = parts[1]
-        let stringProps = parseIOProperties(from: parts.dropFirst(2).joined(separator: ":"))
+    for match in occlusions.matches(of: /(?s)\{\{c(\d+)::image-occlusion:([a-z]+):(.*?)\}\}(?=\s*(?:\{\{c\d|$))/) {
+        let ordinal = Int(match.1)
+        let shapeName = String(match.2)
+        let stringProps = parseIOProperties(from: String(match.3))
         switch shapeName {
         case "rect":
             if let l = ioCGFloat(stringProps["left"]), let t = ioCGFloat(stringProps["top"]),
                let w = ioCGFloat(stringProps["width"]), let h = ioCGFloat(stringProps["height"]) {
                 result.append(
                     .rect(left: l, top: t, width: w, height: h, extras: ioExtras(from: stringProps, excluding: ["left", "top", "width", "height"]))
-                        .applyingSerializationOrdinal(payload.ordinal)
+                        .applyingSerializationOrdinal(ordinal)
                 )
             }
         case "ellipse":
@@ -109,7 +124,7 @@ private func parseMasks(from occlusions: String) -> [IOMask] {
                let rx = ioCGFloat(stringProps["rx"]), let ry = ioCGFloat(stringProps["ry"]) {
                 result.append(
                     .ellipse(left: l, top: t, rx: rx, ry: ry, extras: ioExtras(from: stringProps, excluding: ["left", "top", "rx", "ry"]))
-                        .applyingSerializationOrdinal(payload.ordinal)
+                        .applyingSerializationOrdinal(ordinal)
                 )
             }
         case "polygon":
@@ -126,7 +141,7 @@ private func parseMasks(from occlusions: String) -> [IOMask] {
                 if pts.count >= 3 {
                     result.append(
                         .polygon(points: pts, extras: ioExtras(from: stringProps, excluding: ["points"]))
-                            .applyingSerializationOrdinal(payload.ordinal)
+                            .applyingSerializationOrdinal(ordinal)
                     )
                 }
             }
@@ -146,7 +161,7 @@ private func parseMasks(from occlusions: String) -> [IOMask] {
                         fontSize: fontSize,
                         extras: ioExtras(from: stringProps, excluding: ["left", "top", "text", "scale", "fs"])
                     )
-                    .applyingSerializationOrdinal(payload.ordinal)
+                    .applyingSerializationOrdinal(ordinal)
                 )
             }
         default:
@@ -164,7 +179,7 @@ func parseIOProperties(from source: String) -> [String: String] {
     // the `=`, the text was lost, and a bogus property was invented. The
     // corrupted token was then written back into the note and synced.
     guard !source.isEmpty,
-          let regex = try? NSRegularExpression(pattern: "(?:^|:)([A-Za-z]+)=") else {
+          let regex = try? NSRegularExpression(pattern: #"(?:^|(?<!\\):)([A-Za-z]+)="#) else {
         return [:]
     }
 
@@ -182,7 +197,7 @@ func parseIOProperties(from source: String) -> [String: String] {
         let valueEnd = index + 1 < matches.count ? matches[index + 1].range.location : nsSource.length
         guard valueEnd >= valueStart else { continue }
         let value = nsSource.substring(with: NSRange(location: valueStart, length: valueEnd - valueStart))
-        properties[key] = value
+        properties[key] = value.replacingOccurrences(of: "\\:", with: ":")
     }
     return properties
 }
@@ -194,21 +209,5 @@ private func ioCGFloat(_ value: String?) -> CGFloat? {
 
 private func ioExtras(from properties: [String: String], excluding keys: Set<String>) -> [String: String] {
     properties.filter { !keys.contains($0.key) }
-}
-
-private struct IOClozePayload {
-    let ordinal: Int?
-    let body: String
-}
-
-private func extractClozePayload(_ cloze: String) -> IOClozePayload? {
-    // "{{c1::image-occlusion:...}}" → ordinal=1, body="image-occlusion:..."
-    guard cloze.hasPrefix("{{"), cloze.hasSuffix("}}") else { return nil }
-    let inner = String(cloze.dropFirst(2).dropLast(2))
-    guard let colonIdx = inner.range(of: "::") else { return nil }
-    let ordinalText = inner[..<colonIdx.lowerBound]
-        .drop { $0 == "c" || $0 == "C" }
-    let ordinal = Int(ordinalText)
-    return IOClozePayload(ordinal: ordinal, body: String(inner[colonIdx.upperBound...]))
 }
 #endif

@@ -49,6 +49,7 @@ package struct NoteEditorView: View {
                 }
             }
             .overlay { savedToast }
+            .confirmsDiscardingChanges(model.hasUnsavedChanges)
             .task { await model.loadNote() }
     }
 
@@ -99,6 +100,13 @@ struct NoteEditorContent: View {
                 TextField(L("Tags (space-separated)"), text: $model.tags)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
+            }
+
+            if let saveError = model.saveError {
+                Section {
+                    Text(saveError)
+                        .amgiStatusText(.danger, font: .caption)
+                }
             }
         }
     }

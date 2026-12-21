@@ -280,6 +280,9 @@ public final class ReviewSession {
         }
     }
 
+    /// The engine's undo name for a graded card. The engine ships English only.
+    private static let answerOperation = "Answer Card"
+
     public func undo() {
         guard canUndo, !isAdvancing else { return }
         isAdvancing = true
@@ -294,26 +297,25 @@ public final class ReviewSession {
         Task {
             defer { finishTransition() }
             do {
-                let queue = try await Task.detached {
-                    try collection.undoLast()
+                let (operation, queue) = try await Task.detached {
+                    let operation = try collection.undoLast()
                     // Re-fetch queue — Anki places the undone card at the front
-                    return try scheduler.getQueuedCards(queueFetchLimit)
+                    return (operation, try scheduler.getQueuedCards(queueFetchLimit))
                 }.value
 
-                canUndo = false
                 undoneCount += 1
-                // Roll back session stats only if the operation we just
-                // undid was actually an answer. undoLast() undoes the last
-                // *collection* operation, and a note edit is reachable from
-                // this screen (refreshAfterEdit) — decrementing regardless
-                // drove the counters below their true value, and negative.
-                if let last = lastRating {
+                // undoLast() undoes the last *collection* operation, and a note
+                // or template edit is reachable from this screen. Only an undone
+                // answer leaves the session's stats; after an undone edit the
+                // answer before it can still be undone.
+                if operation == Self.answerOperation {
+                    canUndo = false
                     sessionStats.reviewed = max(0, sessionStats.reviewed - 1)
-                    if last != .again {
+                    if let last = lastRating, last != .again {
                         sessionStats.correct = max(0, sessionStats.correct - 1)
                     }
+                    lastRating = nil
                 }
-                lastRating = nil
 
                 applyFreshGather(queue)
                 await advanceToNextCard(notes: notes, notetypes: notetypes, notetypesClient: notetypesClient, cardRendering: cardRendering)

@@ -36,7 +36,8 @@ public struct DecksService: Sendable {
         _ fsrsEnabled: Bool,
         _ newCardsIgnoreReviewLimit: Bool,
         _ applyAllParentLimits: Bool,
-        _ fsrsHealthCheck: Bool
+        _ fsrsHealthCheck: Bool,
+        _ deckRetention: Float?
     ) throws -> Void
     public var computeFsrsParams: @Sendable (_ request: FsrsOptimizeRequest) throws -> FsrsOptimizeResult
     public var simulateFsrsReview: @Sendable (_ request: FsrsSimulationRequest) throws -> FsrsReviewSimulation
@@ -118,14 +119,16 @@ extension DecksService: DependencyKey {
                     message: "Deck \(deckId.rawValue) has no valid config id and no defaults available"
                 )
             },
-            updateDeckConfig: { deckId, config, applyToChildren, fsrsEnabled, newCardsIgnoreReviewLimit, applyAllParentLimits, fsrsHealthCheck in
+            updateDeckConfig: { deckId, config, applyToChildren, fsrsEnabled, newCardsIgnoreReviewLimit, applyAllParentLimits, fsrsHealthCheck, deckRetention in
                 let context = try backend.invoke(.deckConfigsForUpdate(deckId: deckId))
+                var limits = context.currentDeck?.limits
+                if let deckRetention { limits?.desiredRetention = deckRetention }
                 let request = UpdateDeckConfigsRequest(
                     targetDeckID: deckId,
                     configs: [config],
                     mode: applyToChildren ? .applyToChildren : .normal,
                     cardStateCustomizer: context.cardStateCustomizer,
-                    limits: context.currentDeck?.limits,
+                    limits: limits,
                     newCardsIgnoreReviewLimit: newCardsIgnoreReviewLimit,
                     fsrs: fsrsEnabled,
                     applyAllParentLimits: applyAllParentLimits,

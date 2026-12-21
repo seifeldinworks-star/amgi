@@ -82,7 +82,7 @@ import AnkiKit
             #expect(try backend.invoke(.getNote(id: a)).flds == "dog sat\(Self.separator)cat")
             #expect(try backend.invoke(.getNote(id: b)).flds == "cat ran\(Self.separator)cat")
 
-            try backend.invoke(.undoLastAction)
+            _ = try backend.invoke(.undoLastAction)
             #expect(try backend.invoke(.getNote(id: a)).flds == "cat sat\(Self.separator)cat")
 
             let whole = try backend.invoke(.findAndReplace(

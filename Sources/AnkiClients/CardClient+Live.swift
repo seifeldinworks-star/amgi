@@ -74,7 +74,7 @@ extension CardClient: DependencyKey {
                 try await backend.invoke(.setDueDate(cardIds: [cardId], days: days))
             },
             undoLast: {
-                try await backend.invoke(.undoLastAction)
+                _ = try await backend.invoke(.undoLastAction)
             },
             getCardFlags: { cardId in
                 let card = try await backend.invoke(.getCard(id: cardId))

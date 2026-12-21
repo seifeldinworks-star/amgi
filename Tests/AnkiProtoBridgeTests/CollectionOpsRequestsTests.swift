@@ -25,7 +25,7 @@ import SwiftProtobuf
     }
 
     @Test func undoLastAction_dispatches_with_empty_body() throws {
-        let envelope: Request<Void> = .undoLastAction
+        let envelope: Request<String> = .undoLastAction
         #expect(envelope.serviceId == 3)
         #expect(envelope.methodId == 8)
         #expect(try envelope.body.isEmpty)

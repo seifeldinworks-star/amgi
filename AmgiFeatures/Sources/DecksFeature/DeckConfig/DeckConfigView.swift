@@ -156,6 +156,7 @@ struct DeckConfigView: View {
         )
         FsrsSection(
             fsrsEnabled: $model.fsrsEnabled,
+            deckHasOwnRetention: model.deckHasOwnRetention,
             desiredRetentionPercent: $model.desiredRetentionPercent,
             historicalRetentionPercent: $model.historicalRetentionPercent,
             fsrsHealthCheck: $model.fsrsHealthCheck,

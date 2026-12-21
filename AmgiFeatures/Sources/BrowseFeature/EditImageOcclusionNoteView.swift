@@ -52,7 +52,7 @@ struct EditImageOcclusionNoteView: View {
         .navigationTitle(L("Edit Image Occlusion"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if embedInNavigationStack {
+            if embedInNavigationStack, !model.hasUnsavedChanges {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L("Cancel")) { dismiss() }
                         .amgiToolbarTextButton(tone: .neutral)
@@ -85,6 +85,7 @@ struct EditImageOcclusionNoteView: View {
                 }
             }
         }
+        .confirmsDiscardingChanges(model.hasUnsavedChanges)
         .task { await model.loadNote() }
     }
 }

@@ -129,6 +129,7 @@ final class OcclusionCanvasUIView: UIView {
         let inactiveFill = UIColor(red: 1, green: 0.92, blue: 0.64, alpha: maskOpacity).cgColor
         let inactiveStroke = UIColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 1).cgColor
 
+        let ordinals = IOMask.ordinals(for: masks)
         for (i, mask) in masks.enumerated() {
             ctx.setFillColor((maskFillColor(for: mask) ?? UIColor(cgColor: inactiveFill)).cgColor)
             let isSelected = i == selectedMaskIndex
@@ -136,7 +137,7 @@ final class OcclusionCanvasUIView: UIView {
             ctx.setStrokeColor(((isSelected || isHighlighted) ? UIColor.systemBlue : UIColor(cgColor: inactiveStroke)).cgColor)
             ctx.setLineWidth((isSelected || isHighlighted) ? 2.5 : 1.5)
             drawMask(ctx: ctx, mask: mask, imgRect: imgRect)
-            drawOrdinal(ctx: ctx, index: i, mask: mask, imgRect: imgRect)
+            drawOrdinal(ctx: ctx, ordinal: ordinals[i], mask: mask, imgRect: imgRect)
             if isSelected || isHighlighted {
                 drawSelectionOutline(
                     ctx: ctx,
@@ -212,8 +213,9 @@ final class OcclusionCanvasUIView: UIView {
             guard shapeType == .rect || shapeType == .ellipse else { return }
             guard let start = dragStart else { return }
             let r = makeRect(from: start, to: loc)
-            let mask = normalizedMask(from: r, in: imgRect)
-            coordinator?.appendMask(mask)
+            if let mask = normalizedMask(from: r, in: imgRect) {
+                coordinator?.appendMask(mask)
+            }
             dragStart = nil
             currentDragRect = nil
             setNeedsDisplay()

@@ -11,15 +11,13 @@ import Theme
 #if canImport(UIKit)
 import UIKit
 
-/// A note field editor that defaults to plain-text editing and can preserve raw
-/// HTML source for fields that contain embedded media.
+/// A note field editor over the field's stored HTML.
 ///
-/// Anki stores field values as HTML fragments. This editor strips HTML tags for
-/// display/editing and writes back plain text on change. This avoids the crash-
-/// prone `NSAttributedString` HTML parsing path.
+/// Anki stores field values as HTML fragments. The editor shows that source
+/// as it is, so bold text, lists, images and links are still there after an
+/// edit, and writes to the binding only when the user changes something.
 struct RichNoteFieldEditor: UIViewRepresentable {
     @Binding var htmlText: String
-    var preservesSourceHTML = false
 
     static func normalizedStoredHTML(_ text: String) -> String {
         Coordinator.normalizedStoredHTML(from: text)
@@ -53,7 +51,6 @@ struct RichNoteFieldEditor: UIViewRepresentable {
 
         textView.text = displayText(for: htmlText)
         context.coordinator.lastRenderedValue = htmlText
-        context.coordinator.lastPlainText = textView.text ?? ""
         return textView
     }
 
@@ -76,7 +73,6 @@ struct RichNoteFieldEditor: UIViewRepresentable {
             uiView.selectedRange = NSRange(location: maxLoc, length: 0)
         }
         context.coordinator.lastRenderedValue = htmlText
-        context.coordinator.lastPlainText = displayedText
     }
 
     // MARK: - Coordinator
@@ -85,7 +81,6 @@ struct RichNoteFieldEditor: UIViewRepresentable {
         @Binding var htmlText: String
         weak var textView: UITextView?
         var lastRenderedValue: String = ""
-        var lastPlainText: String = ""
         var isEditing = false
 
         init(htmlText: Binding<String>) {
@@ -102,7 +97,6 @@ struct RichNoteFieldEditor: UIViewRepresentable {
 
         func textViewDidEndEditing(_ textView: UITextView) {
             isEditing = false
-            commit(textView.text ?? "")
         }
 
         func textViewDidChange(_ textView: UITextView) {
@@ -159,36 +153,6 @@ struct RichNoteFieldEditor: UIViewRepresentable {
             commit(updated)
         }
 
-        // MARK: - HTML strip
-
-        /// Strips HTML tags and decodes common entities to produce editable plain text.
-        static func plainText(from html: String) -> String {
-            guard !html.isEmpty else { return "" }
-            guard isLikelyHTML(html) else { return html }
-
-            var result = ""
-            result.reserveCapacity(html.count)
-            var inTag = false
-            for ch in html.unicodeScalars {
-                switch ch {
-                case "<": inTag = true
-                case ">": inTag = false
-                default:
-                    if !inTag { result.unicodeScalars.append(ch) }
-                }
-            }
-
-            result = result
-                .replacingOccurrences(of: "&amp;",  with: "&")
-                .replacingOccurrences(of: "&lt;",   with: "<")
-                .replacingOccurrences(of: "&gt;",   with: ">")
-                .replacingOccurrences(of: "&quot;", with: "\"")
-                .replacingOccurrences(of: "&#39;",  with: "'")
-                .replacingOccurrences(of: "&nbsp;", with: " ")
-
-            return result.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-
         static func normalizedStoredHTML(from text: String) -> String {
             guard text.localizedCaseInsensitiveContains("anki-mathjax") else { return text }
             let pattern = #"<anki-mathjax(?:[^>]*?block=\"(.*?)\")?[^>]*?>(.*?)</anki-mathjax>"#
@@ -239,8 +203,7 @@ struct RichNoteFieldEditor: UIViewRepresentable {
 
 private extension RichNoteFieldEditor {
     func displayText(for html: String) -> String {
-        let normalized = Coordinator.normalizedStoredHTML(from: html)
-        return preservesSourceHTML ? normalized : Coordinator.plainText(from: normalized)
+        Coordinator.normalizedStoredHTML(from: html)
     }
 
     // MARK: - Toolbar
@@ -277,33 +240,31 @@ private extension RichNoteFieldEditor {
             }
         )
 
-        if preservesSourceHTML {
-            stackView.addArrangedSubview(
-                makeFormatButton(systemName: "bold", title: boldTitle) {
-                    coordinator.wrapSelection(prefix: "<b>", suffix: "</b>")
-                }
-            )
-            stackView.addArrangedSubview(
-                makeFormatButton(systemName: "italic", title: italicTitle) {
-                    coordinator.wrapSelection(prefix: "<i>", suffix: "</i>")
-                }
-            )
-            stackView.addArrangedSubview(
-                makeFormatButton(systemName: "underline", title: underlineTitle) {
-                    coordinator.wrapSelection(prefix: "<u>", suffix: "</u>")
-                }
-            )
-            stackView.addArrangedSubview(
-                makeFormatButton(systemName: "strikethrough", title: strikeTitle) {
-                    coordinator.wrapSelection(prefix: "<s>", suffix: "</s>")
-                }
-            )
-            stackView.addArrangedSubview(
-                makeFormatButton(systemName: "textformat", title: clearFormatTitle) {
-                    coordinator.clearFormattingInSelection()
-                }
-            )
-        }
+        stackView.addArrangedSubview(
+            makeFormatButton(systemName: "bold", title: boldTitle) {
+                coordinator.wrapSelection(prefix: "<b>", suffix: "</b>")
+            }
+        )
+        stackView.addArrangedSubview(
+            makeFormatButton(systemName: "italic", title: italicTitle) {
+                coordinator.wrapSelection(prefix: "<i>", suffix: "</i>")
+            }
+        )
+        stackView.addArrangedSubview(
+            makeFormatButton(systemName: "underline", title: underlineTitle) {
+                coordinator.wrapSelection(prefix: "<u>", suffix: "</u>")
+            }
+        )
+        stackView.addArrangedSubview(
+            makeFormatButton(systemName: "strikethrough", title: strikeTitle) {
+                coordinator.wrapSelection(prefix: "<s>", suffix: "</s>")
+            }
+        )
+        stackView.addArrangedSubview(
+            makeFormatButton(systemName: "textformat", title: clearFormatTitle) {
+                coordinator.clearFormattingInSelection()
+            }
+        )
 
         stackView.addArrangedSubview(
             makeTextButton(title: doneButtonTitle) {
@@ -398,13 +359,8 @@ private extension RichNoteFieldEditor {
 private extension RichNoteFieldEditor.Coordinator {
     func commit(_ plain: String) {
         let normalized = Self.normalizedStoredHTML(from: plain)
-        lastPlainText = plain
         lastRenderedValue = normalized
         htmlText = normalized
-    }
-
-    static func isLikelyHTML(_ text: String) -> Bool {
-        text.contains("<") && text.contains(">")
     }
 
     static func trimMathJaxBreaks(in text: String) -> String {
@@ -440,7 +396,6 @@ private extension RichNoteFieldEditor.Coordinator {
 
 struct RichNoteFieldEditor: View {
     @Binding var htmlText: String
-    var preservesSourceHTML = false
 
     var body: some View {
         TextEditor(text: $htmlText)
