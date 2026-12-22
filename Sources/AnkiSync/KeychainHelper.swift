@@ -117,17 +117,18 @@ public enum KeychainHelper: Sendable {
         try? configuredEndpoint()
     }
 
-    public static var migrationNotice: String? {
+    /// The saved server is one the app no longer syncs with.
+    public static var hasUnsupportedEndpoint: Bool {
         do {
             _ = try configuredEndpoint()
-        } catch SyncEndpoint.ValidationError.unsupportedServer {
-            return SyncEndpoint.ValidationError.unsupportedServer.errorDescription
-        } catch {}
-        return nil
+            return false
+        } catch {
+            return error == .unsupportedServer
+        }
     }
 
-    private static func configuredEndpoint() throws -> String {
-        guard let saved = load(account: endpointAccount) else { throw SyncEndpoint.ValidationError.empty }
+    private static func configuredEndpoint() throws(SyncEndpoint.ValidationError) -> String {
+        guard let saved = load(account: endpointAccount) else { throw .empty }
         return try SyncEndpoint.normalized(saved)
     }
 

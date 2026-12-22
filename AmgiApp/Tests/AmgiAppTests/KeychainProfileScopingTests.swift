@@ -59,7 +59,7 @@ import Dependencies
             }
         } operation: {
             await #expect(throws: CancellationError.self) {
-                _ = try await SyncClient.login(
+                try await SyncClient.login(
                     server: "https://one.invalid", username: "fixture-user", password: "fixture-password"
                 )
             }
@@ -80,7 +80,7 @@ import Dependencies
             $0.syncService.login = { _, _, _ in throw SyncError.authFailed }
         } operation: {
             await #expect(throws: SyncError.authFailed) {
-                _ = try await SyncClient.login(server: "10.0.0.5:8080", username: "user", password: "wrong")
+                try await SyncClient.login(server: "10.0.0.5:8080", username: "user", password: "wrong")
             }
         }
         #expect(KeychainHelper.loadEndpoint() == nil)
@@ -88,7 +88,7 @@ import Dependencies
         try await withDependencies {
             $0.syncService.login = { _, _, _ in "key" }
         } operation: {
-            _ = try await SyncClient.login(server: "10.0.0.5:8080", username: "user", password: "right")
+            try await SyncClient.login(server: "10.0.0.5:8080", username: "user", password: "right")
         }
         #expect(KeychainHelper.loadEndpoint() == "http://10.0.0.5:8080")
         #expect(KeychainHelper.loadHostKey() == "key")
@@ -131,9 +131,9 @@ import Dependencies
             #expect(KeychainHelper.loadEndpoint() == nil)
             let expected: SyncEndpoint.ValidationError = base == "  " ? .empty : .unsupportedServer
             #expect(throws: expected) { try KeychainHelper.syncEndpoint() }
-            #expect((KeychainHelper.migrationNotice != nil) == (expected == .unsupportedServer))
+            #expect(KeychainHelper.hasUnsupportedEndpoint == (expected == .unsupportedServer))
             try KeychainHelper.saveEndpoint("https://replacement.example")
-            #expect(KeychainHelper.migrationNotice == nil)
+            #expect(!KeychainHelper.hasUnsupportedEndpoint)
         }
     }
 

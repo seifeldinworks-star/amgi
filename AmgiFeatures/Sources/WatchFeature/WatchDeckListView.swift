@@ -5,55 +5,16 @@
 //  Created by Leaf Eriksen on 17.07.2026.
 //
 
-import AnkiClients
 import AnkiKit
-import AnkiSync
-import Dependencies
-import os
 import SwiftUI
 import Theme
 
-private let logger = Logger(subsystem: "com.amgiapp.AmgiApp", category: "WatchDeckList")
-
 struct WatchDeckListView: View {
-    @Dependency(\.deckClient) var deckClient
-    @Dependency(\.syncClient) var syncClient
-    /// One axis instead of `isLoading` + a `tree` that was also emptied on
-    /// failure, which made "your collection has no decks" and "the fetch
-    /// threw" render as the same screen.
-    enum LoadState {
-        case loading
-        case loaded([DeckTreeNode])
-        case failed
-    }
-
-    /// The two sheets are mutually exclusive; as separate flags they could
-    /// both be raised at once. Plain `Equatable` rather than `@CasePathable`
-    /// so the watch target doesn't have to link SwiftUINavigation.
-    enum Destination: Hashable, Identifiable {
-        case syncMenu
-        case login
-
-        var id: Self { self }
-    }
-
-    @State private var state: LoadState = .loading
-    @State private var expandedDecks: Set<DeckID> = []
-    @State private var isSyncing = false
-    @State private var syncError: String?
-    /// The server and the watch cannot be joined by a normal sync.
-    @State private var confirmReplace = false
-    @State private var destination: Destination?
-    @State private var rows: [FlattenedItem] = []
-
-    private var tree: [DeckTreeNode] {
-        if case .loaded(let tree) = state { return tree }
-        return []
-    }
+    @State private var model = WatchDeckListModel()
 
     var body: some View {
         Group {
-            switch state {
+            switch model.state {
             case .loading:
                 ProgressView()
             case .failed:
@@ -62,7 +23,7 @@ struct WatchDeckListView: View {
                 } description: {
                     Text("The collection couldn't be read.", bundle: .module)
                 } actions: {
-                    Button(L("Try Again")) { Task { await loadDecks() } }
+                    Button(L("Try Again")) { Task { await model.load() } }
                 }
             case .loaded(let loaded) where loaded.isEmpty:
                 ContentUnavailableView {
@@ -70,25 +31,17 @@ struct WatchDeckListView: View {
                 } description: {
                     Text("Sync to bring your decks over from iPhone.", bundle: .module)
                 } actions: {
-                    Button(L("Sync")) { Task { await sync() } }
-                        .disabled(isSyncing)
+                    Button(L("Sync")) { Task { await model.sync() } }
+                        .disabled(model.isSyncing)
                 }
             case .loaded:
                 List {
-                    ForEach(rows) { item in
-                        WatchDeckRow(
-                            name: item.name,
-                            counts: item.counts,
-                            deck: item.deck,
-                            hasChildren: item.hasChildren,
-                            depth: item.depth,
-                            isExpanded: expandedDecks.contains(item.id),
-                            onToggle: { toggleExpansion(item.id) }
-                        )
+                    ForEach(model.rows) { row in
+                        WatchDeckRow(row: row) { model.toggle(row.id) }
                     }
                 }
                 .refreshable {
-                    await loadDecks()
+                    await model.load()
                 }
             }
         }
@@ -104,176 +57,95 @@ struct WatchDeckListView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    destination = .syncMenu
+                    model.destination = .syncMenu
                 } label: {
-                    if isSyncing {
+                    if model.isSyncing {
                         ProgressView()
                     } else {
                         Image(systemName: "arrow.clockwise")
                     }
                 }
-                .accessibilityLabel(isSyncing ? L("Syncing") : L("Sync"))
-                .disabled(isSyncing || isLoadingDecks)
+                .accessibilityLabel(model.isSyncing ? L("Syncing") : L("Sync"))
+                .disabled(model.isSyncing || model.isLoading)
             }
         }
         .alert(L("Sync Failed"), isPresented: Binding(
-            get: { syncError != nil },
-            set: { if !$0 { syncError = nil } }
+            get: { model.syncError != nil },
+            set: { if !$0 { model.syncError = nil } }
         )) {
-            Button(L("Try Again")) { Task { await sync() } }
-            Button(L("Switch Account")) { destination = .login }
+            Button(L("Try Again")) { Task { await model.sync() } }
+            Button(L("Switch Account")) { model.destination = .login }
             Button(L("Cancel"), role: .cancel) {}
         } message: {
-            Text(syncError ?? "")
+            Text(model.syncError ?? "")
         }
         .confirmationDialog(
             L("Replace the decks on this watch?"),
-            isPresented: $confirmReplace,
+            isPresented: $model.confirmsReplacing,
             titleVisibility: .visible
         ) {
             Button(L("Replace"), role: .destructive) {
-                Task { await sync { try await syncClient.fullSync(.download) } }
+                Task { await model.replaceWithServer() }
             }
             Button(L("Cancel"), role: .cancel) {}
         } message: {
             Text("The watch and the server no longer match. Reviews made only on this watch will be lost.", bundle: .module)
         }
-        .sheet(item: $destination) { target in
+        .sheet(item: $model.destination) { target in
             switch target {
             case .syncMenu:
                 // WatchOS sheet: minimal actions
                 VStack {
                     Button(L("Sync")) {
-                        destination = nil
-                        Task { await sync() }
+                        model.destination = nil
+                        Task { await model.sync() }
                     }
                     Button(L("Switch Account")) {
-                        destination = .login
+                        model.destination = .login
                     }
                 }
                 .padding()
             case .login:
                 WatchLoginView(onLoginSuccess: {
-                    destination = nil
-                    Task { await sync() }
+                    model.destination = nil
+                    Task { await model.sync() }
                 })
             }
         }
         .task {
-            await loadDecks()
-        }
-    }
-
-    private func sync() async {
-        await sync { try await syncClient.sync() }
-    }
-
-    private func sync(_ work: () async throws -> Void) async {
-        guard KeychainHelper.loadEndpoint() != nil, KeychainHelper.loadHostKey() != nil else {
-            destination = .login
-            return
-        }
-        isSyncing = true
-        do {
-            try await work()
-            await loadDecks()
-        } catch let error as SyncError where error == .fullSyncRequired {
-            confirmReplace = true
-        } catch let error as SyncError where error == .fullUploadRequired {
-            syncError = L("The server has no cards yet. Sync your iPhone first.")
-        } catch {
-            logger.error("Sync error: \(error)")
-            syncError = error.localizedDescription
-        }
-        isSyncing = false
-    }
-
-    private var isLoadingDecks: Bool {
-        if case .loading = state { return true }
-        return false
-    }
-
-    private func loadDecks() async {
-        do {
-            state = .loaded(try await deckClient.fetchTree())
-        } catch {
-            logger.error("Deck load error: \(error)")
-            state = .failed
-        }
-        rebuildRows()
-    }
-    private func toggleExpansion(_ id: DeckID) {
-        if expandedDecks.contains(id) {
-            expandedDecks.remove(id)
-        } else {
-            expandedDecks.insert(id)
-        }
-        rebuildRows()
-    }
-    // MARK: - Flattened view support for collapsible hierarchy
-    private struct FlattenedItem: Identifiable {
-        let id: DeckID
-        let name: String
-        let counts: DeckCounts
-        let deck: DeckInfo
-        let hasChildren: Bool
-        let depth: Int
-    }
-    private func rebuildRows() {
-        rows = flatten(tree)
-    }
-    private func flatten(_ nodes: [DeckTreeNode], depth: Int = 0) -> [FlattenedItem] {
-        nodes.flatMap { node -> [FlattenedItem] in
-            var result = [
-                FlattenedItem(
-                    id: node.id,
-                    name: node.name.trimmingCharacters(in: .whitespacesAndNewlines),
-                    counts: node.counts,
-                    deck: node.asDeckInfo,
-                    hasChildren: !node.children.isEmpty,
-                    depth: depth
-                )
-            ]
-            if expandedDecks.contains(node.id) {
-                result.append(contentsOf: flatten(node.children, depth: depth + 1))
-            }
-            return result
+            await model.load()
         }
     }
 }
+
 private struct WatchDeckRow: View {
-    let name: String
-    let counts: DeckCounts
-    let deck: DeckInfo
-    let hasChildren: Bool
-    let depth: Int
-    let isExpanded: Bool
+    let row: WatchDeckListModel.Row
     let onToggle: () -> Void
     // Indentation per depth level (modifiable to adjust layout density)
     static let indentPerLevel: CGFloat = 12
     var body: some View {
         HStack {
             // Text content is left-aligned; chevron is right-aligned for collapsible nodes
-            NavigationLink(value: deck) {
+            NavigationLink(value: row.deck) {
                 VStack(alignment: .leading) {
-                    Text(name)
+                    Text(row.name)
                         .font(.body)
-                    DeckCountsView(counts: counts)
+                    DeckCountsView(counts: row.deck.counts)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if hasChildren {
+            if row.hasChildren {
                 Button(action: onToggle) {
                     Image(systemName: "chevron.right")
                         .font(.headline)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .rotationEffect(.degrees(row.isExpanded ? 90 : 0))
                         .frame(width: 20)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("Subdecks"))
-                .accessibilityValue(isExpanded ? L("Expanded") : L("Collapsed"))
+                .accessibilityValue(row.isExpanded ? L("Expanded") : L("Collapsed"))
             }
         }
-        .padding(.leading, CGFloat(depth) * Self.indentPerLevel)
+        .padding(.leading, CGFloat(row.depth) * Self.indentPerLevel)
     }
 }

@@ -11,7 +11,6 @@ import Theme
 import AppCore
 import AnkiKit
 import AnkiClients
-import AnkiSync
 import Dependencies
 import Sharing
 
@@ -24,10 +23,7 @@ struct SyncSheetContent: View {
     @Environment(\.palette) private var palette
 
     let state: SyncCoordinator.SyncState
-    /// The Mac to sync with. Replaces the server.
-    var mac: String?
-    let endpoint: String?
-    let username: String?
+    let account: SyncAccount
     let logEntries: [SyncLogEntry]
     let lastSyncedLabel: String
     let onDone: () -> Void
@@ -98,18 +94,18 @@ struct SyncSheetContent: View {
     @ViewBuilder
     private var serverConfigSection: some View {
         VStack(spacing: 8) {
-            if let endpoint = mac ?? endpoint {
+            if let partner = account.mac ?? account.server {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(mac == nil ? L("Server") : L("Mac"))
+                        Text(account.mac == nil ? L("Server") : L("Mac"))
                             .amgiFont(.caption)
                             .foregroundStyle(palette.textSecondary)
-                        Text(endpoint)
+                        Text(partner)
                             .amgiFont(.caption)
                             .foregroundStyle(palette.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        if mac == nil, let username {
+                        if account.mac == nil, let username = account.username {
                             Text(username)
                                 .amgiFont(.caption)
                                 .foregroundStyle(palette.textTertiary)
@@ -173,7 +169,7 @@ struct SyncSheetContent: View {
                 .foregroundStyle(palette.textSecondary)
             Text("Sync Is Not Set Up", bundle: .module)
                 .amgiFont(.sectionHeading)
-            Text(KeychainHelper.migrationNotice ?? L("Sync with Anki on your Mac or with a sync server."))
+            Text(account.notice ?? L("Sync with Anki on your Mac or with a sync server."))
                 .amgiFont(.caption)
                 .foregroundStyle(palette.textSecondary)
                 .multilineTextAlignment(.center)
@@ -360,8 +356,7 @@ struct SyncSheetContent: View {
 #Preview("Success") {
     SyncSheetContent(
         state: .success,
-        endpoint: "https://sync.example.com",
-        username: "user",
+        account: SyncAccount(server: "https://sync.example.com", username: "user", isSignedIn: true),
         logEntries: [],
         lastSyncedLabel: "Last synced yesterday",
         onDone: {},
@@ -376,8 +371,7 @@ struct SyncSheetContent: View {
 #Preview("Not set up") {
     SyncSheetContent(
         state: .notSetUp,
-        endpoint: nil,
-        username: nil,
+        account: SyncAccount(),
         logEntries: [],
         lastSyncedLabel: "Last synced yesterday",
         onDone: {},
@@ -392,8 +386,7 @@ struct SyncSheetContent: View {
 #Preview("Full sync required") {
     SyncSheetContent(
         state: .needsFullSync(.diverged),
-        endpoint: "https://sync.example.com",
-        username: "user",
+        account: SyncAccount(server: "https://sync.example.com", username: "user", isSignedIn: true),
         logEntries: [],
         lastSyncedLabel: "Last synced yesterday",
         onDone: {},

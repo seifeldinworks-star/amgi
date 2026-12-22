@@ -1,5 +1,6 @@
 import AnkiKit
 import AnkiServices
+import AnkiSync
 import Dependencies
 import Foundation
 import ImageIO

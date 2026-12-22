@@ -12,7 +12,7 @@ Tuist lists `AnkiProtoBridge` under `AnkiServices`, not as a direct dependency o
 | `AnkiProtoBridge` | `Request<R>` factories, protobuf conversions, `ServiceCatalog.swift`. Return Swift values to callers. |
 | `AnkiServices` | Engine facades such as `DecksService` and `SyncService`. |
 | `AnkiClients` | `@DependencyClient` structs + live values. The UI's entry point. |
-| `AnkiSync` | `KeychainHelper`, scoped per profile. |
+| `AnkiSync` | `KeychainHelper`, scoped per profile. `SyncError` and its translated text. Screens read the account through `SyncClient.account`. |
 | `AmgiCardWeb` | Swift helpers for card HTML, assets and native rendering. |
 | `AnkiRustLib.xcframework` | Binary dependency of `AnkiBackend`: iOS device, iOS simulator and watchOS simulator. |
 

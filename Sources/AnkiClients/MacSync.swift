@@ -24,7 +24,7 @@ final class MacSync: Sendable {
 
         await stopMedia()
         Self.removeTemporaryFiles()
-        guard let paths = backend.collectionPaths else { throw SyncError(message: "No collection is open.") }
+        guard let paths = backend.collectionPaths else { throw SyncError.noCollection }
         var pairing = saved
         if let address = await MacBrowser.address(of: saved.name) {
             (pairing.host, pairing.port) = address
@@ -56,7 +56,7 @@ final class MacSync: Sendable {
             try Task.checkCancellation()
             if try await backendOffload({ try service.replaceCollection(copy, version) }) { return }
         }
-        throw SyncError(message: "The cards kept changing during the sync. Try again.")
+        throw SyncError.cardsKeptChanging
     }
 
     /// SQLite leaves files next to a copy, and a sync that iOS killed leaves all of its own.
@@ -127,9 +127,9 @@ final class MacSync: Sendable {
     private static func explained(_ error: any Error, mac: String) -> any Error {
         switch error {
         case let refusal as MacConnection.Refusal where refusal.reason == "not_paired": SyncError.authFailed
-        case let refusal as MacConnection.Refusal: SyncError(message: refusal.message)
+        case let refusal as MacConnection.Refusal: SyncError.other(refusal.message)
         case let error as URLError where error.code != .cancelled:
-            SyncError(message: "Can't reach Anki on \(mac). Open Anki there and check that both devices use the same Wi-Fi.")
+            SyncError.macUnreachable(name: mac)
         case is URLError: CancellationError()
         default: error
         }

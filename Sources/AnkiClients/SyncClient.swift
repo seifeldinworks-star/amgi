@@ -6,12 +6,17 @@
 //
 
 public import AnkiKit
+public import AnkiSync
 public import Dependencies
 import DependenciesMacros
 import Foundation
 
 @DependencyClient
 public struct SyncClient: Sendable {
+    public var account: @Sendable () -> SyncAccount = { SyncAccount() }
+    /// Leaves the Mac, or signs out of the server. The server's address stays
+    /// for the next sign-in unless `forgettingServer`.
+    public var signOut: @Sendable (_ forgettingServer: Bool) -> Void
     public var sync: @Sendable () async throws -> Void
     public var fullSync: @Sendable (_ direction: SyncDirection) async throws -> Void
     public var progress: @Sendable () throws -> SyncProgress?
@@ -27,11 +32,9 @@ public struct SyncClient: Sendable {
     /// 4. full-uploading the merged result back to the server
     /// 5. deleting the temporary .apkg on success
     ///
-    /// Reports progress via the optional callback (e.g. "Backing up local...",
-    /// "Downloading from server...", "Merging...", "Uploading merged
-    /// collection..."). On partial failure, the temporary .apkg is left on disk
-    /// and its path is surfaced in `SyncError.recoveryBackupPath`.
-    public var merge: @Sendable (_ progress: (@Sendable (String) -> Void)?) async throws -> Void
+    /// Calls `progress` as each step starts. On partial failure, the temporary
+    /// .apkg is left on disk and `SyncError.mergeFailed` carries its path.
+    public var merge: @Sendable (_ progress: @escaping @Sendable (MergeStep) -> Void) async throws -> Void
 }
 
 extension SyncClient: TestDependencyKey {

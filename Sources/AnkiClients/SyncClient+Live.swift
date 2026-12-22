@@ -69,17 +69,19 @@ extension SyncClient: DependencyKey {
         @Dependency(\.importExportService) var importExportService
 
         return Self(
+            account: { .saved() },
+            signOut: { forgetAccount(forgettingServer: $0) },
             sync: {
                 if let mac = KeychainHelper.loadMac() {
                     logger.info("Starting sync with the Mac")
                     return try await MacSync.shared.sync(with: mac)
                 }
-                let (endpoint, hostKey) = try syncCredentials()
+                let (endpoint, hostKey) = try credentials()
                 logger.info("Starting sync")
                 try await syncService.sync(endpoint, hostKey)
             },
             fullSync: { direction in
-                let (endpoint, hostKey) = try syncCredentials()
+                let (endpoint, hostKey) = try credentials()
                 try await syncService.fullSync(endpoint, hostKey, direction, true)
             },
             progress: { KeychainHelper.loadMac() == nil ? try syncService.progress() : nil },
@@ -92,7 +94,7 @@ extension SyncClient: DependencyKey {
             },
             abortSync: { try await syncService.abortSync() },
             merge: { progress in
-                let (endpoint, hostKey) = try syncCredentials()
+                let (endpoint, hostKey) = try credentials()
 
                 try await runMerge(
                     in: mergeBackupsFolder,
@@ -119,7 +121,7 @@ extension SyncClient: DependencyKey {
     static func runMerge(
         in folder: URL,
         now: Date = Date(),
-        progress: (@Sendable (String) -> Void)? = nil,
+        progress: @Sendable (MergeStep) -> Void = { _ in },
         exportBackup: (String) async throws -> Void,
         fullSync: (SyncDirection, Bool) async throws -> Void,
         importBackup: (String) async throws -> Void
@@ -128,37 +130,30 @@ extension SyncClient: DependencyKey {
         let backupURL = try makeMergeBackupURL(in: folder, now: now)
         let backupPath = backupURL.path
 
-        progress?("Backing up local collection...")
+        progress(.backup)
         logger.info("Merge: exporting local backup to \(backupPath)")
         do {
             try await exportBackup(backupPath)
         } catch {
             removeMergeBackup(at: backupURL)
-            throw SyncError(message: "Merge failed during backup: \(error.localizedDescription)")
+            throw SyncError.mergeFailed(.backup, reason: error.localizedDescription, backupPath: nil)
         }
 
-        func wrap(_ stage: String, _ work: () async throws -> Void) async throws {
+        func run(_ step: MergeStep, _ work: () async throws -> Void) async throws {
+            progress(step)
             do {
                 try Task.checkCancellation()
                 try await work()
                 try Task.checkCancellation()
             } catch {
-                logger.error("Merge failed at \(stage): \(error.localizedDescription)")
-                throw SyncError(
-                    message: "Merge failed during \(stage): \(error.localizedDescription). Local backup saved at \(backupPath).",
-                    recoveryBackupPath: backupPath
-                )
+                logger.error("Merge failed at \(step): \(error.localizedDescription)")
+                throw SyncError.mergeFailed(step, reason: error.localizedDescription, backupPath: backupPath)
             }
         }
 
-        progress?("Downloading from server...")
-        try await wrap("download") { try await fullSync(.download, false) }
-
-        progress?("Merging in local data...")
-        try await wrap("merge import") { try await importBackup(backupPath) }
-
-        progress?("Uploading merged collection...")
-        try await wrap("upload") { try await fullSync(.upload, true) }
+        try await run(.download) { try await fullSync(.download, false) }
+        try await run(.combine) { try await importBackup(backupPath) }
+        try await run(.upload) { try await fullSync(.upload, true) }
 
         removeMergeBackup(at: backupURL)
         logger.info("Merge complete")
@@ -167,51 +162,5 @@ extension SyncClient: DependencyKey {
     private static func removeMergeBackup(at url: URL) {
         try? FileManager.default.removeItem(at: url)
         try? FileManager.default.removeItem(atPath: ImportExportService.collectionCopy(forMergePackage: url.path))
-    }
-
-    private static func syncCredentials() throws -> (String, String) {
-        let endpoint = try KeychainHelper.syncEndpoint()
-        guard let key = KeychainHelper.loadHostKey(), !key.isEmpty else { throw SyncError.authFailed }
-        return (endpoint, key)
-    }
-
-    /// Links this profile with the Mac called `name`, which shows `code`.
-    /// From then on it syncs with that Mac and no longer with a server.
-    public static func pair(mac name: String, code: String, phoneName: String) async throws {
-        let profile = ProfileScope.current()
-        guard let address = await MacBrowser.address(of: name) else {
-            throw SyncError(message: "Can't reach \(name). Check that both devices use the same Wi-Fi.")
-        }
-        let pairing = try await MacConnection.pair(
-            name: name, host: address.host, port: address.port, code: code, phoneName: phoneName
-        )
-        try Task.checkCancellation()
-        guard ProfileScope.current() == profile else { throw CancellationError() }
-        try KeychainHelper.saveMac(pairing)
-    }
-
-    /// Signs in to `server` and stores it with the credentials. Nothing is
-    /// stored unless the server accepts them.
-    public static func login(
-        server: String,
-        username: String,
-        password: String
-    ) async throws -> String {
-        @Dependency(\.syncService) var syncService
-
-        let profile = ProfileScope.current()
-        let previous = KeychainHelper.loadEndpoint()
-        let endpoint = try SyncEndpoint.normalized(server)
-        let hostKey = try await syncService.login(endpoint, username, password)
-        try Task.checkCancellation()
-        guard ProfileScope.current() == profile, KeychainHelper.loadEndpoint() == previous else {
-            throw CancellationError()
-        }
-        guard !hostKey.isEmpty else { throw SyncError.authFailed }
-        try KeychainHelper.saveEndpoint(endpoint)
-        try KeychainHelper.saveHostKey(hostKey)
-        try KeychainHelper.saveUsername(username)
-        KeychainHelper.deleteMac()
-        return hostKey
     }
 }

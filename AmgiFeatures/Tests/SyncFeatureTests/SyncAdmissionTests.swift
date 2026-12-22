@@ -1,5 +1,6 @@
 import AnkiClients
 import AnkiKit
+import AnkiSync
 import AppShared
 import Dependencies
 import Foundation
@@ -67,7 +68,8 @@ import Testing
         }
     }
 
-    @Test func cancellationPreservesMergeRecoveryLocation() async throws {
+    @Test func cancelledMergeStillTellsWhereTheCardsAre() async throws {
+        let failure = SyncError.mergeFailed(.download, reason: "Interrupted", backupPath: "/synthetic/backup.apkg")
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -78,7 +80,7 @@ import Testing
             $0.syncClient.merge = { _ in
                 signal.finish()
                 for await _ in resume {}
-                throw SyncError(message: "Interrupted", recoveryBackupPath: "/synthetic/backup.apkg")
+                throw failure
             }
             $0.syncClient.abortSync = { finish.finish() }
         } operation: {
@@ -90,11 +92,7 @@ import Testing
             for await _ in started {}
             await #expect(throws: SyncError.self) { try await coordinator.runShortcut() }
             await coordinator.cancelAndWait()
-            guard case .error(let message) = coordinator.state else {
-                Issue.record("Lost recovery location")
-                return
-            }
-            #expect(message.contains("/synthetic/backup.apkg"))
+            #expect(coordinator.state == .error(failure.localizedDescription))
         }
     }
 }

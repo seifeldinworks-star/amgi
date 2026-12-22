@@ -74,7 +74,7 @@ extension SyncService: DependencyKey {
                         // Reporting success here would tell the user their
                         // work is safe when nothing was transferred.
                         logger.error("Unrecognized sync state: \(v)")
-                        throw SyncError(message: "The server reported an unrecognized sync state (\(v)). Nothing was transferred.")
+                        throw SyncError.unknownServerState(v)
                     }
                 } catch let error as BackendError {
                     logger.error("Sync error: \(error.message)")
@@ -99,21 +99,21 @@ extension SyncService: DependencyKey {
                 do {
                     return try await backend.invoke(.mediaSyncStatus)
                 } catch let error as BackendError {
-                    throw SyncError(message: error.message)
+                    throw SyncError.other(error.message)
                 }
             },
             abortMediaSync: {
                 do {
                     try await backend.invoke(.abortMediaSync)
                 } catch let error as BackendError {
-                    throw SyncError(message: error.message)
+                    throw SyncError.other(error.message)
                 }
             },
             abortSync: {
                 do {
                     try await backend.invoke(.abortSync)
                 } catch let error as BackendError {
-                    throw SyncError(message: error.message)
+                    throw SyncError.other(error.message)
                 }
             },
             login: { endpoint, username, password in
@@ -136,12 +136,9 @@ extension SyncService: DependencyKey {
 func syncError(from error: BackendError, endpoint: String) -> SyncError {
     if error.isSyncAuthError { return .authFailed }
     guard error.kind == .networkError, SyncEndpoint.isPrivate(endpoint) else {
-        return SyncError(message: error.message)
+        return .other(error.message)
     }
-    return SyncError(message: """
-        Can't reach \(endpoint). Check that the computer is on and on the same network, \
-        and that Amgi is allowed in Settings > Privacy & Security > Local Network.
-        """)
+    return .serverUnreachable(address: endpoint)
 }
 
 extension SyncService: TestDependencyKey {

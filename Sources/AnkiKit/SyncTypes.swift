@@ -5,29 +5,9 @@
 //  Created by Vladimir Gusev on 27.03.2026.
 //
 
-public import Foundation
-
 public enum SyncDirection: Sendable {
     case upload
     case download
-}
-
-public struct SyncError: Error, LocalizedError, Sendable, Equatable {
-    public let message: String
-    /// When set, an in-progress merge failed and the local-collection backup
-    /// .apkg has been left on disk at this path so the user can recover.
-    public let recoveryBackupPath: String?
-
-    public init(message: String, recoveryBackupPath: String? = nil) {
-        self.message = message
-        self.recoveryBackupPath = recoveryBackupPath
-    }
-
-    public var errorDescription: String? { message }
-
-    public static let authFailed = SyncError(message: "The username or password is wrong.")
-    public static let fullSyncRequired = SyncError(message: "Full sync required")
-    public static let fullUploadRequired = SyncError(message: "Full upload required")
 }
 
 /// How far a running collection sync is.

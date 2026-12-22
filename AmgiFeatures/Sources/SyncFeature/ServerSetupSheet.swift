@@ -6,7 +6,7 @@
 //
 
 import AnkiClients
-import AnkiSync
+import Dependencies
 import SwiftUI
 import Theme
 import UI
@@ -17,11 +17,20 @@ struct ServerSetupSheet: View {
     @Binding var isPresented: Bool
     let onConnected: () -> Void
 
-    @State private var server = KeychainHelper.loadEndpoint() ?? ""
-    @State private var username = KeychainHelper.loadUsername() ?? ""
+    @State private var server: String
+    @State private var username: String
     @State private var password = ""
     @State private var isConnecting = false
     @State private var errorMessage: String?
+
+    init(isPresented: Binding<Bool>, onConnected: @escaping () -> Void) {
+        @Dependency(\.syncClient) var syncClient
+        let account = syncClient.account()
+        _isPresented = isPresented
+        self.onConnected = onConnected
+        _server = State(initialValue: account.server ?? "")
+        _username = State(initialValue: account.username ?? "")
+    }
 
     private var canConnect: Bool {
         !isConnecting && !password.isEmpty
@@ -93,7 +102,7 @@ private extension ServerSetupSheet {
     func connect() async {
         errorMessage = nil
         do {
-            _ = try await SyncClient.login(
+            try await SyncClient.login(
                 server: server,
                 username: username.trimmingCharacters(in: .whitespacesAndNewlines),
                 password: password

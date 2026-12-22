@@ -11,7 +11,6 @@ import Theme
 import AppCore
 import AnkiKit
 import AnkiClients
-import AnkiSync
 import Dependencies
 import Sharing
 
@@ -33,9 +32,7 @@ struct SyncSheet: View {
     var body: some View {
         SyncSheetContent(
             state: coordinator.state,
-            mac: KeychainHelper.loadMac()?.name,
-            endpoint: KeychainHelper.loadEndpoint(),
-            username: KeychainHelper.loadUsername(),
+            account: coordinator.account,
             logEntries: coordinator.logEntries,
             lastSyncedLabel: lastSyncedLabel,
             onDone: { isPresented = false },
@@ -45,6 +42,7 @@ struct SyncSheet: View {
             onFullSync: { direction in Task { await coordinator.confirmFullSync(direction: direction) } },
             onMerge: { Task { await coordinator.mergeFullSync() } }
         )
+        .onAppear { coordinator.refreshAccount() }
         .serverSetupSheet(isPresented: $showServerSetup) {
             Task { await coordinator.startOrSetUp() }
         }

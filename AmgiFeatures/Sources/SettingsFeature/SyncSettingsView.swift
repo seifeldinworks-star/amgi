@@ -8,16 +8,12 @@
 import SwiftUI
 import Theme
 import AppCore
-import AnkiSync
+import AnkiClients
 import Dependencies
 import SyncFeature
 
 struct SyncSettingsView: View {
     @Dependency(\.syncCoordinator) private var coordinator
-    @State private var mac: String?
-    @State private var endpoint: String?
-    @State private var username: String?
-    @State private var isLoggedIn = false
     @State private var showServerSetup = false
     @State private var showDisableConfirm = false
     @State private var showLogoutConfirm = false
@@ -26,9 +22,9 @@ struct SyncSettingsView: View {
 
     var body: some View {
         SettingsPage {
-            if let mac {
+            if let mac = coordinator.account.mac {
                 macSections(mac)
-            } else if let endpoint {
+            } else if let endpoint = coordinator.account.server {
                 configuredSections(endpoint: endpoint)
             } else {
                 disabledSection
@@ -37,16 +33,15 @@ struct SyncSettingsView: View {
         .navigationTitle(L("Sync"))
         .navigationBarTitleDisplayMode(.inline)
         .serverSetupSheet(isPresented: $showServerSetup) {
-            refreshAccount()
             Task { await coordinator.startOrSetUp() }
         }
-        .onAppear(perform: refreshAccount)
+        .onAppear { coordinator.refreshAccount() }
         .confirmationDialog(
             L("Disable Sync?"),
             isPresented: $showDisableConfirm,
             titleVisibility: .visible
         ) {
-            Button(L("Disable"), role: .destructive) { signOut(forgettingServer: true) }
+            Button(L("Disable"), role: .destructive) { coordinator.signOut(forgettingServer: true) }
             Button(L("Cancel"), role: .cancel) {}
         } message: {
             Text("Removes the server, credentials, and switches the app to local-only mode.", bundle: .module)
@@ -65,7 +60,7 @@ struct SyncSettingsView: View {
             }
             SettingsSeparator()
             SettingsButtonRow(title: L("Disconnect"), systemImage: "iphone.slash", isDestructive: true) {
-                signOut(forgettingServer: false)
+                coordinator.signOut(forgettingServer: false)
             }
         }
         .padding(.top, AmgiSpacing.lg)
@@ -88,8 +83,8 @@ struct SyncSettingsView: View {
 
         SettingsSectionHeader(title: L("Account"))
         SettingsGroup {
-            if isLoggedIn {
-                if let username, !username.isEmpty {
+            if coordinator.account.isSignedIn {
+                if let username = coordinator.account.username, !username.isEmpty {
                     SettingsValueRow(
                         title: L("Username"),
                         value: username,
@@ -120,7 +115,7 @@ struct SyncSettingsView: View {
             ) {
                 showServerSetup = true
             }
-            if isLoggedIn {
+            if coordinator.account.isSignedIn {
                 SettingsSeparator()
                 SettingsButtonRow(
                     title: L("Log Out…"),
@@ -134,7 +129,7 @@ struct SyncSettingsView: View {
                     isPresented: $showLogoutConfirm,
                     titleVisibility: .visible
                 ) {
-                    Button(L("Log Out"), role: .destructive) { signOut(forgettingServer: false) }
+                    Button(L("Log Out"), role: .destructive) { coordinator.signOut(forgettingServer: false) }
                     Button(L("Cancel"), role: .cancel) {}
                 } message: {
                     Text("Removes the stored credentials for this server. Your local collection is unaffected; you can sign in again at any time.", bundle: .module)
@@ -174,21 +169,7 @@ struct SyncSettingsView: View {
             }
         }
         .padding(.top, AmgiSpacing.lg)
-        SettingsFootnote(KeychainHelper.migrationNotice ?? L("Anki Premium works offline. You can sync with Anki on your Mac or with a sync server."))
-    }
-}
-
-private extension SyncSettingsView {
-    func refreshAccount() {
-        mac = KeychainHelper.loadMac()?.name
-        endpoint = KeychainHelper.loadEndpoint()
-        username = KeychainHelper.loadUsername()
-        isLoggedIn = KeychainHelper.loadHostKey()?.isEmpty == false
-    }
-
-    func signOut(forgettingServer: Bool) {
-        coordinator.signOut(forgettingServer: forgettingServer)
-        refreshAccount()
+        SettingsFootnote(coordinator.account.notice ?? L("Anki Premium works offline. You can sync with Anki on your Mac or with a sync server."))
     }
 }
 
