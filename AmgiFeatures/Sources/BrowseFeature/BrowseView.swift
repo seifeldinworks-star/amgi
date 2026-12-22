@@ -36,6 +36,7 @@ package struct BrowseView: View {
     @State private var destination: BrowseDestination?
     @State private var pendingTool: BrowseTool?
     @FocusState private var searchFocused: Bool
+    private var title = L("Browse")
 
     package init() {
         _model = State(initialValue: BrowseModel())
@@ -46,6 +47,14 @@ package struct BrowseView: View {
         let model = BrowseModel()
         model.activeTag = tag
         _model = State(initialValue: model)
+    }
+
+    /// The notes a search finds, under a name of their own.
+    package init(title: String, scope: String) {
+        let model = BrowseModel()
+        model.scope = scope
+        _model = State(initialValue: model)
+        self.title = title
     }
 
     /// Seeded init for previews and tests — `BrowseModel` stays package-internal
@@ -74,7 +83,7 @@ package struct BrowseView: View {
 
     private var decoratedContent: some View {
         dialogContent
-            .navigationTitle(selectionState.isSelectMode ? L("\(selectionState.count) selected") : L("Browse"))
+            .navigationTitle(selectionState.isSelectMode ? L("\(selectionState.count) selected") : title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .toolbarVisibility(selectionState.isSelectMode ? .hidden : .automatic, for: .tabBar)
@@ -334,7 +343,7 @@ struct BrowseContent: View {
     @ViewBuilder
     private var statefulContent: some View {
         if model.notes.isEmpty && !model.isLoading && model.searchText.isEmpty
-            && model.activeDeck == nil && model.activeTag == nil {
+            && model.activeDeck == nil && model.activeTag == nil && model.scope == nil {
             ContentUnavailableView(
                 L("Browse Notes"),
                 systemImage: "magnifyingglass",

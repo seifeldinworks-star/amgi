@@ -61,6 +61,7 @@ public final class ReviewSession {
     public var answerRepeatsFront: Bool { shown.answerRepeatsFront }
     /// The current card's deck preset, from its home deck.
     public var deckOptions: DeckConfig.Config { shown.deckOptions }
+    public var topic: CardTopic { shown.topic }
     public private(set) var answerTapCount: Int = 0
     public private(set) var tappedRating: Rating = .good
     public private(set) var undoneCount: Int = 0

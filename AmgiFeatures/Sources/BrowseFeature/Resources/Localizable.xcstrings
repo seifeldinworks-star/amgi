@@ -1007,6 +1007,34 @@
         }
       }
     },
+    "Choose a medical system for USMLE or general medicine, and the statistics count the note there." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USMLEまたは一般医学の器官系を選ぶと、統計でそこに数えられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USMLE 또는 일반 의학의 계통을 선택하면 통계에서 해당 계통으로 집계됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为 USMLE 或普通医学选择一个医学系统，统计时会将该笔记计入其中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為 USMLE 或一般醫學選擇一個醫學系統，統計時會將該筆記計入其中。"
+          }
+        }
+      }
+    },
     "Clear flag" : {
       "localizations" : {
         "ja" : {
@@ -3237,6 +3265,34 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無"
+          }
+        }
+      }
+    },
     "None of its cards are suspended" : {
       "localizations" : {
         "ja" : {
@@ -4543,6 +4599,34 @@
         }
       }
     },
+    "Subjects" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "科目"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "과목"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学科"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學科"
+          }
+        }
+      }
+    },
     "Suspend" : {
       "localizations" : {
         "ja" : {
@@ -4641,6 +4725,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "擱置卡片"
+          }
+        }
+      }
+    },
+    "Systems" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "器官系"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계통"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統"
           }
         }
       }

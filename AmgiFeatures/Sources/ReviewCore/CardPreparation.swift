@@ -33,6 +33,16 @@ struct PreparedCard: Sendable {
     /// front's sounds are on the answer without being part of the answer.
     var answerRepeatsFront = true
     var deckOptions = DeckConfig.Config()
+    var topic = CardTopic()
+}
+
+/// What the tags and the deck of a card say it is about.
+public struct CardTopic: Equatable, Sendable {
+    public var system: MedicalSystem?
+    /// The question banks it was made from.
+    public var sources: [QuestionBank.Source] = []
+
+    public var isEmpty: Bool { system == nil && sources.isEmpty }
 }
 
 /// Makes the cards of one session ready to be shown: a queued card goes in, a
@@ -47,6 +57,7 @@ final class CardPreparation {
 
     private var knownNotetypes: [NotetypeID: Notetype] = [:]
     private var knownDeckOptions: [DeckID: DeckConfig.Config] = [:]
+    private var deckNames: Task<[DeckID: String], Never>?
     private var next: (id: CardID, card: Task<PreparedCard, Never>)?
 
     func card(for queued: QueuedReviewCard) async -> PreparedCard {
@@ -90,10 +101,24 @@ final class CardPreparation {
     }
 
     private func prepare(_ queued: QueuedReviewCard) async -> ReadCard {
-        await prepareCard(
+        var read = await prepareCard(
             for: queued, notes: notes, cardRendering: rendering, notetypesClient: notetypes, decks: decks,
             knownNotetypes: knownNotetypes, knownDeckOptions: knownDeckOptions[queued.card.homeDeckID]
         )
+        read.card.topic = await cardTopic(
+            tags: read.card.note?.tags ?? "", deckName: allDeckNames().value[queued.card.homeDeckID]
+        )
+        return read
+    }
+
+    private func allDeckNames() -> Task<[DeckID: String], Never> {
+        if let deckNames { return deckNames }
+        let task = Task { [decks] in
+            let all = (try? await decks.fetchAll()) ?? []
+            return Dictionary(all.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        }
+        deckNames = task
+        return task
     }
 
     private func remember(_ prepared: ReadCard, of queued: QueuedReviewCard) -> PreparedCard {
@@ -103,6 +128,14 @@ final class CardPreparation {
         if let options = prepared.deckOptions { knownDeckOptions[queued.card.homeDeckID] = options }
         return prepared.card
     }
+}
+
+@concurrent
+private func cardTopic(tags: String, deckName: String?) async -> CardTopic {
+    let tags = tags.split(separator: " ").map(String.init)
+    return CardTopic(
+        system: MedicalSystem.main(tags: tags, deckName: deckName), sources: QuestionBank.sources(in: tags)
+    )
 }
 
 /// Applies the R11 resolution order — template override → global preference

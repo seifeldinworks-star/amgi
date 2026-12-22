@@ -23,6 +23,8 @@ import OSLog
 @MainActor
 final class BrowseModel {
     var searchText = ""
+    /// A search the screen was opened for. Every other filter works inside it.
+    @ObservationIgnored var scope: String?
     /// Surfaced when a batch mutation fails.
     var errorMessage: String?
     /// Every match, in order. The engine sorts, so the order covers the whole
@@ -196,7 +198,7 @@ final class BrowseModel {
     // MARK: - Query
 
     private func buildQuery() -> String {
-        var parts: [String] = []
+        var parts = [scope].compactMap(\.self)
         if let activeDeck { parts.append(DeckSearch.term(activeDeck)) }
         if let activeTag { parts.append(DeckSearch.tagTerm(activeTag)) }
         let typed = searchText.trimmingCharacters(in: .whitespaces)

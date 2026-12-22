@@ -105,6 +105,12 @@ struct ReviewContent: View {
 
                 statusRow
 
+                if session.startError == nil, session.currentCardId != nil, !session.isFinished,
+                   !session.topic.isEmpty {
+                    CardTopicBar(topic: session.topic, showsSystem: session.showAnswer)
+                        .environment(\.reviewChromeForeground, chromeForeground)
+                }
+
                 if let startError = session.startError {
                     ReviewStartFailureView(message: startError) { session.start() }
                 } else if session.isFinished {

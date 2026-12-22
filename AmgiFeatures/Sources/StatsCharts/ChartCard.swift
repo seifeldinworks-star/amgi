@@ -3,7 +3,7 @@
 //  StatsCharts
 //
 
-import SwiftUI
+public import SwiftUI
 import Theme
 import UI
 
@@ -63,12 +63,14 @@ struct ChartPlaceholder: View {
 }
 
 /// Numbers under a chart: in a row, or below each other in large text.
-struct ChartFooter: View {
+public struct ChartFooter: View {
     let items: [(label: String, value: String)]
+
+    public init(items: [(label: String, value: String)]) { self.items = items }
 
     @Environment(\.palette) private var palette
 
-    var body: some View {
+    public var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: AmgiSpacing.lg) { cells(items) }
             Grid(horizontalSpacing: AmgiSpacing.lg, verticalSpacing: AmgiSpacing.sm) {
