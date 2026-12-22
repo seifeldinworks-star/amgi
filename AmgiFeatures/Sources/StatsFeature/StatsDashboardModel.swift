@@ -34,7 +34,7 @@ final class StatsDashboardModel {
     }
 
     func loadStreak(search: String) async {
-        guard let graphs = try? await statsClient.fetchGraphs(search, StreakSummary.window) else {
+        guard let graphs = try? await statsClient.fetchGraphs(search, StreakCalculator.window) else {
             streak = nil
             heatmap = nil
             return

@@ -14,9 +14,13 @@ public import AnkiKit
 /// returned by `StatsClient.fetchGraphs(...).reviews.count` — key 0
 /// is today, -1 is yesterday, etc.
 public enum StreakCalculator {
+    /// How many days of reviews to load for a streak. The same everywhere, so
+    /// no screen stops counting before another.
+    public static let window = 365
+
     /// Count of consecutive days backward from today (or yesterday, if
     /// today is empty) where at least one review was answered.
-    public static func streak(reviews: [Int: ReviewCountsAndTimes.Reviews], window: Int = 28) -> Int {
+    public static func streak(reviews: [Int: ReviewCountsAndTimes.Reviews], window: Int = window) -> Int {
         DayStreak.count(totals: reviews.mapValues(\.total), window: window)
     }
 

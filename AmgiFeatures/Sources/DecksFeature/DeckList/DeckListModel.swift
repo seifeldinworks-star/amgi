@@ -114,10 +114,7 @@ private extension DeckListModel {
     func buildHeroAndHeatmap(rows: [DeckListRow]) async -> (HeroData, HeatmapCardData) {
         let totalDue = rows.reduce(0) { $0 + $1.counts.total }
         let deckCount = rows.count
-        // Window the streak over the same range we fetch, or the default
-        // 28 silently caps a year's worth of data at 28 days.
-        let graphDays = 365
-        guard let graphs = try? await statsClient.fetchGraphs("", graphDays) else {
+        guard let graphs = try? await statsClient.fetchGraphs("", StreakCalculator.window) else {
             return (
                 HeroData(
                     totalDue: totalDue,
@@ -132,7 +129,7 @@ private extension DeckListModel {
         let hero = HeroData(
             totalDue: totalDue,
             deckCount: deckCount,
-            streak: StreakCalculator.streak(reviews: reviewCounts, window: graphDays),
+            streak: StreakCalculator.streak(reviews: reviewCounts),
             last14Days: StreakCalculator.lastNDaysTotals(reviews: reviewCounts, days: 14)
         )
         return (hero, HeatmapCardData(dailyTotals: reviewCounts.mapValues(\.total)))
