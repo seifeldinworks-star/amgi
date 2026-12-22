@@ -49,7 +49,7 @@ struct IOMaskSerializationTests {
 
     @Test("a drag that starts outside the image covers only the part inside it")
     func dragIsClippedToTheImage() throws {
-        let canvas = OcclusionCanvasUIView(frame: .zero)
+        let canvas = OcclusionCanvasUIView(image: UIImage())
         let image = CGRect(x: 100, y: 100, width: 200, height: 200)
         let mask = canvas.normalizedMask(from: CGRect(x: 0, y: 150, width: 200, height: 50), in: image)
         #expect(mask == .rect(left: 0, top: 0.25, width: 0.5, height: 0.25, extras: [:]))

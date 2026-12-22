@@ -22,7 +22,7 @@ struct NoteEditorModelTests {
         let model = withDependencies {
             $0.noteClient.save = save
             $0.notetypesService.getNotetype = { _ in
-                Notetype(id: NotetypeID(1), name: "Basic", fields: [.init(name: "Front"), .init(name: "Back")])
+                NotetypeInfo(id: NotetypeID(1), name: "Basic", fieldNames: ["Front", "Back"])
             }
         } operation: {
             NoteEditorModel(note: NoteRecord(

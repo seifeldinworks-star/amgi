@@ -8,6 +8,7 @@
 package import SwiftUI
 package import AnkiKit
 import Theme
+import UI
 
 /// Edit Note container: owns the toolbar and the transient "Saved" toast, and
 /// drives a `NoteEditorModel` for the notetype lookup + note write. The form

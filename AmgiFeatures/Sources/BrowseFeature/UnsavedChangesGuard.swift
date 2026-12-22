@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import Theme
 
 extension View {
     /// Asks before leaving an editor that has unsaved changes, for both ways
