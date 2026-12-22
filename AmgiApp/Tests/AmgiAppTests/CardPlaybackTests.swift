@@ -22,6 +22,8 @@ import WebKit
 @MainActor
 @Suite(.serialized)
 struct CardPlaybackTests {
+    init() { CardWebViewCoordinator.speechVolume = 0 }
+
     @Test(arguments: ["Hello & world!", "<b>Hello</b>&nbsp;&amp; <i>world</i>!"], [false, true])
     func nativeRenderedTTSUsesSpokenText(field: String, autoplay: Bool) async throws {
         let directory = try mediaDirectory()
@@ -126,7 +128,8 @@ struct CardPlaybackTests {
             #expect(try await webView.evaluateJavaScript("window.completedPlayback") as? [String] == ["tts", "sound", "tts"])
             #expect(!playing)
             let answerItems = try await webView.evaluateJavaScript("""
-                window.__amgiQuestionAudioSrcs = new Set([amgiReplayKey(document.querySelector('.tts-btn'))]);
+                window.__amgiQuestionItems = [document.querySelector('.tts-btn')];
+                Object.assign(amgiCardState(), { isAnswerSide: true, answerRepeatsFront: true });
                 collectAudioQueue('answerOnly').map(item => item.matches('.tts-btn') ? item.dataset.ttsText : 'sound');
                 """) as? [String]
             #expect(answerItems == ["sound", "Goodbye"])
@@ -139,6 +142,45 @@ struct CardPlaybackTests {
                 """) as? Bool
             #expect(stopped == true)
             #expect(try await wait { !playing })
+        }
+    }
+
+    /// What the desktop plays: showing the answer plays the answer's own sounds,
+    /// and asking for a replay puts the question's in front unless the deck says
+    /// to skip them.
+    @Test(arguments: [
+        // {{FrontSide}} repeats the question's sound without making it the answer's.
+        ("[sound:q.mp3]<hr id=answer>[sound:a.mp3]", true, ["a.mp3"], ["q.mp3", "a.mp3"]),
+        ("[sound:q.mp3]<hr id=answer>text", true, [], ["q.mp3"]),
+        // A back that names the field itself plays it.
+        ("[sound:q.mp3]<hr id=answer>[sound:a.mp3]", false, ["q.mp3", "a.mp3"], ["q.mp3", "q.mp3", "a.mp3"]),
+        // The question's sound is not on the answer page at all.
+        ("[sound:a.mp3]", false, ["a.mp3"], ["q.mp3", "a.mp3"]),
+    ])
+    func answerPlaysItsOwnSounds(back: String, repeatsFront: Bool, shown: [String], replayed: [String]) async throws {
+        try await withDependencies {
+            $0.mediaClient.folderURL = { nil }
+        } operation: {
+            let question = CardWebView(html: "Question [sound:q.mp3]", autoplayEnabled: false)
+            let coordinator = question.makeCoordinator()
+            let web = question.makeWebView(coordinator: coordinator)
+            let window = try host(web)
+            defer { window.isHidden = true; CardWebView.dismantleWebView(web, coordinator: coordinator) }
+            question.updateWebView(web, coordinator: coordinator)
+            try #require(try await wait {
+                try await web.evaluateJavaScript("window.__amgiQuestionItems?.length === 1") as? Bool == true
+            })
+            CardWebView(html: back, autoplayEnabled: false, isAnswerSide: true,
+                        replayMode: .answerWithQuestion, answerRepeatsFront: repeatsFront)
+                .updateWebView(web, coordinator: coordinator)
+            try #require(try await wait {
+                try await web.evaluateJavaScript("amgiIsAnswerSide() && !document.querySelector('#qa').textContent.includes('Question')") as? Bool == true
+            })
+            @MainActor func queue(_ mode: String) async throws -> [String]? {
+                try await web.evaluateJavaScript("collectAudioQueue(\(mode)).map(item => item.getAttribute('src'))") as? [String]
+            }
+            #expect(try await queue("'answerOnly'") == shown)
+            #expect(try await queue("amgiReplayModeValue()") == replayed)
         }
     }
 

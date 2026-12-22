@@ -35,6 +35,10 @@ struct PreparedCard: Sendable {
     let resolvedMode: ResolvedRenderMode
     let resolvedByAuto: Bool
     let templateName: String?
+    /// The back template shows the front through `{{FrontSide}}`, so the
+    /// front's sounds are on the answer without being part of the answer.
+    let answerRepeatsFront: Bool
+    let deckOptions: DeckConfig.Config
     /// Freshly fetched notetype for the session cache; nil on cache hit
     /// or fetch failure.
     let notetype: Notetype?
@@ -89,7 +93,9 @@ func prepareCard(
     notetypes: NotetypesService,
     cardRendering: CardRenderingService,
     notetypesClient: NotetypesClient,
-    notetypeCache: [NotetypeID: Notetype]
+    notetypeCache: [NotetypeID: Notetype],
+    decks: DecksService,
+    deckOptionsCache: [DeckID: DeckConfig.Config]
 ) async -> PreparedCard {
     let note: NoteRecord?
     do {
@@ -103,6 +109,7 @@ func prepareCard(
     // fetch failure only costs the chip-row label.
     var fetchedNotetype: Notetype?
     var templateName: String?
+    var answerRepeatsFront = true
     if let mid = note?.mid {
         let notetype: Notetype?
         if let cached = notetypeCache[mid] {
@@ -112,8 +119,26 @@ func prepareCard(
             notetype = fetchedNotetype
         }
         let ord = Int(queued.card.ord)
-        if let notetype, notetype.templates.indices.contains(ord) {
-            templateName = notetype.templates[ord].name
+        if let notetype {
+            let ownTemplate = notetype.templates.indices.contains(ord) ? notetype.templates[ord] : nil
+            templateName = ownTemplate?.name
+            // A cloze notetype has one template for every card number.
+            if let template = ownTemplate ?? notetype.templates.first {
+                answerRepeatsFront = template.config.aFormat.contains(/\{\{\s*FrontSide\s*\}\}/)
+            }
+        }
+    }
+
+    let deckOptions: DeckConfig.Config
+    if let cached = deckOptionsCache[queued.card.homeDeckID] {
+        deckOptions = cached
+    } else {
+        do {
+            deckOptions = try decks.getDeckConfig(queued.card.homeDeckID).config
+        } catch {
+            // The card is still worth studying without its preset.
+            Log.review.error("getDeckConfig failed: \(error)")
+            deckOptions = DeckConfig.Config()
         }
     }
 
@@ -152,6 +177,8 @@ func prepareCard(
             resolvedMode: resolution.mode,
             resolvedByAuto: resolution.byAuto,
             templateName: templateName,
+            answerRepeatsFront: answerRepeatsFront,
+            deckOptions: deckOptions,
             notetype: fetchedNotetype
         )
     } catch {
@@ -166,6 +193,8 @@ func prepareCard(
             resolvedMode: .html,
             resolvedByAuto: false,
             templateName: templateName,
+            answerRepeatsFront: answerRepeatsFront,
+            deckOptions: deckOptions,
             notetype: fetchedNotetype
         )
     }

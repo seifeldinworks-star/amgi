@@ -37,11 +37,11 @@ struct ReviewCardArea: View {
     let lookupHighlight: LookupHighlight
     let shortcutsEnabled: Bool
     @Binding var lookupQuery: String?
+    @Binding var showRenderModeSheet: Bool
 
     @Environment(\.palette) private var palette
     @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
     private var dictionaryScanLength: Int = 16
-    @State private var showRenderModeSheet = false
     @State private var nativeAudioPlayer = NativeCardAudioPlayer()
     @State private var controlsHeight: CGFloat = 0
 
@@ -75,23 +75,28 @@ struct ReviewCardArea: View {
 
     private var cardContent: some View {
         VStack(spacing: 0) {
-            RenderModeChipRow(
-                isNative: isNativeMode,
-                isAuto: session.resolvedByAuto,
-                templateName: session.templateName,
-                onTap: { showRenderModeSheet = true }
-            )
+            HStack(spacing: AmgiSpacing.md) {
+                RenderModeChipRow(
+                    isNative: isNativeMode,
+                    isAuto: session.resolvedByAuto,
+                    templateName: session.templateName,
+                    onTap: { showRenderModeSheet = true }
+                )
+                if session.deckOptions.showTimer {
+                    ReviewTimer(session: session)
+                }
+            }
             .padding(.horizontal)
 
             cardFlipRegion
             .onChange(of: session.stopAudioRequestID) { _, _ in
                 if isNativeMode { nativeAudioPlayer.stop() }
             }
-            .onChange(of: session.currentCardId) { _, _ in playNativeAudio() }
+            .onChange(of: session.reviewStartTime) { _, _ in playNativeAudio() }
             .onChange(of: session.showAnswer) { _, shown in
                 if shown { playNativeAudio() }
             }
-            .onChange(of: session.replayRequestID) { _, _ in playNativeAudio() }
+            .onChange(of: session.replayRequestID) { _, _ in playNativeAudio(replaying: true) }
             .onChange(of: nativeAudioPlayer.isPlaying) { _, playing in
                 if isNativeMode { session.updateAudioPlaying(playing) }
             }
@@ -104,6 +109,7 @@ struct ReviewCardArea: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { height in
                         controlsHeight = height
                     }
+                    .reviewStudyNotice(session.studyNotice)
             }
         }
         .animation(AmgiMotion.quick, value: session.showAnswer)
@@ -195,10 +201,13 @@ struct ReviewCardArea: View {
                 CardWebView(
                     html: isBack ? session.backHTML : session.frontHTML,
                     cardCSS: session.cardCSS,
+                    autoplayEnabled: !session.deckOptions.disableAutoplay,
                     isAnswerSide: isBack,
                     cardOrdinal: session.currentCardOrdinal,
                     replayRequestID: session.replayRequestID,
                     stopAudioRequestID: session.stopAudioRequestID,
+                    replayMode: replayMode(isBack: isBack),
+                    answerRepeatsFront: session.answerRepeatsFront,
                     openLinksExternally: openLinksExternally,
                     lookupPopupEnabled: tapLookup && !session.requiresTypedAnswerInput,
                     dictionaryScanLength: dictionaryScanLength,
@@ -220,12 +229,14 @@ struct ReviewCardArea: View {
         }
     }
 
+    private func replayMode(isBack: Bool) -> CardWebViewReplayMode {
+        guard isBack else { return .question }
+        return session.deckOptions.skipQuestionWhenReplayingAnswer ? .answerOnly : .answerWithQuestion
+    }
 
-    private func playNativeAudio() {
-        guard case .native(let front, let back) = session.resolvedMode else { return }
-        let files = session.showAnswer ? back.audioFiles : front.audioFiles
-        guard !files.isEmpty else { return }
-        nativeAudioPlayer.play(files: files, mediaFolder: mediaFolder)
+    private func playNativeAudio(replaying: Bool = false) {
+        guard isNativeMode else { return }
+        nativeAudioPlayer.play(files: session.soundFiles(replaying: replaying), mediaFolder: mediaFolder)
     }
 
     private var answerButtons: some View {
@@ -236,6 +247,32 @@ struct ReviewCardArea: View {
             shortcutsEnabled: keyboardActive,
             onRate: { rating in session.answer(rating: rating) }
         )
+    }
+}
+
+/// The time on this card, for decks that ask for it.
+private struct ReviewTimer: View {
+    let session: ReviewSession
+
+    @Environment(\.palette) private var palette
+    @Environment(\.reviewChromeForeground) private var chromeForeground
+
+    var body: some View {
+        // Counted from the card's own start, so each tick lands on a new second.
+        let start = Date.now - TimeInterval(session.timeOnCard.components.seconds)
+        TimelineView(.periodic(from: start, by: 1)) { _ in
+            let time = session.timeOnCard
+            Text(time, format: .time(pattern: .minuteSecond))
+                .amgiFont(.caption)
+                .monospacedDigit()
+                .foregroundStyle(
+                    session.isTimerRunning || session.showAnswer
+                        ? (chromeForeground ?? palette.textSecondary)
+                        : palette.danger
+                )
+                .accessibilityLabel(L("Time on this card"))
+                .accessibilityValue(Text(time, format: .units(width: .wide)))
+        }
     }
 }
 

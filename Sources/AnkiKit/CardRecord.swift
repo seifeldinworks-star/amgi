@@ -27,6 +27,10 @@ public struct CardRecord: Sendable {
     public var flags: Int32
     public var data: String
 
+    /// The deck whose options apply: the original one while the card is
+    /// borrowed by a filtered deck.
+    public var homeDeckID: DeckID { odid.rawValue == 0 ? did : odid }
+
     public init(
         id: CardID, nid: NoteID, did: DeckID, ord: Int32 = 0,
         mod: Int64, usn: Int32 = -1, type: Int16 = 0, queue: Int16 = 0,
