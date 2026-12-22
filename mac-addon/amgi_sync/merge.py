@@ -9,6 +9,8 @@ next AnkiWeb sync on the Mac therefore sends it like any change made by hand.
 Not carried over: the collection's own preferences (table `config`).
 """
 
+import secrets
+
 from anki.decks_pb2 import Deck
 from anki.notetypes_pb2 import Notetype
 from anki.utils import field_checksum, strip_html_media
@@ -28,8 +30,18 @@ NOTE_GRAVE, CARD_GRAVE, DECK_GRAVE = 1, 0, 2
 class MergeRefused(Exception):
     """The merge stopped, and the collection is as it was."""
 
+    def __init__(self, message, reason="refused"):
+        super().__init__(message)
+        self.reason = reason
 
-def merge_phone(col, phone_path, base_path):
+
+def mark_copy(col, phone_id):
+    """Call before copying `col` for a phone. An older backup lacks the mark, so
+    the next merge can tell it from a collection that only lost cards since."""
+    col.set_config(f"amgiSync-{phone_id}", secrets.token_hex(8))
+
+
+def merge_phone(col, phone_path, base_path, phone_id):
     """Merges the closed collection at `phone_path` into the open `col`.
 
     All or nothing: on any error `col` keeps its old content. Close and reopen
@@ -40,15 +52,25 @@ def merge_phone(col, phone_path, base_path):
         for name, path in (("phone", phone_path), ("base", base_path)):
             col.db.execute(f"attach database ? as {name}", str(path))
             attached.append(name)
-        col.db.transact(lambda: _merge(col.db))
+        col.db.transact(lambda: _merge(col.db, phone_id))
     finally:
         for name in attached:
             col.db.execute(f"detach database {name}")
 
 
-def _merge(db):
+def _merge(db, phone_id):
     if len({tuple(db.first(f"select crt, ver from {side}.col")) for side in ("main", "phone", "base")}) > 1:
-        raise MergeRefused("The phone's cards did not start as a copy of this collection.")
+        raise MergeRefused("The phone's cards did not start as a copy of this collection.", "mac_replaced")
+    # Merging after an older backup was restored on the Mac would delete the newer
+    # work from the phone. Anki never deletes reviews and records deleted notes in
+    # `graves`, but a full upload to AnkiWeb empties that, so the mark decides.
+    notes = db.scalar("select count() from base.notes where id not in (select id from main.notes) "
+                      "and id not in (select oid from main.graves where type = ?)", NOTE_GRAVE)
+    reviews = db.scalar("select count() from base.revlog where id not in (select id from main.revlog)")
+    mark, base_mark = (db.scalar(f"select val from {side}.config where key = ?", f"amgiSync-{phone_id}") for side in ("main", "base"))
+    if (notes or reviews) and (mark is None or mark != base_mark):
+        raise MergeRefused(f"Anki on the Mac is missing {notes} notes and {reviews} reviews that it had at the last sync. "
+                           "Was an older backup restored?", "mac_replaced")
     _merge_notetypes(db)
     db.execute("insert or replace into main.deck_config select id, name, mtime_secs, -1, config from phone.deck_config p "
                "where not exists (select 1 from base.deck_config b where b.id = p.id and b.config = p.config and b.name = p.name) "
