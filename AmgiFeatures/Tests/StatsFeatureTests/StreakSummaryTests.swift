@@ -8,6 +8,7 @@
 import AnkiClients
 import AnkiKit
 import AppCore
+import AppShared
 import ConcurrencyExtras
 import Dependencies
 import StatsCharts
@@ -58,7 +59,7 @@ struct StreakSummaryTests {
     @Test("a failed streak fetch clears the card rather than leaving a stale streak")
     func failedFetchClearsTheStreak() async {
         let shouldThrow = LockIsolated(false)
-        let model = withDependencies {
+        let (model, store) = withDependencies {
             $0.statsClient = StatsClient { _, _ in
                 if shouldThrow.value { throw Boom() }
                 return GraphsSnapshot(reviews: ReviewCountsAndTimes(
@@ -66,7 +67,8 @@ struct StreakSummaryTests {
                 ))
             }
         } operation: {
-            StatsDashboardModel()
+            @Dependency(\.collectionStore) var store
+            return (StatsDashboardModel(), store)
         }
 
         await model.loadStreak(search: "")
@@ -74,6 +76,7 @@ struct StreakSummaryTests {
         #expect(model.heatmap != nil)
 
         shouldThrow.setValue(true)
+        store.invalidateAll()
         await model.loadStreak(search: "")
         #expect(model.streak == nil)
         #expect(model.heatmap == nil)

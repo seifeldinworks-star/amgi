@@ -94,7 +94,8 @@ final class WordSpotlightNotifications: NSObject, UNUserNotificationCenterDelega
         content.body = showWord
             ? "\(word.term.prefix(80)): \(word.meaning.prefix(160))"
             : L("Take a moment for vocabulary.")
-        content.userInfo = ["wordURL": WordSpotlightLink(profileID: profileID, noteID: word.noteID).url?.absoluteString ?? ""]
+        let link = AppLink.word(WordSpotlightLink(profileID: profileID, noteID: word.noteID))
+        content.userInfo = ["wordURL": link.url?.absoluteString ?? ""]
         return content
     }
 
@@ -103,8 +104,8 @@ final class WordSpotlightNotifications: NSObject, UNUserNotificationCenterDelega
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let link = (response.notification.request.content.userInfo["wordURL"] as? String)
-            .flatMap(URL.init(string:)).flatMap(WordSpotlightLink.init(url:))
-        if response.actionIdentifier == UNNotificationDefaultActionIdentifier, let link {
+            .flatMap(URL.init(string:)).flatMap(AppLink.init(url:))
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier, case .word(let link) = link {
             Task { @MainActor in self.pendingLink = link }
         }
         completionHandler()

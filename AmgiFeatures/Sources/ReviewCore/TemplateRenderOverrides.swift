@@ -8,6 +8,7 @@
 public import AmgiCardWeb
 public import AnkiKit
 import Foundation
+public import Sharing
 
 /// Local-only per-template render-engine overrides (R11), persisted as a JSON
 /// `[String: String]` payload — `"<mid>:<ord>"` → `CardRenderEngine` raw —
@@ -17,6 +18,13 @@ import Foundation
 public enum TemplateRenderOverrides {
     public static func key(mid: NotetypeID, ord: Int) -> String {
         "\(mid.rawValue):\(ord)"
+    }
+
+    /// The template a key was made for.
+    public static func template(for key: String) -> (mid: NotetypeID, ord: Int)? {
+        let parts = key.split(separator: ":")
+        guard parts.count == 2, let mid = Int64(parts[0]), let ord = Int(parts[1]) else { return nil }
+        return (NotetypeID(mid), ord)
     }
 
     public static func engine(for mid: NotetypeID, ord: Int, in raw: String) -> CardRenderEngine? {
@@ -55,5 +63,11 @@ public enum TemplateRenderOverrides {
         let plain = dict.mapValues(\.rawValue)
         guard let data = try? JSONEncoder().encode(plain) else { return "{}" }
         return String(decoding: data, as: UTF8.self)
+    }
+}
+
+extension SharedReaderKey where Self == AppStorageKey<CardRenderEngine>.Default {
+    public static var cardRenderEngine: Self {
+        Self[.appStorage("review_pref_card_render_engine"), default: .auto]
     }
 }

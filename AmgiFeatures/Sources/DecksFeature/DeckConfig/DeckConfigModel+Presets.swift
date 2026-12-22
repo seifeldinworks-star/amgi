@@ -23,29 +23,27 @@ extension DeckConfigModel {
         }
     }
 
-    func createPreset() async -> String? {
-        let name = newPresetName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, let base = loaded?.config else { return nil }
+    /// Returns why the preset could not be created, or nil.
+    func createPreset(_ name: String) async -> String? {
+        guard let base = loaded?.config else { return nil }
         isPresetMutating = true
         defer { isPresetMutating = false }
         do {
             try await deckClient.createDeckPreset(deckId, base, uniqueName(name), applyToChildren)
-            newPresetName = ""
             await loadConfig()
             return nil
         } catch {
-            return L("Failed to create preset: \(error.localizedDescription)")
+            return error.localizedDescription
         }
     }
 
-    func renamePreset() async -> String? {
+    /// Returns why the preset could not be renamed, or nil.
+    func renamePreset(to name: String) async -> String? {
         guard var base = loaded?.config else { return nil }
-        let trimmed = renamePresetDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
         isPresetMutating = true
         defer { isPresetMutating = false }
         do {
-            base.name = trimmed
+            base.name = name
             // Selecting the preset the deck already has only writes its row.
             // Changes on the screen stay there, still to be saved.
             try await deckClient.selectDeckPreset(deckId, base, false)
@@ -55,7 +53,7 @@ extension DeckConfigModel {
             }
             return nil
         } catch {
-            return L("Failed to rename preset: \(error.localizedDescription)")
+            return error.localizedDescription
         }
     }
 
@@ -87,20 +85,19 @@ extension DeckConfigModel {
     }
 
     func optimizeCurrentPreset() async {
-        guard let loaded else { return }
+        guard let editedConfig else { return }
         let generation = optimizeGeneration
         isOptimizingFsrs = true
         defer { if generation == optimizeGeneration { isOptimizingFsrs = false } }
 
         do {
-            let cfg = loaded.config.config
             let edited = parseFloats(fsrsWeightsText)
             let request = FsrsOptimizeRequest(
                 search: effectiveParamSearch(),
-                currentWeights: FsrsWeights(edited.isEmpty ? currentWeights(from: cfg) : edited),
+                currentWeights: FsrsWeights(edited.isEmpty ? currentWeights(from: options) : edited),
                 // The engine reads the saved day in UTC; so does this.
-                ignoreRevlogsBefore: Self.day(from: editedConfig(from: loaded.config).config.ignoreRevlogsBeforeDate, in: .gmt),
-                relearningStepsPerDay: Int(relearningStepsInDay(parseSteps(relearningStepsText))),
+                ignoreRevlogsBefore: Self.day(from: options.ignoreRevlogsBeforeDate, in: .gmt),
+                relearningStepsPerDay: Int(relearningStepsInDay(editedConfig.config.relearnSteps)),
                 runHealthCheck: fsrsHealthCheck
             )
 
@@ -148,27 +145,27 @@ extension DeckConfigModel {
     // MARK: - FSRS simulator entry
 
     func openSimulator(mode: FsrsSimulatorMode) {
-        guard let loaded else { return }
+        guard let loaded, let editedConfig else { return }
         // A preset that was never optimized is scheduled with the defaults.
         let weights = [
             parseFloats(fsrsWeightsText),
-            currentWeights(from: loaded.config.config),
+            currentWeights(from: options),
             loaded.context.defaults.map { currentWeights(from: $0.config) } ?? []
         ].first { !$0.isEmpty } ?? []
         let context = FsrsSimulatorContext(
             mode: mode,
             weights: weights,
-            desiredRetentionPercent: desiredRetentionPercent,
-            historicalRetentionPercent: historicalRetentionPercent,
+            desiredRetentionPercent: desiredRetention.value.asPercent,
+            historicalRetentionPercent: options.historicalRetention.asPercent,
             newCardsPerDay: newLimit.value,
             reviewsPerDay: mode == .workload ? 9999 : reviewLimit.value,
-            maxIntervalDays: maximumReviewIntervalDays,
+            maxIntervalDays: options.maximumReviewInterval,
             search: effectiveParamSearch(),
             ignoreNewLimit: newCardsIgnoreReviewLimit,
-            suspendLeeches: leechAction == .suspend,
-            leechThreshold: leechThreshold,
-            learningStepCount: parseSteps(learningStepsText).count,
-            relearningStepCount: parseSteps(relearningStepsText).count
+            suspendLeeches: options.leechAction == .suspend,
+            leechThreshold: options.leechThreshold,
+            learningStepCount: editedConfig.config.learnSteps.count,
+            relearningStepCount: editedConfig.config.relearnSteps.count
         )
         destination = .route(.simulator(context))
     }

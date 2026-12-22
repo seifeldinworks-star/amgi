@@ -17,7 +17,7 @@ import Foundation
 /// exists to guard against.
 ///
 /// Lives in `AnkiKit` because that is the lowest module both `AnkiSync`
-/// (KeychainHelper) and `AppCore` (AccountStore, ReviewPreferences)
+/// (KeychainHelper) and `AppCore` (AccountStore, SyncPreferences)
 /// already depend on. `ReaderDictionary` is the one holdout — its
 /// package has no edge to AnkiBridge — so it carries a local copy that
 /// points back here.

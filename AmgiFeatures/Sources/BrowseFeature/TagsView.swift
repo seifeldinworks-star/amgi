@@ -7,6 +7,7 @@
 
 package import SwiftUI
 import Theme
+import UI
 import AnkiClients
 import Dependencies
 import SwiftUINavigation
@@ -132,11 +133,7 @@ package struct TagsView: View {
             } message: { rename in
                 Text("Enter a new name for \"\(rename.original)\". It will be updated on all notes that use it.", bundle: .module)
             }
-            .alert(L("Couldn't update tags"), isPresented: Binding($model.errorMessage)) {
-                Button(L("OK")) {}
-            } message: {
-                Text(model.errorMessage ?? L("An unknown error occurred."))
-            }
+            .messageAlert(L("Couldn't update tags"), message: $model.errorMessage)
     }
 
     private var pendingDeleteTag: String? {

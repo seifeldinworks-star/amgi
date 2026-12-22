@@ -7,6 +7,7 @@
 
 import AVFoundation
 import Foundation
+import Sharing
 import Theme
 
 enum LookupAudioPlaybackMode: String, CaseIterable, Identifiable, Sendable {
@@ -25,16 +26,18 @@ enum LookupAudioPlaybackMode: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+extension SharedReaderKey where Self == AppStorageKey<LookupAudioPlaybackMode>.Default {
+    static var popupAudioPlaybackMode: Self {
+        Self[.appStorage("reader_pref_popup_audio_playback_mode"), default: .interrupt]
+    }
+}
+
 enum LookupAudioDefaults {
     static let defaultTemplate = "https://hoshi-reader.manhhaoo-do.workers.dev/?term={term}&reading={reading}"
 
     static func resolvedTemplate(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? defaultTemplate : trimmed
-    }
-
-    static func resolvedPlaybackMode(_ raw: String) -> LookupAudioPlaybackMode {
-        LookupAudioPlaybackMode(rawValue: raw) ?? .interrupt
     }
 }
 

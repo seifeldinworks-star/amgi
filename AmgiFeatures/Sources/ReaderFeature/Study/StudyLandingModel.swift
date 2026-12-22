@@ -37,11 +37,10 @@ final class StudyLandingModel {
                 .sorted { $0.counts.total > $1.counts.total }
 
             let deckRows = dueDecks.map { deck in
-                let path = deck.name.components(separatedBy: "::")
-                return StudyDeckRowData(
+                StudyDeckRowData(
                     id: deck.id.rawValue,
-                    name: path.last ?? deck.name,
-                    parentPath: path.count > 1 ? path.dropLast().joined(separator: " › ") : nil,
+                    name: DeckName.last(deck.name),
+                    parentPath: DeckName.parentPath(deck.name),
                     newCount: deck.counts.newCount,
                     learnCount: deck.counts.learnCount,
                     reviewCount: deck.counts.reviewCount,

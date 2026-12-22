@@ -27,8 +27,7 @@ struct LookupStructuredContentView: UIViewRepresentable {
     let onLookupRequested: ((String) -> Void)?
 
     @Dependency(\.dictionaryLookupClient) var dictionaryLookupClient
-    @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
-    private var scanLength: Int = 16
+    @Shared(.dictionaryScanLength) private var scanLength
 
     func makeCoordinator() -> Coordinator {
         Coordinator(

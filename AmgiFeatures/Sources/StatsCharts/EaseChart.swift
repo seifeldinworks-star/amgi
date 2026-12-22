@@ -7,7 +7,6 @@
 
 public import SwiftUI
 import Theme
-import UI
 import Charts
 public import AnkiKit
 
@@ -41,42 +40,30 @@ public struct EaseChart: View {
     }
 
     public var body: some View {
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+        ChartCard(
+            title: isDifficulty ? L("Card Difficulty") : L("Card Ease"), summary: L("Avg: \(averageLabel)")
         ) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(isDifficulty ? L("Card Difficulty") : L("Card Ease")).amgiFont(.bodyEmphasis)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Avg: \(averageLabel)", bundle: .module)
-                        .amgiFont(.captionBold)
-                        .foregroundStyle(palette.textSecondary)
+            if chartData.isEmpty {
+                ChartPlaceholder(text: isDifficulty ? L("No difficulty data") : L("No ease data"))
+            } else {
+                Chart(chartData, id: \.start) { item in
+                    BarMark(
+                        x: .value(isDifficulty ? L("Difficulty") : L("Ease"), item.start),
+                        y: .value(L("Cards"), item.count)
+                    )
+                    .foregroundStyle(palette.accent.gradient)
+                    .accessibilityLabel(isDifficulty ? L("\(item.start)% difficulty") : L("\(item.start)% ease"))
+                    .accessibilityValue(ChartSpeech.count(item.count, .card))
                 }
-
-                if chartData.isEmpty {
-                    Text(isDifficulty ? L("No difficulty data") : L("No ease data")).foregroundStyle(palette.textSecondary).frame(height: 180)
-                } else {
-                    Chart(chartData, id: \.start) { item in
-                        BarMark(
-                            x: .value(isDifficulty ? L("Difficulty") : L("Ease"), item.start),
-                            y: .value(L("Cards"), item.count)
-                        )
-                        .foregroundStyle(palette.accent.gradient)
-                        .accessibilityLabel(isDifficulty ? L("\(item.start)% difficulty") : L("\(item.start)% ease"))
-                        .accessibilityValue(ChartSpeech.count(item.count, .card))
-                    }
-                    .chartXAxis {
-                        AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                            AxisGridLine()
-                            if let v = value.as(Int.self) {
-                                AxisValueLabel("\(v)%")
-                            }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 5)) { value in
+                        AxisGridLine()
+                        if let v = value.as(Int.self) {
+                            AxisValueLabel("\(v)%")
                         }
                     }
-                    .frame(height: 180)
                 }
+                .frame(height: ChartSize.height)
             }
         }
     }

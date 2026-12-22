@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import AnkiKit
 import Theme
 import UI
 
@@ -45,17 +46,16 @@ struct FilterPicker: View {
     }
 
     private func row(_ name: String?) -> some View {
-        let levels = name?.components(separatedBy: "::") ?? [allTitle]
-        return Button {
+        Button {
             selection = name
             dismiss()
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
-                    Text(levels.last ?? "")
+                    Text(name.map(DeckName.last) ?? allTitle)
                         .foregroundStyle(palette.textPrimary)
-                    if levels.count > 1 {
-                        Text(levels.dropLast().joined(separator: " › "))
+                    if let parents = name.flatMap(DeckName.parentPath) {
+                        Text(parents)
                             .amgiFont(.caption)
                             .foregroundStyle(palette.textSecondary)
                             .lineLimit(1)

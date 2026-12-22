@@ -7,7 +7,6 @@
 
 public import SwiftUI
 import Theme
-import UI
 public import AnkiKit
 
 public struct RetentionChart: View {
@@ -46,33 +45,25 @@ public struct RetentionChart: View {
     }
 
     public var body: some View {
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-        ) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("True Retention", bundle: .module).amgiFont(.bodyEmphasis)
-
-                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+        ChartCard(title: L("True Retention")) {
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                GridRow {
+                    Text("Period", bundle: .module).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
+                    Text("Young", bundle: .module).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
+                    Text("Mature", bundle: .module).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
+                }
+                Divider()
+                ForEach(rows) { row in
                     GridRow {
-                        Text("Period", bundle: .module).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
-                        Text("Young", bundle: .module).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
-                        Text("Mature", bundle: .module).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
+                        Text(row.label).amgiFont(.caption)
+                        retentionBadge(row.youngRate)
+                        retentionBadge(row.matureRate)
                     }
-                    Divider()
-                    ForEach(rows) { row in
-                        GridRow {
-                            Text(row.label).amgiFont(.caption)
-                            retentionBadge(row.youngRate)
-                            retentionBadge(row.matureRate)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(row.label)
-                        .accessibilityValue(
-                            L("Young \(retentionSpeech(row.youngRate)), mature \(retentionSpeech(row.matureRate))")
-                        )
-                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(row.label)
+                    .accessibilityValue(
+                        L("Young \(retentionSpeech(row.youngRate)), mature \(retentionSpeech(row.matureRate))")
+                    )
                 }
             }
         }

@@ -29,12 +29,11 @@ public final class CardContextMenuModel {
     var canUndo = false
     var isUndoing = false
     var errorMessage: String?
-    var showError = false
     var showSetDueDate = false
     var dueDateSpec = ""
 
     /// One of this menu's own alerts is up.
-    public var isPresenting: Bool { showError || showSetDueDate }
+    public var isPresenting: Bool { errorMessage != nil || showSetDueDate }
 
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
@@ -156,6 +155,5 @@ public final class CardContextMenuModel {
 
     private func setError(_ message: String) {
         errorMessage = message
-        showError = true
     }
 }

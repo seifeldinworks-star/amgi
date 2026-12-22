@@ -39,11 +39,9 @@ struct RenderModeSheet: View {
     let templateName: String?
     let onChanged: () -> Void
 
-    @Shared(.appStorage(ReviewPreferences.Keys.cardRenderEngine))
-    private var engineRaw: String = CardRenderEngine.auto.rawValue
+    @Shared(.cardRenderEngine) private var globalEngine
 
-    @Shared(.appStorage(ReviewPreferences.Keys.templateRenderOverrides))
-    private var overridesRaw: String = "{}"
+    @Shared(.templateRenderOverrides) private var overridesRaw
 
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
@@ -76,7 +74,7 @@ struct RenderModeSheet: View {
             .amgiScreenBackground()
             .navigationTitle(L("Card Rendering"))
             .navigationBarTitleDisplayMode(.inline)
-            .onChange(of: engineRaw) { _, _ in onChanged() }
+            .onChange(of: globalEngine) { _, _ in onChanged() }
             .onChange(of: overridesRaw) { _, _ in onChanged() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -87,13 +85,9 @@ struct RenderModeSheet: View {
         .presentationDetents([.medium])
     }
 
-    private var globalEngine: CardRenderEngine {
-        CardRenderEngine(rawValue: engineRaw) ?? .auto
-    }
-
     private func engineRow(_ engine: CardRenderEngine) -> some View {
         Button {
-            $engineRaw.withLock { $0 = engine.rawValue }
+            $globalEngine.withLock { $0 = engine }
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {

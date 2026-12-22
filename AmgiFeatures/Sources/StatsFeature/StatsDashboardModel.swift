@@ -6,6 +6,7 @@
 //
 
 import AppCore
+import AppShared
 import AnkiClients
 import AnkiKit
 import Dependencies
@@ -18,7 +19,7 @@ final class StatsDashboardModel {
     var state: StatsDashboardContent.State = .loading
     private(set) var isRefreshing = false
     var decks: [DeckInfo] = [] {
-        didSet { topLevelDecks = decks.filter { !$0.name.contains("::") } }
+        didSet { topLevelDecks = decks.filter { $0.isTopLevel } }
     }
 
     private(set) var topLevelDecks: [DeckInfo] = []
@@ -28,6 +29,7 @@ final class StatsDashboardModel {
 
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
+    @ObservationIgnored @Dependency(\.collectionStore) private var store
 
     func loadDecks() async {
         guard let decks = try? await deckClient.fetchAll() else { return }
@@ -35,7 +37,9 @@ final class StatsDashboardModel {
     }
 
     func loadStreak(search: String) async {
-        let graphs = try? await statsClient.fetchGraphs(search, StreakCalculator.window)
+        let graphs = search.isEmpty
+            ? try? await store.reviewYear()
+            : try? await statsClient.fetchGraphs(search, StreakCalculator.window)
         // A cancelled fetch fails too: the next one is already on its way.
         guard !Task.isCancelled else { return }
         streak = graphs.map { StreakSummary(reviews: $0.reviews.count) }

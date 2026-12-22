@@ -7,7 +7,6 @@
 
 public import SwiftUI
 import Theme
-import UI
 import Charts
 public import AnkiKit
 
@@ -63,59 +62,41 @@ public struct ReviewsChart: View {
     public var body: some View {
         let days = period.pastDays(in: reviews.count.keys)
         let entries = self.entries(in: days)
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-        ) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Reviews", bundle: .module).amgiFont(.bodyEmphasis)
-
-                if entries.isEmpty {
-                    Text("No review data", bundle: .module).foregroundStyle(palette.textSecondary).frame(height: 180)
-                } else {
-                    Chart(entries) { entry in
-                        BarMark(
-                            x: .value(L("Day"), entry.day),
-                            y: .value(L("Count"), entry.count)
-                        )
-                        .foregroundStyle(by: .value(L("Type"), entry.type))
-                        .accessibilityLabel("\(entry.type), \(ChartSpeech.day(entry.day))")
-                        .accessibilityValue(ChartSpeech.count(entry.count, .review))
-                    }
-                    .chartForegroundStyleScale([
-                        L("Learn"): palette.cardStateNew,
-                        L("Relearn"): palette.cardStateRelearn,
-                        L("Young"): palette.cardStateReview,
-                        L("Mature"): palette.cardStateMature,
-                        L("Filtered"): palette.textTertiary,
-                    ])
-                    .chartXScale(domain: days.dayChartDomain)
-                    .chartXAxis {
-                        AxisMarks(values: days.dayChartTicks) { _ in
-                            AxisGridLine()
-                            AxisValueLabel()
-                        }
-                    }
-                    .frame(height: 180)
+        ChartCard(title: L("Reviews")) {
+            if entries.isEmpty {
+                ChartPlaceholder(text: L("No review data"))
+            } else {
+                Chart(entries) { entry in
+                    BarMark(
+                        x: .value(L("Day"), entry.day),
+                        y: .value(L("Count"), entry.count)
+                    )
+                    .foregroundStyle(by: .value(L("Type"), entry.type))
+                    .accessibilityLabel("\(entry.type), \(ChartSpeech.day(entry.day))")
+                    .accessibilityValue(ChartSpeech.count(entry.count, .review))
                 }
-
-                HStack(spacing: 16) {
-                    footerItem(L("Total"), value: totalReviews(entries).formatted())
-                    footerItem(L("Avg/day"), value: days.dailyAverage(of: totalReviews(entries)))
+                .chartForegroundStyleScale([
+                    L("Learn"): palette.cardStateNew,
+                    L("Relearn"): palette.cardStateRelearn,
+                    L("Young"): palette.cardStateReview,
+                    L("Mature"): palette.cardStateMature,
+                    L("Filtered"): palette.textTertiary,
+                ])
+                .chartXScale(domain: days.dayChartDomain)
+                .chartXAxis {
+                    AxisMarks(values: days.dayChartTicks) { _ in
+                        AxisGridLine()
+                        AxisValueLabel()
+                    }
                 }
+                .frame(height: ChartSize.height)
             }
-        }
-    }
-}
 
-private extension ReviewsChart {
-    func footerItem(_ label: String, value: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value).amgiFont(.captionBold).monospacedDigit()
-            Text(label).amgiFont(.caption).foregroundStyle(palette.textSecondary)
+            ChartFooter(items: [
+                (L("Total"), totalReviews(entries).formatted()),
+                (L("Avg/day"), days.dailyAverage(of: totalReviews(entries))),
+            ])
         }
-        .frame(maxWidth: .infinity)
     }
 }
 

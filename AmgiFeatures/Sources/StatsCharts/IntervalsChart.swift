@@ -7,7 +7,6 @@
 
 public import SwiftUI
 import Theme
-import UI
 import Charts
 public import AnkiKit
 
@@ -51,33 +50,25 @@ public struct IntervalsChart: View {
     }
 
     public var body: some View {
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-        ) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Review Intervals", bundle: .module).amgiFont(.bodyEmphasis)
-
-                if buckets.isEmpty {
-                    Text("No interval data", bundle: .module).foregroundStyle(palette.textSecondary).frame(height: 180)
-                } else {
-                    Chart(buckets) { bucket in
-                        BarMark(
-                            x: .value(L("Interval"), bucket.label),
-                            y: .value(L("Cards"), bucket.count)
-                        )
-                        .foregroundStyle(palette.accent.gradient)
-                        .accessibilityLabel(bucket.label)
-                        .accessibilityValue(ChartSpeech.count(bucket.count, .card))
-                    }
-                    .chartXAxis {
-                        AxisMarks(values: .automatic) { _ in
-                            AxisValueLabel()
-                        }
-                    }
-                    .frame(height: 180)
+        ChartCard(title: L("Review Intervals")) {
+            if buckets.isEmpty {
+                ChartPlaceholder(text: L("No interval data"))
+            } else {
+                Chart(buckets) { bucket in
+                    BarMark(
+                        x: .value(L("Interval"), bucket.label),
+                        y: .value(L("Cards"), bucket.count)
+                    )
+                    .foregroundStyle(palette.accent.gradient)
+                    .accessibilityLabel(bucket.label)
+                    .accessibilityValue(ChartSpeech.count(bucket.count, .card))
                 }
+                .chartXAxis {
+                    AxisMarks(values: .automatic) { _ in
+                        AxisValueLabel()
+                    }
+                }
+                .frame(height: ChartSize.height)
             }
         }
     }

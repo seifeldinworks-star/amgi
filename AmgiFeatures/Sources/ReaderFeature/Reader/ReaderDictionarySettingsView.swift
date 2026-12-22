@@ -8,6 +8,7 @@
 import Reader
 import ReaderDictionary
 import Theme
+import UI
 import AppCore
 import Dependencies
 import Sharing
@@ -22,17 +23,12 @@ package struct ReaderDictionarySettingsView: View {
 
     @State private var model = ReaderDictionarySettingsModel()
 
-    @Shared(.appStorage(ReaderPreferences.Keys.dictionaryMaxResults))
-    private var maxResults: Int = 16
-    @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
-    private var scanLength: Int = 16
+    @Shared(.dictionaryMaxResults) private var maxResults
+    @Shared(.dictionaryScanLength) private var scanLength
 
-    @Shared(.appStorage(ReaderPreferences.Keys.popupAudioSourceTemplate))
-    private var audioTemplate: String = ""
-    @Shared(.appStorage(ReaderPreferences.Keys.popupAudioPlaybackMode))
-    private var audioPlaybackModeRaw: String = LookupAudioPlaybackMode.interrupt.rawValue
-    @Shared(.appStorage(ReaderPreferences.Keys.popupAudioAutoplay))
-    private var audioAutoplay: Bool = false
+    @Shared(.popupAudioSourceTemplate) private var audioTemplate
+    @Shared(.popupAudioPlaybackMode) private var audioPlaybackMode
+    @Shared(.popupAudioAutoplay) private var audioAutoplay
 
     @State private var showImporter = false
 
@@ -57,9 +53,9 @@ package struct ReaderDictionarySettingsView: View {
 
             Section {
                 Toggle(L("Autoplay audio"), isOn: Binding($audioAutoplay))
-                Picker(L("Playback mode"), selection: Binding($audioPlaybackModeRaw)) {
+                Picker(L("Playback mode"), selection: Binding($audioPlaybackMode)) {
                     ForEach(LookupAudioPlaybackMode.allCases) { mode in
-                        Text(mode.label).tag(mode.rawValue)
+                        Text(mode.label).tag(mode)
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -150,16 +146,7 @@ package struct ReaderDictionarySettingsView: View {
         ) { result in
             model.handleImport(result)
         }
-        .alert(
-            L("Dictionary"),
-            isPresented: Binding(
-                get: { model.actionError != nil },
-                set: { if !$0 { model.actionError = nil } }
-            ),
-            presenting: model.actionError
-        ) { _ in
-            Button(L("OK"), role: .cancel) {}
-        } message: { Text($0) }
+        .messageAlert(L("Dictionary"), message: $model.actionError)
         .task { await model.refresh() }
     }
 }

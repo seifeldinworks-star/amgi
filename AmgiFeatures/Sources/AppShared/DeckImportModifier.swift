@@ -7,6 +7,7 @@
 
 public import SwiftUI
 import Theme
+import UI
 import UniformTypeIdentifiers
 
 private struct DeckImportModifier: ViewModifier {
@@ -29,15 +30,7 @@ private struct DeckImportModifier: ViewModifier {
                 }
             }
             .packageImport($selection, onImported: onRefresh)
-            .alert(
-                L("Couldn't import deck"),
-                isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
-                presenting: failure
-            ) { _ in
-                Button(L("OK"), role: .cancel) {}
-            } message: { message in
-                Text(message)
-            }
+            .messageAlert(L("Couldn't import deck"), message: $failure)
     }
 }
 

@@ -93,7 +93,7 @@ struct WatchStatsView: View {
     }
     private func loadDecks() async {
         do {
-            decks = try await deckClient.fetchAll().filter { !$0.name.contains("::") }
+            decks = try await deckClient.fetchAll().filter { $0.isTopLevel }
         } catch {
             logger.error("Deck load error: \(error)")
             decks = []

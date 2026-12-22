@@ -10,8 +10,8 @@ import AnkiKit
 import Dependencies
 import Foundation
 
-/// Notetype loading/saving for the template editor. Owns the notetypes +
-/// note clients, the editable `Notetype`, the selected template index, and
+/// Notetype loading/saving for the template editor. Owns the notetypes
+/// client, the editable `Notetype`, the selected template index, and
 /// the load/save state so the view carries no `@Dependency`. The editor tab,
 /// search text, sheet/dialog flags, and code-editor font prefs stay on the
 /// view, whose source bindings write back into `model.notetype`.
@@ -27,7 +27,6 @@ final class TemplateEditorModel {
     var originalNotetype: Notetype?
 
     @ObservationIgnored @Dependency(\.notetypesClient) private var notetypesClient
-    @ObservationIgnored @Dependency(\.noteClient) private var noteClient
 
     var hasUnsavedChanges: Bool {
         guard let originalNotetype else { return false }
@@ -65,22 +64,6 @@ final class TemplateEditorModel {
             saveError = error.localizedDescription
             return false
         }
-    }
-
-    func loadSampleFields(notetypeId: NotetypeID, previewNoteId: NoteID?) async throws -> [String] {
-        let noteClient = self.noteClient
-        let fieldCount = notetype.fields.count
-        return try await Task.detached(priority: .userInitiated) {
-            if let previewNoteId,
-               let currentNote = try await noteClient.fetch(previewNoteId) {
-                return currentNote.fields
-            }
-            if let sampleID = try await noteClient.search("mid:\(notetypeId.rawValue)", .newest).first,
-               let sampleNote = try await noteClient.fetch(sampleID) {
-                return sampleNote.fields
-            }
-            return makeEmptySampleFields(fieldCount: fieldCount)
-        }.value
     }
 
     private func normalizeTemplateIndex(preferred: Int? = nil) {

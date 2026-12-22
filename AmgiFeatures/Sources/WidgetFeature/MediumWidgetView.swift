@@ -63,7 +63,7 @@ struct MediumWidgetView: View {
         }
         .padding(AmgiSpacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .widgetURL(URL(string: "amgi://review?deckId=\(snapshot.deckId)"))
+        .widgetURL(AppLink.review(deckID: snapshot.deckId).url)
     }
 }
 

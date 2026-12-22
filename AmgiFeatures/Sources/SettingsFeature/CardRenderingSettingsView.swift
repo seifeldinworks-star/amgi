@@ -19,11 +19,9 @@ import ReviewFeature
 /// per-template overrides list. Lives under the Review section until the
 /// R24 Settings restructure re-homes it.
 struct CardRenderingSettingsView: View {
-    @Shared(.appStorage(ReviewPreferences.Keys.cardRenderEngine))
-    private var engineRaw: String = CardRenderEngine.auto.rawValue
+    @Shared(.cardRenderEngine) private var engine
 
-    @Shared(.appStorage(ReviewPreferences.Keys.templateRenderOverrides))
-    private var overridesRaw: String = "{}"
+    @Shared(.templateRenderOverrides) private var overridesRaw
 
     var body: some View {
         SettingsPage {
@@ -33,7 +31,7 @@ struct CardRenderingSettingsView: View {
                 SettingsPickerRow(
                     title: L("Engine"),
                     systemImage: "cpu",
-                    selection: engineBinding
+                    selection: Binding($engine)
                 ) {
                     ForEach(CardRenderEngine.allCases, id: \.self) { engine in
                         Text(engine.displayName).tag(engine)
@@ -41,7 +39,7 @@ struct CardRenderingSettingsView: View {
                 }
             }
             .padding(.top, AmgiSpacing.lg)
-            SettingsFootnote(selectedEngine.summary)
+            SettingsFootnote(engine.summary)
 
             SettingsSectionHeader(title: L("Overrides"))
             SettingsGroup {
@@ -59,19 +57,8 @@ struct CardRenderingSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var selectedEngine: CardRenderEngine {
-        CardRenderEngine(rawValue: engineRaw) ?? .auto
-    }
-
     private var overrideCount: Int {
         TemplateRenderOverrides.entries(in: overridesRaw).count
-    }
-
-    private var engineBinding: Binding<CardRenderEngine> {
-        Binding(
-            get: { selectedEngine },
-            set: { newValue in $engineRaw.withLock { $0 = newValue.rawValue } }
-        )
     }
 }
 

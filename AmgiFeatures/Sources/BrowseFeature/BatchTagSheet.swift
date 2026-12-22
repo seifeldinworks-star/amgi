@@ -9,8 +9,8 @@ import SwiftUI
 import AnkiClients
 import AnkiKit
 import Dependencies
-import SwiftUINavigation
 import Theme
+import UI
 
 struct BatchTagSheet: View {
     let onApplied: () -> Void
@@ -47,11 +47,7 @@ struct BatchTagSheet: View {
                     }
                 }
                 .task { await model.loadTags() }
-                .alert(L("Couldn't update tags"), isPresented: Binding($model.errorMessage)) {
-                    Button(L("OK"), role: .cancel) {}
-                } message: {
-                    Text(model.errorMessage ?? "")
-                }
+                .messageAlert(L("Couldn't update tags"), message: $model.errorMessage)
         }
     }
 

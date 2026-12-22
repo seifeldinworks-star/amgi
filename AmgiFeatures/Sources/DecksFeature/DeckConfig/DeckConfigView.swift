@@ -46,13 +46,10 @@ struct DeckConfigView: View {
                 destination: $model.destination,
                 currentAlert: model.currentAlert,
                 alertTitle: model.alertTitle,
-                newPresetName: $model.newPresetName,
-                renamePresetDraft: $model.renamePresetDraft,
                 currentPresetName: model.currentPresetName,
-                deletingPresetName: model.currentPresetName,
                 fallbackPresetName: model.deleteFallbackPresetName,
-                onCreate: { await model.createPreset() },
-                onRename: { await model.renamePreset() },
+                onCreate: model.createPreset,
+                onRename: model.renamePreset,
                 onDelete: { Task { await model.deletePreset() } },
                 onDiscard: discard
             ))
@@ -99,10 +96,7 @@ struct DeckConfigView: View {
             hasLoadedConfig: model.hasLoadedConfig,
             onSelect: { target in askOrDiscard(before: .selectPreset(target)) },
             onAdd: { askOrDiscard(before: .addPreset) },
-            onRename: {
-                model.renamePresetDraft = model.currentPresetName ?? ""
-                model.destination = .prompt(.renamePreset)
-            },
+            onRename: { model.destination = .prompt(.renamePreset) },
             onDelete: { model.destination = .alert(.deletePresetConfirm) }
         )
         DailyLimitsSection(
@@ -113,51 +107,19 @@ struct DeckConfigView: View {
             recommendedReviewLimit: model.recommendedReviewLimit
         )
         NewCardsSection(
-            fsrsEnabled: model.fsrsEnabled,
-            learningStepsText: $model.learningStepsText,
-            graduatingGoodDays: $model.graduatingGoodDays,
-            graduatingEasyDays: $model.graduatingEasyDays
+            fsrsEnabled: model.fsrsEnabled, learningStepsText: $model.learningStepsText, options: $model.options
         )
         LapsesSection(
-            fsrsEnabled: model.fsrsEnabled,
-            relearningStepsText: $model.relearningStepsText,
-            minimumIntervalDays: $model.minimumLapseIntervalDays,
-            leechThreshold: $model.leechThreshold,
-            leechAction: $model.leechAction
+            fsrsEnabled: model.fsrsEnabled, relearningStepsText: $model.relearningStepsText, options: $model.options
         )
-        OrderSection(
-            newCardInsertOrder: $model.newCardInsertOrder,
-            newCardGatherPriority: $model.newCardGatherPriority,
-            newCardSortOrder: $model.newCardSortOrder,
-            newMix: $model.newMix,
-            reviewOrder: $model.reviewOrder,
-            interdayLearningMix: $model.interdayLearningMix
-        )
-        BurySection(
-            buryNew: $model.buryNew,
-            buryReviews: $model.buryReviews,
-            buryInterdayLearning: $model.buryInterdayLearning
-        )
-        TimerSection(
-            showTimer: $model.showTimer,
-            capAnswerTimeToSecs: $model.capAnswerTimeToSecs,
-            stopTimerOnAnswer: $model.stopTimerOnAnswer
-        )
-        AutoAdvanceSection(
-            secondsToShowQuestion: $model.secondsToShowQuestion,
-            secondsToShowAnswer: $model.secondsToShowAnswer,
-            questionAction: $model.questionAction,
-            answerAction: $model.answerAction,
-            waitForAudio: $model.waitForAudio
-        )
-        AudioSection(
-            disableAutoplay: $model.disableAutoplay,
-            skipQuestionWhenReplayingAnswer: $model.skipQuestionWhenReplayingAnswer
-        )
+        OrderSection(options: $model.options)
+        BurySection(options: $model.options)
+        TimerSection(options: $model.options)
+        AutoAdvanceSection(options: $model.options)
+        AudioSection(options: $model.options)
         FsrsSection(
             fsrsEnabled: $model.fsrsEnabled,
-            retentionScope: $model.desiredRetention.scope,
-            desiredRetentionPercent: $model.desiredRetentionPercent,
+            desiredRetention: $model.desiredRetention,
             rescheduleCards: $model.rescheduleCards,
             fsrsHealthCheck: $model.fsrsHealthCheck,
             fsrsWeightsText: $model.fsrsWeightsText,
@@ -169,20 +131,9 @@ struct DeckConfigView: View {
             onOptimizeAll: { Task { await model.optimizeAllPresets() } }
         )
         AdvancedSection(
-            fsrsEnabled: model.fsrsEnabled,
-            maximumReviewIntervalDays: $model.maximumReviewIntervalDays,
-            historicalRetentionPercent: $model.historicalRetentionPercent,
-            ignoreReviewsBefore: $model.ignoreReviewsBefore,
-            initialEasePercent: $model.initialEasePercent,
-            intervalMultiplierPercent: $model.intervalMultiplierPercent,
-            hardMultiplierPercent: $model.hardMultiplierPercent,
-            easyMultiplierPercent: $model.easyMultiplierPercent,
-            lapseMultiplierPercent: $model.lapseMultiplierPercent
+            fsrsEnabled: model.fsrsEnabled, options: $model.options, ignoreReviewsBefore: $model.ignoreReviewsBefore
         )
-        EasyDaysSection(
-            fsrsEnabled: model.fsrsEnabled,
-            easyDayPercentages: $model.easyDayPercentages
-        )
+        EasyDaysSection(fsrsEnabled: model.fsrsEnabled, days: $model.easyDays)
         ApplySection(applyToChildren: $model.applyToChildren)
     }
 
@@ -199,7 +150,6 @@ struct DeckConfigView: View {
         case .selectPreset(let target):
             Task { await model.selectPreset(target) }
         case .addPreset:
-            model.newPresetName = ""
             model.destination = .prompt(.createPreset)
         }
     }

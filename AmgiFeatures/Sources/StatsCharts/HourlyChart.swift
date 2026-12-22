@@ -59,62 +59,54 @@ public struct HourlyChart: View {
     }
 
     public var body: some View {
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-        ) {
-            VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-                Text("Hourly Breakdown", bundle: .module).amgiFont(.bodyEmphasis)
-
-                if entries.allSatisfy({ $0.total == 0 }) {
-                    Text("No review data", bundle: .module).foregroundStyle(palette.textSecondary).frame(height: chartsHeight)
-                } else {
-                    Chart(entries) { entry in
-                        BarMark(
-                            x: .value(L("Hour"), entry.hour),
-                            y: .value(L("Reviews"), entry.total)
-                        )
-                        .foregroundStyle(palette.accent.gradient)
-                        .accessibilityLabel(formatHour(entry.hour))
-                        .accessibilityValue(ChartSpeech.count(entry.total, .review))
-                    }
-                    .chartXAxis {
-                        AxisMarks(values: hourTicks) { value in
-                            AxisGridLine()
-                            if let h = value.as(Int.self) {
-                                AxisValueLabel(formatHour(h), collisionResolution: .greedy)
-                            }
-                        }
-                    }
-                    .chartXScale(domain: -0.5...23.5)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility3)
-                    .frame(height: cappedReviewHeight)
-
-                    // Hours without reviews have no rate, so they get no mark.
-                    Chart(entries.filter { $0.total > 0 }) { entry in
-                        BarMark(
-                            x: .value(L("Hour"), entry.hour),
-                            y: .value(L("Correct %"), entry.correctPct)
-                        )
-                        .foregroundStyle(palette.positive.gradient)
-                        .accessibilityLabel(formatHour(entry.hour))
-                        .accessibilityValue(L("\(ChartSpeech.percent(entry.correctPct)) correct"))
-                    }
-                    .chartXAxis {
-                        AxisMarks(values: hourTicks) { value in
-                            AxisGridLine()
-                            if let h = value.as(Int.self) {
-                                AxisValueLabel(formatHour(h), collisionResolution: .greedy)
-                            }
-                        }
-                    }
-                    .chartXScale(domain: -0.5...23.5)
-                    .chartYScale(domain: 0...100)
-                    .chartYAxisLabel(L("Correct %"))
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility3)
-                    .frame(height: cappedAccuracyHeight)
+        ChartCard(title: L("Hourly Breakdown")) {
+            if entries.allSatisfy({ $0.total == 0 }) {
+                ChartPlaceholder(text: L("No review data"), height: chartsHeight)
+            } else {
+                Chart(entries) { entry in
+                    BarMark(
+                        x: .value(L("Hour"), entry.hour),
+                        y: .value(L("Reviews"), entry.total)
+                    )
+                    .foregroundStyle(palette.accent.gradient)
+                    .accessibilityLabel(formatHour(entry.hour))
+                    .accessibilityValue(ChartSpeech.count(entry.total, .review))
                 }
+                .chartXAxis {
+                    AxisMarks(values: hourTicks) { value in
+                        AxisGridLine()
+                        if let h = value.as(Int.self) {
+                            AxisValueLabel(formatHour(h), collisionResolution: .greedy)
+                        }
+                    }
+                }
+                .chartXScale(domain: -0.5...23.5)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                .frame(height: cappedReviewHeight)
+
+                // Hours without reviews have no rate, so they get no mark.
+                Chart(entries.filter { $0.total > 0 }) { entry in
+                    BarMark(
+                        x: .value(L("Hour"), entry.hour),
+                        y: .value(L("Correct %"), entry.correctPct)
+                    )
+                    .foregroundStyle(palette.positive.gradient)
+                    .accessibilityLabel(formatHour(entry.hour))
+                    .accessibilityValue(L("\(ChartSpeech.percent(entry.correctPct)) correct"))
+                }
+                .chartXAxis {
+                    AxisMarks(values: hourTicks) { value in
+                        AxisGridLine()
+                        if let h = value.as(Int.self) {
+                            AxisValueLabel(formatHour(h), collisionResolution: .greedy)
+                        }
+                    }
+                }
+                .chartXScale(domain: -0.5...23.5)
+                .chartYScale(domain: 0...100)
+                .chartYAxisLabel(L("Correct %"))
+                .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                .frame(height: cappedAccuracyHeight)
             }
         }
     }

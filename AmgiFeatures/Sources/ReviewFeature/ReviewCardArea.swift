@@ -31,7 +31,7 @@ import SwiftUINavigation
 struct ReviewCardArea: View {
     let session: ReviewSession
     let openLinksExternally: Bool
-    let cardContentAlignment: String
+    let cardContentAlignment: CardWebViewContentAlignment
     let tapLookup: Bool
     let showNextReviewTime: Bool
     let lookupHighlight: LookupHighlight
@@ -40,8 +40,7 @@ struct ReviewCardArea: View {
     @Binding var showRenderModeSheet: Bool
 
     @Environment(\.palette) private var palette
-    @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
-    private var dictionaryScanLength: Int = 16
+    @Shared(.dictionaryScanLength) private var dictionaryScanLength
     @State private var nativeAudioPlayer = NativeCardAudioPlayer()
     @State private var controlsHeight: CGFloat = 0
 
@@ -213,7 +212,7 @@ struct ReviewCardArea: View {
                     lookupPopupEnabled: canLookUp,
                     dictionaryScanLength: dictionaryScanLength,
                     lookupHighlight: lookupHighlight,
-                    contentAlignment: CardWebViewContentAlignment(rawValue: cardContentAlignment) ?? .center,
+                    contentAlignment: cardContentAlignment,
                     bottomContentInset: controlsHeight,
                     onEvent: handle
                 )

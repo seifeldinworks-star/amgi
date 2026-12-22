@@ -28,8 +28,8 @@ struct DictionaryPopupPathTests {
         let suite = "popup-prefs-" + UUID().uuidString
         let preferences = try #require(UserDefaults(suiteName: suite))
         defer { preferences.removePersistentDomain(forName: suite) }
-        preferences.set(scanLength, forKey: ReaderPreferences.Keys.dictionaryScanLength)
-        preferences.set(1, forKey: ReaderPreferences.Keys.dictionaryMaxResults)
+        preferences.set(scanLength, forKey: "reader_pref_dictionary_scan_length")
+        preferences.set(1, forKey: "reader_pref_dictionary_max_results")
 
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
@@ -43,7 +43,7 @@ struct DictionaryPopupPathTests {
         let card = CardWebView(
             html: "<p><ruby>先生<rt>せんせい</rt></ruby>は来た。</p>",
             autoplayEnabled: false, lookupPopupEnabled: true,
-            dictionaryScanLength: preferences.integer(forKey: ReaderPreferences.Keys.dictionaryScanLength),
+            dictionaryScanLength: scanLength,
             onEvent: { event in
                 guard case .lookup(let query, let sentence) = event else { return }
                 tapCount += 1

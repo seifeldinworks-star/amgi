@@ -6,6 +6,7 @@
 //
 
 public import AppIntents
+import AppCore
 import Foundation
 
 /// "Study Korean in Amgi" — opens the app straight into the reviewer.
@@ -28,7 +29,7 @@ public struct StudyDeckIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult & OpensIntent {
         guard let deckId = deck.deckId,
-              let url = URL(string: "amgi://review?deckId=\(deckId)")
+              let url = AppLink.review(deckID: deckId).url
         else { throw AmgiIntentError.badDeckId }
         return .result(opensIntent: OpenURLIntent(url))
     }

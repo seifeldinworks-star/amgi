@@ -13,8 +13,7 @@ import Sharing
 
 struct AppearanceSettingsView: View {
     @Bindable var manager: ThemeManager
-    @Shared(.appStorage(AppearancePreferences.Keys.appFont))
-    private var appFontRaw: String = AppFont.system.rawValue
+    @Shared(.appFont) private var appFont
 
     var body: some View {
         SettingsPage {
@@ -42,10 +41,10 @@ struct AppearanceSettingsView: View {
                 SettingsPickerRow(
                     title: L("Font"),
                     systemImage: "textformat",
-                    selection: Binding($appFontRaw)
+                    selection: Binding($appFont)
                 ) {
-                    Text("System", bundle: .module).tag(AppFont.system.rawValue)
-                    Text("Serif", bundle: .module).tag(AppFont.serif.rawValue)
+                    Text("System", bundle: .module).tag(AppFont.system)
+                    Text("Serif", bundle: .module).tag(AppFont.serif)
                 }
             }
             SettingsFootnote(L("Changes the font used throughout the app. Card-template content and hero numbers stay in their own typeface."))

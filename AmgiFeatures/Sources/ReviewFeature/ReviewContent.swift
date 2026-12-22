@@ -31,7 +31,7 @@ struct ReviewContent: View {
     let showRemainingDays: Bool
     let autoMatchCardBackground: Bool
     let openLinksExternally: Bool
-    let cardContentAlignment: String
+    let cardContentAlignment: CardWebViewContentAlignment
     let tapLookup: Bool
     let showNextReviewTime: Bool
     @Binding var destination: ReviewDestination?
@@ -649,7 +649,7 @@ private struct ReviewFinishedView: View {
         showRemainingDays: true,
         autoMatchCardBackground: false,
         openLinksExternally: true,
-        cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
+        cardContentAlignment: .center,
         tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
@@ -663,7 +663,7 @@ private struct ReviewFinishedView: View {
         showRemainingDays: true,
         autoMatchCardBackground: false,
         openLinksExternally: true,
-        cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
+        cardContentAlignment: .center,
         tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
@@ -677,7 +677,7 @@ private struct ReviewFinishedView: View {
         showRemainingDays: true,
         autoMatchCardBackground: false,
         openLinksExternally: true,
-        cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
+        cardContentAlignment: .center,
         tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),

@@ -118,6 +118,7 @@ let project = AmgiModule.project(
             package: "AmgiFeatures",
             dependencies: [
                 .target(name: "StatsFeature"),
+                .target(name: "AppShared"),
                 .target(name: "StatsCharts"),
                 .project(target: "Theme", path: .relativeToRoot("AmgiUI")),
                 .project(target: "AnkiKit", path: .relativeToRoot(".")),
@@ -165,6 +166,7 @@ let project = AmgiModule.project(
                 .project(target: "AnkiServices", path: .relativeToRoot(".")),
                 .project(target: "AmgiCardWeb", path: .relativeToRoot(".")),
                 .external(name: "Dependencies"),
+                .external(name: "Sharing"),
             ],
             watchOS: true
         ),

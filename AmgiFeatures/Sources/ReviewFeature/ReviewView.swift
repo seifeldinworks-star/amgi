@@ -30,26 +30,19 @@ package struct ReviewView: View {
     let deckId: DeckID
     let onDismiss: () -> Void
 
-    @Shared(.appStorage(ReviewPreferences.Keys.openLinksExternally))
-    private var openLinksExternally: Bool = true
+    @Shared(.openLinksExternally) private var openLinksExternally
 
-    @Shared(.appStorage(ReviewPreferences.Keys.cardContentAlignment))
-    private var cardContentAlignment: String = CardWebViewContentAlignment.center.rawValue
+    @Shared(.cardContentAlignment) private var cardContentAlignment
 
-    @Shared(.appStorage(ReviewPreferences.Keys.autoMatchCardBackground))
-    private var autoMatchCardBackground: Bool = true
+    @Shared(.autoMatchCardBackground) private var autoMatchCardBackground
 
-    @Shared(.appStorage(ReviewPreferences.Keys.showRemainingDays))
-    private var showRemainingDays: Bool = true
+    @Shared(.showRemainingDays) private var showRemainingDays
 
-    @Shared(.appStorage(ReviewPreferences.Keys.showNextReviewTime))
-    private var showNextReviewTime: Bool = true
+    @Shared(.showNextReviewTime) private var showNextReviewTime
 
-    @Shared(.appStorage(ReaderPreferences.Keys.tapLookup))
-    private var tapLookup: Bool = true
+    @Shared(.tapLookup) private var tapLookup
 
-    @Shared(.appStorage(ReviewPreferences.Keys.playAudioInSilentMode))
-    private var playAudioInSilentMode: Bool = false
+    @Shared(.playAudioInSilentMode) private var playAudioInSilentMode
 
     @State private var session: ReviewSession
     @State private var destination: ReviewDestination?

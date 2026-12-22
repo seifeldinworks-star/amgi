@@ -7,7 +7,6 @@
 
 public import SwiftUI
 import Theme
-import UI
 import Charts
 public import AnkiKit
 
@@ -22,7 +21,7 @@ public struct FutureDueChart: View {
 
     @Environment(\.palette) private var palette
     @State private var includeBacklog = false
-    @ScaledMetric(relativeTo: .caption) private var chartHeight: CGFloat = 180
+    @ScaledMetric(relativeTo: .caption) private var chartHeight = ChartSize.height
 
     private var cappedChartHeight: CGFloat { min(chartHeight, 270) }
 
@@ -37,82 +36,46 @@ public struct FutureDueChart: View {
     public var body: some View {
         let days = period.dueDays(in: futureDue.futureDue.keys, includeBacklog: includeBacklog)
         let filteredData = days.dayCounts(in: futureDue.futureDue)
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-        ) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Future Due", bundle: .module).amgiFont(.bodyEmphasis)
-
-                if filteredData.isEmpty {
-                    Text("No cards due", bundle: .module).foregroundStyle(palette.textSecondary).frame(height: cappedChartHeight)
-                } else {
-                    Chart(filteredData, id: \.day) { item in
-                        BarMark(
-                            x: .value(L("Day"), item.day),
-                            y: .value(L("Cards"), item.count)
-                        )
-                        .foregroundStyle(item.day < 0 ? palette.danger.gradient : palette.accent.gradient)
-                        .accessibilityLabel(
-                            item.day < 0
-                                ? L("\(ChartSpeech.day(item.day)), overdue")
-                                : ChartSpeech.day(item.day)
-                        )
-                        .accessibilityValue(ChartSpeech.count(item.count, .card))
-                    }
-                    .chartXScale(domain: days.dayChartDomain)
-                    .chartXAxis {
-                        AxisMarks(values: days.dayChartTicks) { _ in
-                            AxisGridLine()
-                            AxisValueLabel(collisionResolution: .greedy)
-                        }
-                    }
-                    .frame(height: cappedChartHeight)
+        ChartCard(title: L("Future Due")) {
+            if filteredData.isEmpty {
+                ChartPlaceholder(text: L("No cards due"), height: cappedChartHeight)
+            } else {
+                Chart(filteredData, id: \.day) { item in
+                    BarMark(
+                        x: .value(L("Day"), item.day),
+                        y: .value(L("Cards"), item.count)
+                    )
+                    .foregroundStyle(item.day < 0 ? palette.danger.gradient : palette.accent.gradient)
+                    .accessibilityLabel(
+                        item.day < 0
+                            ? L("\(ChartSpeech.day(item.day)), overdue")
+                            : ChartSpeech.day(item.day)
+                    )
+                    .accessibilityValue(ChartSpeech.count(item.count, .card))
                 }
-
-                if futureDue.haveBacklog {
-                    Toggle(L("Include Backlog"), isOn: $includeBacklog)
-                        .amgiFont(.caption)
-                }
-
-                let total = totalDue(filteredData)
-                let items = [
-                    (label: L("Total"), value: total.formatted()),
-                    (label: L("Avg/day"), value: days.dailyAverage(of: total)),
-                    (label: L("Tomorrow"), value: dueTomorrow(filteredData).formatted()),
-                    (label: L("Daily Load"), value: futureDue.dailyLoad.formatted()),
-                ]
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: AmgiSpacing.lg) {
-                        ForEach(items, id: \.label) { footerItem($0.label, value: $0.value) }
-                    }
-                    Grid(horizontalSpacing: AmgiSpacing.lg, verticalSpacing: AmgiSpacing.sm) {
-                        GridRow {
-                            footerItem(items[0].label, value: items[0].value)
-                            footerItem(items[1].label, value: items[1].value)
-                        }
-                        GridRow {
-                            footerItem(items[2].label, value: items[2].value)
-                            footerItem(items[3].label, value: items[3].value)
-                        }
-                    }
-                    VStack(spacing: AmgiSpacing.sm) {
-                        ForEach(items, id: \.label) { footerItem($0.label, value: $0.value) }
+                .chartXScale(domain: days.dayChartDomain)
+                .chartXAxis {
+                    AxisMarks(values: days.dayChartTicks) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(collisionResolution: .greedy)
                     }
                 }
+                .frame(height: cappedChartHeight)
             }
-        }
-    }
-}
 
-private extension FutureDueChart {
-    func footerItem(_ label: String, value: String) -> some View {
-        VStack(spacing: AmgiSpacing.xxs) {
-            Text(value).amgiFont(.captionBold).monospacedDigit()
-            Text(label).amgiFont(.micro).foregroundStyle(palette.textSecondary)
+            if futureDue.haveBacklog {
+                Toggle(L("Include Backlog"), isOn: $includeBacklog)
+                    .amgiFont(.caption)
+            }
+
+            let total = totalDue(filteredData)
+            ChartFooter(items: [
+                (L("Total"), total.formatted()),
+                (L("Avg/day"), days.dailyAverage(of: total)),
+                (L("Tomorrow"), dueTomorrow(filteredData).formatted()),
+                (L("Daily Load"), futureDue.dailyLoad.formatted()),
+            ])
         }
-        .frame(maxWidth: .infinity)
     }
 }
 

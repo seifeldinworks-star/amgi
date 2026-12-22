@@ -12,29 +12,18 @@ import AppCore
 
 /// How the dictionary popup opens during review, and how it looks.
 struct LookupPopupSettingsView: View {
-    @Shared(.appStorage(ReaderPreferences.Keys.tapLookup))
-    private var tapLookup: Bool = true
+    @Shared(.tapLookup) private var tapLookup
 
-    @Shared(.appStorage(ReaderPreferences.Keys.popupHeight))
-    private var popupHeight: Double = 60
-    @Shared(.appStorage(ReaderPreferences.Keys.popupFullWidth))
-    private var popupFullWidth: Bool = false
-    @Shared(.appStorage(ReaderPreferences.Keys.popupSwipeToDismiss))
-    private var popupSwipeToDismiss: Bool = true
-    @Shared(.appStorage(ReaderPreferences.Keys.popupCollapseDictionaries))
-    private var popupCollapseDictionaries: Bool = false
-    @Shared(.appStorage(ReaderPreferences.Keys.popupCompactGlossaries))
-    private var popupCompactGlossaries: Bool = false
-    @Shared(.appStorage(ReaderPreferences.Keys.popupFontSize))
-    private var popupFontSize: Double = 17
-    @Shared(.appStorage(ReaderPreferences.Keys.popupContentFontSize))
-    private var popupContentFontSize: Double = 17
-    @Shared(.appStorage(ReaderPreferences.Keys.popupKanaFontSize))
-    private var popupKanaFontSize: Double = 15
-    @Shared(.appStorage(ReaderPreferences.Keys.popupFrequencyFontSize))
-    private var popupFrequencyFontSize: Double = 12
-    @Shared(.appStorage(ReaderPreferences.Keys.popupDictionaryNameFontSize))
-    private var popupDictionaryNameFontSize: Double = 11
+    @Shared(.popupHeight) private var popupHeight
+    @Shared(.popupFullWidth) private var popupFullWidth
+    @Shared(.popupSwipeToDismiss) private var popupSwipeToDismiss
+    @Shared(.popupCollapseDictionaries) private var popupCollapseDictionaries
+    @Shared(.popupCompactGlossaries) private var popupCompactGlossaries
+    @Shared(.popupFontSize) private var popupFontSize
+    @Shared(.popupContentFontSize) private var popupContentFontSize
+    @Shared(.popupKanaFontSize) private var popupKanaFontSize
+    @Shared(.popupFrequencyFontSize) private var popupFrequencyFontSize
+    @Shared(.popupDictionaryNameFontSize) private var popupDictionaryNameFontSize
 
     var body: some View {
         SettingsPage {

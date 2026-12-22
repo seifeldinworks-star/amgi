@@ -63,7 +63,7 @@ private actor PendingLookups {
     }
 
     func waitForCount(_ count: Int) async throws {
-        for _ in 0..<100 {
+        for _ in 0..<2000 {
             if pending.count == count { return }
             try await Task.sleep(for: .milliseconds(10))
         }

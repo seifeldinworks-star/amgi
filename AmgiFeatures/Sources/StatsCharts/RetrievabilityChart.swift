@@ -8,7 +8,6 @@
 public import SwiftUI
 import Charts
 import Theme
-import UI
 public import AnkiKit
 
 public struct RetrievabilityChart: View {
@@ -72,43 +71,16 @@ public struct RetrievabilityChart: View {
     }
 
     public var body: some View {
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+        ChartCard(
+            title: L("Retrievability"), subtitle: L("Distribution of card recall probability"),
+            summary: L("Avg: \(averageLabel)")
         ) {
-            retrievabilityCardContent
-        }
-    }
-
-    private var retrievabilityCardContent: some View {
-        VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-            HStack {
-                VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
-                    Text("Retrievability", bundle: .module)
-                        .amgiFont(.sectionHeading)
-                        .foregroundStyle(palette.textPrimary)
-
-                    Text("Distribution of card recall probability", bundle: .module)
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Text("Avg: \(averageLabel)", bundle: .module)
-                    .amgiFont(.captionBold)
-                    .foregroundStyle(palette.textSecondary)
-            }
-
             if chartData.allSatisfy({ $0.count == 0 }) {
-                Text("No retrievability data yet", bundle: .module)
-                    .amgiFont(.body)
-                    .foregroundStyle(palette.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 180)
+                ChartPlaceholder(text: L("No retrievability data yet"))
             } else {
                 retrievabilityChart
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var retrievabilityChart: some View {
@@ -122,7 +94,7 @@ public struct RetrievabilityChart: View {
             .chartYAxis {
                 retrievabilityChartYAxis()
             }
-            .frame(height: 180)
+            .frame(height: ChartSize.height)
     }
 
     private var baseRetrievabilityChart: some View {

@@ -7,6 +7,7 @@
 
 import AnkiClients
 public import AnkiKit
+import AppCore
 public import Dependencies
 import Foundation
 public import Observation
@@ -31,44 +32,30 @@ public final class CollectionStore {
     private let profileID: @MainActor @Sendable () -> String
 
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
-
-    private struct Revision: Equatable {
-        let profile: String
-        let generation: Int
-    }
+    @ObservationIgnored @Dependency(\.statsClient) private var statsClient
 
     @ObservationIgnored private var widgetWrite: Task<Void, Never>?
-    @ObservationIgnored private var cached: (revision: Revision, tree: [DeckTreeNode])?
-    @ObservationIgnored private var inFlight: (revision: Revision, task: Task<[DeckTreeNode], any Error>)?
+    private let trees = SharedRead<[DeckTreeNode]>()
+    private let reviewYears = SharedRead<GraphsSnapshot>()
 
-    /// Read-through deck tree. Concurrent callers share one fetch; a
-    /// generation bump makes both the cache and any in-flight fetch stale.
+    private var revision: Revision { Revision(profile: profileID(), generation: generation) }
+
     public func tree() async throws -> [DeckTreeNode] {
-        let revision = Revision(profile: profileID(), generation: generation)
-        if let cached, cached.revision == revision { return cached.tree }
-        let task = fetch(revision)
-        defer {
-            if inFlight?.task == task { inFlight = nil }
-        }
-        let tree = try await task.value
-        guard generation == revision.generation, profileID() == revision.profile else {
-            throw CancellationError()
-        }
-        cached = (revision, tree)
-        return tree
+        try await trees.value(at: { revision }, read: deckClient.fetchTree)
     }
 
     /// Starts reading the tree without waiting for it. At launch the main
     /// thread is busy with the first frame, and the engine works meanwhile.
     package func prefetchTree() {
-        _ = fetch(Revision(profile: profileID(), generation: generation))
+        _ = trees.start(at: revision, read: deckClient.fetchTree)
     }
 
-    private func fetch(_ revision: Revision) -> Task<[DeckTreeNode], any Error> {
-        if let inFlight, inFlight.revision == revision { return inFlight.task }
-        let task = Task.detached(priority: .userInitiated) { [deckClient] in try await deckClient.fetchTree() }
-        inFlight = (revision, task)
-        return task
+    /// The last year of reviews in the whole collection. The Library, the
+    /// statistics and the widgets all show it, and reading it is slow.
+    package func reviewYear() async throws -> GraphsSnapshot {
+        try await reviewYears.value(at: { revision }) { [statsClient] in
+            try await statsClient.fetchGraphs("", StreakCalculator.window)
+        }
     }
 
     public func invalidateAll() {
@@ -88,6 +75,45 @@ public final class CollectionStore {
     }
 }
 
+private struct Revision: Equatable {
+    let profile: String
+    let generation: Int
+}
+
+/// Something read from the collection and kept until the collection changes.
+/// Everyone who asks meanwhile shares one read.
+@MainActor
+private final class SharedRead<Value: Sendable> {
+    private var latest: (revision: Revision, quarterHour: Int, task: Task<Value, any Error>)?
+
+    nonisolated init() {}
+
+    func start(at revision: Revision, read: @escaping @Sendable () async throws -> Value) -> Task<Value, any Error> {
+        // Anki's new day starts on the hour, so nothing is kept past it.
+        let quarterHour = Int(Date.now.timeIntervalSince1970 / (15 * 60))
+        if let latest, latest.revision == revision, latest.quarterHour == quarterHour { return latest.task }
+        let task = Task.detached(priority: .userInitiated) { try await read() }
+        latest = (revision, quarterHour, task)
+        return task
+    }
+
+    /// Throws `CancellationError` when the collection changed during the read.
+    func value(
+        at revision: () -> Revision, read: @escaping @Sendable () async throws -> Value
+    ) async throws -> Value {
+        let asked = revision()
+        let task = start(at: asked, read: read)
+        do {
+            let value = try await task.value
+            guard revision() == asked else { throw CancellationError() }
+            return value
+        } catch {
+            if latest?.task == task { latest = nil }
+            throw error
+        }
+    }
+}
+
 private enum CollectionStoreKey: DependencyKey {
     // `static let` is initialized lazily by whichever thread touches it
     // first, which is not guaranteed to be the main thread. The old
@@ -95,7 +121,8 @@ private enum CollectionStoreKey: DependencyKey {
     // actor executor assumption" and abort the process if first resolved
     // from any Task.detached (there are 15+) or a background test.
     static let liveValue = CollectionStore()
-    static let testValue = CollectionStore()
+    // Made per test: one test must not see what another one read.
+    static var testValue: CollectionStore { CollectionStore() }
 }
 
 extension DependencyValues {

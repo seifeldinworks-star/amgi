@@ -8,7 +8,7 @@
 import Foundation
 
 /// Anki-agnostic view data for a single Library deck row. Containers
-/// map from their domain model (e.g. AnkiKit's `DeckListRow`) to this
+/// map from their domain model (e.g. AnkiKit's `DeckTreeNode`) to this
 /// type so UI doesn't link the Anki backend.
 public struct DeckRowViewData: Identifiable, Equatable, Hashable, Sendable {
     public let id: Int64

@@ -6,23 +6,53 @@
 //
 
 import SwiftUI
+import Foundation
 import Theme
+import UI
 
+/// Asks for one line of text, such as a name. `onConfirm` gets it without the
+/// spaces around it, and returns why it failed, or nil to close the sheet.
 struct TextPromptSheet: View {
     let title: String
     let placeholder: String
     let footer: String?
     let confirmLabel: String
-    var keyboard: UIKeyboardType = .default
-    var capitalization: TextInputAutocapitalization = .sentences
+    let errorTitle: String
+    let keyboard: UIKeyboardType
+    let capitalization: TextInputAutocapitalization
     let isValid: (String) -> Bool
     let onConfirm: (String) async -> String?
 
-    @Binding var text: String
-
+    @State private var text: String
     @State private var isWorking = false
     @State private var errorMessage: String?
     @Environment(\.dismiss) private var dismiss
+
+    init(
+        title: String,
+        placeholder: String,
+        text: String = "",
+        footer: String? = nil,
+        confirmLabel: String,
+        errorTitle: String,
+        keyboard: UIKeyboardType = .default,
+        capitalization: TextInputAutocapitalization = .sentences,
+        isValid: @escaping (String) -> Bool = { !$0.isEmpty },
+        onConfirm: @escaping (String) async -> String?
+    ) {
+        self.title = title
+        self.placeholder = placeholder
+        _text = State(initialValue: text)
+        self.footer = footer
+        self.confirmLabel = confirmLabel
+        self.errorTitle = errorTitle
+        self.keyboard = keyboard
+        self.capitalization = capitalization
+        self.isValid = isValid
+        self.onConfirm = onConfirm
+    }
+
+    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         NavigationStack {
@@ -40,15 +70,7 @@ struct TextPromptSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
-            .alert(
-                L("Couldn't \(confirmLabel.lowercased())"),
-                isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }),
-                presenting: errorMessage
-            ) { _ in
-                Button(L("OK")) {}
-            } message: { message in
-                Text(message)
-            }
+            .messageAlert(errorTitle, message: $errorMessage)
         }
     }
 
@@ -59,17 +81,14 @@ struct TextPromptSheet: View {
         }
         ToolbarItem(placement: .confirmationAction) {
             Button(confirmLabel) { Task { await confirm() } }
-                .disabled(!isValid(text) || isWorking)
+                .disabled(!isValid(trimmed) || isWorking)
         }
     }
 
     private func confirm() async {
         isWorking = true
         defer { isWorking = false }
-        if let failure = await onConfirm(text) {
-            errorMessage = failure
-        } else {
-            dismiss()
-        }
+        errorMessage = await onConfirm(trimmed)
+        if errorMessage == nil { dismiss() }
     }
 }

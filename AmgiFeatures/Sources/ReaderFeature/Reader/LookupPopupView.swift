@@ -44,58 +44,40 @@ package struct LookupPopupView: View {
     @State private var pendingNoteDraft: NoteDraft?
 
     /// JSON-encoded `ReaderLookupNoteTemplate`, set in `LookupNoteTemplateView`.
-    @Shared(.appStorage(ReaderPreferences.Keys.lookupNoteTemplate))
-    private var serializedTemplate: String = ""
+    @Shared(.lookupNoteTemplate) private var serializedTemplate
 
     /// User-configurable in `ReaderDictionarySettingsView`. Defaults
     /// match DreamAfar (16 / 16) — large scan windows can stall lookups
     /// on big libraries, so we don't go higher without the user asking.
-    @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
-    private var scanLength: Int = 16
-    @Shared(.appStorage(ReaderPreferences.Keys.dictionaryMaxResults))
-    private var maxResults: Int = 16
+    @Shared(.dictionaryScanLength) private var scanLength
+    @Shared(.dictionaryMaxResults) private var maxResults
 
-    @Shared(.appStorage(ReaderPreferences.Keys.popupAudioSourceTemplate))
-    private var audioTemplate: String = ""
-    @Shared(.appStorage(ReaderPreferences.Keys.popupAudioPlaybackMode))
-    private var audioPlaybackModeRaw: String = LookupAudioPlaybackMode.interrupt.rawValue
-    @Shared(.appStorage(ReaderPreferences.Keys.popupAudioAutoplay))
-    private var audioAutoplay: Bool = false
+    @Shared(.popupAudioSourceTemplate) private var audioTemplate
+    @Shared(.popupAudioPlaybackMode) private var audioPlaybackMode
+    @Shared(.popupAudioAutoplay) private var audioAutoplay
 
     // Styling prefs — see LookupPopupSettingsView for the controls.
-    @Shared(.appStorage(ReaderPreferences.Keys.popupHeight))
-    private var popupHeight: Double = 60          // % of screen
-    @Shared(.appStorage(ReaderPreferences.Keys.popupFullWidth))
-    private var popupFullWidth: Bool = false
-    @Shared(.appStorage(ReaderPreferences.Keys.popupSwipeToDismiss))
-    private var popupSwipeToDismiss: Bool = true
-    @Shared(.appStorage(ReaderPreferences.Keys.popupCollapseDictionaries))
-    private var popupCollapseDictionaries: Bool = false
-    @Shared(.appStorage(ReaderPreferences.Keys.popupCompactGlossaries))
-    private var popupCompactGlossaries: Bool = false
-    @Shared(.appStorage(ReaderPreferences.Keys.popupFontSize))
-    private var popupFontSize: Double = 17
-    @Shared(.appStorage(ReaderPreferences.Keys.popupContentFontSize))
-    private var popupContentFontSize: Double = 17
-    @Shared(.appStorage(ReaderPreferences.Keys.popupKanaFontSize))
-    private var popupKanaFontSize: Double = 15
-    @Shared(.appStorage(ReaderPreferences.Keys.popupFrequencyFontSize))
-    private var popupFrequencyFontSize: Double = 12
-    @Shared(.appStorage(ReaderPreferences.Keys.popupDictionaryNameFontSize))
-    private var popupDictionaryNameFontSize: Double = 11
+    @Shared(.popupHeight) private var popupHeight
+    @Shared(.popupFullWidth) private var popupFullWidth
+    @Shared(.popupSwipeToDismiss) private var popupSwipeToDismiss
+    @Shared(.popupCollapseDictionaries) private var popupCollapseDictionaries
+    @Shared(.popupCompactGlossaries) private var popupCompactGlossaries
+    @Shared(.popupFontSize) private var popupFontSize
+    @Shared(.popupContentFontSize) private var popupContentFontSize
+    @Shared(.popupKanaFontSize) private var popupKanaFontSize
+    @Shared(.popupFrequencyFontSize) private var popupFrequencyFontSize
+    @Shared(.popupDictionaryNameFontSize) private var popupDictionaryNameFontSize
 
     /// JSON-encoded `[String]` of recent queries, newest first. Capped at
     /// 20 entries to keep the suggestions list scannable; older queries
     /// fall off the end. Populated by `recordHistory` after a non-empty
     /// lookup; rendered via `.searchSuggestions` while the search field
     /// has focus.
-    @Shared(.appStorage(ReaderPreferences.Keys.popupSearchHistory))
-    private var serializedSearchHistory: String = "[]"
+    @Shared(.popupSearchHistory) private var serializedSearchHistory
 
     /// JSON-encoded `[String]` of dictionary names the user has folded.
     /// Survives popup re-presentations and app restarts.
-    @Shared(.appStorage(ReaderPreferences.Keys.popupCollapsedDictionaries))
-    private var serializedCollapsedDictionaries: String = "[]"
+    @Shared(.popupCollapsedDictionaries) private var serializedCollapsedDictionaries
 
     @State private var autoplayedEntryID: String?
     /// Stack of follow-up queries the user pushed by tapping a word in
@@ -195,7 +177,7 @@ package struct LookupPopupView: View {
             result: result,
             styling: entryStyling,
             audioTemplate: audioTemplate,
-            audioPlaybackMode: LookupAudioDefaults.resolvedPlaybackMode(audioPlaybackModeRaw),
+            audioPlaybackMode: audioPlaybackMode,
             collapsedDictionaries: collapsedDictionaries,
             onSetCollapsed: { dict, collapsed in setCollapsed(dict, collapsed: collapsed) },
             onMakeNote: { entry in pendingNoteDraft = NoteDraft(draft: makeNoteDraft(for: entry)) },
@@ -232,7 +214,7 @@ private extension LookupPopupView {
         ) else { return }
         await LookupAudioPlayer.shared.play(
             url: url,
-            mode: LookupAudioDefaults.resolvedPlaybackMode(audioPlaybackModeRaw)
+            mode: audioPlaybackMode
         )
     }
 

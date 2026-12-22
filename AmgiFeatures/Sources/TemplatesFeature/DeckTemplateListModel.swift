@@ -22,7 +22,6 @@ final class DeckTemplateListModel {
     var isLoading = true
     var errorMessage: String?
     var actionError: String?
-    var showActionError = false
 
     @ObservationIgnored @Dependency(\.notetypesClient) private var notetypesClient
 
@@ -51,7 +50,6 @@ final class DeckTemplateListModel {
             await loadTemplates()
         } catch {
             actionError = L("Rename failed: \(error.localizedDescription)")
-            showActionError = true
         }
     }
 
@@ -61,7 +59,6 @@ final class DeckTemplateListModel {
             await loadTemplates()
         } catch {
             actionError = L("Delete failed: \(error.localizedDescription)")
-            showActionError = true
         }
     }
 }
