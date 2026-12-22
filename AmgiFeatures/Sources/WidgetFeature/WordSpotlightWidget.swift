@@ -74,7 +74,7 @@ private struct WordSpotlightWidgetView: View {
                         Text(word.meaning).amgiFont(.caption).foregroundStyle(palette.textSecondary).lineLimit(2)
                     } else {
                         Text("Word Spotlight", bundle: .module).amgiFont(.bodyEmphasis)
-                        Text("Open Anki Premium to choose your words.", bundle: .module).amgiFont(.caption).lineLimit(2)
+                        Text("Open Amgi to choose your words.", bundle: .module).amgiFont(.caption).lineLimit(2)
                     }
                 }
                 .privacySensitive()
@@ -114,7 +114,7 @@ private struct WordSpotlightWidgetView: View {
                 }
                 .privacySensitive()
             } else {
-                Text(entry.hasSource ? "Open Anki Premium to refresh your words." : "Choose a vocabulary deck in Anki Premium.", bundle: .module)
+                Text(entry.hasSource ? "Open Amgi to refresh your words." : "Choose a vocabulary deck in Amgi.", bundle: .module)
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
             }

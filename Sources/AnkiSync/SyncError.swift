@@ -29,9 +29,9 @@ public enum SyncError: LocalizedError, Sendable, Equatable {
         case .authFailed:
             text("The username or password is wrong.")
         case .fullSyncRequired:
-            text("This device and the server no longer match. Open Anki Premium and tap Sync to choose what to keep.")
+            text("This device and the server no longer match. Open Amgi and tap Sync to choose what to keep.")
         case .fullUploadRequired:
-            text("The server has no cards yet. Open Anki Premium and tap Sync to upload yours.")
+            text("The server has no cards yet. Open Amgi and tap Sync to upload yours.")
         case .noCollection:
             text("No collection is open.")
         case .cardsKeptChanging:
@@ -39,7 +39,7 @@ public enum SyncError: LocalizedError, Sendable, Equatable {
         case .macUnreachable(let name):
             text("Can’t reach Anki on \(name). Open Anki there and check that both devices use the same Wi-Fi.")
         case .serverUnreachable(let address):
-            text("Can’t reach \(address). Check that the computer is on and on the same network, and that Anki Premium is allowed in Settings > Privacy & Security > Local Network.")
+            text("Can’t reach \(address). Check that the computer is on and on the same network, and that Amgi is allowed in Settings > Privacy & Security > Local Network.")
         case .unknownServerState(let state):
             text("The server sent an answer this app does not know (\(state)). Nothing was transferred.")
         case .mergeFailed(let step, let reason, let backupPath):

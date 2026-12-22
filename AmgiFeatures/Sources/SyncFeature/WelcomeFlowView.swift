@@ -40,14 +40,14 @@ private extension WelcomeFlowView {
         [
             WelcomeStep(
                 eyebrow: "Welcome to",
-                title: "Anki Premium",
+                title: "Amgi",
                 subtitle: "Remember everything you learn, with cards that schedule themselves."
             ),
             WelcomeStep(
                 eyebrow: "How it works",
                 title: "Spaced repetition,\nbeautifully tuned.",
                 subtitle: """
-                    Anki Premium shows each card exactly when you're about to forget. \
+                    Amgi shows each card exactly when you're about to forget. \
                     The longer you remember, the rarer it returns.
                     """
             ),

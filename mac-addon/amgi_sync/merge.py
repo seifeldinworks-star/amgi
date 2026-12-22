@@ -134,7 +134,7 @@ def _guess_base(db):
 
 def _merge(db):
     if len({db.scalar(f"select ver from {side}.col") for side in ("main", "phone", "base")}) > 1:
-        raise MergeRefused("Anki Premium and Anki on the Mac use different collection formats. Update both.")
+        raise MergeRefused("Amgi and Anki on the Mac use different collection formats. Update both.")
     _merge_notetypes(db)
     db.execute("insert or replace into main.deck_config select id, name, mtime_secs, -1, config from phone.deck_config p "
                "where not exists (select 1 from base.deck_config b where b.id = p.id and b.config = p.config and b.name = p.name) "
