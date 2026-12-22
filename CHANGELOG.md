@@ -35,7 +35,7 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: Card Info shows a card's dates, its FSRS numbers and every answer, from
   the study screen and from Browse.
 - Feat: rate a card with swipes and taps, each with an action you choose. Off
-  until you turn it on under Settings, Review.
+  until you turn it on under Settings, Review Behavior.
 
 ## 0.2.0 — 2026-09-19
 
