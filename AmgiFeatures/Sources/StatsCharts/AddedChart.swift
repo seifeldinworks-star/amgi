@@ -26,7 +26,6 @@ public struct AddedChart: View {
         let days = period.pastDays(in: added.added.keys)
         let filteredData = days.dayCounts(in: added.added)
         let totalAdded = filteredData.reduce(0) { $0 + $1.count }
-        let avgPerDay = Double(totalAdded) / Double(max(filteredData.count, 1))
         AmgiCard(
             background: .surface,
             cornerRadius: AmgiRadius.inset,
@@ -58,8 +57,8 @@ public struct AddedChart: View {
                 }
 
                 HStack(spacing: 16) {
-                    footerItem(L("Total"), value: "\(totalAdded)")
-                    footerItem(L("Avg/day"), value: String(format: "%.1f", avgPerDay))
+                    footerItem(L("Total"), value: totalAdded.formatted())
+                    footerItem(L("Avg/day"), value: days.dailyAverage(of: totalAdded))
                 }
             }
         }

@@ -87,26 +87,19 @@ public struct HourlyChart: View {
                             }
                         }
                     }
-                    .chartXScale(domain: 0...23)
+                    .chartXScale(domain: -0.5...23.5)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility3)
                     .frame(height: cappedReviewHeight)
 
-                    Chart(entries) { entry in
-                        LineMark(
+                    // Hours without reviews have no rate, so they get no mark.
+                    Chart(entries.filter { $0.total > 0 }) { entry in
+                        BarMark(
                             x: .value(L("Hour"), entry.hour),
                             y: .value(L("Correct %"), entry.correctPct)
                         )
-                        .foregroundStyle(palette.positive)
-                        .interpolationMethod(.catmullRom)
+                        .foregroundStyle(palette.positive.gradient)
                         .accessibilityLabel(formatHour(entry.hour))
                         .accessibilityValue(L("\(ChartSpeech.percent(entry.correctPct)) correct"))
-
-                        AreaMark(
-                            x: .value(L("Hour"), entry.hour),
-                            y: .value(L("Correct %"), entry.correctPct)
-                        )
-                        .foregroundStyle(palette.positive.opacity(0.1))
-                        .interpolationMethod(.catmullRom)
                     }
                     .chartXAxis {
                         AxisMarks(values: hourTicks) { value in
@@ -116,7 +109,7 @@ public struct HourlyChart: View {
                             }
                         }
                     }
-                    .chartXScale(domain: 0...23)
+                    .chartXScale(domain: -0.5...23.5)
                     .chartYScale(domain: 0...100)
                     .chartYAxisLabel(L("Correct %"))
                     .dynamicTypeSize(...DynamicTypeSize.accessibility3)

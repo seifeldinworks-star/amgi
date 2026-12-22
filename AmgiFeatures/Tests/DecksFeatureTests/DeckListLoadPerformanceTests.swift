@@ -117,7 +117,7 @@ final class DeckListLoadPerformanceTests: XCTestCase {
         let reviews = Self.graphs().reviews.count
         measure(metrics: [XCTClockMetric()]) {
             for _ in 0..<200 {
-                _ = DeckListModel.buildHeatmap(reviews: reviews)
+                _ = HeatmapCardData(dailyTotals: reviews.mapValues(\.total))
             }
         }
     }

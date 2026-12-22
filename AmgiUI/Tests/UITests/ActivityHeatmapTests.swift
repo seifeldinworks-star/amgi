@@ -32,6 +32,13 @@ struct HeatmapCardDataTests {
         #expect(data.maxCount == 1)
     }
 
+    @Test("daily totals keep the last year and drop empty days")
+    func dailyTotals() {
+        let data = HeatmapCardData(dailyTotals: [0: 4, -1: 0, -364: 9, -365: 50, 1: 70])
+        #expect(data.counts == [0: 4, -364: 9])
+        #expect(data.maxCount == 9)
+    }
+
     @Test("counts round-trips through init")
     func countsRoundTrip() {
         let data = HeatmapCardData(counts: [-1: 5, -3: 12], maxCount: 12)
@@ -52,6 +59,7 @@ struct HeatmapSummaryTests {
     private var calendar: Calendar {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
+        cal.firstWeekday = 2
         return cal
     }
 
@@ -121,6 +129,23 @@ struct HeatmapSummaryTests {
             calendar: calendar
         )
         #expect(summary.thisWeek == 3)
+    }
+
+    @Test("the week starts on the calendar's first day, not always on Monday")
+    func weekFollowsTheRegion() {
+        var egypt = calendar
+        egypt.firstWeekday = 7
+        egypt.locale = Locale(identifier: "en_US")
+        // Saturday to Wednesday is five days.
+        let summary = HeatmapSummary(
+            counts: [0: 1, -1: 1, -2: 1, -3: 1, -4: 1, -5: 1],
+            selectedDays: 365,
+            now: wednesday,
+            calendar: egypt
+        )
+        #expect(summary.thisWeek == 5)
+        #expect((0..<7).map { HeatmapGrid.weekdaySymbol(row: $0, calendar: egypt) }
+            == ["S", "S", "M", "T", "W", "T", "F"])
     }
 
     @Test("empty counts produce all zeroes")

@@ -51,7 +51,7 @@ struct WatchStatsView: View {
                         periodPicker
                     }
                     Group {
-                        StatsChartStack(graphs: graphs, period: period, isCompact: true)
+                        StatsChartStack(graphs: graphs, period: period)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)

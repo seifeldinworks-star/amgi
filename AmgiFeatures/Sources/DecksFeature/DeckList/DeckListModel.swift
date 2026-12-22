@@ -108,21 +108,6 @@ final class DeckListModel {
         guard case .loaded(let rows, _, _) = state else { return nil }
         return rows.first(where: { $0.totalCount > 0 })?.asDeckInfo
     }
-
-    static func buildHeatmap(
-        reviews: [Int: ReviewCountsAndTimes.Reviews]
-    ) -> HeatmapCardData {
-        var counts = [Int: Int](minimumCapacity: min(reviews.count, 365))
-        var maxCount = 1
-        for (offset, rev) in reviews where offset >= -364 && offset <= 0 {
-            let total = rev.learn + rev.relearn + rev.young + rev.mature + rev.filtered
-            if total > 0 {
-                counts[offset] = total
-                if total > maxCount { maxCount = total }
-            }
-        }
-        return HeatmapCardData(counts: counts, maxCount: maxCount)
-    }
 }
 
 private extension DeckListModel {
@@ -150,6 +135,6 @@ private extension DeckListModel {
             streak: StreakCalculator.streak(reviews: reviewCounts, window: graphDays),
             last14Days: StreakCalculator.lastNDaysTotals(reviews: reviewCounts, days: 14)
         )
-        return (hero, Self.buildHeatmap(reviews: reviewCounts))
+        return (hero, HeatmapCardData(dailyTotals: reviewCounts.mapValues(\.total)))
     }
 }

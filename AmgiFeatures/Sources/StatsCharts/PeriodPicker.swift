@@ -72,6 +72,12 @@ extension ClosedRange where Bound == Int {
             .sorted { $0.day < $1.day }
     }
 
+    /// `total` spread over every day of the range, days without cards included,
+    /// as Anki does. Dividing by the active days alone hides the days off.
+    func dailyAverage(of total: Int) -> String {
+        (Double(total) / Double(count)).formatted(.number.precision(.fractionLength(0...1)))
+    }
+
     var dayChartDomain: ClosedRange<Double> {
         (Double(lowerBound) - 0.5)...(Double(upperBound) + 0.5)
     }

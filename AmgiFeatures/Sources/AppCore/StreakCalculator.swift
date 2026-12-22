@@ -17,10 +17,7 @@ public enum StreakCalculator {
     /// Count of consecutive days backward from today (or yesterday, if
     /// today is empty) where at least one review was answered.
     public static func streak(reviews: [Int: ReviewCountsAndTimes.Reviews], window: Int = 28) -> Int {
-        // Delegates to AnkiKit.DayStreak so the Stats heatmap — which lives
-        // in StatsCharts and can't see this module — runs the same algorithm
-        // rather than its own.
-        DayStreak.count(totals: reviews.mapValues(dayTotal), window: window)
+        DayStreak.count(totals: reviews.mapValues(\.total), window: window)
     }
 
     public static func activeDays(
@@ -28,7 +25,7 @@ public enum StreakCalculator {
         in offsets: ClosedRange<Int>
     ) -> Int {
         offsets.count { offset in
-            (reviews[offset].map(dayTotal) ?? 0) > 0
+            (reviews[offset]?.total ?? 0) > 0
         }
     }
 
@@ -36,14 +33,8 @@ public enum StreakCalculator {
     /// Missing offsets render as 0.
     public static func lastNDaysTotals(reviews: [Int: ReviewCountsAndTimes.Reviews], days: Int) -> [Int] {
         (-(days - 1)...0).map { offset in
-            reviews[offset].map(dayTotal) ?? 0
+            reviews[offset]?.total ?? 0
         }
     }
 
-}
-
-private extension StreakCalculator {
-    static func dayTotal(_ r: ReviewCountsAndTimes.Reviews) -> Int {
-        r.learn + r.relearn + r.young + r.mature + r.filtered
-    }
 }

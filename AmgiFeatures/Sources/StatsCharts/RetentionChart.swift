@@ -22,23 +22,17 @@ public struct RetentionChart: View {
     private struct RetentionRow: Identifiable {
         let id: String
         let label: String
-        let youngRate: Double
-        let matureRate: Double
-        let total: Int
+        let youngRate: Double?
+        let matureRate: Double?
     }
 
     private var rows: [RetentionRow] {
         func row(_ label: String, _ r: TrueRetentionStats.TrueRetention) -> RetentionRow {
-            let youngTotal = r.youngPassed + r.youngFailed
-            let matureTotal = r.maturePassed + r.matureFailed
-            let youngRate = youngTotal > 0 ? Double(r.youngPassed) / Double(youngTotal) : 0
-            let matureRate = matureTotal > 0 ? Double(r.maturePassed) / Double(matureTotal) : 0
-            return RetentionRow(
+            RetentionRow(
                 id: label,
                 label: label,
-                youngRate: youngRate,
-                matureRate: matureRate,
-                total: Int(youngTotal + matureTotal)
+                youngRate: Self.rate(passed: r.youngPassed, failed: r.youngFailed),
+                matureRate: Self.rate(passed: r.maturePassed, failed: r.matureFailed)
             )
         }
         return [
@@ -85,20 +79,28 @@ public struct RetentionChart: View {
     }
 }
 
+extension RetentionChart {
+    /// Nil without any answer, so a real 0% is not shown as missing data.
+    static func rate(passed: Int, failed: Int) -> Double? {
+        let total = passed + failed
+        return total > 0 ? Double(passed) / Double(total) : nil
+    }
+}
+
 private extension RetentionChart {
-    func retentionBadge(_ rate: Double) -> some View {
-        Text(rate > 0 ? "\(Int(rate * 100))%" : "---")
+    func retentionBadge(_ rate: Double?) -> some View {
+        Text(rate.map { ChartSpeech.percent($0 * 100) } ?? "---")
             .amgiFont(.captionBold)
             .monospacedDigit()
             .foregroundStyle(retentionColor(rate))
     }
 
-    func retentionSpeech(_ rate: Double) -> String {
-        rate > 0 ? ChartSpeech.percent(rate * 100) : L("no data")
+    func retentionSpeech(_ rate: Double?) -> String {
+        rate.map { ChartSpeech.percent($0 * 100) } ?? L("no data")
     }
 
-    func retentionColor(_ rate: Double) -> Color {
-        if rate <= 0 { return palette.textSecondary }
+    func retentionColor(_ rate: Double?) -> Color {
+        guard let rate else { return palette.textSecondary }
         if rate >= 0.9 { return palette.positive }
         if rate >= 0.8 { return palette.warning }
         return palette.danger

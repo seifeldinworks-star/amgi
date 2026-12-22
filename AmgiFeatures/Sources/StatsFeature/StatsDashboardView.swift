@@ -36,6 +36,7 @@ package struct StatsDashboardView: View {
             onSelectPeriod: { period = $0 },
             onRetry: { Task { await reloadStats() } },
             streak: model.streak,
+            heatmap: model.heatmap,
             isRefreshing: model.isRefreshing
         )
         .scrollContentBackground(.hidden)
