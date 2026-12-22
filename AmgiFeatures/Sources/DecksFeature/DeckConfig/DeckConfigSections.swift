@@ -183,15 +183,15 @@ struct OrderSection: View {
 
     var body: some View {
         Section(L("Order")) {
-            Picker(L("New card insert order"), selection: $newCardInsertOrder) {
+            Picker(L("Insertion order"), selection: $newCardInsertOrder) {
                 Text("Sequential (oldest first)", bundle: .module).tag(NewCardInsertOrder.due)
                 Text("Random", bundle: .module).tag(NewCardInsertOrder.random)
             }
             Picker(L("New gather priority"), selection: $newCardGatherPriority) {
                 Text("Deck", bundle: .module).tag(NewCardGatherPriority.deck)
                 Text("Deck, then random notes", bundle: .module).tag(NewCardGatherPriority.deckThenRandomNotes)
-                Text("Position — lowest first", bundle: .module).tag(NewCardGatherPriority.lowestPosition)
-                Text("Position — highest first", bundle: .module).tag(NewCardGatherPriority.highestPosition)
+                Text("Ascending position", bundle: .module).tag(NewCardGatherPriority.lowestPosition)
+                Text("Descending position", bundle: .module).tag(NewCardGatherPriority.highestPosition)
                 Text("Random notes", bundle: .module).tag(NewCardGatherPriority.randomNotes)
                 Text("Random cards", bundle: .module).tag(NewCardGatherPriority.randomCards)
             }
@@ -211,12 +211,12 @@ struct OrderSection: View {
                 Text("Mixed by day", bundle: .module).tag(ReviewCardOrder.day)
                 Text("Day, then deck", bundle: .module).tag(ReviewCardOrder.dayThenDeck)
                 Text("Deck, then day", bundle: .module).tag(ReviewCardOrder.deckThenDay)
-                Text("Intervals — ascending", bundle: .module).tag(ReviewCardOrder.intervalsAscending)
-                Text("Intervals — descending", bundle: .module).tag(ReviewCardOrder.intervalsDescending)
-                Text("Ease — ascending", bundle: .module).tag(ReviewCardOrder.easeAscending)
-                Text("Ease — descending", bundle: .module).tag(ReviewCardOrder.easeDescending)
-                Text("Retrievability — ascending", bundle: .module).tag(ReviewCardOrder.retrievabilityAscending)
-                Text("Retrievability — descending", bundle: .module).tag(ReviewCardOrder.retrievabilityDescending)
+                Text("Ascending intervals", bundle: .module).tag(ReviewCardOrder.intervalsAscending)
+                Text("Descending intervals", bundle: .module).tag(ReviewCardOrder.intervalsDescending)
+                Text("Ascending ease", bundle: .module).tag(ReviewCardOrder.easeAscending)
+                Text("Descending ease", bundle: .module).tag(ReviewCardOrder.easeDescending)
+                Text("Ascending retrievability", bundle: .module).tag(ReviewCardOrder.retrievabilityAscending)
+                Text("Descending retrievability", bundle: .module).tag(ReviewCardOrder.retrievabilityDescending)
                 Text("Relative overdueness", bundle: .module).tag(ReviewCardOrder.relativeOverdueness)
                 Text("Random", bundle: .module).tag(ReviewCardOrder.random)
                 Text("Order added", bundle: .module).tag(ReviewCardOrder.added)

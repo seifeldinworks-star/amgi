@@ -29,58 +29,58 @@
         }
       }
     },
-    "Amgi" : {
+    "Anki Premium" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi"
+            "value" : "Anki Premium"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi"
+            "value" : "Anki Premium"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi"
+            "value" : "Anki Premium"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi"
+            "value" : "Anki Premium"
           }
         }
       }
     },
-    "Amgi shows each card exactly when you're about to forget. The longer you remember, the rarer it returns." : {
+    "Anki Premium shows each card exactly when you're about to forget. The longer you remember, the rarer it returns." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi は、忘れかけたちょうどそのときにカードを表示します。長く覚えているほど、出題の間隔は空いていきます。"
+            "value" : "Anki Premium は、忘れかけたちょうどそのときにカードを表示します。長く覚えているほど、出題の間隔は空いていきます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi는 잊어버리기 직전에 카드를 정확히 보여줍니다. 오래 기억할수록 덜 자주 나옵니다."
+            "value" : "Anki Premium은 잊어버리기 직전에 카드를 정확히 보여줍니다. 오래 기억할수록 덜 자주 나옵니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 会在你快要忘记时准确地展示每张卡片。记得越久，它出现得越少。"
+            "value" : "Anki Premium 会在你快要忘记时准确地展示每张卡片。记得越久，它出现得越少。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 會在你快要忘記時準確地展示每張卡片。記得越久，它出現得越少。"
+            "value" : "Anki Premium 會在你快要忘記時準確地展示每張卡片。記得越久，它出現得越少。"
           }
         }
       }
@@ -113,30 +113,30 @@
         }
       }
     },
-    "Backgrounded mid-sync — extending execution window" : {
+    "Moved to the background during sync. Asking iOS for more time." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同期中にバックグラウンドへ移動しました — 実行時間を延長します"
+            "value" : "同期中にバックグラウンドへ移動しました。実行時間を延長します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "동기화 중 백그라운드로 전환됨 — 실행 시간을 연장합니다"
+            "value" : "동기화 중 백그라운드로 전환됨. 실행 시간을 연장합니다"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同步过程中转入后台——正在延长执行时间"
+            "value" : "同步过程中转入后台，正在延长执行时间"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同步過程中轉入背景——正在延長執行時間"
+            "value" : "同步過程中轉入背景，正在延長執行時間"
           }
         }
       }
@@ -197,58 +197,58 @@
         }
       }
     },
-    "Cannot confirm full sync — not in needsFullSync state" : {
+    "Cannot confirm full sync: none is needed" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完全同期を確定できません — 完全同期が必要な状態ではありません"
+            "value" : "完全同期を確定できません。完全同期が必要な状態ではありません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전체 동기화를 확인할 수 없음 — 전체 동기화가 필요한 상태가 아닙니다"
+            "value" : "전체 동기화를 확인할 수 없음. 전체 동기화가 필요한 상태가 아닙니다"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法确认完整同步——当前不需要完整同步"
+            "value" : "无法确认完整同步，当前不需要完整同步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法確認完整同步——目前不需要完整同步"
+            "value" : "無法確認完整同步，目前不需要完整同步"
           }
         }
       }
     },
-    "Cannot merge — not in needsFullSync state" : {
+    "Cannot merge: no full sync is needed" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "マージできません — 完全同期が必要な状態ではありません"
+            "value" : "マージできません。完全同期が必要な状態ではありません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "병합할 수 없음 — 전체 동기화가 필요한 상태가 아닙니다"
+            "value" : "병합할 수 없음. 전체 동기화가 필요한 상태가 아닙니다"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法合并——当前不需要完整同步"
+            "value" : "无法合并，当前不需要完整同步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法合併——目前不需要完整同步"
+            "value" : "無法合併，目前不需要完整同步"
           }
         }
       }
@@ -533,30 +533,30 @@
         }
       }
     },
-    "Foreground resumed — released BG task" : {
+    "Back in the foreground. Background time released." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フォアグラウンドに復帰しました — バックグラウンドタスクを解放しました"
+            "value" : "フォアグラウンドに復帰しました。バックグラウンドタスクを解放しました"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "포그라운드로 복귀함 — 백그라운드 작업을 해제했습니다"
+            "value" : "포그라운드로 복귀함. 백그라운드 작업을 해제했습니다"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已回到前台——已释放后台任务"
+            "value" : "已回到前台，已释放后台任务"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已回到前景——已釋放背景任務"
+            "value" : "已回到前景，已釋放背景任務"
           }
         }
       }
@@ -1011,7 +1011,7 @@
         }
       }
     },
-    "Remember everything you learn — with cards that schedule themselves." : {
+    "Remember everything you learn, with cards that schedule themselves." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -1028,13 +1028,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "记住你学过的一切——卡片会自动安排复习。"
+            "value" : "记住你学过的一切，卡片会自动安排复习。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "記住你學過的一切——卡片會自動安排複習。"
+            "value" : "記住你學過的一切，卡片會自動安排複習。"
           }
         }
       }
@@ -1991,7 +1991,7 @@
         }
       }
     },
-    "You can close this — syncing continues." : {
+    "You can close this. Syncing continues." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -2008,13 +2008,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你可以关闭此页面——同步会继续进行。"
+            "value" : "你可以关闭此页面，同步会继续进行。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你可以關閉此頁面——同步會繼續進行。"
+            "value" : "你可以關閉此頁面，同步會繼續進行。"
           }
         }
       }
@@ -2047,7 +2047,7 @@
         }
       }
     },
-    "Your local and server collections have diverged. Choose how to reconcile them — Merge is the safest option." : {
+    "Your local and server collections have diverged. Choose how to reconcile them. Merge is the safest option." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -2064,13 +2064,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "本地和服务器上的集合已产生分歧。请选择如何处理——合并是最安全的选项。"
+            "value" : "本地和服务器上的集合已产生分歧。请选择如何处理。合并是最安全的选项。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "本地和伺服器上的集合已產生分歧。請選擇如何處理——合併是最安全的選項。"
+            "value" : "本地和伺服器上的集合已產生分歧。請選擇如何處理。合併是最安全的選項。"
           }
         }
       }
@@ -2467,58 +2467,58 @@
         }
       }
     },
-    "Amgi can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Amgi in the Settings app." : {
+    "Anki Premium can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Anki Premium in the Settings app." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac を探せません。Wi-Fi をオンにし、「設定」アプリで Amgi のローカルネットワークを許可してください。"
+            "value" : "Mac を探せません。Wi-Fi をオンにし、「設定」アプリで Anki Premium のローカルネットワークを許可してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac을 찾을 수 없습니다. Wi-Fi를 켜고 설정 앱에서 Amgi의 로컬 네트워크를 허용하세요."
+            "value" : "Mac을 찾을 수 없습니다. Wi-Fi를 켜고 설정 앱에서 Anki Premium의 로컬 네트워크를 허용하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 无法查找你的 Mac。请打开 Wi-Fi，并在“设置”App 中允许 Amgi 使用本地网络。"
+            "value" : "Anki Premium 无法查找你的 Mac。请打开 Wi-Fi，并在“设置”App 中允许 Anki Premium 使用本地网络。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 無法尋找你的 Mac。請開啟 Wi-Fi，並在「設定」App 中允許 Amgi 使用本機網路。"
+            "value" : "Anki Premium 無法尋找你的 Mac。請開啟 Wi-Fi，並在「設定」App 中允許 Anki Premium 使用本機網路。"
           }
         }
       }
     },
-    "Your cards, progress, images and sounds stay the same on both. Open Anki with the Amgi add-on on your Mac, on the same Wi-Fi." : {
+    "Your cards, progress, images and sounds stay the same on both. Open Anki with the Amgi Sync add-on on your Mac, on the same Wi-Fi." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "カード、進捗、画像、音声が両方で同じになります。同じ Wi-Fi につないだ Mac で、Amgi アドオンを入れた Anki を開いてください。"
+            "value" : "カード、進捗、画像、音声が両方で同じになります。同じ Wi-Fi につないだ Mac で、Amgi Sync アドオンを入れた Anki を開いてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "카드, 진행 상황, 이미지, 소리가 양쪽에서 똑같이 유지됩니다. 같은 Wi-Fi에 연결된 Mac에서 Amgi 애드온이 설치된 Anki를 여세요."
+            "value" : "카드, 진행 상황, 이미지, 소리가 양쪽에서 똑같이 유지됩니다. 같은 Wi-Fi에 연결된 Mac에서 Amgi Sync 애드온이 설치된 Anki를 여세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "卡片、进度、图片和声音在两边保持一致。请在同一 Wi-Fi 下的 Mac 上打开装有 Amgi 插件的 Anki。"
+            "value" : "卡片、进度、图片和声音在两边保持一致。请在同一 Wi-Fi 下的 Mac 上打开装有 Amgi Sync 插件的 Anki。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "卡片、進度、圖片和聲音在兩邊保持一致。請在同一 Wi-Fi 下的 Mac 上打開裝有 Amgi 附加元件的 Anki。"
+            "value" : "卡片、進度、圖片和聲音在兩邊保持一致。請在同一 Wi-Fi 下的 Mac 上打開裝有 Amgi Sync 附加元件的 Anki。"
           }
         }
       }

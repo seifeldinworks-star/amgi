@@ -88,14 +88,19 @@ public struct StudyLandingContent: View {
             VStack(alignment: .leading, spacing: 0) {
                 inlineHeader(summary: summary)
                 dueCount(summary: summary)
-                beginButton(totalDue: summary.totalDue)
+                StudyButton(
+                    title: summary.totalDue > 0 ? L("Begin session") : L("Nothing due"),
+                    isDisabled: summary.totalDue == 0,
+                    onTap: onBeginSession
+                )
                     .padding(.top, 20)
                 upNextSection(decks: decks)
                     .padding(.top, 8)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
+        .amgiScreenBackground()
         .refreshable { await onRefresh() }
     }
 
@@ -140,30 +145,6 @@ public struct StudyLandingContent: View {
         }
     }
 
-    // MARK: - Begin button
-
-    private func beginButton(totalDue: Int) -> some View {
-        Button(action: onBeginSession) {
-            HStack(spacing: 8) {
-                Image(systemName: "play.fill")
-                    .font(.system(size: 14, weight: .bold))
-                Text(totalDue > 0 ? "Begin session" : "Nothing due", bundle: .module)
-                    .amgiFont(.body)
-                    .bold()
-            }
-            .foregroundStyle(totalDue > 0 ? palette.onAccent : palette.textSecondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(
-                totalDue > 0 ? palette.accent : palette.accentSoft,
-                in: RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous)
-            )
-        }
-        .buttonStyle(.pressScale)
-        .disabled(totalDue == 0)
-        .animation(AmgiMotion.standard, value: totalDue)
-    }
-
     // MARK: - Up Next
 
     @ViewBuilder
@@ -183,7 +164,7 @@ public struct StudyLandingContent: View {
                                 .padding(.horizontal, 12)
                             if deck.id != decks.last?.id {
                                 Divider()
-                                    .padding(.leading, 64)
+                                    .padding(.leading, 12)
                             }
                         }
                     }

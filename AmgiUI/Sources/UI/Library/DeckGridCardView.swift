@@ -55,7 +55,6 @@ public struct DeckGridCardView: View {
             ) {
                 VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
                     header
-                    naming
                     Spacer(minLength: 0)
                     CountSplitBar(
                         newCount: data.newCount,
@@ -86,8 +85,7 @@ public struct DeckGridCardView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: AmgiSpacing.sm) {
-            DeckTile(name: data.name, isFiltered: data.isFiltered)
-            Spacer(minLength: 0)
+            naming
             if data.totalCount == 0 {
                 Image(systemName: "checkmark")
                     .amgiFont(.bodyEmphasis)
@@ -108,11 +106,12 @@ public struct DeckGridCardView: View {
             Text(data.name)
                 .amgiFont(.bodyEmphasis)
                 .foregroundStyle(palette.textPrimary)
+                .lineLimit(2)
             Text(metaLine)
                 .amgiFont(.micro)
                 .foregroundStyle(palette.textSecondary)
+                .lineLimit(1)
         }
-        .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 

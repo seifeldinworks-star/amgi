@@ -64,15 +64,11 @@ public struct LibraryHeroCard: View {
                     .frame(height: 28)
                     .redacted(reason: activityPending ? .placeholder : [])
 
-                Button(action: onStartReview) {
-                    Label(L("Start today's review"), systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
-                        .amgiFont(size: 16, weight: .semibold, relativeTo: .body)
-                        .foregroundStyle(data.totalDue > 0 ? palette.onAccent : palette.textSecondary)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(data.totalDue == 0)
+                StudyButton(
+                    title: L("Start today's review"),
+                    isDisabled: data.totalDue == 0,
+                    onTap: onStartReview
+                )
             }
         }
     }

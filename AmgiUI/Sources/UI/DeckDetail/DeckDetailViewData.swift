@@ -5,15 +5,11 @@
 //  Created by Vladimir Gusev on 16.05.2026.
 //
 
-public import SwiftUI
-
 /// Pure DTO that drives `DeckDetailScreen`. The Container builds this from
 /// `DeckInfo` + `DeckCounts` + `GraphsSnapshot` projections.
 public struct DeckDetailViewData: Equatable, Sendable {
     public let title: String
     public let subtitle: String
-    public let tone: Color
-    public let deckName: String
     public let tileCounts: DeckDetailTileData
     public let isFiltered: Bool
     public let isEmpty: Bool
@@ -24,8 +20,6 @@ public struct DeckDetailViewData: Equatable, Sendable {
     public init(
         title: String,
         subtitle: String,
-        tone: Color,
-        deckName: String,
         tileCounts: DeckDetailTileData,
         isFiltered: Bool,
         isEmpty: Bool,
@@ -35,8 +29,6 @@ public struct DeckDetailViewData: Equatable, Sendable {
     ) {
         self.title = title
         self.subtitle = subtitle
-        self.tone = tone
-        self.deckName = deckName
         self.tileCounts = tileCounts
         self.isFiltered = isFiltered
         self.isEmpty = isEmpty

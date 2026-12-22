@@ -11,25 +11,19 @@ import Theme
 struct AboutView: View {
     private var appVersion: String {
         let bundle = Bundle.main
-        let short = bundle.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
-        let build = bundle.infoDictionary?["CFBundleVersion"] as? String ?? "—"
+        let short = bundle.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-"
+        let build = bundle.infoDictionary?["CFBundleVersion"] as? String ?? "-"
         return "\(short) (\(build))"
     }
 
     var body: some View {
         SettingsPage {
-            SettingsSectionHeader(title: "Amgi")
+            SettingsSectionHeader(title: "Anki Premium")
             SettingsGroup {
                 SettingsValueRow(
                     title: L("Version"),
                     value: appVersion,
                     systemImage: "number"
-                )
-                SettingsSeparator()
-                SettingsValueRow(
-                    title: L("Korean origin"),
-                    value: L("암기 — memorization"),
-                    systemImage: "character.book.closed"
                 )
                 SettingsSeparator()
                 Link(destination: URL(string: "https://github.com/antigluten/amgi")!) {
@@ -59,8 +53,8 @@ struct AboutView: View {
                 }
                 .buttonStyle(.plain)
             }
-            SettingsFootnote(L("Amgi is free software under AGPL-3.0; the full source of every release is at github.com/antigluten/amgi. It uses the official Anki Rust backend, which remains the work of its authors."))
-            SettingsFootnote(L("Anki is a registered trademark of Anki Software LLC. Amgi is not affiliated with or endorsed by Anki Software LLC."))
+            SettingsFootnote(L("Anki Premium is free software under AGPL-3.0, based on Amgi (github.com/antigluten/amgi). It uses the official Anki Rust backend, which remains the work of its authors."))
+            SettingsFootnote(L("Anki is a registered trademark of Anki Software LLC. Anki Premium is not affiliated with or endorsed by Anki Software LLC."))
         }
         .navigationTitle(L("About"))
         .navigationBarTitleDisplayMode(.inline)

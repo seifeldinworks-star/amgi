@@ -35,7 +35,6 @@ public struct DeckListRowView: View {
     public var body: some View {
         Button(action: onTap) {
             HStack(spacing: 12) {
-                DeckTile(name: data.name, isFiltered: data.isFiltered)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(data.name)
                         .amgiFont(.body)
@@ -44,6 +43,9 @@ public struct DeckListRowView: View {
                     Text(metaLine)
                         .amgiFont(.caption)
                         .foregroundStyle(palette.textSecondary)
+                    if data.isFiltered {
+                        FilteredDeckLabel()
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 trailingContent
@@ -95,50 +97,6 @@ public struct DeckListRowView: View {
                 learnCount: data.learnCount,
                 reviewCount: data.reviewCount
             )
-        }
-    }
-}
-
-// MARK: - DeckTile
-
-struct DeckTile: View {
-    let name: String
-    let isFiltered: Bool
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        let resolved = DeckTileGlyph.resolve(deckName: name, palette: palette)
-        let fill: Color
-        let glyphColor: Color
-        switch resolved.mode {
-        case .emoji:
-            fill = palette.surfaceElevated
-            glyphColor = palette.textPrimary
-        case .letter(let tint):
-            fill = tint
-            glyphColor = .white
-        case .monogram(let tint):
-            fill = tint.opacity(0.11)
-            glyphColor = tint
-        }
-
-        return ZStack(alignment: .bottomTrailing) {
-            RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous)
-                .fill(fill)
-                .frame(width: 40, height: 40)
-                .overlay(
-                    Text(resolved.display)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(glyphColor)
-                )
-            if isFiltered {
-                Image(systemName: "bolt.fill")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(palette.background)
-                    .frame(width: 14, height: 14)
-                    .background(palette.customStudyBadge, in: Circle())
-                    .offset(x: 4, y: 4)
-            }
         }
     }
 }

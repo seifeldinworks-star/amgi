@@ -83,7 +83,6 @@ public struct LibraryListContent: View {
             case .list:
                 List { sections(rows: rows, hero: hero, heatmap: heatmap) }
                     .libraryListStyle()
-                    .scrollContentBackground(.hidden)
             case .grid:
                 ScrollView {
                     LazyVStack(spacing: AmgiSpacing.md) {
@@ -93,6 +92,7 @@ public struct LibraryListContent: View {
                 }
             }
         }
+        .amgiScreenBackground()
         .refreshable { await onRefresh() }
     }
 
@@ -178,7 +178,7 @@ private struct DeckRowChrome: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
             .listRowBackground(isSelected ? palette.accentSoft : palette.surfaceElevated)
             .listRowSeparatorTint(palette.separator)
     }

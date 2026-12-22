@@ -37,7 +37,7 @@ public struct ReviewsChart: View {
         let types: [(String, KeyPath<ReviewCountsAndTimes.Reviews, Int>, Color)] = [
             (L("Learn"), \.learn, palette.cardStateNew),
             (L("Relearn"), \.relearn, palette.cardStateRelearn),
-            (L("Young"), \.young, palette.cardStateLearning),
+            (L("Young"), \.young, palette.cardStateReview),
             (L("Mature"), \.mature, palette.cardStateMature),
             (L("Filtered"), \.filtered, palette.textTertiary),
         ]
@@ -86,7 +86,7 @@ public struct ReviewsChart: View {
                     .chartForegroundStyleScale([
                         L("Learn"): palette.cardStateNew,
                         L("Relearn"): palette.cardStateRelearn,
-                        L("Young"): palette.cardStateLearning,
+                        L("Young"): palette.cardStateReview,
                         L("Mature"): palette.cardStateMature,
                         L("Filtered"): palette.textTertiary,
                     ])

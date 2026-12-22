@@ -13,8 +13,6 @@ import Theme
 public struct DeckHero: View {
     public let title: String
     public let subtitle: String
-    public let tone: Color
-    public let deckName: String
     public let isFiltered: Bool
 
     @Environment(\.palette) private var palette
@@ -22,21 +20,15 @@ public struct DeckHero: View {
     public init(
         title: String,
         subtitle: String,
-        tone: Color,
-        deckName: String,
         isFiltered: Bool
     ) {
         self.title = title
         self.subtitle = subtitle
-        self.tone = tone
-        self.deckName = deckName
         self.isFiltered = isFiltered
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            DeckHeroTile(tone: tone, deckName: deckName)
-                .padding(.bottom, 8)
             titleRow
             subtitleText
         }
@@ -83,8 +75,6 @@ public struct DeckHero: View {
     DeckHero(
         title: "한국어",
         subtitle: "Last studied today · 32-day streak",
-        tone: .red,
-        deckName: "🇰🇷 한국어",
         isFiltered: false
     )
     .padding()
@@ -95,8 +85,6 @@ public struct DeckHero: View {
     DeckHero(
         title: "한국어",
         subtitle: "Last studied today · 32-day streak",
-        tone: .red,
-        deckName: "🇰🇷 한국어",
         isFiltered: true
     )
     .padding()
@@ -107,8 +95,6 @@ public struct DeckHero: View {
     DeckHero(
         title: "Fresh deck",
         subtitle: "No cards yet · Add some to start studying",
-        tone: .blue,
-        deckName: "📚 Fresh deck",
         isFiltered: false
     )
     .padding()

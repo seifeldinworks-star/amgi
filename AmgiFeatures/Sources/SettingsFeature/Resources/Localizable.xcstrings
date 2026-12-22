@@ -223,30 +223,30 @@
         }
       }
     },
-    "About Amgi" : {
+    "About Anki Premium" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi について"
+            "value" : "Anki Premium について"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 정보"
+            "value" : "Anki Premium 정보"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关于 Amgi"
+            "value" : "关于 Anki Premium"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關於 Amgi"
+            "value" : "關於 Anki Premium"
           }
         }
       }
@@ -391,58 +391,58 @@
         }
       }
     },
-    "Amgi is free software under AGPL-3.0; the full source of every release is at github.com/antigluten/amgi. It uses the official Anki Rust backend, which remains the work of its authors." : {
+    "Anki Premium is free software under AGPL-3.0, based on Amgi (github.com/antigluten/amgi). It uses the official Anki Rust backend, which remains the work of its authors." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi は AGPL-3.0 のフリーソフトウェアで、各リリースの完全なソースは github.com/antigluten/amgi にあります。公式の Anki Rust バックエンドを使用しており、その著作権は作者に帰属します。"
+            "value" : "Anki Premium は AGPL-3.0 のフリーソフトウェアで、Amgi（github.com/antigluten/amgi）をもとにしています。公式の Anki Rust バックエンドを使用しており、その著作権は作者に帰属します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi는 AGPL-3.0 자유 소프트웨어이며, 모든 릴리스의 전체 소스는 github.com/antigluten/amgi에 있습니다. 공식 Anki Rust 백엔드를 사용하며, 그 저작권은 원저작자에게 있습니다."
+            "value" : "Anki Premium은 AGPL-3.0 자유 소프트웨어이며, Amgi(github.com/antigluten/amgi)를 기반으로 합니다. 공식 Anki Rust 백엔드를 사용하며, 그 저작권은 원저작자에게 있습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 是基于 AGPL-3.0 的自由软件，每个版本的完整源代码都在 github.com/antigluten/amgi。它使用官方的 Anki Rust 后端，后端仍归其作者所有。"
+            "value" : "Anki Premium 是基于 AGPL-3.0 的自由软件，以 Amgi（github.com/antigluten/amgi）为基础开发。它使用官方的 Anki Rust 后端，后端仍归其作者所有。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 是基於 AGPL-3.0 的自由軟體，每個版本的完整原始碼都在 github.com/antigluten/amgi。它使用官方的 Anki Rust 後端，後端仍歸其作者所有。"
+            "value" : "Anki Premium 是基於 AGPL-3.0 的自由軟體，以 Amgi（github.com/antigluten/amgi）為基礎開發。它使用官方的 Anki Rust 後端，後端仍歸其作者所有。"
           }
         }
       }
     },
-    "Amgi · v%@ · Built with care" : {
+    "Anki Premium · v%@ · Built with care" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi · v%@ · 心を込めて制作"
+            "value" : "Anki Premium · v%@ · 心を込めて制作"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi · v%@ · 정성껏 만들었습니다"
+            "value" : "Anki Premium · v%@ · 정성껏 만들었습니다"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi · v%@ · 用心打造"
+            "value" : "Anki Premium · v%@ · 用心打造"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi · v%@ · 用心打造"
+            "value" : "Anki Premium · v%@ · 用心打造"
           }
         }
       }
@@ -3199,58 +3199,30 @@
         }
       }
     },
-    "Home Screen: touch and hold → Edit → Add Widget → Amgi → Word Spotlight." : {
+    "Home Screen: touch and hold → Edit → Add Widget → Anki Premium → Word Spotlight." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ホーム画面: 長押し → 編集 → ウィジェットを追加 → Amgi → 今日の単語。"
+            "value" : "ホーム画面: 長押し → 編集 → ウィジェットを追加 → Anki Premium → 今日の単語。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "홈 화면: 길게 누르기 → 편집 → 위젯 추가 → Amgi → 단어 스포트라이트."
+            "value" : "홈 화면: 길게 누르기 → 편집 → 위젯 추가 → Anki Premium → 단어 스포트라이트."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主屏幕：按住 → 编辑 → 添加小组件 → Amgi → 单词聚焦。"
+            "value" : "主屏幕：按住 → 编辑 → 添加小组件 → Anki Premium → 单词聚焦。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主螢幕：按住 → 編輯 → 新增小工具 → Amgi → 單詞聚焦。"
-          }
-        }
-      }
-    },
-    "Korean origin" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名前の由来（韓国語）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이름의 유래 (한국어)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名称来源（韩语）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名稱來源（韓語）"
+            "value" : "主螢幕：按住 → 編輯 → 新增小工具 → Anki Premium → 單詞聚焦。"
           }
         }
       }
@@ -3311,30 +3283,30 @@
         }
       }
     },
-    "Lock Screen: touch and hold → Customize → Lock Screen → Add Widgets → Amgi." : {
+    "Lock Screen: touch and hold → Customize → Lock Screen → Add Widgets → Anki Premium." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ロック画面: 長押し → カスタマイズ → ロック画面 → ウィジェットを追加 → Amgi。"
+            "value" : "ロック画面: 長押し → カスタマイズ → ロック画面 → ウィジェットを追加 → Anki Premium。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "잠금 화면: 길게 누르기 → 사용자화 → 잠금 화면 → 위젯 추가 → Amgi."
+            "value" : "잠금 화면: 길게 누르기 → 사용자화 → 잠금 화면 → 위젯 추가 → Anki Premium."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "锁定屏幕：按住 → 自定 → 锁定屏幕 → 添加小组件 → Amgi。"
+            "value" : "锁定屏幕：按住 → 自定 → 锁定屏幕 → 添加小组件 → Anki Premium。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鎖定螢幕：按住 → 自定 → 鎖定螢幕 → 新增小工具 → Amgi。"
+            "value" : "鎖定螢幕：按住 → 自定 → 鎖定螢幕 → 新增小工具 → Anki Premium。"
           }
         }
       }
@@ -4207,30 +4179,30 @@
         }
       }
     },
-    "Optional, silent reminders. Open Amgi at least every two weeks to prepare more words. Time-zone changes take effect next time you open the app." : {
+    "Optional, silent reminders. Open Anki Premium at least every two weeks to prepare more words. Time-zone changes take effect next time you open the app." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意の、音の鳴らないリマインダーです。単語を補充するため、少なくとも 2 週間に 1 回は Amgi を開いてください。タイムゾーンの変更は次にアプリを開いたときに反映されます。"
+            "value" : "任意の、音の鳴らないリマインダーです。単語を補充するため、少なくとも 2 週間に 1 回は Anki Premium を開いてください。タイムゾーンの変更は次にアプリを開いたときに反映されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "선택 사항인 무음 알림입니다. 단어를 더 준비하려면 최소 2주에 한 번은 Amgi를 여세요. 시간대 변경은 다음에 앱을 열 때 적용됩니다."
+            "value" : "선택 사항인 무음 알림입니다. 단어를 더 준비하려면 최소 2주에 한 번은 Anki Premium을 여세요. 시간대 변경은 다음에 앱을 열 때 적용됩니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可选的静音提醒。请至少每两周打开一次 Amgi，以便准备更多单词。时区变更会在下次打开应用时生效。"
+            "value" : "可选的静音提醒。请至少每两周打开一次 Anki Premium，以便准备更多单词。时区变更会在下次打开应用时生效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可選的靜音提醒。請至少每兩週開啟一次 Amgi，以便準備更多單詞。時區變更會在下次開啟應用時生效。"
+            "value" : "可選的靜音提醒。請至少每兩週開啟一次 Anki Premium，以便準備更多單詞。時區變更會在下次開啟應用時生效。"
           }
         }
       }
@@ -4455,6 +4427,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正面"
+          }
+        }
+      }
+    },
+    "Premium" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレミアム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리미엄"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高级"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進階"
           }
         }
       }
@@ -6475,58 +6475,30 @@
         }
       }
     },
-    "암기 — memorization" : {
+    "Anki is a registered trademark of Anki Software LLC. Anki Premium is not affiliated with or endorsed by Anki Software LLC." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "암기 — 暗記"
+            "value" : "Anki は Anki Software LLC の登録商標です。Anki Premium は Anki Software LLC と提携しておらず、同社の公認も受けていません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "암기 — 암기"
+            "value" : "Anki는 Anki Software LLC의 등록 상표입니다. Anki Premium은 Anki Software LLC와 제휴 관계가 없으며 해당 회사의 보증을 받지 않습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "암기 — 记忆、背诵"
+            "value" : "Anki 是 Anki Software LLC 的注册商标。Anki Premium 与 Anki Software LLC 无关联，也未获得其认可。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "암기 — 記憶、背誦"
-          }
-        }
-      }
-    },
-    "Anki is a registered trademark of Anki Software LLC. Amgi is not affiliated with or endorsed by Anki Software LLC." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anki は Anki Software LLC の登録商標です。Amgi は Anki Software LLC と提携しておらず、同社の公認も受けていません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anki는 Anki Software LLC의 등록 상표입니다. Amgi는 Anki Software LLC와 제휴 관계가 없으며 해당 회사의 보증을 받지 않습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anki 是 Anki Software LLC 的注册商标。Amgi 与 Anki Software LLC 无关联，也未获得其认可。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anki 是 Anki Software LLC 的註冊商標。Amgi 與 Anki Software LLC 無關聯，也未獲其認可。"
+            "value" : "Anki 是 Anki Software LLC 的註冊商標。Anki Premium 與 Anki Software LLC 無關聯，也未獲其認可。"
           }
         }
       }
@@ -6811,30 +6783,30 @@
         }
       }
     },
-    "Amgi works offline. You can sync with Anki on your Mac or with a sync server." : {
+    "Anki Premium works offline. You can sync with Anki on your Mac or with a sync server." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi はオフラインで使えます。Mac の Anki または同期サーバーと同期できます。"
+            "value" : "Anki Premium はオフラインで使えます。Mac の Anki または同期サーバーと同期できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi는 오프라인으로 작동합니다. Mac의 Anki 또는 동기화 서버와 동기화할 수 있습니다."
+            "value" : "Anki Premium은 오프라인으로 작동합니다. Mac의 Anki 또는 동기화 서버와 동기화할 수 있습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 可离线使用。你可以与 Mac 上的 Anki 或同步服务器同步。"
+            "value" : "Anki Premium 可离线使用。你可以与 Mac 上的 Anki 或同步服务器同步。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 可離線使用。你可以與 Mac 上的 Anki 或同步伺服器同步。"
+            "value" : "Anki Premium 可離線使用。你可以與 Mac 上的 Anki 或同步伺服器同步。"
           }
         }
       }

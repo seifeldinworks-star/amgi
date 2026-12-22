@@ -101,10 +101,11 @@ __AMGI_BASE_TAG__
         pointer-events: auto; cursor: pointer; border-radius: 8px;
     }
     .missing-media {
-        display: inline-block; background: rgba(255,60,60,0.15);
-        border: 1px dashed rgba(255,60,60,0.5); border-radius: 6px;
-        padding: 6px 10px; margin: 4px; font-size: 13px;
-        color: __AMGI_MISSING_MEDIA_COLOR__;
+        display: inline-block; box-sizing: border-box; max-width: min(100%, 220px);
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle;
+        padding: 2px 8px; margin: 2px; border-radius: 6px;
+        background: rgba(128,128,128,0.15); color: rgb(128,128,128);
+        font: 12px -apple-system, sans-serif;
     }
     body.nightMode,
     body.night_mode,
@@ -1161,7 +1162,7 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
             img.onerror = function() {
                 var hint = document.createElement('span');
                 hint.className = 'missing-media';
-                hint.textContent = '⚠ ' + (img.getAttribute('src') || 'image');
+                hint.textContent = '\u26A0\uFE0E ' + (img.getAttribute('src') || 'image');
                 img.replaceWith(hint);
             };
             if (img.complete && img.naturalWidth === 0 && img.src) img.onerror();
@@ -1172,7 +1173,7 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
             audio.onerror = function() {
                 var hint = document.createElement('span');
                 hint.className = 'missing-media';
-                hint.textContent = '⚠ ' + (audio.getAttribute('src') || 'audio');
+                hint.textContent = '\u26A0\uFE0E ' + (audio.getAttribute('src') || 'audio');
                 span.replaceWith(hint);
             };
         });

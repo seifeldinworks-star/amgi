@@ -326,9 +326,7 @@ struct BrowseContent: View {
 
     var body: some View {
         statefulContent
-            .safeAreaInset(edge: .top) {
-                filterBar
-            }
+            .topBar { filterBar }
     }
 
     @ViewBuilder
@@ -384,6 +382,7 @@ struct BrowseContent: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .amgiScreenBackground()
         .contentMargins(.top, AmgiSpacing.xs, for: .scrollContent)
         #if os(iOS)
         .environment(\.editMode, $selectionState.listEditMode)
@@ -431,6 +430,7 @@ struct BrowseContent: View {
                         NoteRowView(note: note, notetypeName: model.notetypeNames[note.mid])
                             .onAppear { onRowAppear(note) }
                     }
+                    .navigationLinkIndicatorVisibility(.hidden)
                     NoteContextMenuButton(model: model, noteId: note.id) {
                         Task { await model.refresh() }
                     }
@@ -489,6 +489,18 @@ struct BrowseContent: View {
     }
 }
 
+private extension View {
+    /// Pins a bar above the list that rows scroll under without showing through.
+    @ViewBuilder
+    func topBar(@ViewBuilder _ bar: () -> some View) -> some View {
+        if #available(iOS 26, *) {
+            safeAreaBar(edge: .top, content: bar)
+        } else {
+            safeAreaInset(edge: .top) { bar().background(.bar) }
+        }
+    }
+}
+
 // MARK: - NoteContextMenuButton
 
 /// Resolves the first cardId for a note lazily on first appear, then shows
@@ -515,8 +527,9 @@ struct NoteContextMenuButton: View {
                     onSuccess: onSuccess
                 )
             } else {
-                Image(systemName: "ellipsis.circle")
+                Image(systemName: "ellipsis")
                     .amgiFont(.bodyEmphasis)
+                    .frame(width: 32, height: 44)
                     .foregroundStyle(.tertiary)
             }
         }

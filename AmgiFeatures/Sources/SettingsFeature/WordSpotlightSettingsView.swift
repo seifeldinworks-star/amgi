@@ -34,8 +34,8 @@ package struct WordSpotlightSettingsView: View {
                 }
             }
             Section {
-                Text("Home Screen: touch and hold → Edit → Add Widget → Amgi → Word Spotlight.", bundle: .module)
-                Text("Lock Screen: touch and hold → Customize → Lock Screen → Add Widgets → Amgi.", bundle: .module)
+                Text("Home Screen: touch and hold → Edit → Add Widget → Anki Premium → Word Spotlight.", bundle: .module)
+                Text("Lock Screen: touch and hold → Customize → Lock Screen → Add Widgets → Anki Premium.", bundle: .module)
             }
             .foregroundStyle(palette.textSecondary)
         }
@@ -180,7 +180,7 @@ package struct WordSpotlightSettingsView: View {
                 #endif
             }
         } footer: {
-            Text("Optional, silent reminders. Open Amgi at least every two weeks to prepare more words. Time-zone changes take effect next time you open the app.", bundle: .module)
+            Text("Optional, silent reminders. Open Anki Premium at least every two weeks to prepare more words. Time-zone changes take effect next time you open the app.", bundle: .module)
         }
     }
 

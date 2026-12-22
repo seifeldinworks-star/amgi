@@ -174,7 +174,7 @@ struct SyncSettingsView: View {
             }
         }
         .padding(.top, AmgiSpacing.lg)
-        SettingsFootnote(KeychainHelper.migrationNotice ?? L("Amgi works offline. You can sync with Anki on your Mac or with a sync server."))
+        SettingsFootnote(KeychainHelper.migrationNotice ?? L("Anki Premium works offline. You can sync with Anki on your Mac or with a sync server."))
     }
 }
 

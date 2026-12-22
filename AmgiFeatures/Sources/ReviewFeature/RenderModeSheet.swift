@@ -73,6 +73,7 @@ struct RenderModeSheet: View {
                     }
                 }
             }
+            .amgiScreenBackground()
             .navigationTitle(L("Card Rendering"))
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: engineRaw) { _, _ in onChanged() }
@@ -136,7 +137,7 @@ struct RenderModeSheet: View {
 #if DEBUG
 #Preview {
     RenderModeSheet(
-        explainer: "rendered natively — passes the simplicity check.",
+        explainer: "rendered natively, passes the simplicity check.",
         template: nil,
         templateName: "Card 1",
         onChanged: {}

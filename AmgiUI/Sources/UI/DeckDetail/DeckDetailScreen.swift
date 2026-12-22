@@ -13,9 +13,9 @@ import Theme
 /// performs the data fetches and pipes a `DeckDetailViewData` in.
 ///
 /// Composition top→bottom (matches `design/deck.jsx`):
-///   • Hero — flag tile + large title + subtitle (+ Custom Study chip)
+///   • Hero — large title + subtitle (+ Custom Study chip)
 ///   • DeckDetailTile — NEW / LEARNING / REVIEW counts
-///   • DeckStudyButton — full-width Study Now pill
+///   • StudyButton
 ///   • DeckCustomStudyCard — filtered decks only (Rebuild / Empty)
 ///   • DeckSubdecksCard — if children
 ///   • heatmapSlot — Container-injected (R03)
@@ -34,6 +34,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
     public let onAction: (Action) -> Void
 
     @Environment(\.palette) private var palette
+    @State private var isHeroVisible = true
 
     public init(
         state: DeckDetailViewState,
@@ -60,6 +61,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 18) {
                         heroSection
+                            .onScrollVisibilityChange(threshold: 0.2) { isHeroVisible = $0 }
                         statsSection
                         ctaSection
                         customStudySection
@@ -74,6 +76,25 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
             }
         }
         .background(palette.background.ignoresSafeArea())
+        #if os(iOS)
+        .toolbar {
+            // The page already opens with the deck's name in large type.
+            ToolbarItem(placement: .principal) {
+                Text(loadedTitle)
+                    .amgiFont(.bodyEmphasis)
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .opacity(isHeroVisible ? 0 : 1)
+                    .accessibilityHidden(isHeroVisible)
+                    .animation(AmgiMotion.quick, value: isHeroVisible)
+            }
+        }
+        #endif
+    }
+
+    private var loadedTitle: String {
+        guard case .loaded(let data) = state else { return "" }
+        return data.title
     }
 
     // MARK: - Sections
@@ -82,14 +103,12 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
     private var heroSection: some View {
         switch state {
         case .loading, .failed:
-            DeckHero(title: L("Deck name"), subtitle: L("Last studied recently"), tone: palette.border, deckName: "📚", isFiltered: false)
+            DeckHero(title: L("Deck name"), subtitle: L("Last studied recently"), isFiltered: false)
                 .redacted(reason: .placeholder)
         case .loaded(let data):
             DeckHero(
                 title: data.title,
                 subtitle: data.subtitle,
-                tone: data.tone,
-                deckName: data.deckName,
                 isFiltered: data.isFiltered
             )
         }
@@ -110,9 +129,9 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
     private var ctaSection: some View {
         switch state {
         case .loading, .failed:
-            DeckStudyButton(isDisabled: true, onTap: {})
+            StudyButton(title: L("Study Now"), isDisabled: true, onTap: {})
         case .loaded(let data):
-            DeckStudyButton(isDisabled: data.isEmpty) { onAction(.studyNow) }
+            StudyButton(title: L("Study Now"), isDisabled: data.isEmpty) { onAction(.studyNow) }
         }
     }
 
@@ -184,8 +203,6 @@ private let _krChildren: [DeckSubdeckRowData] = [
 private let _krDefault = DeckDetailViewData(
     title: "한국어",
     subtitle: "Last studied today · 32-day streak",
-    tone: .red,
-    deckName: "🇰🇷 한국어",
     tileCounts: DeckDetailTileData(newCount: 20, learnCount: 93, reviewCount: 74),
     isFiltered: false,
     isEmpty: false,
@@ -197,8 +214,6 @@ private let _krDefault = DeckDetailViewData(
 private let _krFiltered = DeckDetailViewData(
     title: "한국어 (Filtered)",
     subtitle: "Last studied today · 32-day streak",
-    tone: .red,
-    deckName: "🇰🇷 한국어",
     tileCounts: DeckDetailTileData(newCount: 20, learnCount: 93, reviewCount: 74),
     isFiltered: true,
     isEmpty: false,
@@ -210,8 +225,6 @@ private let _krFiltered = DeckDetailViewData(
 private let _krEmpty = DeckDetailViewData(
     title: "한국어",
     subtitle: "No cards yet · Add some to start studying",
-    tone: .red,
-    deckName: "🇰🇷 한국어",
     tileCounts: .zero,
     isFiltered: false,
     isEmpty: true,

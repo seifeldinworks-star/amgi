@@ -2909,6 +2909,34 @@
         }
       }
     },
+    "Insertion order" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加順"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삽입 순서"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入顺序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入順序"
+          }
+        }
+      }
+    },
     "Interday learning mix" : {
       "localizations" : {
         "ja" : {
@@ -2965,58 +2993,58 @@
         }
       }
     },
-    "Intervals — ascending" : {
+    "Ascending intervals" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "間隔 — 昇順"
+            "value" : "復習間隔が短い順"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "복습간격 — 오름차순"
+            "value" : "복습간격이 짧은 것부터"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "间隔——升序"
+            "value" : "按间隔升序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "間隔——升序"
+            "value" : "間隔遞增"
           }
         }
       }
     },
-    "Intervals — descending" : {
+    "Descending intervals" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "間隔 — 降順"
+            "value" : "復習間隔が長い順"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "복습간격 — 내림차순"
+            "value" : "복습간격이 긴 것부터"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "间隔——降序"
+            "value" : "按间隔降序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "間隔——降序"
+            "value" : "間隔遞減"
           }
         }
       }
@@ -3581,34 +3609,6 @@
         }
       }
     },
-    "New card insert order" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新規カードの追加位置"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새 카드 삽입 순서"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新卡片插入顺序"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新卡片插入順序"
-          }
-        }
-      }
-    },
     "New card sort order" : {
       "localizations" : {
         "ja" : {
@@ -4113,58 +4113,58 @@
         }
       }
     },
-    "Position — highest first" : {
+    "Descending position" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "位置 — 大きい順"
+            "value" : "位置番号が大きい順"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "위치 — 높은 것부터"
+            "value" : "위치 내림차순"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "位置——从高到低"
+            "value" : "按位置降序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "位置——從高到低"
+            "value" : "順序遞減"
           }
         }
       }
     },
-    "Position — lowest first" : {
+    "Ascending position" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "位置 — 小さい順"
+            "value" : "位置番号が小さい順"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "위치 — 낮은 것부터"
+            "value" : "위치 오름차순"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "位置——从低到高"
+            "value" : "按位置升序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "位置——從低到高"
+            "value" : "順序遞增"
           }
         }
       }
@@ -4393,7 +4393,7 @@
         }
       }
     },
-    "Rebuilt — %lld cards" : {
+    "Rebuilt with %lld cards" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -4401,13 +4401,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Rebuilt — %lld card"
+                  "value" : "Rebuilt with %lld card"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Rebuilt — %lld cards"
+                  "value" : "Rebuilt with %lld cards"
                 }
               }
             }
@@ -4416,25 +4416,25 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再構築しました — %lld 枚のカード"
+            "value" : "再構築しました（%lld 枚）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다시 모음 — 카드 %lld장"
+            "value" : "카드 %lld장으로 다시 모음"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已重建 — %lld 张卡片"
+            "value" : "已重建，共 %lld 张卡片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已重建 — %lld 張卡片"
+            "value" : "已重建，共 %lld 張卡片"
           }
         }
       }
@@ -4607,30 +4607,30 @@
         }
       }
     },
-    "Retrievability — descending" : {
+    "Descending retrievability" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "想起可能性 — 降順"
+            "value" : "想起可能性が高い順"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "인출 가능성 — 내림차순"
+            "value" : "인출 가능성 내림차순"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可提取性——降序"
+            "value" : "按可提取性降序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可提取性——降序"
+            "value" : "按可提取性降序"
           }
         }
       }
@@ -6231,86 +6231,86 @@
         }
       }
     },
-    "Ease — ascending" : {
+    "Ascending ease" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻松度 — 升序"
+            "value" : "按轻松度升序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輕鬆度 — 升序"
+            "value" : "輕鬆度遞增"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "易しさ — 昇順"
+            "value" : "間隔係数が低い順"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "용이도 — 오름차순"
+            "value" : "용이도 오름차순"
           }
         }
       }
     },
-    "Ease — descending" : {
+    "Descending ease" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻松度 — 降序"
+            "value" : "按轻松度降序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輕鬆度 — 降序"
+            "value" : "輕鬆度遞減"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "易しさ — 降順"
+            "value" : "間隔係数が高い順"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "용이도 — 내림차순"
+            "value" : "용이도 내림차순"
           }
         }
       }
     },
-    "Retrievability — ascending" : {
+    "Ascending retrievability" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可提取性——升序"
+            "value" : "按可提取性升序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可提取性——升序"
+            "value" : "按可提取性升序"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "想起可能性 — 昇順"
+            "value" : "想起可能性が低い順"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "인출 가능성 — 오름차순"
+            "value" : "인출 가능성 오름차순"
           }
         }
       }

@@ -17,10 +17,9 @@ struct MinimalThemeTests {
         #expect(ids == ["minimal", "muted", "sepia", "vivid"])
     }
 
-    @Test func minimalUsesRingAndMonogram() {
+    @Test func minimalUsesRing() {
         let light = ThemeRegistry.shared.palette(id: .minimal, scheme: .light)
         #expect(light.elevation == .ring)
-        #expect(light.deckGlyph == .monogram)
     }
 
     @Test func unknownIDFallsBackToMinimal() {

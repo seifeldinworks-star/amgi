@@ -8,7 +8,7 @@ import Foundation
 import Theme
 
 enum AppIconOption: CaseIterable, Identifiable {
-    case standard, handwritten, deepTeal, midnight, celadon, persimmon
+    case standard, dojang, handwritten, deepTeal, midnight, celadon, persimmon
 
     var id: Self { self }
 
@@ -18,7 +18,8 @@ enum AppIconOption: CaseIterable, Identifiable {
 
     var previewName: String {
         switch self {
-        case .standard: "Dojang"
+        case .standard: "Premium"
+        case .dojang: "Dojang"
         case .handwritten: "Handwritten"
         case .deepTeal: "DeepTeal"
         case .midnight: "Midnight"
@@ -29,7 +30,8 @@ enum AppIconOption: CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .standard: L("Dojang")
+        case .standard: L("Premium")
+        case .dojang: L("Dojang")
         case .handwritten: L("Handwritten")
         case .deepTeal: L("Deep Teal")
         case .midnight: L("Midnight")

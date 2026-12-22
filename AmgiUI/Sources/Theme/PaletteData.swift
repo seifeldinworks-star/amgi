@@ -16,7 +16,6 @@ public struct PaletteData: Codable, Sendable, Equatable {
     public let id: String
     public let displayName: String
     public let elevation: ElevationStyle?
-    public let deckGlyph: DeckGlyphStyle?
     public let light: PaletteScheme
     public let dark: PaletteScheme
 
@@ -24,21 +23,19 @@ public struct PaletteData: Codable, Sendable, Equatable {
         id: String,
         displayName: String,
         elevation: ElevationStyle? = nil,
-        deckGlyph: DeckGlyphStyle? = nil,
         light: PaletteScheme,
         dark: PaletteScheme
     ) {
         self.id = id
         self.displayName = displayName
         self.elevation = elevation
-        self.deckGlyph = deckGlyph
         self.light = light
         self.dark = dark
     }
 
     public func resolve(scheme: ColorScheme) -> Palette {
         let s = (scheme == .dark) ? dark : light
-        return s.toPalette(elevation: elevation ?? .shadow, deckGlyph: deckGlyph ?? .emoji)
+        return s.toPalette(elevation: elevation ?? .shadow)
     }
 }
 
@@ -146,8 +143,7 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
     }
 
     func toPalette(
-        elevation: ElevationStyle = .shadow,
-        deckGlyph: DeckGlyphStyle = .emoji
+        elevation: ElevationStyle = .shadow
     ) -> Palette {
         Palette(
             background: .fromHex(backgroundHex),
@@ -173,7 +169,6 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
             cardStateSuspended: .fromHex(cardStateSuspendedHex),
             cardStateRelearn: .fromHex(cardStateRelearnHex),
             elevation: elevation,
-            deckGlyph: deckGlyph,
             shadows: shadows
         )
     }

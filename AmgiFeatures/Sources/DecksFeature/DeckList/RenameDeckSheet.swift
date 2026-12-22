@@ -38,6 +38,7 @@ struct RenameDeckSheet: View {
                         .autocorrectionDisabled()
                 }
             }
+            .amgiScreenBackground()
             .navigationTitle(L("Rename Deck"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

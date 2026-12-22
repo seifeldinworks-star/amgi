@@ -85,6 +85,7 @@ struct DeckConfigView: View {
                 loadedSections
             }
         }
+        .amgiScreenBackground()
         .scrollDismissesKeyboard(.immediately)
     }
 
@@ -93,7 +94,7 @@ struct DeckConfigView: View {
         PresetSection(
             presetOptions: model.presetOptions,
             selectedPresetID: model.selectedPresetID,
-            selectedPresetName: model.currentPresetName ?? "—",
+            selectedPresetName: model.currentPresetName ?? "-",
             presetUseCount: model.presetUseCount,
             canDeletePreset: model.canDeletePreset,
             isPresetMutating: model.isPresetMutating,

@@ -199,7 +199,7 @@ package final class SyncCoordinator {
 
     func confirmFullSync(direction: SyncDirection) async {
         guard case .needsFullSync = state else {
-            appendLog("Cannot confirm full sync — not in needsFullSync state", level: .warning)
+            appendLog("Cannot confirm full sync: none is needed", level: .warning)
             return
         }
 
@@ -217,7 +217,7 @@ package final class SyncCoordinator {
 
     func mergeFullSync() async {
         guard case .needsFullSync = state else {
-            appendLog("Cannot merge — not in needsFullSync state", level: .warning)
+            appendLog("Cannot merge: no full sync is needed", level: .warning)
             return
         }
 
@@ -504,7 +504,7 @@ private extension SyncCoordinator {
                 self?.endBackgroundExecutionIfNeeded()
             }
         }
-        appendLog("Backgrounded mid-sync — extending execution window")
+        appendLog("Moved to the background during sync. Asking iOS for more time.")
         #endif
     }
 
@@ -513,7 +513,7 @@ private extension SyncCoordinator {
         guard backgroundTaskID != .invalid else { return }
         UIApplication.shared.endBackgroundTask(backgroundTaskID)
         backgroundTaskID = .invalid
-        appendLog("Foreground resumed — released BG task")
+        appendLog("Back in the foreground. Background time released.")
         #endif
     }
 }

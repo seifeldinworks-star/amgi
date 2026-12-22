@@ -146,6 +146,7 @@ private struct PreviewCard: View {
                 .buttonStyle(AmgiPrimaryButtonStyle())
         }
         .padding(AmgiSpacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: AmgiRadius.inset))
     }
 }

@@ -110,6 +110,7 @@ struct NoteEditorContent: View {
                 }
             }
         }
+        .amgiScreenBackground()
     }
 }
 

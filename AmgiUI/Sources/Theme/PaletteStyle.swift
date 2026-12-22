@@ -12,11 +12,3 @@ public enum ElevationStyle: String, Codable, Sendable {
     case shadow
     case ring
 }
-
-/// How a theme renders deck tiles: leading emoji when the deck name has
-/// one (default), or always a tinted monogram (first letters on the tint
-/// at 11% opacity).
-public enum DeckGlyphStyle: String, Codable, Sendable {
-    case emoji
-    case monogram
-}

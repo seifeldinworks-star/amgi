@@ -9,7 +9,7 @@ public import SwiftUI
 import Theme
 
 /// Single subdeck row inside `DeckSubdecksCard`. Renders the deck's
-/// glyph chip, leaf name, count badges, and a trailing chevron.
+/// leaf name, count badges, and a trailing chevron.
 /// Tap is routed through the caller-supplied closure — Container layer
 /// wires this to a programmatic navigation push so UI stays
 /// independent of `NavigationLink(value:)` and AnkiKit's `DeckInfo`.
@@ -33,31 +33,16 @@ public struct DeckSubdeckRow: View {
     public var body: some View {
         Button(action: onTap) {
             HStack(spacing: 14) {
-                ZStack(alignment: .bottomTrailing) {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(palette.textPrimary.opacity(0.05))
-                        .overlay(
-                            Image(systemName: "rectangle.stack")
-                                .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(palette.textSecondary)
-                                .accessibilityHidden(true)
-                        )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(data.name)
+                        .amgiFont(size: 16, weight: .regular)
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
                     if data.isFiltered {
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(palette.background)
-                            .frame(width: 12, height: 12)
-                            .background(palette.customStudyBadge, in: Circle())
-                            .offset(x: 3, y: 3)
+                        FilteredDeckLabel()
                     }
                 }
-                .frame(width: 30, height: 30)
-
-                Text(data.name)
-                    .amgiFont(size: 16, weight: .regular)
-                    .foregroundStyle(palette.textPrimary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 DeckCountBadges(
                     newCount: data.newCount,
@@ -71,6 +56,7 @@ public struct DeckSubdeckRow: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 12)
+            .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -79,7 +65,7 @@ public struct DeckSubdeckRow: View {
                 Rectangle()
                     .fill(palette.border)
                     .frame(height: 0.5)
-                    .padding(.leading, 56)
+                    .padding(.leading, 12)
             }
         }
     }

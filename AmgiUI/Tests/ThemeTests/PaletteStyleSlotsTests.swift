@@ -12,13 +12,13 @@ import SwiftUI
 @Suite("Palette style slots")
 struct PaletteStyleSlotsTests {
 
-    /// Every slot present, NO elevation/deckGlyph keys — the legacy shape.
+    /// Every slot present, no elevation key — the legacy shape.
     private func legacyJSON() -> Data {
         Data(schemeJSON(themeExtra: "").utf8)
     }
 
-    private func minimalStyleJSON() -> Data {
-        Data(schemeJSON(themeExtra: #""elevation": "ring", "deckGlyph": "monogram","#).utf8)
+    private func ringJSON() -> Data {
+        Data(schemeJSON(themeExtra: #""elevation": "ring","#).utf8)
     }
 
     private func schemeJSON(themeExtra: String) -> String {
@@ -43,24 +43,20 @@ struct PaletteStyleSlotsTests {
         """
     }
 
-    @Test func legacyJSONDefaultsToShadowAndEmoji() throws {
+    @Test func legacyJSONDefaultsToShadow() throws {
         let data = try JSONDecoder().decode(PaletteData.self, from: legacyJSON())
         let palette = data.resolve(scheme: .light)
         #expect(palette.elevation == .shadow)
-        #expect(palette.deckGlyph == .emoji)
     }
 
-    @Test func ringAndMonogramDecode() throws {
-        let data = try JSONDecoder().decode(PaletteData.self, from: minimalStyleJSON())
+    @Test func ringDecodes() throws {
+        let data = try JSONDecoder().decode(PaletteData.self, from: ringJSON())
         #expect(data.elevation == .ring)
-        #expect(data.deckGlyph == .monogram)
         let palette = data.resolve(scheme: .dark)
         #expect(palette.elevation == .ring)
-        #expect(palette.deckGlyph == .monogram)
     }
 
-    @Test func staticPalettesDefaultToShadowAndEmoji() {
+    @Test func staticPalettesDefaultToShadow() {
         #expect(Palette.vividLight.elevation == .shadow)
-        #expect(Palette.vividLight.deckGlyph == .emoji)
     }
 }

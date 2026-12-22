@@ -37,7 +37,7 @@ enum SyncFullSyncRequirement: Sendable, Equatable {
     var reason: String {
         switch self {
         case .diverged:
-            L("Your local and server collections have diverged. Choose how to reconcile them \u{2014} Merge is the safest option.")
+            L("Your local and server collections have diverged. Choose how to reconcile them. Merge is the safest option.")
         case .serverEmpty:
             L("Your server has no cards yet. Upload this device\u{2019}s collection to start syncing.")
         }

@@ -28,7 +28,6 @@ let project = Project(
             sources: [.glob("Sources/**", excluding: ["Sources/Widgets/**", "Sources/Watch/**"])],
             resources: [
                 "Resources/Assets.xcassets",
-                "Resources/AppIcons/**",
                 .folderReference(path: "Resources/mathjax"),
                 .folderReference(path: "Resources/Review"),
                 // App Intents titles and dialogs, Siri phrases and Info.plist
@@ -49,8 +48,8 @@ let project = Project(
                 // Live DependencyKey conformances are discovered at runtime and may
                 // otherwise be omitted when extracting members of this static archive.
                 "OTHER_LDFLAGS": "$(inherited) -Wl,-force_load,$(BUILT_PRODUCTS_DIR)/AnkiClients.framework/AnkiClients",
-                "ASSETCATALOG_COMPILER_APPICON_NAME": "Dojang",
-                "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]": "Handwritten DeepTeal Midnight Celadon Persimmon",
+                "ASSETCATALOG_COMPILER_APPICON_NAME": "Premium",
+                "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]": "Dojang Handwritten DeepTeal Midnight Celadon Persimmon",
             ]) { _, value in value })
         ),
         .target(
@@ -78,6 +77,7 @@ let project = Project(
             bundleId: "com.seifeldinworks.amgi.watch",
             deploymentTargets: .watchOS("11.0"),
             infoPlist: .extendingDefault(with: [
+                "CFBundleDisplayName": "Anki Premium",
                 "CFBundleShortVersionString": "$(MARKETING_VERSION)",
                 "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
                 "WKCompanionAppBundleIdentifier": "com.seifeldinworks.amgi",
@@ -85,7 +85,7 @@ let project = Project(
                 "NSLocalNetworkUsageDescription": "Connects to a sync server on your own network, if you set one up.",
             ]),
             sources: ["Sources/Watch/**"],
-            resources: ["Sources/Watch/Localizable.xcstrings"],
+            resources: ["Sources/Watch/Localizable.xcstrings", "Sources/Watch/Assets.xcassets"],
             dependencies: [
                 .project(target: "AnkiKit", path: .relativeToRoot(".")),
                 .project(target: "Theme", path: .relativeToRoot("AmgiUI")),
