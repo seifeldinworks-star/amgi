@@ -68,6 +68,15 @@ public struct ImportExportService: Sendable {
     /// the reviews from the collection copy next to it.
     public var importApkgForMerge: @Sendable (_ path: String) throws -> ImportLogSummary
 
+    /// Starts the name of a backup file. In milliseconds: a second restore must
+    /// not overwrite the copy it reads from.
+    public static func backupStamp() -> String {
+        Date.now.formatted(.verbatim(
+            "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)_\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))-\(minute: .twoDigits)-\(second: .twoDigits)-\(secondFraction: .fractional(3))",
+            locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: Calendar(identifier: .gregorian)
+        ))
+    }
+
     /// Where `exportApkgForMerge` puts the collection copy for a package.
     public static func collectionCopy(forMergePackage path: String) -> String {
         ((path as NSString).deletingPathExtension as NSString).appendingPathExtension("anki2") ?? path + ".anki2"
@@ -87,21 +96,11 @@ extension ImportExportService: DependencyKey {
                 try backend.invoke(.deckFileProgress(path: path, take: false))
             },
             takeDeckFileProgress: { path, safetyFolder in
-                guard let paths = backend.collectionPaths else {
-                    throw BackendError(kind: .invalidInput, message: "No collection is open")
-                }
-                try backend.exclusively {
-                    let kept = Result { try keepCurrentCollection(backend, paths, in: safetyFolder, before: "import") }
-                    try backend.reopenCollection()
-                    try kept.get()
-                }
+                try backend.reopening { try keepCurrentCollection(backend, $0, in: safetyFolder, before: "import") }
                 _ = try backend.invoke(.deckFileProgress(path: path, take: true))
             },
             restoreCollection: { path, safetyFolder in
-                guard let paths = backend.collectionPaths else {
-                    throw BackendError(kind: .invalidInput, message: "No collection to replace")
-                }
-                let restored = Result {
+                try backend.reopening { paths in
                     try keepCurrentCollection(backend, paths, in: safetyFolder, before: "restore")
                     try backend.invoke(.importCollectionPackage(path: path, into: paths))
                     // A damaged collection can leave its journal behind, and
@@ -110,20 +109,20 @@ extension ImportExportService: DependencyKey {
                         try? FileManager.default.removeItem(atPath: paths.collection + suffix)
                     }
                 }
-                let reopened = Result { try backend.reopenCollection() }
-                try restored.get()
-                try reopened.get()
             },
             copyCollection: { copy in
-                try whileClosed(backend) { collection in
-                    try FileManager.default.copyItem(at: collection, to: copy)
+                try backend.reopening { paths in
+                    try backend.closeCollection()
+                    try FileManager.default.copyItem(at: URL(fileURLWithPath: paths.collection), to: copy)
                     return try collectionVersion(copy)
                 }
             },
             replaceCollection: { file, version in
                 // Throws when the file is not a collection.
                 _ = try collectionVersion(file)
-                let previous = try whileClosed(backend) { collection -> URL? in
+                let previous = try backend.reopening { paths -> URL? in
+                    try backend.closeCollection()
+                    let collection = URL(fileURLWithPath: paths.collection)
                     guard try collectionVersion(collection) == version else { return nil }
                     let previous = collection.deletingLastPathComponent().appendingPathComponent("collection.before-sync.anki2")
                     try? FileManager.default.removeItem(at: previous)
@@ -131,8 +130,9 @@ extension ImportExportService: DependencyKey {
                     // One step, so there is a whole collection at any moment.
                     _ = try FileManager.default.replaceItemAt(collection, withItemAt: file)
                     return previous
-                } recover: { collection, previous in
+                } recover: { paths, previous in
                     guard let previous else { return }
+                    let collection = URL(fileURLWithPath: paths.collection)
                     try FileManager.default.removeItem(at: collection)
                     try FileManager.default.copyItem(at: previous, to: collection)
                 }
@@ -141,9 +141,10 @@ extension ImportExportService: DependencyKey {
             progress: { try backend.invoke(.packageProgress) },
             abort: { try backend.invoke(.requestAbort) },
             exportCollectionPackage: { outPath, includeMedia in
-                let export = Result { try backend.invoke(.exportCollectionPackage(outPath: outPath, includeMedia: includeMedia)) }
-                try backend.reopenCollection()
-                try export.get()
+                // The engine closes the collection for this.
+                try backend.reopening { _ in
+                    try backend.invoke(.exportCollectionPackage(outPath: outPath, includeMedia: includeMedia))
+                }
             },
             exportDeckPackage: { deckId, outPath, withScheduling, withDeckConfigs, withMedia, legacy in
                 try backend.invoke(.exportAnkiPackage(
@@ -157,15 +158,12 @@ extension ImportExportService: DependencyKey {
             },
             exportApkgForMerge: { outPath in
                 try backend.invoke(.exportAnkiPackageForMerge(outPath: outPath))
-                guard let paths = backend.collectionPaths else { return }
-                try backend.closeCollection()
-                let copied = Result {
+                try backend.reopening { paths in
+                    try backend.closeCollection()
                     try FileManager.default.copyItem(
                         atPath: paths.collection, toPath: Self.collectionCopy(forMergePackage: outPath)
                     )
                 }
-                try backend.reopenCollection()
-                try copied.get()
             },
             importApkgForMerge: { path in
                 let copy = Self.collectionCopy(forMergePackage: path)
@@ -176,32 +174,6 @@ extension ImportExportService: DependencyKey {
             }
         )
     }()
-}
-
-/// Runs `work` on the closed collection file and opens it again. When it does
-/// not open, `recover` gets a chance to repair that before the error is thrown.
-private func whileClosed<R>(
-    _ backend: AnkiBackend,
-    _ work: (URL) throws -> R,
-    recover: (URL, R) throws -> Void = { _, _ in }
-) throws -> R {
-    guard let paths = backend.collectionPaths else {
-        throw BackendError(kind: .invalidInput, message: "No collection is open")
-    }
-    let collection = URL(fileURLWithPath: paths.collection)
-    // An answer given meanwhile waits, instead of failing on a closed collection.
-    return try backend.exclusively {
-        try backend.closeCollection()
-        let result = Result { try work(collection) }
-        do {
-            try backend.reopenCollection()
-        } catch {
-            if case .success(let value) = result { try recover(collection, value) }
-            try backend.reopenCollection()
-            throw error
-        }
-        return try result.get()
-    }
 }
 
 /// Anki counts this up with every change.
@@ -225,12 +197,7 @@ private func keepCurrentCollection(
 ) throws {
     let fileManager = FileManager.default
     try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-    // Milliseconds: a second restore must not overwrite the copy it reads from.
-    let stamp = Date.now.formatted(.verbatim(
-        "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)_\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))-\(minute: .twoDigits)-\(second: .twoDigits)-\(secondFraction: .fractional(3))",
-        locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: Calendar(identifier: .gregorian)
-    ))
-    let copy = folder.appendingPathComponent("\(stamp) before \(step)")
+    let copy = folder.appendingPathComponent("\(ImportExportService.backupStamp()) before \(step)")
     if (try? backend.invoke(.hasUndoableAction)) != nil {
         try backend.invoke(.exportCollectionPackage(
             outPath: copy.appendingPathExtension("colpkg").path, includeMedia: false

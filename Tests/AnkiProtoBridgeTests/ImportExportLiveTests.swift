@@ -127,19 +127,13 @@ import AnkiKit
             let archive = dir.appendingPathComponent("backup.colpkg").path
             try backend.invoke(.exportCollectionPackage(outPath: archive, includeMedia: true))
 
-            let restored = dir.appendingPathComponent("restored-media")
-            try FileManager.default.createDirectory(at: restored, withIntermediateDirectories: true)
-            let paths = AnkiBackend.CollectionPaths(
-                collection: dir.appendingPathComponent("restored.anki2").path,
-                mediaFolder: restored.path,
-                mediaDb: dir.appendingPathComponent("restored.db").path
-            )
+            let restored = dir.appendingPathComponent("restored")
+            let paths = AnkiBackend.CollectionPaths(folder: restored)
+            try FileManager.default.createDirectory(atPath: paths.mediaFolder, withIntermediateDirectories: true)
             try backend.invoke(.importCollectionPackage(path: archive, into: paths))
-            try backend.openCollection(
-                collectionPath: paths.collection, mediaFolderPath: paths.mediaFolder, mediaDbPath: paths.mediaDb
-            )
+            try backend.openCollection(in: restored)
             #expect(try backend.invoke(.searchNoteIds(query: "alpha")) == [noteID])
-            #expect(try Data(contentsOf: restored.appendingPathComponent("probe.bin")) == bytes)
+            #expect(try Data(contentsOf: restored.appendingPathComponent("media/probe.bin")) == bytes)
         }
     }
 
@@ -155,7 +149,7 @@ import AnkiKit
                 try backend.invoke(.searchNoteIds(query: "alpha"))
             }
 
-            try backend.reopenCollection()
+            try backend.openCollection(in: dir)
             #expect(try backend.invoke(.searchNoteIds(query: "alpha")).count == 1)
 
             return try Data(contentsOf: URL(fileURLWithPath: bare)).count

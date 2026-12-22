@@ -96,37 +96,44 @@ final class PackageImportModel {
 
         // The engine reads the file where it is. A copy would need the size
         // of the deck a second time.
-        let (service, url, scheduling, options) = (service, url, keepsProgress, keepsDeckOptions)
-        let isMergeCopy = BackupLibrary.interruptedMerges.contains(url)
+        let (service, url) = (service, url)
         let safetyFolder = BackupLibrary.backups(profileName: AccountStore.shared.current.displayName).folder
         switch kind {
         case .deck:
-            if takesProgress == true {
-                try await backendOffload {
-                    try readInPlace(url) { try service.takeDeckFileProgress($0.path, safetyFolder) }
-                }
-            } else if takesProgress == nil, scheduling, !isMergeCopy {
-                let cards = try await backendOffload {
-                    try readInPlace(url) { try service.deckFileProgress($0.path) }
-                }
-                if cards > 0 { return .asking(cards: cards) }
+            return try await CollectionLifecycle.shared.access { _ in
+                try await importDeck(takesProgress, safetyFolder: safetyFolder)
             }
-            let log = try await backendOffload {
-                try readInPlace(url) {
-                    isMergeCopy
-                        ? try service.importApkgForMerge($0.path)
-                        : try service.importAnkiPackage($0.path, scheduling, options)
-                }
-            }
-            return .finished(summary: L("\(log.newCount) added, \(log.updatedCount) updated, \(log.duplicateCount) already here"))
         case .collection:
-            try await CollectionTransition.replaceCollection {
+            try await CollectionTransition.live.replaceCollection {
                 try await backendOffload {
                     try readInPlace(url) { try service.restoreCollection($0.path, safetyFolder) }
                 }
             }
             return .finished(summary: L("Your cards were restored."))
         }
+    }
+
+    private func importDeck(_ takesProgress: Bool?, safetyFolder: URL) async throws -> Phase {
+        let (service, url, scheduling, options) = (service, url, keepsProgress, keepsDeckOptions)
+        let isMergeCopy = BackupLibrary.interruptedMerges.contains(url)
+        if takesProgress == true {
+            try await backendOffload {
+                try readInPlace(url) { try service.takeDeckFileProgress($0.path, safetyFolder) }
+            }
+        } else if takesProgress == nil, scheduling, !isMergeCopy {
+            let cards = try await backendOffload {
+                try readInPlace(url) { try service.deckFileProgress($0.path) }
+            }
+            if cards > 0 { return .asking(cards: cards) }
+        }
+        let log = try await backendOffload {
+            try readInPlace(url) {
+                isMergeCopy
+                    ? try service.importApkgForMerge($0.path)
+                    : try service.importAnkiPackage($0.path, scheduling, options)
+            }
+        }
+        return .finished(summary: L("\(log.newCount) added, \(log.updatedCount) updated, \(log.duplicateCount) already here"))
     }
 
     private func reportProgress() async {

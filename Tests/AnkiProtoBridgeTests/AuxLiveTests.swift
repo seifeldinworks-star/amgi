@@ -123,16 +123,14 @@ import AnkiProto
             try addNote(here, front: "alpha")
             try addNote(here, front: "beta")
             try here.closeCollection()
-            let copy = dir.appendingPathComponent("other.anki2")
+            let folder = dir.appendingPathComponent("other")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let copy = folder.appendingPathComponent("collection.anki2")
             try FileManager.default.copyItem(at: dir.appendingPathComponent("collection.anki2"), to: copy)
-            try here.reopenCollection()
+            try here.openCollection(in: dir)
 
             let other = try AnkiBackend()
-            try other.openCollection(
-                collectionPath: copy.path,
-                mediaFolderPath: dir.appendingPathComponent("other-media").path,
-                mediaDbPath: dir.appendingPathComponent("other-media.db").path
-            )
+            try other.openCollection(in: folder)
             try body(here, other) {
                 try other.closeCollection()
                 return copy
@@ -281,8 +279,9 @@ import AnkiProto
         try withDivergedCopies("deck-file") { here, other, closeOther in
             try answer("alpha", .easy, in: other)
             let theirs = try card("alpha", in: other)
-            let file = try closeOther().deletingLastPathComponent().appendingPathComponent("deck.apkg")
-            try other.reopenCollection()
+            let folder = try closeOther().deletingLastPathComponent()
+            let file = folder.appendingPathComponent("deck.apkg")
+            try other.openCollection(in: folder)
             let path = try exportDefaultDeck(of: other, to: file, legacy: legacy)
 
             #expect(try here.invoke(.deckFileProgress(path: path, take: false)) == 1)
@@ -305,8 +304,9 @@ import AnkiProto
         try withDivergedCopies("deck-file-plain") { here, other, closeOther in
             try answer("alpha", .easy, in: here)
             try answer("alpha", .easy, in: other)
-            let file = try closeOther().deletingLastPathComponent().appendingPathComponent("deck.apkg")
-            try other.reopenCollection()
+            let folder = try closeOther().deletingLastPathComponent()
+            let file = folder.appendingPathComponent("deck.apkg")
+            try other.openCollection(in: folder)
             let path = try exportDefaultDeck(of: other, to: file, scheduling: false)
             #expect(try here.invoke(.deckFileProgress(path: path, take: true)) == 0)
             #expect(try card("alpha", in: here).type == 2)

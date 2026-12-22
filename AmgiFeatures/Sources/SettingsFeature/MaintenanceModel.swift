@@ -11,7 +11,6 @@ import AnkiServices
 import AnkiSync
 import Dependencies
 import Foundation
-import SyncFeature
 import Theme
 
 /// Collection-maintenance I/O for the settings screen. Owns the backend and
@@ -25,7 +24,6 @@ final class MaintenanceModel {
 
     @ObservationIgnored @Dependency(\.ankiBackend) private var backend
     @ObservationIgnored @Dependency(\.collectionService) private var collectionService
-    @ObservationIgnored @Dependency(\.syncCoordinator) private var syncCoordinator
 
     private(set) var isChecking = false
     private(set) var isResetting = false
@@ -63,7 +61,6 @@ final class MaintenanceModel {
         do {
             try await CollectionTransition.live.reset(
                 profileID: profileID,
-                cancelSync: { await self.syncCoordinator.cancelAndWait() },
                 close: {
                     let backend = self.backend
                     try await backendOffload { try backend.closeCollection() }

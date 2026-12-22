@@ -174,24 +174,8 @@ public final class AccountStore {
     /// legacy `AnkiCollection/collection.anki2` outside any profile
     /// dir, move it into the default profile's directory.
     public static func migrateLegacyCollectionIfNeeded() {
-        let legacyRoot = collectionRoot
-        let legacyCollection = legacyRoot.appendingPathComponent("collection.anki2")
-        let target = profileDirectory(for: AmgiAccount.defaultID)
-        let targetCollection = target.appendingPathComponent("collection.anki2")
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: legacyCollection.path),
-              !fm.fileExists(atPath: targetCollection.path) else { return }
-        try? fm.createDirectory(at: target, withIntermediateDirectories: true)
-        for name in ["collection.anki2", "media", "media.db"] {
-            let src = legacyRoot.appendingPathComponent(name)
-            let dst = target.appendingPathComponent(name)
-            if fm.fileExists(atPath: src.path), !fm.fileExists(atPath: dst.path) {
-                try? fm.moveItem(at: src, to: dst)
-            }
-        }
+        CollectionFiles.migrateUnprofiled(from: collectionRoot, to: profileDirectory(for: AmgiAccount.defaultID))
     }
-
-    // MARK: - Persistence
 
     // MARK: - Slug
 

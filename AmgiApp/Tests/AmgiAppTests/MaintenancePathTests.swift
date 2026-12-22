@@ -14,11 +14,7 @@ struct MaintenancePathTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let backend = try AnkiBackend()
-        try backend.openCollection(
-            collectionPath: directory.appendingPathComponent("collection.anki2").path,
-            mediaFolderPath: directory.appendingPathComponent("media").path,
-            mediaDbPath: directory.appendingPathComponent("media.db").path
-        )
+        try backend.openCollection(in: directory)
         defer { try? backend.closeCollection() }
         try await withDependencies {
             $0.ankiBackend = backend

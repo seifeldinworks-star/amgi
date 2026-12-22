@@ -220,11 +220,13 @@ import Testing
                 $0.notesService.searchNoteIds = { _ in [sample.id] }
                 $0.notesService.getNote = { _ in sample }
             } operation: {
-                let controller = WordSpotlightController()
+                let lifecycle = CollectionLifecycle()
+                let controller = WordSpotlightController(lifecycle: lifecycle)
                 let refresh = Task { await controller.refresh() }
                 var iterator = started.stream.makeAsyncIterator()
                 await iterator.next()
-                controller.beginProfileSwitch()
+                #expect(lifecycle.beginTransition())
+                controller.clearForProfileSwitch()
                 release.continuation.yield()
                 #expect(await refresh.value == false)
                 #expect(controller.currentWord == nil)

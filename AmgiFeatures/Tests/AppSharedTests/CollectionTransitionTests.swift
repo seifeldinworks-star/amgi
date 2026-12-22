@@ -17,15 +17,19 @@ import Testing
         var failRemoval = false
         var failCredentials = false
         var failedOpens = Set<String>()
-        var removeDuringCancel = false
+        var removeDuringDrain = false
 
         var transition: CollectionTransition {
             CollectionTransition(
                 available: { self.available },
                 begin: { _ in self.events.append("begin"); return self.admitted },
                 revokeSnapshots: {},
-                drain: { self.events.append("drain") },
-                finish: { _ in self.events.append("finish") },
+                drain: {
+                    self.events.append("drain")
+                    if self.removeDuringDrain { self.registered = false }
+                },
+                finish: { self.events.append($0 ? "finish, replaced" : "finish") },
+                markAvailable: { self.available = true; self.events.append("available") },
                 markUnavailable: { self.available = false; self.events.append("unavailable") },
                 selectedID: { self.selected },
                 contains: { $0 == "old" || self.registered },
@@ -37,32 +41,25 @@ import Testing
             )
         }
 
-        func cancel() async {
-            events.append("cancel")
-            if removeDuringCancel { registered = false }
-        }
-
         func close() throws {
             events.append("close")
             if failClose { throw Failure.close }
             openID = nil
         }
 
-        func reset(startup: Bool = false) async throws {
+        func reset() async throws {
             func clearCredentials(_ id: String) throws {
                 events.append("credentials \(id)")
                 if failCredentials { throw Failure.credentials }
             }
-            if startup {
-                try await transition.recoverAtStartup(profileID: "old", clearCredentials: clearCredentials)
-            } else {
-                try await transition.reset(profileID: "old", cancelSync: cancel, close: close, clearCredentials: clearCredentials)
-            }
+            try await transition.reset(
+                profileID: "old", close: close, clearCredentials: clearCredentials
+            )
         }
 
         func switchProfile() async throws -> Bool {
             try await transition.switchProfile(
-                from: "old", to: "new", cancelSync: cancel, close: close,
+                from: "old", to: "new", close: close,
                 open: { id in
                     self.events.append("open \(id)")
                     if self.failedOpens.contains(id) { throw Failure.open }
@@ -86,18 +83,18 @@ import Testing
         transition.revokeSnapshots = { throw Failure.remove }
         await #expect(throws: Failure.remove) {
             _ = try await transition.switchProfile(
-                from: "old", to: "new", cancelSync: session.cancel, close: session.close,
+                from: "old", to: "new", close: session.close,
                 open: { _ in Issue.record("Unexpected open") }, commit: { Issue.record("Unexpected commit") }
             )
         }
-        #expect(session.openID == "old" && session.events.last == "finish")
+        #expect(session.openID == "old" && session.events.last == "finish, replaced")
     }
 
     @Test func failedCloseAbortsReset() async {
         let s = Session()
         s.failClose = true
         await #expect(throws: Failure.close) { try await s.reset() }
-        #expect(s.events == ["begin", "drain", "cancel", "close", "finish"])
+        #expect(s.events == ["begin", "drain", "close", "finish"])
         #expect(s.available)
     }
 
@@ -106,23 +103,23 @@ import Testing
         s.failRemoval = true
         await #expect(throws: Failure.remove) { try await s.reset() }
         #expect(!s.available)
-        #expect(s.events == ["begin", "drain", "cancel", "close", "unavailable", "remove old", "finish"])
+        #expect(s.events == ["begin", "drain", "close", "unavailable", "remove old", "finish"])
         #expect(try await s.switchProfile() == false)
         s.failRemoval = false
         s.events.removeAll()
         try await s.reset()
-        #expect(s.events == ["begin", "drain", "cancel", "unavailable", "remove old", "spotlight old", "credentials old", "finish"])
+        #expect(s.events == ["begin", "drain", "unavailable", "remove old", "spotlight old", "credentials old", "finish"])
     }
 
     @Test func startupRecoveryPropagatesRemovalAndCredentialErrors() async {
         let s = Session()
-        s.openID = nil
+        s.available = false
         s.failRemoval = true
-        await #expect(throws: Failure.remove) { try await s.reset(startup: true) }
+        await #expect(throws: Failure.remove) { try await s.reset() }
         #expect(s.events == ["begin", "drain", "unavailable", "remove old", "finish"])
         s.failRemoval = false
         s.failCredentials = true
-        await #expect(throws: Failure.credentials) { try await s.reset(startup: true) }
+        await #expect(throws: Failure.credentials) { try await s.reset() }
         #expect(Array(s.events.suffix(2)) == ["credentials old", "finish"])
     }
 
@@ -138,11 +135,11 @@ import Testing
         let s = Session()
         s.failClose = true
         await #expect(throws: Failure.close) { _ = try await s.switchProfile() }
-        #expect(s.events == ["begin", "drain", "cancel", "close", "finish"])
+        #expect(s.events == ["begin", "drain", "close", "finish, replaced"])
         s.events.removeAll()
-        s.removeDuringCancel = true
+        s.removeDuringDrain = true
         #expect(try await s.switchProfile() == false)
-        #expect(s.events == ["begin", "drain", "cancel", "finish"])
+        #expect(s.events == ["begin", "drain", "finish, replaced"])
         #expect(s.openID == "old" && s.selected == "old")
     }
 
@@ -150,7 +147,7 @@ import Testing
         let s = Session()
         s.failedOpens = ["new"]
         await #expect(throws: Failure.open) { _ = try await s.switchProfile() }
-        #expect(s.events == ["begin", "drain", "cancel", "close", "open new", "open old", "finish"])
+        #expect(s.events == ["begin", "drain", "close", "open new", "open old", "finish, replaced"])
         #expect(s.openID == "old" && s.selected == "old" && s.available)
     }
 
@@ -158,14 +155,24 @@ import Testing
         let s = Session()
         s.failedOpens = ["old", "new"]
         await #expect(throws: CollectionTransition.Failure.rollback) { _ = try await s.switchProfile() }
-        #expect(s.events == ["begin", "drain", "cancel", "close", "open new", "open old", "unavailable", "finish"])
+        #expect(s.events == ["begin", "drain", "close", "open new", "open old", "unavailable", "finish, replaced"])
         #expect(s.openID == nil && s.selected == "old" && !s.available)
     }
 
     @Test func switchCommitsOnlyAfterSuccessfulOpen() async throws {
         let s = Session()
         #expect(try await s.switchProfile())
-        #expect(s.events == ["begin", "drain", "cancel", "close", "open new", "commit", "finish"])
+        #expect(s.events == ["begin", "drain", "close", "open new", "commit", "finish, replaced"])
         #expect(s.openID == "new" && s.selected == "new")
+    }
+
+    @Test func replacingTheCollectionRefreshesTheAppOnlyWhenItWorked() async throws {
+        let s = Session()
+        s.available = false
+        await #expect(throws: Failure.open) { try await s.transition.replaceCollection { throw Failure.open } }
+        #expect(s.events == ["begin", "drain", "finish"] && !s.available)
+        s.events.removeAll()
+        try await s.transition.replaceCollection {}
+        #expect(s.events == ["begin", "drain", "available", "finish, replaced"])
     }
 }

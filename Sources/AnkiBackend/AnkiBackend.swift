@@ -14,7 +14,7 @@ private import os
 
 public final class AnkiBackend: Sendable {
     private let backendPtr: Int64
-    /// Recursive, for `exclusively`.
+    /// Recursive, for `reopening`.
     private let lock = NSRecursiveLock()
 
     private static let perfLog = Logger(subsystem: "com.amgiapp.perf", category: "rpc")
@@ -31,6 +31,13 @@ public final class AnkiBackend: Sendable {
         public let collection: String
         public let mediaFolder: String
         public let mediaDb: String
+
+        /// Anki's own file names, in the folder of one profile.
+        public init(folder: URL) {
+            collection = folder.appendingPathComponent("collection.anki2").path
+            mediaFolder = folder.appendingPathComponent("media").path
+            mediaDb = folder.appendingPathComponent("media.db").path
+        }
     }
     private let pathsStorage = Mutex<CollectionPaths?>(nil)
 
@@ -50,9 +57,8 @@ public final class AnkiBackend: Sendable {
         set { cardsChangedStorage.withLock { $0 = newValue } }
     }
 
-    /// Absolute path of the open collection's media folder, or nil if no
-    /// collection is currently open. Safe to read from any thread; callers
-    /// must not assume stability across `close` / `openCollection` cycles.
+    /// Media folder of the collection last opened, or nil before the first.
+    /// Safe to read from any thread, also while the collection is closed.
     public var currentMediaFolderPath: String? {
         mediaFolderStorage.withLock { $0 }
     }
@@ -134,53 +140,52 @@ public final class AnkiBackend: Sendable {
 
     // MARK: - Collection Lifecycle
 
-    public func openCollection(
-        collectionPath: String,
-        mediaFolderPath: String,
-        mediaDbPath: String
-    ) throws {
-        pathsStorage.withLock {
-            $0 = CollectionPaths(
-                collection: collectionPath,
-                mediaFolder: mediaFolderPath,
-                mediaDb: mediaDbPath
-            )
-        }
+    /// Opens the collection in `folder`, and makes the folder if it is new.
+    public func openCollection(in folder: URL) throws {
+        let paths = CollectionPaths(folder: folder)
+        try FileManager.default.createDirectory(atPath: paths.mediaFolder, withIntermediateDirectories: true)
+        try open(paths)
+    }
+
+    private func open(_ paths: CollectionPaths) throws {
+        pathsStorage.withLock { $0 = paths }
         var req = Anki_Collection_OpenCollectionRequest()
-        req.collectionPath = collectionPath
-        req.mediaFolderPath = mediaFolderPath
-        req.mediaDbPath = mediaDbPath
+        req.collectionPath = paths.collection
+        req.mediaFolderPath = paths.mediaFolder
+        req.mediaDbPath = paths.mediaDb
         try callVoid(service: Service.collection, method: CollectionMethod.open, request: req)
 
-        mediaFolderStorage.withLock { $0 = mediaFolderPath }
+        mediaFolderStorage.withLock { $0 = paths.mediaFolder }
     }
 
-    public func reopenCollection() throws {
-        guard let paths = collectionPaths else {
-            throw BackendError(
-                kind: .invalidInput,
-                message: "reopenCollection called before any collection was opened"
-            )
-        }
-        try openCollection(
-            collectionPath: paths.collection,
-            mediaFolderPath: paths.mediaFolder,
-            mediaDbPath: paths.mediaDb
-        )
-    }
-
-    public func closeCollection(downgradeToSchema11: Bool = false) throws {
-        var req = Anki_Collection_CloseCollectionRequest()
-        req.downgradeToSchema11 = downgradeToSchema11
+    public func closeCollection() throws {
+        let req = Anki_Collection_CloseCollectionRequest()
         try callVoid(service: Service.collection, method: CollectionMethod.close, request: req)
     }
 
-    /// Makes calls from other threads wait until `work` is done, for steps that
-    /// close the collection in between.
-    public func exclusively<R>(_ work: () throws -> R) rethrows -> R {
+    /// Runs `work`, which closes the collection, and opens it again. A request
+    /// from another thread waits, instead of failing on a closed collection.
+    /// When the result of `work` does not open, `recover` puts the files back.
+    public func reopening<R>(
+        after work: (CollectionPaths) throws -> R,
+        recover: (CollectionPaths, R) throws -> Void = { _, _ in }
+    ) throws -> R {
         lock.lock()
         defer { lock.unlock() }
-        return try work()
+        guard let paths = collectionPaths else {
+            throw BackendError(kind: .invalidInput, message: "No collection was opened")
+        }
+        let result = Result { try work(paths) }
+        do {
+            try open(paths)
+        } catch {
+            // What went wrong first explains more than the closed collection.
+            guard case .success(let value) = result else { _ = try result.get(); throw error }
+            try recover(paths, value)
+            try open(paths)
+            throw error
+        }
+        return try result.get()
     }
 
     // MARK: - Collection Config

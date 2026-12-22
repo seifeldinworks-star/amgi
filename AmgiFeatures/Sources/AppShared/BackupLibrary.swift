@@ -1,3 +1,6 @@
+import AnkiBackend
+import AnkiClients
+package import AnkiServices
 package import Foundation
 
 /// Backup files kept on this device, newest first.
@@ -26,13 +29,26 @@ package struct BackupLibrary {
     /// Copies a failed sync merge leaves behind.
     package static var interruptedMerges: Self {
         Self(
-            folder: .documentsDirectory.appendingPathComponent("MergeBackups", isDirectory: true),
+            folder: SyncClient.mergeBackupsFolder,
             extensions: ["apkg"]
         )
     }
 
     func contains(_ url: URL) -> Bool {
         url.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path
+    }
+
+    /// Saves the open collection with its media, and returns the new file.
+    package func create(with service: ImportExportService) async throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("\(ImportExportService.backupStamp()).colpkg")
+        // A copy of the open collection file would miss its latest changes.
+        try await backendOffload { try service.exportCollectionPackage(file.path, true) }
+        return file
+    }
+
+    package func delete(_ entry: Entry) throws {
+        try FileManager.default.removeItem(at: entry.url)
     }
 
     package func entries() -> [Entry] {
