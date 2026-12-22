@@ -229,8 +229,13 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
 
     /// iOS may end the page's process to free memory, which leaves it blank.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard cardScript != nil else {
+            // Nothing on screen: the page loads again when a card needs it.
+            pageIsDark = nil
+            return
+        }
         load(page, in: webView)
-        isCardPending = cardScript != nil
+        isCardPending = true
     }
 
     func load(_ page: String, in webView: WKWebView) {
