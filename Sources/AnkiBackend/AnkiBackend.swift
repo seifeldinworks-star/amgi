@@ -53,6 +53,10 @@ public final class AnkiBackend: Sendable {
                 "open_backend us=\((DispatchTime.now().uptimeNanoseconds - t0) / 1000, privacy: .public)"
             )
         }
+        // The engine stops at 100 MB by default, less than a big deck needs.
+        // It reads this once, before the first sync, and it must fit 32 bits
+        // three times over for the watch.
+        setenv("MAX_SYNC_PAYLOAD_MEGS", "1000", 0)
         var initMsg = Anki_Backend_BackendInit()
         initMsg.preferredLangs = preferredLangs
         initMsg.server = false

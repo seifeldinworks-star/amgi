@@ -5,139 +5,102 @@
 //  Created by Vladimir Gusev on 20.08.2026.
 //
 
-import UI
-import SwiftUI
-import Theme
-import AppCore
-import AnkiKit
 import AnkiClients
 import AnkiSync
-import Dependencies
-import Sharing
+import SwiftUI
+import Theme
+import UI
 
-// MARK: - Server Setup Sheet
-
+/// The one form for the server address and the sign-in. Nothing is stored
+/// until the server accepts them.
 struct ServerSetupSheet: View {
     @Binding var isPresented: Bool
-    let onComplete: () -> Void
+    let onConnected: () -> Void
 
-    @Shared(.syncMode) private var syncMode
+    @State private var server = KeychainHelper.loadEndpoint() ?? ""
+    @State private var username = KeychainHelper.loadUsername() ?? ""
+    @State private var password = ""
+    @State private var isConnecting = false
+    @State private var errorMessage: String?
 
-    @State private var serverURL: String = KeychainHelper.loadEndpoint() ?? ""
-    @State private var endpointError: String?
+    private var canConnect: Bool {
+        !isConnecting && !password.isEmpty
+            && ![server, username].contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(L("Server URL"), text: $serverURL)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                    TextField(L("Server address"), text: $server)
+                        .textContentType(.URL)
                         .keyboardType(.URL)
-                    if let endpointError {
-                        Text(endpointError)
+                        .submitLabel(.next)
+                    TextField(L("Username"), text: $username)
+                        .textContentType(.username)
+                        .submitLabel(.next)
+                    SecureField(L("Password"), text: $password)
+                        .textContentType(.password)
+                        .submitLabel(.go)
+                        .onSubmit { if canConnect { isConnecting = true } }
+                } footer: {
+                    Text("Use the address, username and password you set on your own Anki sync server.", bundle: .module)
+                }
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .disabled(isConnecting)
+
+                if let errorMessage {
+                    Section {
+                        Text(errorMessage)
                             .amgiStatusText(.danger, font: .caption)
                     }
-                } header: {
-                    Text("Sync Server", bundle: .module)
-                } footer: {
-                    Text("Enter the URL of a compatible sync server you’re authorized to use.", bundle: .module)
                 }
 
                 Section {
-                    Button(L("Save")) {
-                        save()
+                    Button { isConnecting = true } label: {
+                        if isConnecting {
+                            ProgressView().frame(maxWidth: .infinity)
+                        } else {
+                            Text("Connect", bundle: .module).frame(maxWidth: .infinity)
+                        }
                     }
-                    .disabled(serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(!canConnect)
                 }
             }
-            .navigationTitle(L("Server Setup"))
+            .navigationTitle(L("Sync Server"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L("Cancel")) { isPresented = false }
                 }
             }
+            .task(id: isConnecting) { if isConnecting { await connect() } }
         }
+        .sensoryFeedback(.error, trigger: errorMessage) { _, new in new != nil }
     }
-
 }
 
-extension ServerSetupSheet {
-    func save() {
+private extension ServerSetupSheet {
+    func connect() async {
+        errorMessage = nil
         do {
-            let url = try SyncEndpoint.normalized(serverURL)
-            try KeychainHelper.saveEndpoint(url)
-            endpointError = nil
-            $syncMode.withLock { $0 = .custom }
+            _ = try await SyncClient.login(
+                server: server,
+                username: username.trimmingCharacters(in: .whitespacesAndNewlines),
+                password: password
+            )
             isPresented = false
-            onComplete()
+            onConnected()
         } catch {
-            endpointError = error.localizedDescription
+            if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
+        isConnecting = false
     }
 }
-
-// MARK: - Previews
 
 #if DEBUG
-#Preview("Success") {
-    SyncSheetContent(
-        state: .success(SyncSummary(cardsPushed: 4, cardsPulled: 12, notesPushed: 2, notesPulled: 7)),
-        endpoint: "https://sync.example.com",
-        username: "vlad",
-        syncMode: .custom,
-        logEntries: [],
-        lastSyncedLabel: "Last synced 2 minutes ago",
-        footerError: nil,
-        onDone: {},
-        onChangeServer: {},
-        onLogout: {},
-        onSetUpServer: {},
-        onRetryFooter: {},
-        onStartSync: {},
-        onFullSync: { _ in },
-        onMerge: {}
-    )
-}
-
-#Preview("No server") {
-    SyncSheetContent(
-        state: .noServer,
-        endpoint: nil,
-        username: nil,
-        syncMode: .local,
-        logEntries: [],
-        lastSyncedLabel: "Never synced",
-        footerError: nil,
-        onDone: {},
-        onChangeServer: {},
-        onLogout: {},
-        onSetUpServer: {},
-        onRetryFooter: {},
-        onStartSync: {},
-        onFullSync: { _ in },
-        onMerge: {}
-    )
-}
-
-#Preview("Full sync required") {
-    SyncSheetContent(
-        state: .needsFullSync(.diverged),
-        endpoint: "https://sync.example.com",
-        username: "vlad",
-        syncMode: .custom,
-        logEntries: [],
-        lastSyncedLabel: "Last synced yesterday",
-        footerError: "Previous sync failed",
-        onDone: {},
-        onChangeServer: {},
-        onLogout: {},
-        onSetUpServer: {},
-        onRetryFooter: {},
-        onStartSync: {},
-        onFullSync: { _ in },
-        onMerge: {}
-    )
+#Preview {
+    ServerSetupSheet(isPresented: .constant(true), onConnected: {})
 }
 #endif

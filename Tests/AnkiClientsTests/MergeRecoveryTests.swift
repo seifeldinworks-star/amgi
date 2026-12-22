@@ -1,5 +1,6 @@
 @testable import AnkiClients
 import AnkiKit
+import AnkiServices
 import Foundation
 import Testing
 
@@ -66,7 +67,10 @@ struct MergeRecoveryTests {
         let files = FileManager.default
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: folder) }
-        let old = ["merge-backup-123.apkg", "merge-backup-456-ABCD1234-1234-1234-1234-ABCDEF123456.apkg"]
+        let old = [
+            "merge-backup-123.apkg", "merge-backup-456-ABCD1234-1234-1234-1234-ABCDEF123456.apkg",
+            "merge-backup-456-ABCD1234-1234-1234-1234-ABCDEF123456.anki2",
+        ]
         let unrelated = ["notes.apkg", "merge-backup-personal.apkg", "merge-backup-123-copy.apkg", "merge-backup-789.txt"]
         let directory = folder.appendingPathComponent("merge-backup-999.apkg")
         try files.createDirectory(at: directory, withIntermediateDirectories: false)
@@ -90,6 +94,7 @@ struct MergeRecoveryTests {
             exportBackup: { path in
                 calls.append(.export)
                 try payload.write(to: URL(fileURLWithPath: path))
+                try payload.write(to: URL(fileURLWithPath: ImportExportService.collectionCopy(forMergePackage: path)))
             },
             fullSync: { direction, media in
                 calls.append(direction == .download ? .download : .upload)

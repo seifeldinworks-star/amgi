@@ -8,6 +8,7 @@
 import Foundation
 import Security
 import Testing
+import AnkiKit
 import AnkiSync
 import AnkiClients
 import AnkiServices
@@ -58,11 +59,40 @@ import Dependencies
             }
         } operation: {
             await #expect(throws: CancellationError.self) {
-                _ = try await SyncClient.login(username: "fixture-user", password: "fixture-password")
+                _ = try await SyncClient.login(
+                    server: "https://one.invalid", username: "fixture-user", password: "fixture-password"
+                )
             }
             #expect(KeychainHelper.loadHostKey() == nil)
             #expect(KeychainHelper.loadUsername() == nil)
         }
+    }
+
+    @Test func onlyAnAcceptedLoginIsStored() async throws {
+        let original = UserDefaults.standard.string(forKey: Self.anchor)
+        let profile = UUID().uuidString
+        defer {
+            UserDefaults.standard.set(original, forKey: Self.anchor)
+            KeychainHelper.deleteAll(forProfile: profile)
+        }
+        UserDefaults.standard.set(profile, forKey: Self.anchor)
+        await withDependencies {
+            $0.syncService.login = { _, _, _ in throw SyncError.authFailed }
+        } operation: {
+            await #expect(throws: SyncError.authFailed) {
+                _ = try await SyncClient.login(server: "10.0.0.5:8080", username: "user", password: "wrong")
+            }
+        }
+        #expect(KeychainHelper.loadEndpoint() == nil)
+
+        try await withDependencies {
+            $0.syncService.login = { _, _, _ in "key" }
+        } operation: {
+            _ = try await SyncClient.login(server: "10.0.0.5:8080", username: "user", password: "right")
+        }
+        #expect(KeychainHelper.loadEndpoint() == "http://10.0.0.5:8080")
+        #expect(KeychainHelper.loadHostKey() == "key")
+        #expect(KeychainHelper.loadUsername() == "user")
     }
 
     @Test func credentialsSavedInOneProfileAreInvisibleInAnother() throws {

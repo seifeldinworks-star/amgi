@@ -64,7 +64,8 @@ prose goes stale without anything failing.
 ## App-only RPCs
 
 Service 200 is ours rather than upstream's, for work upstream has no RPC for:
-today, finding notes that share a first field. `anki-bridge-rs/src/aux.rs`
+today, finding notes that share a first field, and adding the reviews of another
+copy of the collection during a sync merge. `anki-bridge-rs/src/aux.rs`
 dispatches it before a call reaches the engine's own router, and the wire format
 is JSON via `serde` rather than protobuf, so there is no `.proto` involved.
 

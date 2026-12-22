@@ -18,8 +18,10 @@ private let logger = Logger(label: "com.ankiapp.sync.service")
 
 @DependencyClient
 public struct SyncService: Sendable {
-    public var sync: @Sendable (_ endpoint: String, _ hostKey: String) async throws -> SyncSummary
+    public var sync: @Sendable (_ endpoint: String, _ hostKey: String) async throws -> Void
     public var fullSync: @Sendable (_ endpoint: String, _ hostKey: String, _ direction: SyncDirection, _ syncMedia: Bool) async throws -> Void
+    /// How far the running collection sync is, or nil when nothing is running.
+    public var progress: @Sendable () throws -> SyncProgress?
     public var mediaSyncStatus: @Sendable () async throws -> MediaSyncStatus
     public var abortMediaSync: @Sendable () async throws -> Void
     public var abortSync: @Sendable () async throws -> Void
@@ -47,7 +49,7 @@ extension SyncService: DependencyKey {
 
                     switch result.required {
                     case .noChanges, .normalSync:
-                        return SyncSummary()
+                        return
 
                     case .fullSync:
                         logger.info("Full sync required - user must choose direction")
@@ -63,7 +65,6 @@ extension SyncService: DependencyKey {
                         if !problems.isEmpty {
                             logger.notice("checkDatabase found problems after full download: \(problems)")
                         }
-                        return SyncSummary()
 
                     case .fullUpload:
                         logger.info("Full upload required - user must confirm")
@@ -77,8 +78,7 @@ extension SyncService: DependencyKey {
                     }
                 } catch let error as BackendError {
                     logger.error("Sync error: \(error.message)")
-                    if error.isSyncAuthError { throw SyncError.authFailed }
-                    throw SyncError(message: error.message)
+                    throw syncError(from: error, endpoint: auth.endpoint)
                 }
             },
             fullSync: { endpoint, hostKey, direction, syncMedia in
@@ -91,10 +91,10 @@ extension SyncService: DependencyKey {
                     try Task.checkCancellation()
                     if syncMedia { try await backend.invoke(.syncMedia(auth: auth)) }
                 } catch let error as BackendError {
-                    if error.isSyncAuthError { throw SyncError.authFailed }
-                    throw SyncError(message: error.message)
+                    throw syncError(from: error, endpoint: auth.endpoint)
                 }
             },
+            progress: { try backend.invoke(.syncProgress) },
             mediaSyncStatus: {
                 do {
                     return try await backend.invoke(.mediaSyncStatus)
@@ -117,19 +117,31 @@ extension SyncService: DependencyKey {
                 }
             },
             login: { endpoint, username, password in
+                let endpoint = try SyncEndpoint.normalized(endpoint)
                 do {
-                    let hkey = try await backend.invoke(.syncLogin(
-                        endpoint: try SyncEndpoint.normalized(endpoint), username: username, password: password
+                    return try await backend.invoke(.syncLogin(
+                        endpoint: endpoint, username: username, password: password
                     ))
-                    logger.info("Login successful for \(username)")
-                    return hkey
                 } catch let error as BackendError {
                     logger.error("Login failed: \(error.message)")
-                    throw SyncError.authFailed
+                    throw syncError(from: error, endpoint: endpoint)
                 }
             }
         )
     }()
+}
+
+/// Tells a wrong password from a server that cannot be reached. A server at home
+/// is mostly unreachable for reasons the user can fix, so those are named.
+func syncError(from error: BackendError, endpoint: String) -> SyncError {
+    if error.isSyncAuthError { return .authFailed }
+    guard error.kind == .networkError, SyncEndpoint.isPrivate(endpoint) else {
+        return SyncError(message: error.message)
+    }
+    return SyncError(message: """
+        Can't reach \(endpoint). Check that the computer is on and on the same network, \
+        and that Amgi is allowed in Settings > Privacy & Security > Local Network.
+        """)
 }
 
 extension SyncService: TestDependencyKey {

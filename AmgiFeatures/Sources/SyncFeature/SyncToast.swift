@@ -45,16 +45,3 @@ struct SyncToast: View {
         .padding(.bottom, 12)
     }
 }
-
-extension SyncToast {
-    static func summaryMessage(for summary: SyncSummary) -> String {
-        let pulled = summary.cardsPulled
-        let pushed = summary.cardsPushed
-        switch (pulled > 0, pushed > 0) {
-        case (false, false): return L("Already up to date")
-        case (true, false): return L("Synced — ↓ \(pulled) received")
-        case (false, true): return L("Synced — ↑ \(pushed) sent")
-        case (true, true): return L("Synced — ↓ \(pulled) received, ↑ \(pushed) sent")
-        }
-    }
-}

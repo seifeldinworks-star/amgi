@@ -31,7 +31,7 @@ private func makeMergeBackupURL(in folder: URL, now: Date) throws -> URL {
     return folder.appendingPathComponent("merge-backup-\(stamp)-\(UUID().uuidString).apkg")
 }
 
-/// Removes merge-backup-*.apkg files older than `mergeBackupRetention` so failed
+/// Removes merge-backup files older than `mergeBackupRetention` so failed
 /// merges don't pile up tens-of-MB files in the user's Documents. Best-effort:
 /// any error sweeping a single file is logged and skipped.
 private func sweepStaleMergeBackups(in folder: URL, now: Date) {
@@ -45,7 +45,8 @@ private func sweepStaleMergeBackups(in folder: URL, now: Date) {
 
     let cutoff = now.addingTimeInterval(-mergeBackupRetention)
     let prefix = "merge-backup-"
-    for entry in entries where entry.lastPathComponent.hasPrefix(prefix) && entry.pathExtension == "apkg" {
+    for entry in entries
+    where entry.lastPathComponent.hasPrefix(prefix) && ["apkg", "anki2"].contains(entry.pathExtension) {
         let name = entry.deletingPathExtension().lastPathComponent.dropFirst(prefix.count)
         let parts = name.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
         guard let stamp = parts.first, let timestamp = Int(stamp), String(timestamp) == stamp,
@@ -71,12 +72,13 @@ extension SyncClient: DependencyKey {
             sync: {
                 let (endpoint, hostKey) = try syncCredentials()
                 logger.info("Starting sync")
-                return try await syncService.sync(endpoint, hostKey)
+                try await syncService.sync(endpoint, hostKey)
             },
             fullSync: { direction in
                 let (endpoint, hostKey) = try syncCredentials()
                 try await syncService.fullSync(endpoint, hostKey, direction, true)
             },
+            progress: { try syncService.progress() },
             mediaSyncStatus: { try await syncService.mediaSyncStatus() },
             abortMediaSync: { try await syncService.abortMediaSync() },
             abortSync: { try await syncService.abortSync() },
@@ -123,7 +125,7 @@ extension SyncClient: DependencyKey {
         do {
             try await exportBackup(backupPath)
         } catch {
-            try? FileManager.default.removeItem(at: backupURL)
+            removeMergeBackup(at: backupURL)
             throw SyncError(message: "Merge failed during backup: \(error.localizedDescription)")
         }
 
@@ -150,8 +152,13 @@ extension SyncClient: DependencyKey {
         progress?("Uploading merged collection...")
         try await wrap("upload") { try await fullSync(.upload, true) }
 
-        try? FileManager.default.removeItem(at: backupURL)
+        removeMergeBackup(at: backupURL)
         logger.info("Merge complete")
+    }
+
+    private static func removeMergeBackup(at url: URL) {
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(atPath: ImportExportService.collectionCopy(forMergePackage: url.path))
     }
 
     private static func syncCredentials() throws -> (String, String) {
@@ -160,20 +167,25 @@ extension SyncClient: DependencyKey {
         return (endpoint, key)
     }
 
+    /// Signs in to `server` and stores it with the credentials. Nothing is
+    /// stored unless the server accepts them.
     public static func login(
+        server: String,
         username: String,
         password: String
     ) async throws -> String {
         @Dependency(\.syncService) var syncService
 
         let profile = ProfileScope.current()
-        guard let endpoint = KeychainHelper.loadEndpoint() else { throw SyncEndpoint.ValidationError.empty }
+        let previous = KeychainHelper.loadEndpoint()
+        let endpoint = try SyncEndpoint.normalized(server)
         let hostKey = try await syncService.login(endpoint, username, password)
         try Task.checkCancellation()
-        guard ProfileScope.current() == profile, KeychainHelper.loadEndpoint() == endpoint else {
+        guard ProfileScope.current() == profile, KeychainHelper.loadEndpoint() == previous else {
             throw CancellationError()
         }
         guard !hostKey.isEmpty else { throw SyncError.authFailed }
+        try KeychainHelper.saveEndpoint(endpoint)
         try KeychainHelper.saveHostKey(hostKey)
         try KeychainHelper.saveUsername(username)
         return hostKey

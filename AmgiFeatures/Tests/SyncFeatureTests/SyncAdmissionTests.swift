@@ -20,7 +20,6 @@ import Testing
             $0.syncClient.sync = {
                 signal.finish()
                 await blocked.value
-                return SyncSummary()
             }
             $0.syncClient.abortSync = { abort.finish() }
         } operation: {
@@ -54,12 +53,11 @@ import Testing
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         try await withDependencies {
-            $0.syncClient.sync = { SyncSummary(cardsPushed: 7) }
+            $0.syncClient.sync = {}
         } operation: {
             let coordinator = SyncCoordinator(lifecycle: CollectionLifecycle(profileID: { "test" }))
             coordinator.defaults = defaults
-            let summary = try await coordinator.runShortcut()
-            #expect(summary.cardsPushed == 7)
+            try await coordinator.runShortcut()
             #expect(coordinator.lastSuccessfulSync != nil)
             #expect(coordinator.state == .idle)
         }

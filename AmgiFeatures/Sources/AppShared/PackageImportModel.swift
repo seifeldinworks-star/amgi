@@ -95,10 +95,15 @@ final class PackageImportModel {
         // The engine reads the file where it is. A copy would need the size
         // of the deck a second time.
         let (service, url, scheduling, options) = (service, url, keepsProgress, keepsDeckOptions)
+        let isMergeCopy = BackupLibrary.interruptedMerges.contains(url)
         switch kind {
         case .deck:
             let log = try await backendOffload {
-                try readInPlace(url) { try service.importAnkiPackage($0.path, scheduling, options) }
+                try readInPlace(url) {
+                    isMergeCopy
+                        ? try service.importApkgForMerge($0.path)
+                        : try service.importAnkiPackage($0.path, scheduling, options)
+                }
             }
             return L("\(log.newCount) added, \(log.updatedCount) updated, \(log.duplicateCount) already here")
         case .collection:

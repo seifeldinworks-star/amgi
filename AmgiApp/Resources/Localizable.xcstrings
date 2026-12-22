@@ -30,35 +30,6 @@
         }
       }
     },
-    "Already up to date." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すでに最新です。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이미 최신 상태입니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已是最新。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已是最新。"
-          }
-        }
-      }
-    },
     "Cards Due" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -465,35 +436,6 @@
         }
       }
     },
-    "Synced — ^[%lld change](inflect: true) up, ^[%lld change](inflect: true) down." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同期しました — %lld 件送信、%lld 件受信。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "동기화됨 — 변경 사항 %lld개 올림, %lld개 내려받음."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已同步 — 上传 %lld 项更改，下载 %lld 项更改。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已同步 — 上傳 %lld 項更改，下載 %lld 項更改。"
-          }
-        }
-      }
-    },
     "Syncs your collection with the sync server." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -576,6 +518,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amgi 不再支援與 AnkiWeb 同步。本機集合不受影響。請選擇其他同步伺服器或離線學習。"
+          }
+        }
+      }
+    },
+    "Synced." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已同步。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동기화되었습니다."
           }
         }
       }

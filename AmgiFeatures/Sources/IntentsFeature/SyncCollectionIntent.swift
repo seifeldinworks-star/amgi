@@ -5,7 +5,6 @@
 //  Created by Vladimir Gusev on 19.09.2026.
 //
 
-import AnkiKit
 import SyncFeature
 public import AppIntents
 import Dependencies
@@ -23,24 +22,18 @@ public struct SyncCollectionIntent: AppIntent {
     public static let openAppWhenRun = false
 
     public func perform() async throws -> some IntentResult & ProvidesDialog {
-        let summary: SyncSummary
         do {
-            summary = try await SyncIntentRunner.run()
+            try await SyncIntentRunner.run()
         } catch {
             throw AmgiIntentError.syncFailed(error.localizedDescription)
         }
-        let pushed = summary.cardsPushed + summary.notesPushed
-        let pulled = summary.cardsPulled + summary.notesPulled
-        let dialog: IntentDialog = pushed == 0 && pulled == 0
-            ? "Already up to date."
-            : "Synced — ^[\(pushed) change](inflect: true) up, ^[\(pulled) change](inflect: true) down."
-        return .result(dialog: dialog)
+        return .result(dialog: "Synced.")
     }
 }
 
 enum SyncIntentRunner {
-    static func run() async throws -> SyncSummary {
+    static func run() async throws {
         @Dependency(\.syncCoordinator) var coordinator
-        return try await coordinator.runShortcut()
+        try await coordinator.runShortcut()
     }
 }

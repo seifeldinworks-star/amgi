@@ -46,3 +46,22 @@ extension Request where Response == [DuplicateGroup] {
         )
     }
 }
+
+// MARK: - mergeReviews
+
+private struct MergeReviewsRequest: Encodable {
+    let path: String
+}
+
+extension Request where Response == Void {
+    /// Adds the reviews and newer card scheduling of the closed collection file
+    /// at `path` to the open collection, for the cards both of them have.
+    public static func mergeReviews(from path: String) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.mergeReviews,
+            encode: { try JSONEncoder().encode(MergeReviewsRequest(path: path)) },
+            decode: { _ in () }
+        )
+    }
+}

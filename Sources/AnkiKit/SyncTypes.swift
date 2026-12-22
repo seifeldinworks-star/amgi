@@ -25,26 +25,17 @@ public struct SyncError: Error, LocalizedError, Sendable, Equatable {
 
     public var errorDescription: String? { message }
 
-    public static let authFailed = SyncError(message: "Authentication failed")
+    public static let authFailed = SyncError(message: "The username or password is wrong.")
     public static let fullSyncRequired = SyncError(message: "Full sync required")
     public static let fullUploadRequired = SyncError(message: "Full upload required")
 }
 
-public struct SyncSummary: Sendable, Equatable {
-    public var cardsPushed: Int
-    public var cardsPulled: Int
-    public var notesPushed: Int
-    public var notesPulled: Int
-
-    public init(
-        cardsPushed: Int = 0, cardsPulled: Int = 0,
-        notesPushed: Int = 0, notesPulled: Int = 0
-    ) {
-        self.cardsPushed = cardsPushed
-        self.cardsPulled = cardsPulled
-        self.notesPushed = notesPushed
-        self.notesPulled = notesPulled
-    }
+/// How far a running collection sync is.
+public enum SyncProgress: Sendable, Equatable {
+    /// Bytes of a full upload or download.
+    case transfer(done: Int64, total: Int64)
+    /// What a normal sync has exchanged so far, in the engine's own words.
+    case changes(String)
 }
 
 public struct MediaSyncProgress: Sendable, Equatable {

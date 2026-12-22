@@ -31,6 +31,10 @@ package struct BackupLibrary {
         )
     }
 
+    func contains(_ url: URL) -> Bool {
+        url.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path
+    }
+
     package func entries() -> [Entry] {
         let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]
         let files = (try? FileManager.default.contentsOfDirectory(

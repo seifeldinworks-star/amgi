@@ -31,6 +31,7 @@ private struct SyncFlowModifier: ViewModifier {
         content
             .environment(\.startSync, SyncAction(toast: toast))
             .sheet(isPresented: $showSheet) {
+                coordinator.dismissSetUp()
                 store.invalidateAll()
                 onFinished()
             } content: {
@@ -38,7 +39,7 @@ private struct SyncFlowModifier: ViewModifier {
                     .presentationDetents([.fraction(0.7), .large])
                     .presentationDragIndicator(.visible)
             }
-            .onChange(of: SyncToastController.needsAttention(coordinator.state)) { _, needs in
+            .onChange(of: SyncToastController.needsAttention(coordinator.state), initial: true) { _, needs in
                 if needs { showSheet = true }
             }
             .onChange(of: coordinator.state) { _, newState in
@@ -83,7 +84,7 @@ package struct SyncAction: Equatable {
         guard let toast else { return }
         @Dependency(\.syncCoordinator) var coordinator
         toast.presentSyncing()
-        Task { await coordinator.startSync() }
+        Task { await coordinator.startOrSetUp() }
     }
 
     package static func == (lhs: SyncAction, rhs: SyncAction) -> Bool {
@@ -96,12 +97,13 @@ extension EnvironmentValues {
 }
 
 extension View {
-    package func syncLoginSheet(
+    /// The form for the server address and the sign-in.
+    package func serverSetupSheet(
         isPresented: Binding<Bool>,
-        onSuccess: @escaping () -> Void
+        onConnected: @escaping () -> Void
     ) -> some View {
         sheet(isPresented: isPresented) {
-            LoginSheet(isPresented: isPresented, onSuccess: onSuccess)
+            ServerSetupSheet(isPresented: isPresented, onConnected: onConnected)
         }
     }
 

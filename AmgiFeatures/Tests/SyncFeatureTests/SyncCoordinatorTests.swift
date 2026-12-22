@@ -25,15 +25,14 @@ import AppShared
 
     private func makeCoordinator() throws -> SyncCoordinator {
         let defaults = try #require(UserDefaults(suiteName: domain))
-        let coordinator = SyncCoordinator(mediaPollInterval: .zero, lifecycle: CollectionLifecycle(profileID: { "test" }))
+        let coordinator = SyncCoordinator(mediaPollInterval: .zero, progressInterval: nil, lifecycle: CollectionLifecycle(profileID: { "test" }))
         coordinator.defaults = defaults
-        coordinator.clearCredentials = {}
+        coordinator.clearCredentials = { _ in }
         return coordinator
     }
 
     @Test @MainActor
     func startSyncWaitsForMediaCompletion() async throws {
-        let summary = SyncSummary(cardsPushed: 5, cardsPulled: 3)
         let statuses = MediaStatusQueue(progress: MediaSyncProgress(
             checked: "Checked: 12",
             added: "Added: 7\u{2191} 0\u{2193}",
@@ -41,7 +40,7 @@ import AppShared
         ))
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
-            $0.syncClient.sync = { summary }
+            $0.syncClient.sync = {}
             $0.syncClient.mediaSyncStatus = { try await statuses.next() }
         } operation: {
             let coordinator = try makeCoordinator()
@@ -49,11 +48,7 @@ import AppShared
             await statuses.barrier.whilePaused(coordinator) {
                 #expect(coordinator.state == .syncingMedia("Checked: 12 \u{00B7} Added: 7\u{2191} 0\u{2193}"))
             }
-            guard case .success(let resultSummary) = coordinator.state else {
-                Issue.record("expected .success, got \(coordinator.state)")
-                return
-            }
-            #expect(resultSummary == summary)
+            #expect(coordinator.state == .success)
             #expect(coordinator.lastSuccessfulSync != nil)
         }
     }
@@ -62,7 +57,7 @@ import AppShared
     func mediaSyncErrorSurfacesButKeepsTheCollectionSyncRecord() async throws {
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
-            $0.syncClient.sync = { SyncSummary() }
+            $0.syncClient.sync = {}
             $0.syncClient.mediaSyncStatus = {
                 throw SyncError(message: "Media checksum mismatch")
             }
@@ -90,7 +85,7 @@ import AppShared
         ))
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
-            $0.syncClient.sync = { SyncSummary() }
+            $0.syncClient.sync = {}
             $0.syncClient.mediaSyncStatus = { try await statuses.next() }
             $0.syncClient.abortMediaSync = { await abortRecorder.set() }
         } operation: {
@@ -111,7 +106,7 @@ import AppShared
         let statuses = MediaStatusQueue()
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
-            $0.syncClient.sync = { SyncSummary() }
+            $0.syncClient.sync = {}
             $0.syncClient.mediaSyncStatus = { try await statuses.next() }
             $0.syncClient.abortMediaSync = { await abortRecorder.set() }
             $0.syncClient.abortSync = {}
@@ -128,6 +123,46 @@ import AppShared
             await coordinator.startSync()
             #expect(coordinator.state == .syncing(message: String(localized: "Connecting…", bundle: .module)))
             await coordinator.cancelAndWait()
+        }
+    }
+
+    @Test @MainActor
+    func syncShowsTheEnginesProgress() async throws {
+        let barrier = SyncBarrier()
+        try await withDependencies {
+            $0.appStorageKeyFormatWarningEnabled = false
+            $0.syncClient.sync = { try await barrier.pause() }
+            $0.syncClient.progress = { .changes("Added: 3") }
+            $0.syncClient.mediaSyncStatus = { MediaSyncStatus(active: false, progress: nil) }
+        } operation: {
+            let coordinator = SyncCoordinator(
+                mediaPollInterval: .zero, progressInterval: .milliseconds(1),
+                lifecycle: CollectionLifecycle(profileID: { "test" })
+            )
+            coordinator.defaults = try #require(UserDefaults(suiteName: domain))
+            await coordinator.startSync()
+            await barrier.whilePaused(coordinator) {
+                for _ in 0..<500 where coordinator.state == .syncing(message: String(localized: "Connecting…", bundle: .module)) {
+                    try? await Task.sleep(for: .milliseconds(5))
+                }
+                guard case .syncing(let message) = coordinator.state else { return }
+                #expect(message.hasSuffix("Added: 3"))
+            }
+            #expect(coordinator.state == .success)
+        }
+    }
+
+    @Test @MainActor
+    func rejectedSignInAsksForANewOne() async throws {
+        try await withDependencies {
+            $0.appStorageKeyFormatWarningEnabled = false
+            $0.syncClient.sync = { throw SyncError.authFailed }
+        } operation: {
+            let coordinator = try makeCoordinator()
+            await coordinator.startSync()
+            await coordinator.waitForSync()
+            #expect(coordinator.requiresLogin)
+            #expect(SyncToastController.needsAttention(coordinator.state))
         }
     }
 
@@ -229,7 +264,7 @@ import AppShared
     }
 
     @Test @MainActor
-    func mergeSuccessClearsFullSyncFlagAndStampsSyncTime() async throws {
+    func mergeSuccessStampsSyncTime() async throws {
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = { throw SyncError.fullSyncRequired }
@@ -239,15 +274,12 @@ import AppShared
             let coordinator = try makeCoordinator()
             await coordinator.startSync()
             await coordinator.waitForSync()
-            let key = SyncPreferences.Keys.needsFullSyncForCurrentUser()
-            #expect(coordinator.defaults.bool(forKey: key))
             await coordinator.mergeFullSync()
             await coordinator.waitForSync()
             guard case .success = coordinator.state else {
                 Issue.record("expected .success after merge, got \(coordinator.state)")
                 return
             }
-            #expect(!coordinator.defaults.bool(forKey: key))
             #expect(coordinator.lastSuccessfulSync != nil)
         }
     }
@@ -292,22 +324,27 @@ import AppShared
     }
 
     @Test @MainActor
-    func signOutClearsStateAndCancelsActive() async throws {
+    func signOutStopsTheSyncBeforeTheCredentialsGo() async throws {
         let barrier = SyncBarrier()
+        let aborted = AsyncFlag()
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = {
                 try await barrier.pause()
-                return SyncSummary()
             }
-            $0.syncClient.abortSync = {}
+            $0.syncClient.abortSync = { await aborted.set() }
         } operation: {
             let coordinator = try makeCoordinator()
+            var cleared: [Bool] = []
+            coordinator.clearCredentials = { cleared.append($0) }
             await coordinator.startSync()
             await barrier.whilePaused(coordinator) {
-                await coordinator.signOut()
+                coordinator.signOut(forgettingServer: true)
             }
-            #expect(coordinator.state == .noServer)
+            #expect(cleared == [true])
+            #expect(await aborted.value)
+            #expect(coordinator.state == .idle)
+            #expect(coordinator.lastSuccessfulSync == nil)
             #expect(coordinator.requiresLogin == false)
         }
     }
@@ -320,7 +357,6 @@ import AppShared
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = {
                 try await barrier.pause()
-                return SyncSummary()
             }
             $0.syncClient.abortSync = { await abortRecorder.set() }
         } operation: {

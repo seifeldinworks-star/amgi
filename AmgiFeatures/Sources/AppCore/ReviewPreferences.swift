@@ -113,73 +113,11 @@ public enum CodeEditorPreferences {
 
 public enum SyncPreferences {
     public enum Keys {
-        public static let modeBase = "syncMode"
-        public static let syncMediaBase = "sync_pref_sync_media"
-        public static let ioTimeoutSecsBase = "sync_pref_io_timeout_secs"
-        public static let mediaLastLogBase = "sync_pref_media_last_log"
-        public static let mediaLastSyncedAtBase = "sync_pref_media_last_synced_at"
-        public static let lastCollectionSyncedAtBase = "sync_pref_collection_last_synced_at"
-        public static let needsFullSyncBase = "sync_pref_needs_full_sync"
-
-        public static func modeForCurrentUser() -> String {
-            scoped(modeBase)
-        }
-
-        public static func syncMediaForCurrentUser() -> String {
-            scoped(syncMediaBase)
-        }
-
-        public static func ioTimeoutSecsForCurrentUser() -> String {
-            scoped(ioTimeoutSecsBase)
-        }
-
-        public static func mediaLastLogForCurrentUser() -> String {
-            scoped(mediaLastLogBase)
-        }
-
-        public static func mediaLastSyncedAtForCurrentUser() -> String {
-            scoped(mediaLastSyncedAtBase)
-        }
+        static let lastCollectionSyncedAtBase = "sync_pref_collection_last_synced_at"
 
         public static func lastCollectionSyncedAtForCurrentUser() -> String {
             scoped(lastCollectionSyncedAtBase)
         }
-
-        public static func needsFullSyncForCurrentUser() -> String {
-            scoped(needsFullSyncBase)
-        }
-    }
-
-    public enum Mode: String, CaseIterable, Identifiable {
-        case official
-        case custom
-        case local
-
-        public var id: String { rawValue }
-    }
-
-    public enum Timeout: Int, CaseIterable, Identifiable {
-        case seconds15 = 15
-        case seconds30 = 30
-        case seconds60 = 60
-        case seconds120 = 120
-
-        public static let defaultValue = seconds60.rawValue
-
-        public var id: Int { rawValue }
-    }
-
-    public static func resolvedMode(_ rawValue: String) -> Mode {
-        Mode(rawValue: rawValue) ?? .local
-    }
-
-    public static func resolvedTimeout(_ rawValue: Int) -> Timeout {
-        Timeout(rawValue: rawValue) ?? .seconds60
-    }
-
-    public static func recordMediaSyncLog(_ message: String, date: Date = .now) {
-        UserDefaults.standard.set(message, forKey: Keys.mediaLastLogForCurrentUser())
-        UserDefaults.standard.set(date.timeIntervalSince1970, forKey: Keys.mediaLastSyncedAtForCurrentUser())
     }
 }
 

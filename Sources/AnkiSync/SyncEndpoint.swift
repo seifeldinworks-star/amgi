@@ -38,8 +38,10 @@ public enum SyncEndpoint: Sendable {
         }
     }
 
-    /// Trims, defaults a missing scheme to https, and allows `http://` only
-    /// for private hosts — ATS doesn't cover the Rust sync client, so this is the only guard.
+    /// Trims, fills in a missing scheme, and allows `http://` only for private
+    /// hosts — ATS doesn't cover the Rust sync client, so this is the only guard.
+    /// A private address with a port gets http, which is what Anki's own sync
+    /// server speaks. Everything else gets https.
     public static func normalized(_ raw: String) throws(ValidationError) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw .empty }
@@ -47,17 +49,23 @@ public enum SyncEndpoint: Sendable {
         guard !trimmed.contains("\\") else { throw .malformed }
 
         let lowered = trimmed.lowercased()
-        let isCleartext = lowered.hasPrefix("http://")
-        let withScheme = isCleartext || lowered.hasPrefix("https://") ? trimmed : "https://" + trimmed
+        let hasScheme = lowered.hasPrefix("http://") || lowered.hasPrefix("https://")
+        var withScheme = hasScheme ? trimmed : "https://" + trimmed
         guard let url = URL(string: withScheme), let host = url.host, !host.isEmpty else {
             throw .malformed
         }
+        if !hasScheme, url.port != nil, isPrivateHost(host) { withScheme = "http://" + trimmed }
+        let isCleartext = withScheme.lowercased().hasPrefix("http://")
         let domain = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
         guard domain != "ankiweb.net", !domain.hasSuffix(".ankiweb.net") else { throw .unsupportedServer }
         if isCleartext, url.user != nil || url.password != nil || !isPrivateHost(host) {
             throw .insecureScheme
         }
         return withScheme
+    }
+
+    public static func isPrivate(_ endpoint: String) -> Bool {
+        URL(string: endpoint)?.host.map(isPrivateHost) ?? false
     }
 
     static func isPrivateHost(_ rawHost: String) -> Bool {
