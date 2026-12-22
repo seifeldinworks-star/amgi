@@ -125,6 +125,7 @@ struct MediaSyncLiveTests {
             try await addProbeNote(backend)
             #expect(try await backend.invoke(.checkMedia).missing == ["probe.png"])
 
+            let backups = directory.appendingPathComponent("Backups")
             let server = try MediaSyncFixtureServer(
                 mediaReplies(remote, direction: direction, interrupted: false)
             )
@@ -134,11 +135,13 @@ struct MediaSyncLiveTests {
                 $0.ankiBackend = backend
             } operation: {
                 let service = SyncService.liveValue
-                try await service.fullSync(server.endpoint, "fixture-key", direction, true)
+                try await service.fullSync(server.endpoint, "fixture-key", direction, true, backups)
                 try await waitForMedia(service)
             }
             #expect(server.consumedAllResponses)
             #expect(server.failures.isEmpty, "\(server.failures)")
+            // An upload replaces nothing here, so it needs no copy.
+            #expect(copies(in: backups).count == (direction == .download ? 1 : 0))
 
             let imageURL = directory.appendingPathComponent("media/probe.png")
             #expect(FileManager.default.fileExists(atPath: imageURL.path))
@@ -152,6 +155,94 @@ struct MediaSyncLiveTests {
             }
         }
     }
+}
+
+/// The cards on the device are the only ones, so these run the real engine.
+@Suite(.timeLimit(.minutes(1)))
+struct FullDownloadCopyTests {
+    @Test func aDownloadCanBeUndoneFromTheCopyMadeBeforeIt() async throws {
+        let remote = try await makeRemoteCollection()
+        try await withScratchCollection("download-copy") { backend, directory in
+            try await addNote("only here", to: backend)
+            let backups = directory.appendingPathComponent("Backups")
+            let server = try MediaSyncFixtureServer([Reply(path: "/sync/download", payload: remote.data)])
+            try await server.start()
+            defer { server.stop() }
+
+            try await withDependencies { $0.ankiBackend = backend } operation: {
+                try await SyncService.liveValue.fullSync(server.endpoint, "fixture-key", .download, false, backups)
+            }
+            #expect(server.consumedAllResponses)
+            #expect(try await count("only", in: backend) == 0)
+            #expect(try await count("media", in: backend) == 1)
+
+            let copy = try #require(copies(in: backups).first)
+            #expect(copy.lastPathComponent.hasSuffix(" before download.colpkg"))
+            try await withDependencies { $0.ankiBackend = backend } operation: {
+                try await ImportExportClient.liveValue.restoreCollection(copy.path, backups)
+            }
+            #expect(try await count("only", in: backend) == 1)
+            #expect(try await count("media", in: backend) == 0)
+        }
+    }
+
+    @Test func withoutACopyNothingIsDownloaded() async throws {
+        let remote = try await makeRemoteCollection()
+        try await withScratchCollection("download-no-copy") { backend, directory in
+            try await addNote("only here", to: backend)
+            // A file where the folder should be, so the copy cannot be written.
+            let blocked = directory.appendingPathComponent("Backups")
+            try Data([1]).write(to: blocked)
+            let server = try MediaSyncFixtureServer([Reply(path: "/sync/download", payload: remote.data)])
+            try await server.start()
+            defer { server.stop() }
+
+            await withDependencies { $0.ankiBackend = backend } operation: {
+                do {
+                    try await SyncService.liveValue.fullSync(server.endpoint, "fixture-key", .download, false, blocked)
+                    Issue.record("The download ran without a copy")
+                } catch SyncError.safetyCopyFailed(let reason) {
+                    #expect(!reason.isEmpty)
+                } catch {
+                    Issue.record("Unexpected error: \(error)")
+                }
+            }
+            #expect(!server.consumedAllResponses, "The server must not be asked")
+            #expect(server.failures.isEmpty, "\(server.failures)")
+            // The collection is open again, with the same cards.
+            #expect(try await count("only", in: backend) == 1)
+            #expect(try await count("media", in: backend) == 0)
+        }
+    }
+
+    @Test func aFailedDownloadKeepsTheCardsAndTheCopy() async throws {
+        try await withScratchCollection("download-broken") { backend, directory in
+            try await addNote("only here", to: backend)
+            let backups = directory.appendingPathComponent("Backups")
+            let junk = Data(repeating: 7, count: 8192)
+            let server = try MediaSyncFixtureServer([Reply(path: "/sync/download", payload: junk)])
+            try await server.start()
+            defer { server.stop() }
+
+            await withDependencies { $0.ankiBackend = backend } operation: {
+                await #expect(throws: SyncError.self) {
+                    try await SyncService.liveValue.fullSync(server.endpoint, "fixture-key", .download, false, backups)
+                }
+            }
+            #expect(server.consumedAllResponses)
+            #expect(try await count("only", in: backend) == 1)
+            #expect(copies(in: backups).count == 1)
+        }
+    }
+
+    private func count(_ query: String, in backend: AnkiBackend) async throws -> Int {
+        try await backend.invoke(.searchNoteIds(query: query)).count
+    }
+}
+
+private func copies(in folder: URL) -> [URL] {
+    let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    return (files ?? []).filter { $0.pathExtension == "colpkg" }
 }
 
 private func waitForMedia(_ service: SyncService) async throws {

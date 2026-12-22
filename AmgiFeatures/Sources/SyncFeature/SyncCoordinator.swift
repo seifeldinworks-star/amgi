@@ -206,7 +206,8 @@ package final class SyncCoordinator {
             appendLog("Full sync started: download")
         }
 
-        run(label) { try await self.syncClient.fullSync(direction) }
+        let safetyFolder = BackupLibrary.backups(profileName: AccountStore.shared.current.displayName).folder
+        run(label) { try await self.syncClient.fullSync(direction, safetyFolder) }
     }
 
     func mergeFullSync() async {
