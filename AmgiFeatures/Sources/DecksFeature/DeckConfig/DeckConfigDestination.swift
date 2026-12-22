@@ -5,6 +5,7 @@
 //  Created by Vladimir Gusev on 14.05.2026.
 //
 
+import AnkiKit
 import CasePaths
 
 @CasePathable
@@ -20,7 +21,14 @@ enum DeckConfigAlert {
     case fsrsError(title: String, message: String)
     case presetError(String)
     case deletePresetConfirm
-    case discardChanges
+    case discardChanges(before: DiscardingStep)
+}
+
+/// What the user was doing that would lose the unsaved changes.
+enum DiscardingStep {
+    case close
+    case selectPreset(DeckConfig)
+    case addPreset
 }
 
 enum DeckConfigPrompt: String, Identifiable {

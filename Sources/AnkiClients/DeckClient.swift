@@ -24,20 +24,12 @@ public struct DeckClient: Sendable {
     public var extendLimits: @Sendable (_ deckId: DeckID, _ newDelta: Int32, _ reviewDelta: Int32) async throws -> Void
     public var fetchDeckConfigContext: @Sendable (_ deckId: DeckID) async throws -> DeckConfigsForUpdate
     public var getDeckConfig: @Sendable (_ deckId: DeckID) async throws -> DeckConfig
-    public var updateDeckConfig: @Sendable (
-        _ deckId: DeckID,
-        _ config: DeckConfig,
-        _ applyToChildren: Bool,
-        _ fsrsEnabled: Bool,
-        _ newCardsIgnoreReviewLimit: Bool,
-        _ applyAllParentLimits: Bool,
-        _ fsrsHealthCheck: Bool,
-        _ deckRetention: Float?
-    ) async throws -> Void
+    /// Saves the options screen, and with mode `.computeAllParams` also
+    /// optimizes the FSRS weights of every preset.
+    public var updateDeckConfigs: @Sendable (_ request: UpdateDeckConfigsRequest) async throws -> Void
     public var computeFsrsParams: @Sendable (_ request: FsrsOptimizeRequest) async throws -> FsrsOptimizeResult
     public var simulateFsrsReview: @Sendable (_ request: FsrsSimulationRequest) async throws -> FsrsReviewSimulation
     public var simulateFsrsWorkload: @Sendable (_ request: FsrsSimulationRequest) async throws -> FsrsWorkloadSimulation
-    public var optimizeFsrsPresets: @Sendable (_ deckId: DeckID, _ config: DeckConfig) async throws -> Void
     public var selectDeckPreset: @Sendable (_ deckId: DeckID, _ config: DeckConfig, _ applyToChildren: Bool) async throws -> Void
     public var createDeckPreset: @Sendable (_ deckId: DeckID, _ baseConfig: DeckConfig, _ name: String, _ applyToChildren: Bool) async throws -> Void
     public var deleteDeckPreset: @Sendable (_ deckId: DeckID, _ removingConfigId: DeckConfigID, _ fallbackConfig: DeckConfig, _ applyToChildren: Bool) async throws -> Void

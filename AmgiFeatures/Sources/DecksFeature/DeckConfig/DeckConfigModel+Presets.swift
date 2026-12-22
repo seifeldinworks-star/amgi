@@ -46,10 +46,13 @@ extension DeckConfigModel {
         defer { isPresetMutating = false }
         do {
             base.name = trimmed
-            // Reuse selectDeckPreset which writes the existing config's row in
-            // place — same RPC the Anki Desktop "rename preset" flow uses.
-            try await deckClient.selectDeckPreset(deckId, base, applyToChildren)
-            await loadConfig()
+            // Selecting the preset the deck already has only writes its row.
+            // Changes on the screen stay there, still to be saved.
+            try await deckClient.selectDeckPreset(deckId, base, false)
+            loaded?.config = base
+            if let index = loaded?.context.allConfig.firstIndex(where: { $0.config.id == base.id }) {
+                loaded?.context.allConfig[index].config = base
+            }
             return nil
         } catch {
             return L("Failed to rename preset: \(error.localizedDescription)")
@@ -95,6 +98,8 @@ extension DeckConfigModel {
             let request = FsrsOptimizeRequest(
                 search: effectiveParamSearch(),
                 currentWeights: FsrsWeights(edited.isEmpty ? currentWeights(from: cfg) : edited),
+                // The engine reads the saved day in UTC; so does this.
+                ignoreRevlogsBefore: Self.day(from: editedConfig(from: loaded.config).config.ignoreRevlogsBeforeDate, in: .gmt),
                 relearningStepsPerDay: Int(relearningStepsInDay(parseSteps(relearningStepsText))),
                 runHealthCheck: fsrsHealthCheck
             )
@@ -125,12 +130,12 @@ extension DeckConfigModel {
     }
 
     func optimizeAllPresets() async {
-        guard let loaded else { return }
+        guard let request = updateRequest(mode: .computeAllParams) else { return }
         isOptimizingFsrs = true
         defer { isOptimizingFsrs = false }
 
         do {
-            try await deckClient.optimizeFsrsPresets(deckId, loaded.config)
+            try await deckClient.updateDeckConfigs(request)
             await loadConfig()
         } catch {
             destination = .alert(.fsrsError(
@@ -144,28 +149,24 @@ extension DeckConfigModel {
 
     func openSimulator(mode: FsrsSimulatorMode) {
         guard let loaded else { return }
-        let cfg = loaded.config.config
-        let editedWeights = parseFloats(fsrsWeightsText)
-        let weights = editedWeights.isEmpty ? currentWeights(from: cfg) : editedWeights
-        guard !weights.isEmpty else {
-            destination = .alert(.fsrsError(
-                title: L("Simulator needs FSRS weights"),
-                message: L("This preset has no weights yet. Run Optimize Weights first, or save the preset.")
-            ))
-            return
-        }
+        // A preset that was never optimized is scheduled with the defaults.
+        let weights = [
+            parseFloats(fsrsWeightsText),
+            currentWeights(from: loaded.config.config),
+            loaded.context.defaults.map { currentWeights(from: $0.config) } ?? []
+        ].first { !$0.isEmpty } ?? []
         let context = FsrsSimulatorContext(
             mode: mode,
             weights: weights,
             desiredRetentionPercent: desiredRetentionPercent,
             historicalRetentionPercent: historicalRetentionPercent,
-            newCardsPerDay: Int(max(0, newCardsPerDay)),
-            reviewsPerDay: mode == .workload ? 9999 : Int(max(0, reviewsPerDay)),
-            maxIntervalDays: 36500,
+            newCardsPerDay: newLimit.value,
+            reviewsPerDay: mode == .workload ? 9999 : reviewLimit.value,
+            maxIntervalDays: maximumReviewIntervalDays,
             search: effectiveParamSearch(),
             ignoreNewLimit: newCardsIgnoreReviewLimit,
             suspendLeeches: leechAction == .suspend,
-            leechThreshold: Int(max(1, leechThreshold)),
+            leechThreshold: leechThreshold,
             learningStepCount: parseSteps(learningStepsText).count,
             relearningStepCount: parseSteps(relearningStepsText).count
         )

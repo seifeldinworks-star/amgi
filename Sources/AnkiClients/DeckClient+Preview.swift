@@ -28,7 +28,7 @@ extension DeckClient {
         getDeckConfig: { _ in
             throw PreviewClientError.notImplementedInPreview("getDeckConfig")
         },
-        updateDeckConfig: { _, _, _, _, _, _, _, _ in },
+        updateDeckConfigs: { _ in },
         computeFsrsParams: { _ in
             throw PreviewClientError.notImplementedInPreview("computeFsrsParams")
         },
@@ -38,7 +38,6 @@ extension DeckClient {
         simulateFsrsWorkload: { _ in
             throw PreviewClientError.notImplementedInPreview("simulateFsrsWorkload")
         },
-        optimizeFsrsPresets: { _, _ in },
         selectDeckPreset: { _, _, _ in },
         createDeckPreset: { _, _, _, _ in },
         deleteDeckPreset: { _, _, _, _ in }

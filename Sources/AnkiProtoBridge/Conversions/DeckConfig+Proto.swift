@@ -238,7 +238,7 @@ package extension UpdateDeckConfigsRequest {
         proto.removedConfigIds = removedConfigIds.map(\.rawValue)
         proto.mode = .init(mode)
         proto.cardStateCustomizer = cardStateCustomizer
-        if let limits { proto.limits = limits.toProto() }
+        if let limits { proto.limits = limits.inEffect.toProto() }
         proto.newCardsIgnoreReviewLimit = newCardsIgnoreReviewLimit
         proto.fsrs = fsrs
         proto.applyAllParentLimits = applyAllParentLimits

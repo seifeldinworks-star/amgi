@@ -29,23 +29,12 @@ public struct DecksService: Sendable {
     public var extendLimits: @Sendable (_ deckId: DeckID, _ newDelta: Int32, _ reviewDelta: Int32) throws -> Void
     public var fetchDeckConfigContext: @Sendable (_ deckId: DeckID) throws -> DeckConfigsForUpdate
     public var getDeckConfig: @Sendable (_ deckId: DeckID) throws -> DeckConfig
-    public var updateDeckConfig: @Sendable (
-        _ deckId: DeckID,
-        _ config: DeckConfig,
-        _ applyToChildren: Bool,
-        _ fsrsEnabled: Bool,
-        _ newCardsIgnoreReviewLimit: Bool,
-        _ applyAllParentLimits: Bool,
-        _ fsrsHealthCheck: Bool,
-        _ deckRetention: Float?
-    ) throws -> Void
+    /// Saves the options screen, and with mode `.computeAllParams` also
+    /// optimizes the FSRS weights of every preset.
+    public var updateDeckConfigs: @Sendable (_ request: UpdateDeckConfigsRequest) throws -> Void
     public var computeFsrsParams: @Sendable (_ request: FsrsOptimizeRequest) throws -> FsrsOptimizeResult
     public var simulateFsrsReview: @Sendable (_ request: FsrsSimulationRequest) throws -> FsrsReviewSimulation
     public var simulateFsrsWorkload: @Sendable (_ request: FsrsSimulationRequest) throws -> FsrsWorkloadSimulation
-    /// Re-computes parameters for every preset reachable from the deck, using
-    /// the supplied baseline config as the deck's selected preset. Routes
-    /// through `updateDeckConfigs` with mode `.computeAllParams`.
-    public var optimizeFsrsPresets: @Sendable (_ deckId: DeckID, _ config: DeckConfig) throws -> Void
     /// Switch the deck to an existing preset. The supplied config keeps its
     /// id so the backend reuses the row instead of creating a new one.
     public var selectDeckPreset: @Sendable (_ deckId: DeckID, _ config: DeckConfig, _ applyToChildren: Bool) throws -> Void
@@ -118,21 +107,7 @@ extension DecksService: DependencyKey {
                     message: "Deck \(deckId.rawValue) has no valid config id and no defaults available"
                 )
             },
-            updateDeckConfig: { deckId, config, applyToChildren, fsrsEnabled, newCardsIgnoreReviewLimit, applyAllParentLimits, fsrsHealthCheck, deckRetention in
-                let context = try backend.invoke(.deckConfigsForUpdate(deckId: deckId))
-                var limits = context.currentDeck?.limits
-                if let deckRetention { limits?.desiredRetention = deckRetention }
-                let request = UpdateDeckConfigsRequest(
-                    targetDeckID: deckId,
-                    configs: [config],
-                    mode: applyToChildren ? .applyToChildren : .normal,
-                    cardStateCustomizer: context.cardStateCustomizer,
-                    limits: limits,
-                    newCardsIgnoreReviewLimit: newCardsIgnoreReviewLimit,
-                    fsrs: fsrsEnabled,
-                    applyAllParentLimits: applyAllParentLimits,
-                    fsrsHealthCheck: fsrsHealthCheck
-                )
+            updateDeckConfigs: { request in
                 try backend.invoke(.updateDeckConfigs(request))
             },
             computeFsrsParams: { request in
@@ -143,18 +118,6 @@ extension DecksService: DependencyKey {
             },
             simulateFsrsWorkload: { request in
                 try backend.invoke(.simulateFsrsWorkload(request))
-            },
-            optimizeFsrsPresets: { deckId, config in
-                let context = try backend.invoke(.deckConfigsForUpdate(deckId: deckId))
-                let request = makeUpdateRequest(
-                    deckId: deckId,
-                    context: context,
-                    configs: [config],
-                    removed: [],
-                    mode: .computeAllParams,
-                    fsrs: true
-                )
-                try backend.invoke(.updateDeckConfigs(request))
             },
             selectDeckPreset: { deckId, config, applyToChildren in
                 let context = try backend.invoke(.deckConfigsForUpdate(deckId: deckId))

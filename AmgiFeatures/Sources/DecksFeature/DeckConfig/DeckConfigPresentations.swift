@@ -22,7 +22,7 @@ struct DeckConfigPresentations: ViewModifier {
     let onCreate: () async -> String?
     let onRename: () async -> String?
     let onDelete: () -> Void
-    let onDiscard: () -> Void
+    let onDiscard: (DiscardingStep) -> Void
 
     func body(content: Content) -> some View {
         content
@@ -80,7 +80,7 @@ struct DeckConfigPresentations: ViewModifier {
 struct DeckConfigAlertActions: View {
     let alert: DeckConfigAlert
     let onDelete: () -> Void
-    let onDiscard: () -> Void
+    let onDiscard: (DiscardingStep) -> Void
 
     var body: some View {
         switch alert {
@@ -89,8 +89,8 @@ struct DeckConfigAlertActions: View {
         case .deletePresetConfirm:
             Button(L("Delete"), role: .destructive) { onDelete() }
             Button(L("Cancel"), role: .cancel) {}
-        case .discardChanges:
-            Button(L("Discard"), role: .destructive) { onDiscard() }
+        case .discardChanges(let step):
+            Button(L("Discard"), role: .destructive) { onDiscard(step) }
             Button(L("Cancel"), role: .cancel) {}
         }
     }

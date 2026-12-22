@@ -74,5 +74,12 @@ extension DeckConfigModel {
         return count
     }
 
-    // MARK: - Preset CRUD
+    /// Anki stores a day as "2026-01-31". None is "", or 1970-01-01 from older versions.
+    static func day(from text: String, in timeZone: TimeZone) -> Date? {
+        text == "1970-01-01" ? nil : try? Date(text, strategy: dayFormat(in: timeZone))
+    }
+
+    static func dayFormat(in timeZone: TimeZone) -> Date.ISO8601FormatStyle {
+        Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day()
+    }
 }

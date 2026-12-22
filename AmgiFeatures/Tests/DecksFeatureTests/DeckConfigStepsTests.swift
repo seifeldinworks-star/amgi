@@ -1,4 +1,7 @@
+import AnkiClients
 import AnkiKit
+import Dependencies
+import Foundation
 import Testing
 @testable import DecksFeature
 
@@ -71,7 +74,7 @@ struct DeckConfigStepsTests {
         model.apply(config: config, context: context(deckRetention: 0.8))
         #expect(!model.hasUnsavedChanges)
         #expect(model.editedConfig(from: config) == config)
-        #expect(model.editedDeckRetention == nil)
+        #expect(model.editedLimits.desiredRetention == 0.8)
     }
 
     @Test func turningFsrsOffKeepsTheWeights() {
@@ -87,7 +90,7 @@ struct DeckConfigStepsTests {
         let model = model()
         let config = preset()
         model.apply(config: config, context: context())
-        model.newCardsPerDay = 77
+        model.newLimit.value = 77
         var expected = config
         expected.config.newPerDay = 77
         #expect(model.editedConfig(from: config) == expected)
@@ -98,13 +101,108 @@ struct DeckConfigStepsTests {
         let config = preset()
         model.apply(config: config, context: context(deckRetention: 0.8))
         model.desiredRetentionPercent = 85
-        #expect(model.editedDeckRetention == 0.85)
+        #expect(model.editedLimits.desiredRetention == 0.85)
         #expect(model.editedConfig(from: config).config.desiredRetention == 0.9)
 
         model.apply(config: config, context: context())
         model.desiredRetentionPercent = 85
-        #expect(model.editedDeckRetention == nil)
+        #expect(model.editedLimits.desiredRetention == nil)
         #expect(model.editedConfig(from: config).config.desiredRetention == 0.85)
+    }
+
+    @Test func aLimitForTheDeckOrForTodayLeavesThePresetAlone() {
+        let model = model()
+        let config = preset()
+        model.apply(config: config, context: context())
+        model.newLimit.value = 50
+        model.newLimit.scope = .deck
+        #expect(model.newLimit.value == 50)
+        #expect(model.editedConfig(from: config) == config)
+        #expect(model.editedLimits.new == 50)
+
+        model.newLimit.scope = .today
+        model.newLimit.value = 5
+        #expect(model.editedLimits == .init(newToday: 5, newTodayActive: true))
+        #expect(model.hasUnsavedChanges)
+
+        model.newLimit.scope = .preset
+        #expect(!model.hasUnsavedChanges)
+    }
+
+    /// The engine still hands back a limit set for an earlier day. Saving used
+    /// to send it along, which made it count again today.
+    @Test func anEarlierDaysLimitIsOnlyOffered() {
+        let model = model()
+        let limits = DeckConfigsForUpdate.CurrentDeck.Limits(new: 30, newToday: 5)
+        model.apply(config: preset(), context: .init(currentDeck: .init(limits: limits), fsrs: true))
+        #expect(model.newLimit.value == 30)
+        #expect(!model.hasUnsavedChanges)
+        #expect(model.editedLimits == .init(new: 30))
+        model.newLimit.scope = .today
+        #expect(model.newLimit.value == 5)
+    }
+
+    @Test func theDayToIgnoreReviewsBeforeRoundTrips() throws {
+        let model = model()
+        var config = preset()
+        config.config.ignoreRevlogsBeforeDate = "2024-02-29"
+        model.apply(config: config, context: context())
+        let day = try #require(model.ignoreReviewsBefore)
+        #expect(Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: day)
+            == DateComponents(year: 2024, month: 2, day: 29))
+        #expect(!model.hasUnsavedChanges)
+        model.ignoreReviewsBefore = nil
+        #expect(model.editedConfig(from: config).config.ignoreRevlogsBeforeDate.isEmpty)
+
+        config.config.ignoreRevlogsBeforeDate = "1970-01-01"
+        model.apply(config: config, context: context())
+        #expect(model.ignoreReviewsBefore == nil)
+        #expect(!model.hasUnsavedChanges)
+    }
+
+    @Test func savingSendsWhatTheScreenShows() async throws {
+        let sent = LockIsolated<UpdateDeckConfigsRequest?>(nil)
+        let model = withDependencies {
+            $0.deckClient.updateDeckConfigs = { request in sent.setValue(request) }
+        } operation: {
+            model()
+        }
+        var context = context()
+        context.cardStateCustomizer = "custom"
+        context.applyAllParentLimits = true
+        model.apply(config: preset(), context: context)
+        model.reviewLimit.scope = .deck
+        model.reviewLimit.value = 90
+        model.skipQuestionWhenReplayingAnswer = true
+        model.rescheduleCards = true
+        model.applyToChildren = true
+        #expect(await model.saveConfig())
+
+        let request = try #require(sent.value)
+        #expect(request.targetDeckID == DeckID(1))
+        #expect(request.mode == .applyToChildren)
+        #expect(request.limits == .init(review: 90))
+        #expect(request.configs.first?.config.skipQuestionWhenReplayingAnswer == true)
+        #expect(request.cardStateCustomizer == "custom")
+        #expect(request.applyAllParentLimits)
+        #expect(request.fsrs)
+        #expect(request.fsrsReschedule)
+    }
+
+    @Test func renamingThePresetKeepsUnsavedChanges() async {
+        let model = withDependencies {
+            $0.deckClient.selectDeckPreset = { _, _, _ in }
+        } operation: {
+            model()
+        }
+        let config = preset()
+        model.apply(config: config, context: context())
+        model.leechThreshold = 4
+        model.renamePresetDraft = "Medicine"
+        #expect(await model.renamePreset() == nil)
+        #expect(model.currentPresetName == "Medicine")
+        #expect(model.leechThreshold == 4)
+        #expect(model.hasUnsavedChanges)
     }
 
     @Test func aWrongNumberOfWeightsIsRefused() {

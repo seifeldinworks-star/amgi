@@ -104,14 +104,22 @@ public struct DeckConfigsForUpdate: Sendable, Hashable {
                 self.newTodayActive = newTodayActive
                 self.desiredRetention = desiredRetention
             }
+
+            /// These limits without the ones set for today on an earlier day.
+            /// The engine takes any today's limit it is given as set just now.
+            public var inEffect: Limits {
+                var limits = self
+                if !reviewTodayActive { limits.reviewToday = nil }
+                if !newTodayActive { limits.newToday = nil }
+                return limits
+            }
         }
     }
 }
 
-/// Mirror for `Anki_DeckConfig_UpdateDeckConfigsRequest`. Surfaces only
-/// the fields service code currently populates — the full proto carries
-/// fsrs-reschedule-related toggles that are deferred until a consumer
-/// needs them.
+/// Mirror for `Anki_DeckConfig_UpdateDeckConfigsRequest`. The last of
+/// `configs` becomes the target deck's preset. `limits` replaces all of the
+/// deck's own limits, so nil removes them.
 public struct UpdateDeckConfigsRequest: Sendable, Hashable {
     public var targetDeckID: DeckID
     public var configs: [DeckConfig]

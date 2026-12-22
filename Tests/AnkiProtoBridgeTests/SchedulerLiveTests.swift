@@ -97,6 +97,26 @@ import AnkiKit
         }
     }
 
+    @Test func aDecksOwnLimitAndTodaysLimitCoverThePresets() throws {
+        try withScratchCollection("sched-deck-limits") { backend, _ in
+            _ = try addCard(backend)
+            let preset = try #require(try backend.invoke(.deckConfigsForUpdate(deckId: DeckID(1))).allConfig.first?.config)
+            func save(_ limits: DeckConfigsForUpdate.CurrentDeck.Limits) throws {
+                try backend.invoke(.updateDeckConfigs(
+                    UpdateDeckConfigsRequest(targetDeckID: DeckID(1), configs: [preset], limits: limits)
+                ))
+            }
+            try save(.init(new: 0))
+            #expect(try backend.invoke(.deckCounts(for: DeckID(1)))?.newCount == 0)
+            try save(.init(new: 0, newToday: 1, newTodayActive: true))
+            #expect(try backend.invoke(.deckCounts(for: DeckID(1)))?.newCount == 1)
+            let saved = try backend.invoke(.deckConfigsForUpdate(deckId: DeckID(1))).currentDeck?.limits
+            #expect(saved == .init(new: 0, newToday: 1, newTodayActive: true))
+            try save(.init())
+            #expect(try backend.invoke(.deckCounts(for: DeckID(1)))?.newCount == 1)
+        }
+    }
+
     @Test func setFlag_andRemoveCards() throws {
         try withScratchCollection("cards-flag") { backend, _ in
             let card = try addCard(backend)
