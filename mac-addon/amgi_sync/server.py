@@ -136,9 +136,9 @@ def check_collection(path):
 
 
 class Server:
-    """`exchange(phone, base, out)` merges the file `phone` into the Mac's
-    collection and writes the result to `out`. On a first exchange `phone` and
-    `base` are None."""
+    """`exchange(id, phone, base, out)` merges the file `phone` of the phone `id`
+    into the Mac's collection and writes the result to `out`. On a first
+    exchange `phone` and `base` are None."""
 
     def __init__(self, phones, exchange, port=0):
         self.phones, self.exchange = phones, exchange
@@ -270,7 +270,7 @@ class Server:
                     while request.unread:
                         file.write(self._read(request))
                 check_collection(phone)
-            self.exchange(phone if size else None, base if size else None, draft)
+            self.exchange(folder.name, phone if size else None, base if size else None, draft)
             new_id = secrets.token_hex(16)
             new = folder / f"{new_id}.anki2"
             os.replace(draft, new)

@@ -11,7 +11,7 @@ from aqt import gui_hooks, mw
 from aqt.qt import QAction, QDialog, QMainWindow, QMenu, QMessageBox, Qt, qconnect
 from aqt.utils import askUser, chooseList, showInfo, showWarning, tooltip
 
-from .merge import MergeRefused, merge_phone
+from .merge import MergeRefused, mark_copy, merge_phone
 from .server import Phones, Refused, Server
 
 PORT = 27702
@@ -19,13 +19,13 @@ CODE_WINDOW = "amgi_sync_code"
 _running = None  # (phones, server, Bonjour registration) while a profile is open
 
 
-def _exchange(phones, phone, base, out):
+def _exchange(phones, id, phone, base, out):
     """Runs on a server thread; Anki's window does the work and stays in step."""
     result = Future()
 
     def start():
         try:
-            _start(phones, phone, base, out, result)
+            _start(phones, id, phone, base, out, result)
         except Exception as error:  # Another add-on's hook, for example.
             result.set_exception(error)
 
@@ -33,7 +33,7 @@ def _exchange(phones, phone, base, out):
     result.result()
 
 
-def _start(phones, phone, base, out, result):
+def _start(phones, id, phone, base, out, result):
     if not _running or _running[0] is not phones:
         return result.set_exception(Refused("busy", "Anki switched to another profile."))
     if not mw.col or not mw.col.db or mw.progress.busy() or mw.media_syncer.is_syncing():
@@ -49,7 +49,8 @@ def _start(phones, phone, base, out, result):
         try:
             if phone:
                 mw.create_backup_now()
-                merge_phone(mw.col, phone, base)
+                merge_phone(mw.col, phone, base, id)
+            mark_copy(mw.col, id)
         finally:
             # Closing also makes Anki read decks and note types again.
             mw.col.close(downgrade=False)

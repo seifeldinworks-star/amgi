@@ -16,7 +16,7 @@ import truststore
 from anki.collection import Collection
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "amgi_sync"))
-from merge import merge_phone  # noqa: E402
+from merge import mark_copy, merge_phone  # noqa: E402
 from server import CODE_TRIES, Phones, Refused, Server  # noqa: E402
 
 anki.lang.set_lang("en")
@@ -82,13 +82,14 @@ def mac(tmp_path, monkeypatch):
     path = tmp_path / "mac.anki2"
     add(path, "alpha", "Élan", "عين", "ßeta")
 
-    def exchange(phone, base, out):
-        if phone:
-            col = Collection(str(path))
-            try:
-                merge_phone(col, phone, base)
-            finally:
-                col.close(downgrade=False)
+    def exchange(id, phone, base, out):
+        col = Collection(str(path))
+        try:
+            if phone:
+                merge_phone(col, phone, base, id)
+            mark_copy(col, id)
+        finally:
+            col.close(downgrade=False)
         shutil.copyfile(path, out)
 
     server = Server(Phones(tmp_path / "state"), exchange)
@@ -212,6 +213,6 @@ def test_reasons_and_failures_reach_the_phone(mac, phone):
 
 def test_one_sync_at_a_time(mac, phone):
     inner = []
-    mac.exchange = lambda phone_file, base, out: (inner.append(phone.sync(remember=False)), out.write_bytes(b""))
+    mac.exchange = lambda id, phone_file, base, out: (inner.append(phone.sync(remember=False)), out.write_bytes(b""))
     assert phone.sync()[0] == 200
     assert inner[0][1]["reason"] == "busy"

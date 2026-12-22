@@ -17,7 +17,7 @@ from anki.collection import Collection
 from anki.sync_pb2 import SyncCollectionResponse
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "amgi_sync"))
-from merge import MergeRefused, merge_phone  # noqa: E402
+from merge import MergeRefused, mark_copy, merge_phone  # noqa: E402
 
 anki.lang.set_lang("en")  # Anki itself does this at launch.
 
@@ -32,6 +32,7 @@ class Pair:
         self.split()
 
     def split(self):
+        mark_copy(self.mac, "id")
         self.mac.close(downgrade=False)
         for name in ("phone", "base"):
             shutil.copy(self.folder / "mac.anki2", self.folder / f"{name}.anki2")
@@ -41,7 +42,7 @@ class Pair:
     def merge(self):
         self.phone.close(downgrade=False)
         try:
-            merge_phone(self.mac, self.folder / "phone.anki2", self.folder / "base.anki2")
+            merge_phone(self.mac, self.folder / "phone.anki2", self.folder / "base.anki2", "id")
         finally:
             self.mac.close(downgrade=False)
             self.mac = Collection(str(self.folder / "mac.anki2"))
@@ -389,6 +390,13 @@ def test_an_older_backup_on_the_mac_does_not_wipe_the_phone(pair, change):
     with pytest.raises(MergeRefused) as error:
         pair.merge()
     assert error.value.reason == "mac_replaced"
+
+
+def test_deleting_on_the_mac_before_a_full_upload_still_deletes(pair):
+    pair.mac.remove_notes([pair.ids["beta"]])
+    pair.mac.db.execute("delete from graves")  # As a full upload to AnkiWeb does.
+    pair.merge()
+    assert pair.ids["beta"] not in pair.mac.find_notes("")
 
 
 def test_a_failure_halfway_changes_nothing(pair, monkeypatch):
