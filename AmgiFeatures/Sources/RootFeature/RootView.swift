@@ -73,6 +73,7 @@ public struct RootView: View {
                     Task { await writeWidgetSnapshot() }
                     Task { await wordSpotlight.refreshIfNeeded() }
                 }
+                if newPhase == .background { AutomaticBackup.shared.runInBackground() }
                 // A suspended app can resume past the scheduler's day
                 // rollover; due counts and today's stats would otherwise
                 // stay frozen until the next mutation (#64).
