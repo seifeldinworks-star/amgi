@@ -94,10 +94,15 @@ public struct MacConnection: Sendable {
         )
     }
 
-    /// Sends the closed collection file and returns the merged one, a
-    /// temporary file that the caller moves away.
-    public func exchange(collection: URL) async throws -> URL {
-        try await download("/v1/sync", Data(contentsOf: collection, options: .alwaysMapped))
+    /// Sends the closed collection file and turns it into the merged one. Only
+    /// what differs travels. After an error the file is of no use.
+    public func exchange(collection: URL) async throws {
+        let changes = collection.appendingPathExtension("changes")
+        defer { try? FileManager.default.removeItem(at: changes) }
+        try CollectionChanges.write(of: collection, since: await send("/v1/sync/blocks", Data()), to: changes)
+        let answer = try await download("/v1/sync", Data(contentsOf: changes, options: .alwaysMapped))
+        defer { try? FileManager.default.removeItem(at: answer) }
+        try CollectionChanges.apply(answer, to: collection)
     }
 
     public func mediaList() async throws -> [MediaFile] {

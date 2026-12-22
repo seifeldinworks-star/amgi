@@ -24,7 +24,8 @@ than reported as "already complete".
 ```
 1. Find the Mac with Bonjour, accept only the certificate it was paired with
 2. Close the collection, copy the file, open it again
-3. POST /v1/sync with the copy → the add-on backs up, merges, returns the result
+3. POST /v1/sync with what changed since the last sync → the add-on backs up,
+   merges, and returns what differs from the copy
 4. Swap the file in, unless a review came in since step 2. Then repeat from there
 5. In the background: compare media lists, copy what one side lacks
 ```

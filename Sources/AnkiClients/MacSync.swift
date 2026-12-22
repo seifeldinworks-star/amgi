@@ -51,10 +51,9 @@ final class MacSync: Sendable {
             let copy = FileManager.default.temporaryDirectory.appendingPathComponent("mac-sync-\(UUID().uuidString).anki2")
             defer { try? FileManager.default.removeItem(at: copy) }
             let version = try await backendOffload { try service.copyCollection(copy) }
-            let merged = try await connection.exchange(collection: copy)
-            defer { try? FileManager.default.removeItem(at: merged) }
+            try await connection.exchange(collection: copy)
             try Task.checkCancellation()
-            if try await backendOffload({ try service.replaceCollection(merged, version) }) { return }
+            if try await backendOffload({ try service.replaceCollection(copy, version) }) { return }
         }
         throw SyncError(message: "The cards kept changing during the sync. Try again.")
     }

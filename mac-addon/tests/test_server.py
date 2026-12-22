@@ -2,6 +2,7 @@
 
 import hashlib
 import http.client
+import io
 import json
 import os
 import shutil
@@ -10,6 +11,7 @@ import sqlite3
 import ssl
 import subprocess
 import sys
+import tempfile
 import threading
 from pathlib import Path
 
@@ -20,7 +22,7 @@ from anki.collection import Collection
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "amgi_sync"))
 from merge import mark_copy, merge_phone  # noqa: E402
-from server import CODE_TRIES, Phones, Refused, Server  # noqa: E402
+from server import CODE_TRIES, Changes, Phones, Refused, Server  # noqa: E402
 
 anki.lang.set_lang("en")
 CLIENT = ssl._create_unverified_context()
@@ -53,10 +55,24 @@ class Phone:
 
     def ask(self, path, data=b""):
         status, _, body = self.post(path, data, {"Authorization": f"Bearer {self.token}"})
-        return status, body if status == 200 and path in ("/v1/sync", "/v1/media/get") else json.loads(body)
+        return status, body if status == 200 and path in ("/v1/sync", "/v1/sync/blocks", "/v1/media/get") else json.loads(body)
 
     def sync(self, data):
-        return self.ask("/v1/sync", data)
+        """Sends the collection `data` and returns the merged one."""
+        status, known = self.ask("/v1/sync/blocks")
+        if status != 200:
+            return status, known
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder, "phone")
+            file.write_bytes(data)
+            upload = b"".join(Changes(file, known))
+            status, answer = self.ask("/v1/sync", upload)
+            if status != 200:
+                return status, answer
+            self.traffic = len(upload), len(answer)
+            answer = io.BytesIO(answer)
+            Changes.apply(file, answer.readline(), answer.read)
+            return status, file.read_bytes()
 
 
 def add(path, *words):
@@ -126,6 +142,46 @@ def test_both_sides_end_up_the_same(mac, phone, file):
     assert len(list(mac.phones.folder.glob("*/*.anki2"))) == 2
 
 
+def test_only_changes_travel(mac, phone, file):
+    file.write_bytes(phone.sync(file.read_bytes())[1])
+    col = Collection(str(file))
+    for number in range(300):
+        note = col.new_note(col.models.by_name("Basic"))
+        note.fields = [f"large{number}", f"{number} " * 9000]
+        col.add_note(note, 1)
+    col.close(downgrade=False)
+    file.write_bytes(phone.sync(file.read_bytes())[1])
+    assert file.stat().st_size > 10_000_000 and phone.traffic[0] > 10_000_000
+    add(file, "phone2")
+    add(mac.path, "mac2")
+    status, body = phone.sync(file.read_bytes())
+    file.write_bytes(body)
+    assert status == 200 and words(file) == words(mac.path) >= {"phone2", "mac2"}
+    assert max(phone.traffic) < 600_000
+
+
+@pytest.mark.parametrize("line", [
+    b"", b"[]", b'{"size": 10}', b'{"size": -1, "sha256": "", "blocks": []}', b'{"size": 1e3, "sha256": "", "blocks": []}',
+    b'{"size": 10, "sha256": "", "blocks": [1]}', b'{"size": 10, "sha256": "", "blocks": [-1]}', b'{"size": 10, "sha256": "", "blocks": ["0"]}',
+    b'{"size": 10, "sha256": "", "blocks": [0]}', b'{"size": 99999999999999, "sha256": "", "blocks": []}',
+])
+def test_broken_changes_are_refused(mac, phone, file, line):
+    before = mac.path.read_bytes()
+    assert phone.ask("/v1/sync", line + b"\n")[1]["reason"] == "bad_request"
+    assert mac.path.read_bytes() == before
+
+
+def test_changes_to_another_copy_are_refused(mac, phone, file):
+    """The hash of the whole file tells."""
+    good = phone.sync(file.read_bytes())[1]
+    known = phone.ask("/v1/sync/blocks")[1]
+    file.write_bytes(good)
+    line = json.loads(next(iter(Changes(file, known))))
+    line["sha256"] = "0" * 64
+    assert phone.ask("/v1/sync", json.dumps(line).encode() + b"\n")[1]["reason"] == "damaged"
+    assert phone.sync(good)[0] == 200
+
+
 def test_lost_answer_is_repeated_safely(mac, phone, file):
     file.write_bytes(phone.sync(file.read_bytes())[1])
     add(file, "new")
@@ -179,7 +235,7 @@ def test_unpaired_and_removed_phones_get_nothing(mac, phone, file):
     [id] = mac.phones.all()
     mac.phones.remove(id)
     # Large, so the reason must survive an upload that is still running.
-    assert phone.sync(b"x" * 30_000_000) == (401, {"reason": "not_paired", "message": "This phone is not paired with this Mac."})
+    assert phone.ask("/v1/sync", b"x" * 30_000_000) == (401, {"reason": "not_paired", "message": "This phone is not paired with this Mac."})
     assert not list(mac.phones.folder.glob("*/*.anki2"))
 
 
