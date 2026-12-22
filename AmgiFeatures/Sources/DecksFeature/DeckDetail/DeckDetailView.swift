@@ -54,6 +54,7 @@ struct DeckDetailView: View {
 
     private var viewState: DeckDetailViewState {
         guard model.hasLoaded else { return .loading }
+        if let loadError = model.loadError { return .failed(loadError) }
         let isEmpty = model.isEmpty
         let subtitle: String = {
             if let snap = model.statsSnapshot, !snap.subtitle.isEmpty { return snap.subtitle }
@@ -102,11 +103,7 @@ struct DeckDetailView: View {
                 FeedbackToast(feedback: model.feedback) { model.feedback = nil }
             }
             .animation(AmgiMotion.momentum, value: model.feedback)
-            .task(id: store.generation) {
-                await model.loadCounts()
-                await model.loadChildren()
-                model.loadStats()
-            }
+            .task(id: store.generation) { await load() }
     }
 
     private var contentWithToolbar: some View {
@@ -182,8 +179,16 @@ struct DeckDetailView: View {
 }
 
 private extension DeckDetailView {
+    func load() async {
+        await model.loadCounts()
+        await model.loadChildren()
+        model.loadStats()
+    }
+
     func handle(_ action: DeckDetailScreen<EmptyView>.Action) {
         switch action {
+        case .retry:
+            Task { await load() }
         case .studyNow:
             destination = .review
         case .rebuild:

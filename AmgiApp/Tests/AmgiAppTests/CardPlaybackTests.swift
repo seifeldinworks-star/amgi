@@ -50,8 +50,8 @@ struct CardPlaybackTests {
         #expect(html.contains("[anki:tts"))
 
         var started = false
-        let card = CardWebView(html: html, autoplayEnabled: autoplay, onAudioStateChange: {
-            if $0 { started = true }
+        let card = CardWebView(html: html, autoplayEnabled: autoplay, onEvent: {
+            if case .audioPlaying(true) = $0 { started = true }
         })
         let coordinator = card.makeCoordinator()
         let webView = card.makeWebView(coordinator: coordinator)
@@ -78,7 +78,7 @@ struct CardPlaybackTests {
     }
 
     @Test func mixedCaseSoundMarkersBecomeReplayControls() {
-        let html = CardWebView.expandSoundTags("[Sound:Word.MP3][SOUND:Sentence.mp3]", isDarkMode: false, showReplayButtons: true)
+        let html = CardWebView.expandSoundTags("[Sound:Word.MP3][SOUND:Sentence.mp3]", isDarkMode: false)
         #expect(html.contains("src=\"Word.MP3\""))
         #expect(html.contains("src=\"Sentence.mp3\""))
         #expect(html.components(separatedBy: "class=\"replay-button ").count == 3)
@@ -93,7 +93,7 @@ struct CardPlaybackTests {
             var playing = false
             let card = CardWebView(
                 html: "[anki:tts lang=en_US]Hello[/anki:tts][sound:先生 space.wav][anki:tts lang=en_US]Goodbye[/anki:tts]",
-                autoplayEnabled: false, onAudioStateChange: { playing = $0 }
+                autoplayEnabled: false, onEvent: { if case .audioPlaying(let now) = $0 { playing = now } }
             )
             let coordinator = card.makeCoordinator()
             let webView = card.makeWebView(coordinator: coordinator)
@@ -259,7 +259,10 @@ struct CardPlaybackTests {
         var darkBackground: Bool?
         let card = CardWebView(
             html: "Front", cardCSS: "body.card.card1 { background: #808080 }",
-            onCardBackgroundColorChange: { color, isDark in darkBackground = color == .clear ? nil : isDark }
+            onEvent: {
+                guard case .background(let color, let isDark) = $0 else { return }
+                darkBackground = color == .clear ? nil : isDark
+            }
         )
         let coordinator = card.makeCoordinator()
         let web = card.makeWebView(coordinator: coordinator)
@@ -325,13 +328,13 @@ extension CardPlaybackTests {
                 notetype, 0, ["先生", "<b>先生</b>は来た。", "[sound:先生 space.mp3]", "[sound:sentence.mp3]"]
             )
             var playing = false
-            let onState: (Bool) -> Void = { playing = $0 }
+            let onState: (CardWebEvent) -> Void = { if case .audioPlaying(let now) = $0 { playing = now } }
             @MainActor func makeAnswerCard(stop: Int = 0, replay: Int = 0) -> CardWebView {
                 CardWebView(html: rendered.backHTML, autoplayEnabled: autoplay, isAnswerSide: true,
                             replayRequestID: replay, stopAudioRequestID: stop, replayMode: .answerOnly,
-                            onAudioStateChange: onState)
+                            onEvent: onState)
             }
-            let question = CardWebView(html: rendered.frontHTML, autoplayEnabled: false, onAudioStateChange: onState)
+            let question = CardWebView(html: rendered.frontHTML, autoplayEnabled: false, onEvent: onState)
             let coordinator = question.makeCoordinator()
             let webView = question.makeWebView(coordinator: coordinator)
             let window = try host(webView)
@@ -373,7 +376,7 @@ extension CardPlaybackTests {
             makeAnswerCard(stop: 1, replay: 1).updateWebView(webView, coordinator: coordinator)
             try #require(try await wait { playing })
             CardWebView(html: "<p>Next card</p>", autoplayEnabled: false, cardOrdinal: 1,
-                        replayRequestID: 1, stopAudioRequestID: 1, onAudioStateChange: onState)
+                        replayRequestID: 1, stopAudioRequestID: 1, onEvent: onState)
                 .updateWebView(webView, coordinator: coordinator)
             try #require(try await wait { !playing })
             makeAnswerCard(stop: 1, replay: 1).updateWebView(webView, coordinator: coordinator)

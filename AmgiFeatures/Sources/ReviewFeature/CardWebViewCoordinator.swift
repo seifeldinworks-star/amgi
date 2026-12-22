@@ -22,12 +22,10 @@ private final class TTSUtterance: AVSpeechUtterance {
 // MARK: - CardWebViewCoordinator
 
 /// WKNavigationDelegate + WKScriptMessageHandler + AVSpeechSynthesizerDelegate
-/// for CardWebView.  Lifted from the DreamAfar fork (AnkiApp/Sources/Review/CardWebView.swift
-/// — nested `Coordinator` class, lines ~1757-2053) and promoted to a top-level type.
+/// for CardWebView.
 ///
 /// The coordinator is responsible for:
-///  - Receiving the 7 JS bridge messages (amgi* names)
-///  - Calling back to the SwiftUI layer via stored closures
+///  - Turning the bridge's `Message`s into `CardWebEvent`s for the screen
 ///  - AVSpeechSynthesizer integration for TTS
 ///  - Frame-load lifecycle so per-card evaluateJavaScript runs at the right moment
 @MainActor
@@ -49,12 +47,24 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     /// Tests speak without being heard.
     static var speechVolume: Float = 1
 
-    // MARK: Callbacks (injected by makeCoordinator)
+    /// Every message a card can send, and nothing else.
+    enum Message: String, CaseIterable {
+        case audioState = "amgiAudioState"
+        case openLink = "amgiOpenLink"
+        case speakTTS = "amgiSpeakTts"
+        case stopTTS = "amgiStopTts"
+        case cardTheme = "amgiCardTheme"
+        case lookupText = "amgiLookupText"
+        case showAnswer = "amgiShowAnswer"
 
-    private let onAudioStateChange: ((Bool) -> Void)?
-    private let onCardBackgroundColorChange: ((Color, Bool) -> Void)?
-    private let onLookupRequested: ((String?, String?, CGPoint) -> Void)?
-    private let onShowAnswerRequested: (() -> Void)?
+        /// Links are only taken from our own script: a card may not open them by itself.
+        @MainActor var world: WKContentWorld {
+            self == .openLink ? CardWebViewCoordinator.linkWorld : .page
+        }
+    }
+
+    /// Set again on every update, so it always answers for the card on screen.
+    var onEvent: (CardWebEvent) -> Void = { _ in }
 
     // MARK: Private state
 
@@ -66,16 +76,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
 
     // MARK: Init
 
-    init(
-        onAudioStateChange: ((Bool) -> Void)? = nil,
-        onCardBackgroundColorChange: ((Color, Bool) -> Void)? = nil,
-        onLookupRequested: ((String?, String?, CGPoint) -> Void)? = nil,
-        onShowAnswerRequested: (() -> Void)? = nil
-    ) {
-        self.onAudioStateChange = onAudioStateChange
-        self.onCardBackgroundColorChange = onCardBackgroundColorChange
-        self.onLookupRequested = onLookupRequested
-        self.onShowAnswerRequested = onShowAnswerRequested
+    override init() {
         super.init()
         speechSynthesizer.delegate = self
     }
@@ -83,64 +84,34 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     // MARK: - WKScriptMessageHandler
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "amgiShowAnswer" {
-            onShowAnswerRequested?()
-            return
-        }
-
-        if message.name == "amgiAudioState" {
-            if let isPlaying = message.body as? Bool {
-                onAudioStateChange?(isPlaying)
-            } else if let number = message.body as? NSNumber {
-                onAudioStateChange?(number.boolValue)
-            }
-            return
-        }
-
-        if message.name == "amgiStopTts" {
+        let fields = message.body as? [String: Any]
+        switch Message(rawValue: message.name) {
+        case .showAnswer:
+            onEvent(.showAnswer)
+        case .audioState:
+            if let isPlaying = message.body as? Bool { onEvent(.audioPlaying(isPlaying)) }
+        case .stopTTS:
             stopTTS()
-            return
-        }
-
-        if message.name == "amgiSpeakTts" {
+        case .speakTTS:
             speakTTS(from: message.body)
-            return
-        }
-
-
-        if message.name == "amgiCardTheme" {
-            guard let body = message.body as? [String: Any] else { return }
-            let colorString = body["backgroundColor"] as? String ?? ""
-            let isDark = (body["isDark"] as? Bool) ?? false
-            let payload = colorString + "|" + String(isDark)
+        case .cardTheme:
+            guard let fields else { return }
+            let colorString = fields["backgroundColor"] as? String ?? ""
+            let isDark = fields["isDark"] as? Bool ?? false
+            let payload = "\(colorString)|\(isDark)"
             guard payload != lastThemePayload else { return }
             lastThemePayload = payload
             guard let color = Self.parseCSSColor(colorString) else { return }
-            onCardBackgroundColorChange?(color, isDark)
-            return
+            onEvent(.background(color, isDark: isDark))
+        case .lookupText:
+            guard let text = fields?["text"] as? String, !text.isEmpty else { return }
+            onEvent(.lookup(text, sentence: fields?["sentence"] as? String))
+        case .openLink:
+            guard let href = message.body as? String, !href.isEmpty else { return }
+            openLink(href)
+        case nil:
+            break
         }
-
-        if message.name == "amgiLookupText" {
-            // Silently drop when no lookup callback is wired (inert behavior per Q1 resolution).
-            guard let body = message.body as? [String: Any] else { return }
-            let text = body["text"] as? String
-            let sentence = body["sentence"] as? String
-            let x = (body["x"] as? NSNumber).map { CGFloat(truncating: $0) } ?? 0
-            let y = (body["y"] as? NSNumber).map { CGFloat(truncating: $0) } ?? 0
-            onLookupRequested?(text, sentence, CGPoint(x: x, y: y))
-            return
-        }
-
-        guard message.name == "amgiOpenLink" else { return }
-        let href: String?
-        if let string = message.body as? String {
-            href = string
-        } else {
-            href = nil
-        }
-
-        guard let href, !href.isEmpty else { return }
-        openLink(href)
     }
 
     // MARK: - AVSpeechSynthesizerDelegate
@@ -149,7 +120,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
         guard let token = (utterance as? TTSUtterance)?.token else { return }
         Task { @MainActor [weak self] in
             guard let self, self.activeUtterance?.token == token else { return }
-            self.onAudioStateChange?(true)
+            self.onEvent(.audioPlaying(true))
         }
     }
 
@@ -174,7 +145,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
         activeUtterance = nil
         ttsRequestID = nil
         speechSynthesizer.stopSpeaking(at: .immediate)
-        if hadUtterance { onAudioStateChange?(false) }
+        if hadUtterance { onEvent(.audioPlaying(false)) }
     }
 
     private func finishTTS(_ token: Int) {
@@ -184,7 +155,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
         ttsRequestID = nil
         // A JS-driven request ends the state itself: it sends true for the next queue item or false after the last.
         guard requestID != nil else {
-            onAudioStateChange?(false)
+            onEvent(.audioPlaying(false))
             return
         }
         echoTTSFinished(requestID)
@@ -196,11 +167,11 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
         guard let webView = currentWebView,
               let data = try? JSONSerialization.data(withJSONObject: [requestID]),
               let argument = String(data: data, encoding: .utf8) else {
-            onAudioStateChange?(false)
+            onEvent(.audioPlaying(false))
             return
         }
         webView.evaluateJavaScript("(window.amgiTtsFinished?.(\(argument)[0]) === true) || window.__amgiAudioPlaying === true") { [weak self] result, _ in
-            if result as? Bool != true { self?.onAudioStateChange?(false) }
+            if result as? Bool != true { self?.onEvent(.audioPlaying(false)) }
         }
     }
 

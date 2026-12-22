@@ -31,7 +31,9 @@ struct WatchReviewView: View {
     }
     var body: some View {
         VStack {
-            if session.isFinished {
+            if let startError = session.startError {
+                startFailureView(startError)
+            } else if session.isFinished {
                 finishedView
             } else {
                 VStack(spacing: 0) {
@@ -51,6 +53,15 @@ struct WatchReviewView: View {
             }
         }
         .background(Color.black)
+        .alert(
+            L("Couldn't save that review"),
+            isPresented: Binding(get: { session.failure != nil }, set: { if !$0 { session.failure = nil } }),
+            presenting: session.failure
+        ) { _ in
+            Button(L("OK"), role: .cancel) {}
+        } message: { failure in
+            Text(failure.reason)
+        }
         ._statusBarHidden()
         .onTapGesture { playAudio(replaying: true) }
         .accessibilityAction(named: L("Replay Audio")) { playAudio(replaying: true) }
@@ -75,6 +86,15 @@ struct WatchReviewView: View {
         }
         .onChange(of: session.reviewStartTime) { _, _ in playAudio() }
         .onChange(of: session.showAnswer) { _, show in if show { playAudio() } }
+    }
+    private func startFailureView(_ reason: String) -> some View {
+        ContentUnavailableView {
+            Label(L("Couldn't Start Reviewing"), systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(reason)
+        } actions: {
+            Button(L("Try Again")) { session.start() }
+        }
     }
     private var finishedView: some View {
         VStack {

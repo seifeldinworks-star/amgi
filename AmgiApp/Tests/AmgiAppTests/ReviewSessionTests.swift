@@ -297,7 +297,7 @@ import AnkiServices
             session.bumpStopAudioRequest()
             #expect(session.stopAudioRequestID == stopBaselineID + 1)
 
-            // JS replies to amgiStopAllAudio → onAudioStateChange(false)
+            // JS replies to amgiStopAllAudio → .audioPlaying(false)
             session.updateAudioPlaying(false)
             #expect(!session.isAudioPlaying)
 
@@ -488,7 +488,7 @@ import AnkiServices
             #expect(s.sessionTotal == 2, "4/12 → 4/11: the total is graded + live counts")
             #expect(s.studyNotice?.kind == .takenOutOfStudy(1))
             #expect(!s.isFinished)
-            #expect(s.requeueError == nil)
+            #expect(s.failure == nil)
         }
     }
 
@@ -579,7 +579,7 @@ import AnkiServices
             try await pollUntil { !s.isAdvancing }
 
             #expect(s.isFinished, "isFinished drives the congratulations surface and its success haptic")
-            #expect(s.startError == nil && s.requeueError == nil,
+            #expect(s.startError == nil && s.failure == nil,
                     "an empty deck after a take-out is not a failure")
             #expect(s.sessionStats.reviewed == 0, "the recap may not claim anything was reviewed")
             #expect(s.studyNotice?.kind == .takenOutOfStudy(1))
@@ -773,6 +773,50 @@ import AnkiServices
         }
     }
 
+    /// The finished screen offers Undo, and the card it brings back must show.
+    @Test func undoAfterTheLastCardReturnsToIt() async throws {
+        let gathers = Tally()
+        try await withDependencies { deps in
+            stubReviewClients(&deps, gathers: gathers) { gather in
+                gather == 2 ? stubQueue([], new: 0) : stubQueue([stubCard(1, note: 100)], new: 1)
+            }
+            deps.collectionService.undoLast = { "Answer Card" }
+        } operation: {
+            let s = ReviewSession(deckId: DeckID(1))
+            s.start()
+            try await pollUntil { !s.isAdvancing }
+            s.answer(rating: .good)
+            try await pollUntil { !s.isAdvancing }
+            #expect(s.isFinished)
+
+            s.undo()
+            try await pollUntil { !s.isAdvancing }
+            #expect(!s.isFinished)
+            #expect(s.currentCardId == CardID(1))
+        }
+    }
+
+    @Test func aFailedUndoSaysSoAndKeepsTheStats() async throws {
+        struct UndoFailure: Error {}
+        let gathers = Tally()
+        try await withDependencies { deps in
+            stubReviewClients(&deps, gathers: gathers) { _ in stubQueue([stubCard(1, note: 100)], new: 1) }
+            deps.collectionService.undoLast = { throw UndoFailure() }
+        } operation: {
+            let s = ReviewSession(deckId: DeckID(1))
+            s.start()
+            try await pollUntil { !s.isAdvancing }
+            s.answer(rating: .good)
+            try await pollUntil { !s.isAdvancing }
+
+            s.undo()
+            try await pollUntil { !s.isAdvancing }
+            #expect(s.failure?.act == .undo)
+            #expect(s.sessionStats.reviewed == 1)
+            #expect(s.canUndo)
+        }
+    }
+
     /// The hazard `answer()`'s own comment describes. A failed
     /// re-gather leaves the card in front of the user and says so; it never
     /// silently drops a card or claims one gone.
@@ -795,7 +839,7 @@ import AnkiServices
             s.requeueAfterCardRemoval()
             try await pollUntil { !s.isAdvancing }
 
-            #expect(s.requeueError != nil, "a failed re-gather is surfaced, not swallowed")
+            #expect(s.failure?.act == .requeue, "a failed re-gather is surfaced, not swallowed")
             #expect(s.currentCardId == CardID(1), "the card stays in front of the user")
             #expect(s.studyNotice == nil, "nothing was re-gathered, so nothing may be claimed gone")
             #expect(s.remainingCounts.newCount == 2 && s.sessionTotal == 2,

@@ -23,6 +23,7 @@ import Foundation
 @MainActor
 final class DeckListModel {
     var state: LibraryListContent.State = .loading
+    var deleteError: String?
 
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
@@ -97,7 +98,7 @@ final class DeckListModel {
             try await deckClient.delete(id)
         } catch {
             Log.decks.error("Delete failed: \(error)")
-            await load()
+            deleteError = error.localizedDescription
         }
     }
 

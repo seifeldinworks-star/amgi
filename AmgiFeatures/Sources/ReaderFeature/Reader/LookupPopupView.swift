@@ -16,12 +16,8 @@ import Sharing
 package import SwiftUI
 import Theme
 
-/// Sheet that renders dictionary lookup results for a query. First-pass
-/// scope: plain-text glossaries, frequency strings, pitch positions, and
-/// deinflection trace — no Yomitan structured-content rendering yet.
-/// Calls `dictionaryLookupClient.lookup` directly; while the engine is a
-/// stub it returns an empty placeholder and the view shows the empty
-/// state.
+/// Sheet that renders dictionary lookup results for a query, and the results
+/// of every word tapped inside them.
 package struct LookupPopupView: View {
     let initialQuery: String
     var sentence: String? = nil
@@ -47,11 +43,8 @@ package struct LookupPopupView: View {
     @State private var query: String = ""
     @State private var pendingNoteDraft: NoteDraft?
 
-    /// JSON-encoded `ReaderLookupNoteTemplate` stored in user prefs.
-    /// Default is `.empty`, which makes `makeDraft` fall back to common
-    /// Basic-notetype field names so the user still gets a usable draft
-    /// before configuring the template.
-    @Shared(.appStorage("reader_pref_lookup_note_template"))
+    /// JSON-encoded `ReaderLookupNoteTemplate`, set in `LookupNoteTemplateView`.
+    @Shared(.appStorage(ReaderPreferences.Keys.lookupNoteTemplate))
     private var serializedTemplate: String = ""
 
     /// User-configurable in `ReaderDictionarySettingsView`. Defaults
@@ -99,10 +92,8 @@ package struct LookupPopupView: View {
     @Shared(.appStorage(ReaderPreferences.Keys.popupSearchHistory))
     private var serializedSearchHistory: String = "[]"
 
-    /// JSON-encoded `[String]` of dictionary names the user has explicitly
-    /// collapsed. Per-dict toggle state survives popup re-presentations
-    /// and app restarts; the default-collapsed pref still controls the
-    /// initial state for dictionaries not in this list.
+    /// JSON-encoded `[String]` of dictionary names the user has folded.
+    /// Survives popup re-presentations and app restarts.
     @Shared(.appStorage(ReaderPreferences.Keys.popupCollapsedDictionaries))
     private var serializedCollapsedDictionaries: String = "[]"
 
@@ -133,8 +124,10 @@ package struct LookupPopupView: View {
                 .onSubmit(of: .search) {
                     Task { await performLookup() }
                 }
+                // Runs again on the way back from a pushed screen.
                 .task {
-                    query = initialQuery
+                    guard model.result == nil || model.result?.noDictionaryIsOn == true else { return }
+                    if query.isEmpty { query = initialQuery }
                     await performLookup()
                     if let matched = model.result?.entries.first?.matched {
                         onMatched?(matched)
@@ -143,23 +136,16 @@ package struct LookupPopupView: View {
                 .navigationDestination(for: LookupPathEntry.self) { pushed in
                     LookupChildPane(
                         query: pushed.query,
-                        styling: entryStyling,
-                        audioTemplate: audioTemplate,
-                        audioPlaybackMode: LookupAudioDefaults.resolvedPlaybackMode(audioPlaybackModeRaw),
-                        scanLength: scanLength,
                         maxResults: maxResults,
-                        collapsedDictionaries: collapsedDictionaries,
-                        onSetCollapsed: { dict, collapsed in
-                            setCollapsed(dict, collapsed: collapsed)
-                        },
-                        onMakeNote: { entry in
-                            pendingNoteDraft = NoteDraft(draft: makeNoteDraft(for: entry))
-                        },
-                        onPushLookup: { phrase in
-                            lookupPath.append(LookupPathEntry(query: phrase))
-                        }
+                        scanLength: scanLength,
+                        results: resultList
                     )
                 }
+        }
+        .sheet(item: $pendingNoteDraft) { wrapped in
+            AddNoteView(initialDraft: wrapped.draft) {
+                pendingNoteDraft = nil
+            }
         }
         .presentationDetents(detents)
         .presentationDragIndicator(popupSwipeToDismiss ? .visible : .hidden)
@@ -186,61 +172,35 @@ package struct LookupPopupView: View {
         return [.fraction(fraction), .large]
     }
 
-    @ViewBuilder
     private var content: some View {
-        if model.isLoading {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let lookupError = model.lookupError {
-            ContentUnavailableView {
-                Label(L("Lookup failed"), systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(lookupError)
-            } actions: {
-                Button(L("Retry")) { Task { await performLookup() } }
-            }
-        } else if let result = model.result, !result.entries.isEmpty {
-            LookupResultList(
-                result: result,
-                styling: entryStyling,
-                audioTemplate: audioTemplate,
-                audioPlaybackMode: LookupAudioDefaults.resolvedPlaybackMode(audioPlaybackModeRaw),
-                collapsedDictionaries: collapsedDictionaries,
-                onSetCollapsed: { dict, collapsed in
-                    setCollapsed(dict, collapsed: collapsed)
-                },
-                onMakeNote: { entry in
-                    pendingNoteDraft = NoteDraft(draft: makeNoteDraft(for: entry))
-                },
-                onLookupRequested: { tappedText in
-                    lookupPath.append(LookupPathEntry(query: tappedText))
-                }
-            )
-            .onAppear {
-                // Autoplay first entry once per query — never re-fire
-                // when the popup re-renders for SwiftUI state changes.
-                if audioAutoplay,
-                   let first = result.entries.first,
-                   autoplayedEntryID != first.id {
-                    autoplayedEntryID = first.id
-                    Task {
-                        await playAudio(term: first.term, reading: first.reading)
+        LookupPane(model: model, query: query, onRetry: performLookup) { result in
+            resultList(result)
+                .onAppear {
+                    // Autoplay first entry once per query — never re-fire
+                    // when the popup re-renders for SwiftUI state changes.
+                    if audioAutoplay,
+                       let first = result.entries.first,
+                       autoplayedEntryID != first.id {
+                        autoplayedEntryID = first.id
+                        Task {
+                            await playAudio(term: first.term, reading: first.reading)
+                        }
                     }
                 }
-            }
-            .sheet(item: $pendingNoteDraft) { wrapped in
-                AddNoteView(initialDraft: wrapped.draft) {
-                    pendingNoteDraft = nil
-                }
-            }
-        } else if model.result?.isPlaceholder == true {
-            ContentUnavailableView {
-                Label(L("Engine not ready"), systemImage: "hourglass")
-            } description: {
-                Text("Dictionary lookup engine is still a placeholder — full hoshidicts integration is pending.", bundle: .module)
-            }
-        } else {
-            ContentUnavailableView.search(text: query)
         }
+    }
+
+    private func resultList(_ result: DictionaryLookupResult) -> LookupResultList {
+        LookupResultList(
+            result: result,
+            styling: entryStyling,
+            audioTemplate: audioTemplate,
+            audioPlaybackMode: LookupAudioDefaults.resolvedPlaybackMode(audioPlaybackModeRaw),
+            collapsedDictionaries: collapsedDictionaries,
+            onSetCollapsed: { dict, collapsed in setCollapsed(dict, collapsed: collapsed) },
+            onMakeNote: { entry in pendingNoteDraft = NoteDraft(draft: makeNoteDraft(for: entry)) },
+            onLookupRequested: { word in lookupPath.append(LookupPathEntry(query: word)) }
+        )
     }
 
     // MARK: Search history persistence
@@ -307,16 +267,7 @@ private extension LookupPopupView {
         $serializedCollapsedDictionaries.withLock { $0 = json }
     }
 
-    /// Builds an `AddNoteDraft` for an entry by projecting the lookup
-    /// payload through the user's saved `ReaderLookupNoteTemplate`. When
-    /// the template hasn't been configured the projection falls back to
-    /// common Basic-notetype field names so the user still gets a
-    /// usable draft.
     func makeNoteDraft(for entry: DictionaryLookupEntry) -> AddNoteDraft {
-        let template: ReaderLookupNoteTemplate = serializedTemplate.isEmpty
-            ? .empty
-            : ReaderLookupNoteTemplate.decode(from: serializedTemplate)
-
         let payload = ReaderLookupNotePayload(
             term: entry.term,
             reading: entry.reading,
@@ -337,11 +288,7 @@ private extension LookupPopupView {
             rules: entry.rules.joined(separator: ", ").nilIfBlank
         )
 
-        return template.makeDraft(
-            payload: payload,
-            fallbackDeckID: nil,
-            sourceDescription: "Dictionary lookup"
-        )
+        return ReaderLookupNoteTemplate.decode(from: serializedTemplate).makeDraft(payload: payload)
     }
 }
 
@@ -358,63 +305,60 @@ struct LookupPathEntry: Hashable {
     let query: String
 }
 
-/// Pushed view shown for follow-up lookups when the user taps a word
-/// inside a definition. Owns its own lookup state so the root popup's
-/// query stays intact — back-swipe restores it visually.
+/// What a lookup shows, in the popup and in every screen pushed on it.
+private struct LookupPane<Results: View>: View {
+    let model: LookupPopupModel
+    let query: String
+    let onRetry: () async -> Void
+    @ViewBuilder let results: (DictionaryLookupResult) -> Results
+
+    var body: some View {
+        if model.isLoading {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let lookupError = model.lookupError {
+            ContentUnavailableView {
+                Label(L("Lookup failed"), systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(lookupError)
+            } actions: {
+                Button(L("Retry")) { Task { await onRetry() } }
+            }
+        } else if let result = model.result, !result.entries.isEmpty {
+            results(result)
+        } else if model.result?.noDictionaryIsOn == true {
+            ContentUnavailableView {
+                Label(L("No dictionary is on"), systemImage: "character.book.closed")
+            } description: {
+                Text("Import a dictionary or turn one on to look up words.", bundle: .module)
+            } actions: {
+                NavigationLink(L("Dictionaries")) { ReaderDictionarySettingsView() }
+                    .buttonStyle(.borderedProminent)
+            }
+        } else {
+            ContentUnavailableView.search(text: query)
+        }
+    }
+}
+
+/// Pushed for a word tapped inside a definition. Owns its own lookup, so the
+/// popup's query is still there on the way back.
 private struct LookupChildPane: View {
     let query: String
-    let styling: LookupEntryStyling
-    let audioTemplate: String
-    let audioPlaybackMode: LookupAudioPlaybackMode
-    let scanLength: Int
     let maxResults: Int
-    let collapsedDictionaries: Set<String>
-    let onSetCollapsed: (String, Bool) -> Void
-    let onMakeNote: (DictionaryLookupEntry) -> Void
-    let onPushLookup: (String) -> Void
+    let scanLength: Int
+    let results: (DictionaryLookupResult) -> LookupResultList
 
     @State private var model = LookupPopupModel()
 
     var body: some View {
-        Group {
-            if model.isLoading {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let lookupError = model.lookupError {
-                ContentUnavailableView {
-                    Label(L("Lookup failed"), systemImage: "exclamationmark.triangle")
-                } description: {
-                    Text(lookupError)
-                } actions: {
-                    Button(L("Retry")) {
-                        Task {
-                            await model.runLookup(
-                                query: query,
-                                maxResults: maxResults,
-                                scanLength: scanLength
-                            )
-                        }
-                    }
-                }
-            } else if let result = model.result, !result.entries.isEmpty {
-                LookupResultList(
-                    result: result,
-                    styling: styling,
-                    audioTemplate: audioTemplate,
-                    audioPlaybackMode: audioPlaybackMode,
-                    collapsedDictionaries: collapsedDictionaries,
-                    onSetCollapsed: onSetCollapsed,
-                    onMakeNote: onMakeNote,
-                    onLookupRequested: onPushLookup
-                )
-            } else {
-                ContentUnavailableView.search(text: query)
-            }
-        }
-        .navigationTitle(query)
-        .navigationBarTitleDisplayMode(.inline)
-        .task {
-            await model.runLookup(query: query, maxResults: maxResults, scanLength: scanLength)
-        }
+        LookupPane(model: model, query: query, onRetry: lookUp, results: results)
+            .navigationTitle(query)
+            .navigationBarTitleDisplayMode(.inline)
+            .task { if model.result == nil { await lookUp() } }
+    }
+
+    private func lookUp() async {
+        await model.runLookup(query: query, maxResults: maxResults, scanLength: scanLength)
     }
 }
 

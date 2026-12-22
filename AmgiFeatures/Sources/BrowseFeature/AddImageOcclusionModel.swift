@@ -91,35 +91,26 @@ final class AddImageOcclusionModel {
 
     func loadImage(from item: PhotosPickerItem?) async {
         guard let item else { return }
-        masks = []
         errorMessage = nil
-
-        // Load as UIImage
-        if let data = try? await item.loadTransferable(type: Data.self),
-           let img = UIImage(data: data) {
-            // Write a temporary file for the upload path. The encode and the
-            // write both go off the main actor: this model is @MainActor, and
-            // re-encoding a full-resolution camera photo there froze the UI
-            // for the length of the encode right after the picker dismissed.
-            let tempDir = FileManager.default.temporaryDirectory
-            let filename = "io_pick_\(UUID().uuidString).jpg"
-            let url = tempDir.appendingPathComponent(filename)
-            let result = await Task.detached(priority: .userInitiated) {
-                let (fitted, jpegData) = await Self.fittedForStorage(img)
-                guard let jpegData else { return (fitted, false) }
-                do {
-                    try jpegData.write(to: url)
-                    return (fitted, true)
-                } catch {
-                    return (fitted, false)
-                }
-            }.value
-            selectedImage = result.0
-            imageURL = result.1 ? url : nil
-        }
-        if imageURL == nil || selectedImage == nil {
+        // The image and masks on screen stay until the new image is ready.
+        guard let data = try? await item.loadTransferable(type: Data.self),
+              let (image, url) = await Self.storedImage(from: data) else {
             errorMessage = L("Couldn't load this image. Choose another one.")
+            return
         }
+        masks = []
+        selectedImage = image
+        imageURL = url
+    }
+
+    /// The image and the temporary file it is added from. Off the main actor:
+    /// re-encoding a full-resolution photo there froze the UI.
+    @concurrent private nonisolated static func storedImage(from data: Data) async -> (UIImage, URL)? {
+        guard let image = UIImage(data: data) else { return nil }
+        let (fitted, jpeg) = await fittedForStorage(image)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("io_pick_\(UUID().uuidString).jpg")
+        guard let jpeg, (try? jpeg.write(to: url)) != nil else { return nil }
+        return (fitted, url)
     }
 
     /// Persist the image-occlusion note. Returns whether the write succeeded;

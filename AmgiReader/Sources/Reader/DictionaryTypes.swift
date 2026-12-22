@@ -117,18 +117,19 @@ public struct DictionaryLookupEntry: Sendable, Hashable, Identifiable, Codable {
 public struct DictionaryLookupResult: Sendable, Hashable, Codable {
     public var query: String
     public var entries: [DictionaryLookupEntry]
-    public var isPlaceholder: Bool
+    /// Nothing was found because no dictionary of terms is turned on.
+    public var noDictionaryIsOn: Bool
     public var dictionaryStyles: [String: String]
 
     public init(
         query: String,
         entries: [DictionaryLookupEntry] = [],
-        isPlaceholder: Bool = false,
+        noDictionaryIsOn: Bool = false,
         dictionaryStyles: [String: String] = [:]
     ) {
         self.query = query
         self.entries = entries
-        self.isPlaceholder = isPlaceholder
+        self.noDictionaryIsOn = noDictionaryIsOn
         self.dictionaryStyles = dictionaryStyles
     }
 }

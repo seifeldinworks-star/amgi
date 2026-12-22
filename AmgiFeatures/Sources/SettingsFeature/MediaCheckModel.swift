@@ -73,13 +73,16 @@ final class MediaCheckModel {
         defer { self[keyPath: busy] = false }
         do {
             try await action()
-            currentResult = try await mediaClient.checkMedia()
-            actionMessage = message
-            actionFailed = false
         } catch {
             actionMessage = error.localizedDescription
             actionFailed = true
+            showActionAlert = true
+            return
         }
+        // The files have changed, so the old result is wrong either way.
+        currentResult = try? await mediaClient.checkMedia()
+        actionMessage = message
+        actionFailed = false
         showActionAlert = true
     }
 }

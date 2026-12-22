@@ -33,7 +33,6 @@ __AMGI_BASE_TAG__
         width: 100%; box-sizing: border-box;
         overflow-x: auto;
         min-width: 0;
-        padding-bottom: var(--amgi-card-padding-bottom, 0px);
     }
     hr { border: none; border-top: 1px solid __AMGI_HR_COLOR__; margin: 16px 0; }
     ruby {
@@ -148,7 +147,6 @@ function amgiAutoplayEnabled() { return !!(amgiCardState().autoplayEnabled); }
 function amgiIsAnswerSide() { return !!(amgiCardState().isAnswerSide); }
 function amgiLookupPopupEnabled() { return !!(amgiCardState().lookupPopupEnabled); }
 function amgiReplayModeValue() { return amgiCardState().replayMode || 'question'; }
-function amgiPrefetchHTMLValue() { return amgiCardState().prefetchHTML || ''; }
 
 function amgiSetBodyPaddingBottom(minimum) {
     amgiQueueAction(function() {
@@ -171,12 +169,10 @@ function amgiEnsureBodyPadding() {
 function amgiApplyCardState(state) {
     window.__amgiCardState = Object.assign({}, window.__amgiCardState || {}, state || {});
     var s = amgiCardState();
-    var qa = document.getElementById('qa');
     document.body.className = s.bodyClass || document.body.className;
     document.body.style.setProperty('--amgi-body-padding-bottom', (s.bodyPaddingBottom || 16) + 'px');
     document.body.style.removeProperty('padding-bottom');
     document.body.classList.toggle('amgi-centered', !s.alignTop);
-    if (qa) qa.style.setProperty('--amgi-card-padding-bottom', (s.cardPaddingBottom || 0) + 'px');
 }
 
 // ===== Lookup (tap → amgiLookupText) =====
@@ -1207,7 +1203,7 @@ function amgiQueueAction(action) {
 }
 
 // ── Public API called from Swift via evaluateJavaScript ───────────────
-function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alignTop, cardPaddingBottom, lookupPopupEnabled, dictionaryScanLength) {
+function _showQuestion(html, bodyclass, autoplay, replayMode, alignTop, lookupPopupEnabled, dictionaryScanLength) {
     amgiQueueAction(function() {
         return amgiUpdateQA(
             html,
@@ -1219,9 +1215,7 @@ function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alig
                 autoplayEnabled: !!autoplay,
                 replayMode: replayMode || 'question',
                 alignTop: !!alignTop,
-                cardPaddingBottom: cardPaddingBottom || 0,
-                renderedAt: Date.now(),
-                prefetchHTML: prefetchHTML || ''
+                renderedAt: Date.now()
             },
             function() {
                 window.scrollTo(0, 0);
@@ -1234,17 +1228,13 @@ function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alig
                 if (amgiAutoplayEnabled() && !hasTemplateManagedMedia) amgiReplayAll('question');
                 // Kept for the answer side, whose page may not hold them.
                 window.__amgiQuestionItems = amgiReplayItems();
-                var ph = amgiPrefetchHTMLValue();
-                if (amgiContainsMathJaxMarkup(html || '') || amgiContainsMathJaxMarkup(ph || '')) {
-                    void amgiEnsureMathJaxReady(1500);
-                }
-                if (ph) amgiAllImagesLoaded().then(function() { return amgiPreloadResources(ph); });
+                if (amgiContainsMathJaxMarkup(html || '')) void amgiEnsureMathJaxReady(1500);
             }
         );
     });
 }
 
-function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, cardPaddingBottom, lookupPopupEnabled, dictionaryScanLength, answerRepeatsFront) {
+function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, lookupPopupEnabled, dictionaryScanLength, answerRepeatsFront) {
     amgiQueueAction(function() {
         return amgiUpdateQA(
             html,
@@ -1257,9 +1247,7 @@ function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, cardPaddin
                 replayMode: replayMode || 'answerWithQuestion',
                 answerRepeatsFront: !!answerRepeatsFront,
                 alignTop: !!alignTop,
-                cardPaddingBottom: cardPaddingBottom || 0,
-                renderedAt: Date.now(),
-                prefetchHTML: ''
+                renderedAt: Date.now()
             },
             function() {
                 // scroll to answer after images load

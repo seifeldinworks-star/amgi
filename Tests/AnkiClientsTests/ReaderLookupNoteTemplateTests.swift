@@ -26,70 +26,50 @@ struct ReaderLookupNoteTemplateTests {
         )
     }
 
-    @Test("makeDraft maps def1/def2/def3 from per-dictionary groups")
-    func makeDraftAssignsDefinitionsToMappedFields() {
-        let payload = ReaderLookupNotePayload(
-            term: "単語",
-            reading: "たんご",
-            sentence: "Example sentence",
-            definitions: ["dict1-def1\ndict1-def2", "dict2-def1", "dict3-def1"]
-        )
+    private let payload = ReaderLookupNotePayload(
+        term: "単語",
+        reading: "たんご",
+        sentence: "a < b",
+        definitions: ["first\nsense", "second"]
+    )
+
+    @Test("Parts go to their fields as HTML, and parts sharing a field follow each other")
+    func partsGoToTheirFields() {
         let template = ReaderLookupNoteTemplate(
-            definition1Field: "Def1",
-            definition2Field: "Def2",
-            definition3Field: "Def3"
+            deckID: 7,
+            notetypeID: 8,
+            fields: [
+                .term: "Front", .reading: "Front", .sentence: "Example",
+                .definition1: "Def1", .definition2: "Def2", .definition3: "Def3", .pitch: "Pitch",
+            ]
         )
-
-        let draft = template.makeDraft(
-            payload: payload,
-            fallbackDeckID: nil,
-            sourceDescription: "Source"
-        )
-
-        #expect(draft.fieldValues["Def1"] == "dict1-def1\ndict1-def2")
-        #expect(draft.fieldValues["Def2"] == "dict2-def1")
-        #expect(draft.fieldValues["Def3"] == "dict3-def1")
+        #expect(template.makeDraft(payload: payload) == AddNoteDraft(
+            deckID: 7,
+            notetypeID: 8,
+            fieldValues: [
+                "Front": "単語<br>たんご", "Example": "a &lt; b", "Def1": "first<br>sense", "Def2": "second",
+            ]
+        ))
     }
 
-    @Test("Empty template falls back to common Basic-notetype names")
-    func emptyTemplateFallsBackToBasicNames() {
-        let payload = ReaderLookupNotePayload(term: "term", sentence: "sentence")
-        let template = ReaderLookupNoteTemplate.empty
-
-        let draft = template.makeDraft(
-            payload: payload,
-            fallbackDeckID: 42,
-            sourceDescription: "src"
-        )
-
-        #expect(draft.fieldValues["Front"] == "term")
-        #expect(draft.fieldValues["Sentence"] == "sentence")
-        #expect(draft.deckID == 42)
+    @Test("Without a choice the word goes in front and its meaning behind")
+    func emptyTemplateFillsABasicNote() {
+        let values = ReaderLookupNoteTemplate.empty.makeDraft(payload: payload).fieldValues
+        #expect(values["Front"] == "単語")
+        #expect(values["Back"] == "first<br>sense<br>second")
     }
 
-    @Test("clearInvalidFields drops orphan field names after notetype change")
-    func clearInvalidFieldsDropsOrphans() {
-        var template = ReaderLookupNoteTemplate(
-            termField: "Front",
-            readingField: "Reading",
-            sentenceField: "GoneField"
-        )
-        template.clearInvalidFields(validFields: ["Front", "Reading", "Back"])
-
-        #expect(template.termField == "Front")
-        #expect(template.readingField == "Reading")
-        #expect(template.sentenceField == "")
+    @Test("Another note type forgets the fields it does not have")
+    func anotherNoteTypeForgetsFields() {
+        var template = ReaderLookupNoteTemplate(fields: [.term: "Front", .sentence: "Gone"])
+        template.keepFields(in: ["Front", "Back"])
+        #expect(template.fields == [.term: "Front"])
     }
 
-    @Test("encode/decode round-trips field mappings")
+    @Test("Survives being stored")
     func encodeDecodeRoundTrip() {
-        let original = ReaderLookupNoteTemplate(
-            deckID: 1,
-            notetypeID: 2,
-            termField: "Front",
-            definition1Field: "Back"
-        )
-        let restored = ReaderLookupNoteTemplate.decode(from: original.encodedString())
-        #expect(restored == original)
+        let original = ReaderLookupNoteTemplate(deckID: 1, notetypeID: 2, fields: [.term: "Front"])
+        #expect(ReaderLookupNoteTemplate.decode(from: original.encodedString()) == original)
+        #expect(ReaderLookupNoteTemplate.decode(from: "") == .empty)
     }
 }

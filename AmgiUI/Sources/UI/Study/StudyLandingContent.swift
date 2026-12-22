@@ -15,6 +15,7 @@ public struct StudyLandingContent: View {
     public enum State: Equatable, Sendable {
         case loading
         case empty
+        case failed(String)
         case loaded(
             summary: StudySummaryData,
             decks: [StudyDeckRowData]
@@ -46,6 +47,15 @@ public struct StudyLandingContent: View {
             loadingView
         case .empty:
             emptyView
+        case .failed(let message):
+            ContentUnavailableView {
+                Label(L("Couldn't Load Decks"), systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(message)
+            } actions: {
+                Button(L("Try Again")) { Task { await onRefresh() } }
+                    .buttonStyle(.borderedProminent)
+            }
         case let .loaded(summary, decks):
             loadedScrollView(summary: summary, decks: decks)
         }

@@ -167,7 +167,9 @@ package struct TagsView: View {
                     .textInputAutocapitalization(.never)
                 Button(L("Cancel"), role: .cancel) {}
                 Button(L("Rename")) {
-                    Task { await renameTagAction(from: rename.original, to: renameNameBinding.wrappedValue) }
+                    // Read now: the alert has cleared `destination` by the time a task runs.
+                    let name = renameNameBinding.wrappedValue
+                    Task { await renameTagAction(from: rename.original, to: name) }
                 }
             } message: { rename in
                 Text("Enter a new name for \"\(rename.original)\". It will be updated on all notes that use it.", bundle: .module)

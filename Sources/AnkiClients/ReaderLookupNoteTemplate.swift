@@ -87,186 +87,92 @@ public struct ReaderLookupNotePayload: Sendable, Hashable {
     }
 }
 
-/// User-configured mapping from lookup-payload slots to the field names
-/// of their chosen notetype. Stored as JSON in Reader settings; survives
-/// notetype renames as long as the field names are stable.
+/// Where each part of a lookup goes in a new note. Stored as JSON in the
+/// dictionary settings.
 public struct ReaderLookupNoteTemplate: Codable, Hashable, Sendable {
+    public enum Part: String, CaseIterable, Codable, CodingKeyRepresentable, Sendable {
+        case term, reading, sentence
+        case definitions, definition1, definition2, definition3
+        case dictionaries, frequency, pitch, deinflection, matched, source, rules
+    }
+
     public var deckID: Int64?
     public var notetypeID: Int64?
-    public var termField: String
-    public var readingField: String
-    public var sentenceField: String
-    public var definition1Field: String
-    public var definition2Field: String
-    public var definition3Field: String
-    public var dictionariesField: String
-    public var frequencyField: String
-    public var pitchField: String
-    public var deinflectionField: String
-    public var matchedField: String
-    public var sourceField: String
-    public var rulesField: String
+    /// The note field of each part. A part without one is left out.
+    public var fields: [Part: String]
 
     public static let empty = Self()
 
-    public init(
-        deckID: Int64? = nil,
-        notetypeID: Int64? = nil,
-        termField: String = "",
-        readingField: String = "",
-        sentenceField: String = "",
-        definition1Field: String = "",
-        definition2Field: String = "",
-        definition3Field: String = "",
-        dictionariesField: String = "",
-        frequencyField: String = "",
-        pitchField: String = "",
-        deinflectionField: String = "",
-        matchedField: String = "",
-        sourceField: String = "",
-        rulesField: String = ""
-    ) {
+    public init(deckID: Int64? = nil, notetypeID: Int64? = nil, fields: [Part: String] = [:]) {
         self.deckID = deckID
         self.notetypeID = notetypeID
-        self.termField = termField
-        self.readingField = readingField
-        self.sentenceField = sentenceField
-        self.definition1Field = definition1Field
-        self.definition2Field = definition2Field
-        self.definition3Field = definition3Field
-        self.dictionariesField = dictionariesField
-        self.frequencyField = frequencyField
-        self.pitchField = pitchField
-        self.deinflectionField = deinflectionField
-        self.matchedField = matchedField
-        self.sourceField = sourceField
-        self.rulesField = rulesField
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case deckID, notetypeID
-        case termField, readingField, sentenceField
-        case definition1Field, definition2Field, definition3Field
-        case dictionariesField, frequencyField, pitchField
-        case deinflectionField, matchedField, sourceField, rulesField
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        deckID = try c.decodeIfPresent(Int64.self, forKey: .deckID)
-        notetypeID = try c.decodeIfPresent(Int64.self, forKey: .notetypeID)
-        termField = try c.decodeIfPresent(String.self, forKey: .termField) ?? ""
-        readingField = try c.decodeIfPresent(String.self, forKey: .readingField) ?? ""
-        sentenceField = try c.decodeIfPresent(String.self, forKey: .sentenceField) ?? ""
-        definition1Field = try c.decodeIfPresent(String.self, forKey: .definition1Field) ?? ""
-        definition2Field = try c.decodeIfPresent(String.self, forKey: .definition2Field) ?? ""
-        definition3Field = try c.decodeIfPresent(String.self, forKey: .definition3Field) ?? ""
-        dictionariesField = try c.decodeIfPresent(String.self, forKey: .dictionariesField) ?? ""
-        frequencyField = try c.decodeIfPresent(String.self, forKey: .frequencyField) ?? ""
-        pitchField = try c.decodeIfPresent(String.self, forKey: .pitchField) ?? ""
-        deinflectionField = try c.decodeIfPresent(String.self, forKey: .deinflectionField) ?? ""
-        matchedField = try c.decodeIfPresent(String.self, forKey: .matchedField) ?? ""
-        sourceField = try c.decodeIfPresent(String.self, forKey: .sourceField) ?? ""
-        rulesField = try c.decodeIfPresent(String.self, forKey: .rulesField) ?? ""
+        self.fields = fields
     }
 
     public func encodedString() -> String {
-        guard let data = try? JSONEncoder().encode(self),
-              let s = String(data: data, encoding: .utf8) else { return "" }
-        return s
+        guard let data = try? JSONEncoder().encode(self) else { return "" }
+        return String(decoding: data, as: UTF8.self)
     }
 
     public static func decode(from string: String) -> Self {
-        guard let data = string.data(using: .utf8),
-              let value = try? JSONDecoder().decode(Self.self, from: data) else { return .empty }
-        return value
+        (try? JSONDecoder().decode(Self.self, from: Data(string.utf8))) ?? .empty
     }
 
-    /// Drop any field name that no longer matches one of the notetype's
-    /// real fields. Called when the user changes notetype to clean up
-    /// orphans without forcing a full reset.
-    public mutating func clearInvalidFields(validFields: [String]) {
-        let valid = Set(validFields)
-        if !valid.contains(termField) { termField = "" }
-        if !valid.contains(readingField) { readingField = "" }
-        if !valid.contains(sentenceField) { sentenceField = "" }
-        if !valid.contains(definition1Field) { definition1Field = "" }
-        if !valid.contains(definition2Field) { definition2Field = "" }
-        if !valid.contains(definition3Field) { definition3Field = "" }
-        if !valid.contains(dictionariesField) { dictionariesField = "" }
-        if !valid.contains(frequencyField) { frequencyField = "" }
-        if !valid.contains(pitchField) { pitchField = "" }
-        if !valid.contains(deinflectionField) { deinflectionField = "" }
-        if !valid.contains(matchedField) { matchedField = "" }
-        if !valid.contains(sourceField) { sourceField = "" }
-        if !valid.contains(rulesField) { rulesField = "" }
+    /// Forgets the fields another note type does not have.
+    public mutating func keepFields(in names: [String]) {
+        fields = fields.filter { names.contains($0.value) }
     }
 
-    public func makeDraft(
-        payload: ReaderLookupNotePayload,
-        fallbackDeckID: Int64?,
-        sourceDescription: String
-    ) -> AddNoteDraft {
-        var fieldValues: [String: String] = [:]
-        let definitions = payload.normalizedDefinitions
-
-        func assign(_ fieldName: String, _ value: String?) {
-            guard !fieldName.isEmpty,
-                  let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !trimmed.isEmpty else { return }
-            fieldValues[fieldName] = trimmed
+    public func makeDraft(payload: ReaderLookupNotePayload) -> AddNoteDraft {
+        var values: [String: String] = [:]
+        if fields.isEmpty {
+            // Nothing chosen yet: the word in front and its meaning behind,
+            // under the field names the usual note types have.
+            for name in ["Front", "Text", "Expression", "Word"] { values[name] = Self.html(payload.term) }
+            for name in ["Back", "Extra", "Meaning", "Definition"] { values[name] = payload.html(for: .definitions) }
+            values["Reading"] = payload.html(for: .reading)
+            values["Sentence"] = payload.html(for: .sentence)
+        } else {
+            for part in Part.allCases {
+                guard let name = fields[part], let html = payload.html(for: part) else { continue }
+                values[name] = values[name].map { $0 + "<br>" + html } ?? html
+            }
         }
+        return AddNoteDraft(deckID: deckID, notetypeID: notetypeID, fieldValues: values)
+    }
 
-        assign(termField, payload.term)
-        assign(readingField, payload.reading)
-        assign(sentenceField, payload.sentence)
-        assign(definition1Field, definitions[safe: 0])
-        assign(definition2Field, definitions[safe: 1])
-        assign(definition3Field, definitions[safe: 2])
-        assign(dictionariesField, payload.dictionaries)
-        assign(frequencyField, payload.frequency)
-        assign(pitchField, payload.pitch)
-        assign(deinflectionField, payload.deinflection)
-        assign(matchedField, payload.matched)
-        assign(sourceField, payload.source)
-        assign(rulesField, payload.rules)
-
-        // No mapping configured yet: best-effort fallback to common
-        // basic-notetype field names so the user still gets *some* note,
-        // not an empty one. Once they set up the mapping properly the
-        // assigned-by-name path above takes over.
-        if fieldValues.isEmpty {
-            let resolvedSentence = payload.sentence?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .nilIfBlank ?? payload.term
-            fieldValues = [
-                "Front": payload.term,
-                "Text": payload.term,
-                "Expression": payload.term,
-                "Sentence": resolvedSentence,
-                "Back": sourceDescription,
-                "Source": sourceDescription,
-                "Extra": sourceDescription,
-            ]
-        }
-
-        return AddNoteDraft(
-            deckID: deckID ?? fallbackDeckID,
-            notetypeID: notetypeID,
-            fieldValues: fieldValues
-        )
+    /// Note fields hold HTML, and a lookup is plain text.
+    fileprivate static func html(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\n", with: "<br>")
     }
 }
 
-private extension Array {
-    subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
-    }
-}
-
-private extension String {
-    var nilIfBlank: String? {
-        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
+private extension ReaderLookupNotePayload {
+    func html(for part: ReaderLookupNoteTemplate.Part) -> String? {
+        let definitions = normalizedDefinitions
+        func definition(_ index: Int) -> String? {
+            definitions.indices.contains(index) ? definitions[index] : nil
+        }
+        let text = switch part {
+        case .term: term
+        case .reading: reading
+        case .sentence: sentence
+        case .definitions: definitions.joined(separator: "\n")
+        case .definition1: definition(0)
+        case .definition2: definition(1)
+        case .definition3: definition(2)
+        case .dictionaries: dictionaries
+        case .frequency: frequency
+        case .pitch: pitch
+        case .deinflection: deinflection
+        case .matched: matched
+        case .source: source
+        case .rules: rules
+        }
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return ReaderLookupNoteTemplate.html(text)
     }
 }

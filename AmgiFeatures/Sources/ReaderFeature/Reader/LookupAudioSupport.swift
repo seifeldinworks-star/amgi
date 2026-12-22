@@ -130,23 +130,26 @@ enum LookupAudioResolver {
         var audioSources: [Item]
     }
 
+    /// Everything but these is escaped: a `&` or `+` in a word is not the URL's own.
+    private static let valueCharacters = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+    )
+
+    static func url(term: String, reading: String?, template: String) -> URL? {
+        func escaped(_ value: String) -> String {
+            value.addingPercentEncoding(withAllowedCharacters: valueCharacters) ?? value
+        }
+        return URL(string: LookupAudioDefaults.resolvedTemplate(template)
+            .replacingOccurrences(of: "{term}", with: escaped(term))
+            .replacingOccurrences(of: "{reading}", with: escaped(reading ?? term)))
+    }
+
     static func resolve(
         term: String,
         reading: String?,
         template: String
     ) async -> URL? {
-        let resolvedTemplate = LookupAudioDefaults.resolvedTemplate(template)
-        let target = resolvedTemplate
-            .replacingOccurrences(
-                of: "{term}",
-                with: term.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? term
-            )
-            .replacingOccurrences(
-                of: "{reading}",
-                with: (reading ?? term).addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? (reading ?? term)
-            )
-
-        guard let url = URL(string: target) else { return nil }
+        guard let url = url(term: term, reading: reading, template: template) else { return nil }
 
         do {
             let (data, _) = try await URLSession.shared.data(from: url)

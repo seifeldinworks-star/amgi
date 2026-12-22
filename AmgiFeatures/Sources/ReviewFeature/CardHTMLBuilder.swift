@@ -69,7 +69,6 @@ extension CardWebView {
     /// a <script> tag in the page source – eliminating </script> injection risk.
     static func showCardScript(
         processedHTML: String,
-        prefetchHTML: String?,
         cardCSS: String,
         isAnswerSide: Bool,
         lookupPopupEnabled: Bool,
@@ -78,8 +77,7 @@ extension CardWebView {
         autoplayEnabled: Bool,
         replayMode: String,
         answerRepeatsFront: Bool,
-        alignTop: Bool,
-        cardPaddingBottom: Int
+        alignTop: Bool
     ) -> String {
         let htmlLit = jsStringLiteral(processedHTML)
         let cssLit = jsStringLiteral(cardCSS)
@@ -89,10 +87,9 @@ extension CardWebView {
         let applyCSS = "amgiSetCardCSS(\(cssLit));"
 
         if isAnswerSide {
-            return applyCSS + "_showAnswer(\(htmlLit),\(jsStringLiteral(bodyClass)),\(autoplay),\(jsStringLiteral(replayMode)),\(alignTopStr),\(cardPaddingBottom),\(lookupEnabled),\(dictionaryScanLength),\(answerRepeatsFront)" + ");"
+            return applyCSS + "_showAnswer(\(htmlLit),\(jsStringLiteral(bodyClass)),\(autoplay),\(jsStringLiteral(replayMode)),\(alignTopStr),\(lookupEnabled),\(dictionaryScanLength),\(answerRepeatsFront)" + ");"
         } else {
-            let prefetchLit = jsStringLiteral(prefetchHTML ?? "")
-            return applyCSS + "_showQuestion(\(htmlLit),\(prefetchLit),\(jsStringLiteral(bodyClass)),\(autoplay),\(jsStringLiteral(replayMode)),\(alignTopStr),\(cardPaddingBottom),\(lookupEnabled),\(dictionaryScanLength)" + ");"
+            return applyCSS + "_showQuestion(\(htmlLit),\(jsStringLiteral(bodyClass)),\(autoplay),\(jsStringLiteral(replayMode)),\(alignTopStr),\(lookupEnabled),\(dictionaryScanLength)" + ");"
         }
     }
 
@@ -112,8 +109,7 @@ extension CardWebView {
     /// Converts Anki `[sound:filename.ext]` markers to a hidden `<audio>` + styled play button.
     static func expandSoundTags(
         _ html: String,
-        isDarkMode: Bool,
-        showReplayButtons: Bool
+        isDarkMode: Bool
     ) -> String {
         // Pattern: [sound:anything_without_closing_bracket]
         guard let regex = soundTagRegex else { return html }
@@ -126,13 +122,8 @@ extension CardWebView {
                   let filenameRange = Range(match.range(at: 1), in: result) else { continue }
             let filename = String(result[filenameRange])
             let encoded = filename.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? filename
-            let replacement: String
-            if showReplayButtons {
-                let iconHTML = audioButtonIconHTML(systemName: "play.circle", alt: L("Play"), isDarkMode: isDarkMode)
-                replacement = "<span class=\"sound-btn\"><audio class=\"anki-sound-audio\" src=\"\(encoded)\" preload=\"auto\"></audio><a class=\"replay-button replay-btn soundLink\" href=\"#\" draggable=\"false\" onclick=\"return playSound(this)\">\(iconHTML)</a></span>"
-            } else {
-                replacement = "<span class=\"sound-btn\"><audio class=\"anki-sound-audio\" src=\"\(encoded)\" preload=\"auto\"></audio></span>"
-            }
+            let iconHTML = audioButtonIconHTML(systemName: "play.circle", alt: L("Play"), isDarkMode: isDarkMode)
+            let replacement = "<span class=\"sound-btn\"><audio class=\"anki-sound-audio\" src=\"\(encoded)\" preload=\"auto\"></audio><a class=\"replay-button replay-btn soundLink\" href=\"#\" draggable=\"false\" onclick=\"return playSound(this)\">\(iconHTML)</a></span>"
             result.replaceSubrange(matchRange, with: replacement)
         }
         return result
@@ -140,8 +131,7 @@ extension CardWebView {
 
     static func expandTTSTags(
         in html: String,
-        isDarkMode: Bool,
-        showReplayButtons: Bool
+        isDarkMode: Bool
     ) -> String {
         guard let regex = ttsTagRegex else { return html }
 
@@ -160,13 +150,8 @@ extension CardWebView {
             let voices = options["voices"] ?? ""
             let speed = options["speed"] ?? ""
 
-            let replacement: String
-            if showReplayButtons {
-                let iconHTML = audioButtonIconHTML(systemName: "play.circle", alt: L("Speak"), isDarkMode: isDarkMode)
-                replacement = "<a class=\"replay-button replay-btn tts-btn\" href=\"#\" draggable=\"false\" data-tts-text=\"\(htmlAttributeEscaped(spokenText))\" data-tts-lang=\"\(htmlAttributeEscaped(lang))\" data-tts-voices=\"\(htmlAttributeEscaped(voices))\" data-tts-speed=\"\(htmlAttributeEscaped(speed))\" onclick=\"return amgiSpeakTts(this)\">\(iconHTML)</a>"
-            } else {
-                replacement = ""
-            }
+            let iconHTML = audioButtonIconHTML(systemName: "play.circle", alt: L("Speak"), isDarkMode: isDarkMode)
+            let replacement = "<a class=\"replay-button replay-btn tts-btn\" href=\"#\" draggable=\"false\" data-tts-text=\"\(htmlAttributeEscaped(spokenText))\" data-tts-lang=\"\(htmlAttributeEscaped(lang))\" data-tts-voices=\"\(htmlAttributeEscaped(voices))\" data-tts-speed=\"\(htmlAttributeEscaped(speed))\" onclick=\"return amgiSpeakTts(this)\">\(iconHTML)</a>"
 
             result.replaceSubrange(matchRange, with: replacement)
         }

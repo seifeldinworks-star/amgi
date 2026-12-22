@@ -81,6 +81,10 @@ struct BrowseSearchTests {
             await model.refresh()
             #expect(model.notes.count == 99)
 
+            // Coming back from a note runs the same search again.
+            await model.performSearch(debounce: .zero)
+            #expect(model.notes.count == 99)
+
             await model.loadNextPage()
             #expect(model.notes.last?.id == NoteID(120))
             #expect(!model.hasMorePages)

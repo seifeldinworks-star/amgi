@@ -18,23 +18,10 @@ import ReviewCore
 /// encode states the screen has no rendering for — two editors asking to show
 /// at once, or a lookup raised behind one.
 ///
-/// It also retires `ReviewLookupQuery`: the toolbar's "Look Up" opens the
-/// popup with no query yet, which `.sheet(item:)` could only express by
-/// wrapping the string in an `Identifiable` box. Presence is the case here,
-/// so `.lookup("")` is a perfectly good presented state.
+/// The toolbar's "Look Up" opens the popup with no word yet: `.lookup("")`.
 @CasePathable
 enum ReviewDestination {
     case editNote(NoteRecord)
     case editTemplate(ReviewSession.TemplateTarget)
-    case lookup(String)
-}
-
-extension Optional where Wrapped == ReviewDestination {
-    var lookupText: String? {
-        get {
-            guard case .lookup(let text) = self else { return nil }
-            return text
-        }
-        set { self = newValue.map(ReviewDestination.lookup) }
-    }
+    case lookup(String, sentence: String? = nil)
 }

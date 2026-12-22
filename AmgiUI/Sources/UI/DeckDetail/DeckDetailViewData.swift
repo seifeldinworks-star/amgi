@@ -50,5 +50,6 @@ public struct DeckDetailViewData: Equatable, Sendable {
 /// `DeckDetailScreen` should render skeleton chrome.
 public enum DeckDetailViewState: Equatable, Sendable {
     case loading
+    case failed(String)
     case loaded(DeckDetailViewData)
 }

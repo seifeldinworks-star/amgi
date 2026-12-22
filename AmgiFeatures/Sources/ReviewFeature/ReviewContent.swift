@@ -48,6 +48,11 @@ struct ReviewContent: View {
     @State private var isCardMenuOpen = false
     @Environment(\.scenePhase) private var scenePhase
 
+    private var lookup: (query: String, sentence: String?)? {
+        guard case .lookup(let query, let sentence) = destination else { return nil }
+        return (query, sentence)
+    }
+
     private var keyboardActive: Bool {
         destination == nil && !confirmDeleteNote
     }
@@ -55,7 +60,7 @@ struct ReviewContent: View {
     /// Something other than the card has the user's attention.
     private var isCardCovered: Bool {
         !keyboardActive || showRenderModeSheet || isCardMenuOpen || cardActions.isPresenting || scenePhase != .active
-            || session.answerError != nil || session.requeueError != nil
+            || session.failure != nil
     }
 
     private var matchesCard: Bool {
@@ -88,7 +93,7 @@ struct ReviewContent: View {
                         showNextReviewTime: showNextReviewTime,
                         lookupHighlight: lookupHighlight,
                         shortcutsEnabled: keyboardActive,
-                        lookupQuery: $destination.lookupText,
+                        destination: $destination,
                         showRenderModeSheet: $showRenderModeSheet
                     )
                 }
@@ -142,10 +147,8 @@ struct ReviewContent: View {
             .cardChromeToolbar(session: session, enabled: matchesCard)
             #endif
             .sheet(item: $destination.editNote) { note in
-                NavigationStack {
-                    NoteEditorView(note: note) {
-                        Task { await session.refreshAfterEdit() }
-                    }
+                NoteEditingDestinationView(note: note, embedInNavigationStack: true) {
+                    Task { await session.refreshAfterEdit() }
                 }
             }
             .sheet(item: $destination.editTemplate) { target in
@@ -161,7 +164,8 @@ struct ReviewContent: View {
             .sheet(isPresented: Binding($destination.lookup), onDismiss: { lookupHighlight.clear() }) {
                 if let lookupPopup {
                     lookupPopup.popup(
-                        query: destination.lookupText ?? "",
+                        query: lookup?.query ?? "",
+                        sentence: lookup?.sentence,
                         onMatched: { lookupHighlight.show(matched: $0) },
                         onDismiss: { destination = nil }
                     )

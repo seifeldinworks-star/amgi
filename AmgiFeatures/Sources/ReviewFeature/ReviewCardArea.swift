@@ -36,7 +36,7 @@ struct ReviewCardArea: View {
     let showNextReviewTime: Bool
     let lookupHighlight: LookupHighlight
     let shortcutsEnabled: Bool
-    @Binding var lookupQuery: String?
+    @Binding var destination: ReviewDestination?
     @Binding var showRenderModeSheet: Bool
 
     @Environment(\.palette) private var palette
@@ -209,23 +209,27 @@ struct ReviewCardArea: View {
                     replayMode: replayMode(isBack: isBack),
                     answerRepeatsFront: session.answerRepeatsFront,
                     openLinksExternally: openLinksExternally,
-                    lookupPopupEnabled: tapLookup && !session.requiresTypedAnswerInput,
+                    lookupPopupEnabled: canLookUp,
                     dictionaryScanLength: dictionaryScanLength,
                     lookupHighlight: lookupHighlight,
                     contentAlignment: CardWebViewContentAlignment(rawValue: cardContentAlignment) ?? .center,
                     bottomContentInset: controlsHeight,
-                    onAudioStateChange: { playing in session.updateAudioPlaying(playing) },
-                    onCardBackgroundColorChange: { color, isDark in
-                        session.updateCardChrome(color: color, isDark: isDark)
-                    },
-                    // No tap-lookup while the typed-answer input is up — the
-                    // dictionary would hand over the answer to be typed.
-                    onLookupRequested: tapLookup && !session.requiresTypedAnswerInput ? { text, _, _ in
-                        if let text, !text.isEmpty { lookupQuery = text }
-                    } : nil,
-                    onShowAnswerRequested: { session.revealAnswer() }
+                    onEvent: handle
                 )
             }
+        }
+    }
+
+    /// Not while the typed-answer input is up: the dictionary would hand over
+    /// the answer to be typed.
+    private var canLookUp: Bool { tapLookup && !session.requiresTypedAnswerInput }
+
+    private func handle(_ event: CardWebEvent) {
+        switch event {
+        case .audioPlaying(let playing): session.updateAudioPlaying(playing)
+        case .background(let color, let isDark): session.updateCardChrome(color: color, isDark: isDark)
+        case .lookup(let word, let sentence): if canLookUp { destination = .lookup(word, sentence: sentence) }
+        case .showAnswer: session.revealAnswer()
         }
     }
 

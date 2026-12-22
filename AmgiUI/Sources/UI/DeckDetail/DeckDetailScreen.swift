@@ -22,6 +22,7 @@ import Theme
 ///   • InsightsCard
 public struct DeckDetailScreen<HeatmapSlot: View>: View {
     public enum Action: Equatable, Sendable {
+        case retry
         case studyNow
         case rebuild
         case emptyDeck
@@ -45,19 +46,32 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
     }
 
     public var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                heroSection
-                statsSection
-                ctaSection
-                customStudySection
-                subdecksSection
-                heatmapSection
-                insightsSection
+        Group {
+            if case .failed(let message) = state {
+                ContentUnavailableView {
+                    Label(L("Couldn't Load This Deck"), systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(message)
+                } actions: {
+                    Button(L("Try Again")) { onAction(.retry) }
+                        .buttonStyle(.borderedProminent)
+                }
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 18) {
+                        heroSection
+                        statsSection
+                        ctaSection
+                        customStudySection
+                        subdecksSection
+                        heatmapSection
+                        insightsSection
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 6)
+                    .padding(.bottom, 32)
+                }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 6)
-            .padding(.bottom, 32)
         }
         .background(palette.background.ignoresSafeArea())
     }
@@ -67,7 +81,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
     @ViewBuilder
     private var heroSection: some View {
         switch state {
-        case .loading:
+        case .loading, .failed:
             DeckHero(title: L("Deck name"), subtitle: L("Last studied recently"), tone: palette.border, deckName: "📚", isFiltered: false)
                 .redacted(reason: .placeholder)
         case .loaded(let data):
@@ -84,7 +98,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
     @ViewBuilder
     private var statsSection: some View {
         switch state {
-        case .loading:
+        case .loading, .failed:
             DeckDetailTile(data: .zero)
                 .redacted(reason: .placeholder)
         case .loaded(let data):
@@ -95,7 +109,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
     @ViewBuilder
     private var ctaSection: some View {
         switch state {
-        case .loading:
+        case .loading, .failed:
             DeckStudyButton(isDisabled: true, onTap: {})
         case .loaded(let data):
             DeckStudyButton(isDisabled: data.isEmpty) { onAction(.studyNow) }

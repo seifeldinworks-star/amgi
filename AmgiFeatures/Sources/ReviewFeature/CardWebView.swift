@@ -17,6 +17,16 @@ import AVFoundation
 import AmgiCardWeb
 
 
+/// What a card tells the screen around it.
+enum CardWebEvent {
+    case audioPlaying(Bool)
+    case background(Color, isDark: Bool)
+    /// A tap on a word, with the sentence it stands in.
+    case lookup(String, sentence: String?)
+    /// The template asked for the answer itself, with `pycmd('ans')`.
+    case showAnswer
+}
+
 @MainActor
 struct CardWebView {
     @Environment(\.colorScheme) private var colorScheme
@@ -30,18 +40,13 @@ struct CardWebView {
     let stopAudioRequestID: Int
     let replayMode: CardWebViewReplayMode
     let answerRepeatsFront: Bool
-    let showInlineAudioReplayButtons: Bool
     let openLinksExternally: Bool
     let lookupPopupEnabled: Bool
     let dictionaryScanLength: Int
     let lookupHighlight: LookupHighlight
-    let prefetchHTML: String?
     let contentAlignment: CardWebViewContentAlignment
     let bottomContentInset: CGFloat
-    let onAudioStateChange: ((Bool) -> Void)?
-    let onCardBackgroundColorChange: ((Color, Bool) -> Void)?
-    let onLookupRequested: ((String?, String?, CGPoint) -> Void)?
-    let onShowAnswerRequested: (() -> Void)?
+    let onEvent: (CardWebEvent) -> Void
 
     init(
         html: String,
@@ -53,18 +58,13 @@ struct CardWebView {
         stopAudioRequestID: Int = 0,
         replayMode: CardWebViewReplayMode = .question,
         answerRepeatsFront: Bool = true,
-        showInlineAudioReplayButtons: Bool = true,
         openLinksExternally: Bool = true,
         lookupPopupEnabled: Bool = false,
         dictionaryScanLength: Int = 16,
         lookupHighlight: LookupHighlight = LookupHighlight(),
-        prefetchHTML: String? = nil,
         contentAlignment: CardWebViewContentAlignment = .center,
         bottomContentInset: CGFloat = 0,
-        onAudioStateChange: ((Bool) -> Void)? = nil,
-        onCardBackgroundColorChange: ((Color, Bool) -> Void)? = nil,
-        onLookupRequested: ((String?, String?, CGPoint) -> Void)? = nil,
-        onShowAnswerRequested: (() -> Void)? = nil
+        onEvent: @escaping (CardWebEvent) -> Void = { _ in }
     ) {
         self.html = html
         self.cardCSS = cardCSS
@@ -75,46 +75,32 @@ struct CardWebView {
         self.stopAudioRequestID = stopAudioRequestID
         self.replayMode = replayMode
         self.answerRepeatsFront = answerRepeatsFront
-        self.showInlineAudioReplayButtons = showInlineAudioReplayButtons
         self.openLinksExternally = openLinksExternally
         self.lookupPopupEnabled = lookupPopupEnabled
         self.dictionaryScanLength = dictionaryScanLength
         self.lookupHighlight = lookupHighlight
-        self.prefetchHTML = prefetchHTML
         self.contentAlignment = contentAlignment
         self.bottomContentInset = bottomContentInset
-        self.onAudioStateChange = onAudioStateChange
-        self.onCardBackgroundColorChange = onCardBackgroundColorChange
-        self.onLookupRequested = onLookupRequested
-        self.onShowAnswerRequested = onShowAnswerRequested
+        self.onEvent = onEvent
     }
 
     func makeCoordinator() -> CardWebViewCoordinator {
-        CardWebViewCoordinator(
-            onAudioStateChange: onAudioStateChange,
-            onCardBackgroundColorChange: onCardBackgroundColorChange,
-            onLookupRequested: onLookupRequested,
-            onShowAnswerRequested: onShowAnswerRequested
-        )
+        CardWebViewCoordinator()
     }
 
     func makeWebView(coordinator: CardWebViewCoordinator) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.setURLSchemeHandler(CardAssetScheme(), forURLScheme: CardAssetPath.scheme)
-        config.userContentController.add(coordinator, name: "amgiAudioState")
-        config.userContentController.add(coordinator, contentWorld: CardWebViewCoordinator.linkWorld, name: "amgiOpenLink")
+        for message in CardWebViewCoordinator.Message.allCases {
+            config.userContentController.add(coordinator, contentWorld: message.world, name: message.rawValue)
+        }
         config.userContentController.addUserScript(WKUserScript(
             source: CardWebViewCoordinator.linkTapScript,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false,
             in: CardWebViewCoordinator.linkWorld
         ))
-        config.userContentController.add(coordinator, name: "amgiSpeakTts")
-        config.userContentController.add(coordinator, name: "amgiStopTts")
-        config.userContentController.add(coordinator, name: "amgiCardTheme")
-        config.userContentController.add(coordinator, name: "amgiLookupText")
-        config.userContentController.add(coordinator, name: "amgiShowAnswer")
 
         config.userContentController.addUserScript(WKUserScript(
             source: LookupExtractionScript.source,
@@ -137,13 +123,10 @@ struct CardWebView {
 
     static func dismantleWebView(_ webView: WKWebView, coordinator: CardWebViewCoordinator) {
         webView.evaluateJavaScript("window.amgiStopAllAudio && window.amgiStopAllAudio();")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiAudioState")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiOpenLink", contentWorld: CardWebViewCoordinator.linkWorld)
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiSpeakTts")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiStopTts")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiCardTheme")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiLookupText")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiShowAnswer")
+        for message in CardWebViewCoordinator.Message.allCases {
+            webView.configuration.userContentController
+                .removeScriptMessageHandler(forName: message.rawValue, contentWorld: message.world)
+        }
         coordinator.stopTTS()
     }
 
@@ -157,12 +140,13 @@ struct CardWebView {
         // paying that cost on every render and usually throwing it away.
         // `ReviewContent` reads a dozen `session.*` properties, so an
         // audio-state flip, an undo, or a flag tap each used to run all three.
-        // `html`, `isDarkMode`, and `showInlineAudioReplayButtons` are its only
-        // inputs, so they discriminate exactly as well.
+        // `html` and `isDarkMode` are its only inputs, so they discriminate
+        // exactly as well.
         let pageSignature = "\(isDarkMode)"
-        let contentSignature = "\(autoplayEnabled)|\(isAnswerSide)|\(lookupPopupEnabled)|\(dictionaryScanLength)|\(replayMode.rawValue)|\(answerRepeatsFront)|\(cardOrdinal)|\(alignTop)|\(showInlineAudioReplayButtons)|\(cardCSS.hashValue)|\(html.hashValue)|\(prefetchHTML?.hashValue ?? 0)"
+        let contentSignature = "\(autoplayEnabled)|\(isAnswerSide)|\(lookupPopupEnabled)|\(dictionaryScanLength)|\(replayMode.rawValue)|\(answerRepeatsFront)|\(cardOrdinal)|\(alignTop)|\(cardCSS.hashValue)|\(html.hashValue)"
 
         // Bookkeeping that has to track every render, expensive or not.
+        coordinator.onEvent = onEvent
         coordinator.openLinksExternally = openLinksExternally
         coordinator.currentWebView = webView
         webView.overrideUserInterfaceStyle = isDarkMode ? .dark : .light
@@ -185,23 +169,16 @@ struct CardWebView {
             // The Rust renderer keeps these tags literal; the client must expand them.
             let processedHTML = Self.deferCardScripts(in:
                 Self.expandTTSTags(
-                    in: Self.expandSoundTags(
-                        html,
-                        isDarkMode: isDarkMode,
-                        showReplayButtons: showInlineAudioReplayButtons
-                    ),
-                    isDarkMode: isDarkMode,
-                    showReplayButtons: showInlineAudioReplayButtons
+                    in: Self.expandSoundTags(html, isDarkMode: isDarkMode),
+                    isDarkMode: isDarkMode
                 )
             )
-            let cardPaddingBottom = 0
             let bodyClass = Self.bodyClasses(cardOrdinal: cardOrdinal, isDarkMode: isDarkMode)
 
             // Build the JS call that shows the card – passed via evaluateJavaScript so
             // HTML content never lives inside a <script> literal in the page source.
             let showCardScript = Self.showCardScript(
                 processedHTML: processedHTML,
-                prefetchHTML: prefetchHTML,
                 cardCSS: cardCSS,
                 isAnswerSide: isAnswerSide,
                 lookupPopupEnabled: lookupPopupEnabled,
@@ -210,8 +187,7 @@ struct CardWebView {
                 autoplayEnabled: autoplayEnabled,
                 replayMode: replayMode.rawValue,
                 answerRepeatsFront: answerRepeatsFront,
-                alignTop: alignTop,
-                cardPaddingBottom: cardPaddingBottom
+                alignTop: alignTop
             )
             // Only when the card content actually changes. Unconditionally,
             // any unrelated re-render — including the audio callback writing
