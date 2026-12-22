@@ -81,6 +81,34 @@
     "10m" : {
       "shouldTranslate" : false
     },
+    "A maximum interval of less than 6 months is not recommended." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大間隔を 6 か月未満にすることは推奨されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6개월보다 짧은 최대 간격은 권장되지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不建议设置短于 6 个月的最大间隔。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最長間隔不建議設定低於 6 個月。"
+          }
+        }
+      }
+    },
     "Add Note…" : {
       "localizations" : {
         "ja" : {
@@ -165,58 +193,58 @@
         }
       }
     },
-    "Additional cards: %lld" : {
+    "Additional cards" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "追加カード: %lld"
+            "value" : "追加カード"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "추가 카드: %lld"
+            "value" : "추가 카드"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "额外卡片：%lld"
+            "value" : "额外卡片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "額外卡片：%lld"
+            "value" : "額外卡片"
           }
         }
       }
     },
-    "Advanced (SM-2)" : {
+    "Advanced" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高度な設定（SM-2）"
+            "value" : "高度な設定"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "고급 (SM-2)"
+            "value" : "고급"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高级（SM-2）"
+            "value" : "高级"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高階（SM-2）"
+            "value" : "進階選項"
           }
         }
       }
@@ -469,6 +497,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "應用到子牌組"
+          }
+        }
+      }
+    },
+    "Audio" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音訊"
           }
         }
       }
@@ -1313,6 +1369,34 @@
         }
       }
     },
+    "Date" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日付"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날짜"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
     "Day, then deck" : {
       "localizations" : {
         "ja" : {
@@ -1341,30 +1425,30 @@
         }
       }
     },
-    "Days: %lld" : {
+    "Days" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日数: %lld"
+            "value" : "日数"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "일수: %lld"
+            "value" : "일수"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "天数：%lld"
+            "value" : "天数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "天數：%lld"
+            "value" : "天數"
           }
         }
       }
@@ -1789,30 +1873,30 @@
         }
       }
     },
-    "Easy interval: %dd" : {
+    "Easy interval (days)" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[簡単] の間隔: %d 日"
+            "value" : "[簡単] の間隔（日）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "쉬움 복습간격: %d일"
+            "value" : "쉬움 복습간격 (일)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“简单”间隔：%d 天"
+            "value" : "“简单”间隔（天）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「簡單」間隔：%d 天"
+            "value" : "「簡單」間隔（天）"
           }
         }
       }
@@ -2489,30 +2573,30 @@
         }
       }
     },
-    "Graduating interval: %dd" : {
+    "Graduating interval (days)" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "習得後の間隔: %d 日"
+            "value" : "習得後の間隔（日）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "졸업 복습간격: %d일"
+            "value" : "졸업 복습간격 (일)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "毕业间隔：%d 天"
+            "value" : "毕业间隔（天）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "畢業間隔：%d 天"
+            "value" : "畢業間隔（天）"
           }
         }
       }
@@ -2597,6 +2681,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "歷史記憶保留率"
+          }
+        }
+      }
+    },
+    "Ignore reviews before a date" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定日より前の復習を除外"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "특정 날짜 이전의 복습 무시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忽略某日期前的复习记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忽略某日期前的複習歷程"
           }
         }
       }
@@ -3021,30 +3133,30 @@
         }
       }
     },
-    "Leech threshold: %d" : {
+    "Leech threshold" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リーチの判定回数: %d"
+            "value" : "リーチの判定回数"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leech 기준: %d"
+            "value" : "Leech 기준"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "记忆难点阈值：%d"
+            "value" : "记忆难点阈值"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "記憶難點閾值：%d"
+            "value" : "記憶難點閾值"
           }
         }
       }
@@ -3105,58 +3217,86 @@
         }
       }
     },
-    "Max answer seconds: %d" : {
+    "Many cards may become due when you save, and each moved card gets an entry in its review history. Use this rarely." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解答時間の上限（秒）: %d"
+            "value" : "保存すると大量のカードが期限を迎える可能性があり、移動した各カードに復習履歴が追加されます。必要な場合だけ使用してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최대 답변 시간(초): %d"
+            "value" : "저장하면 많은 카드가 복습 대상이 될 수 있고, 일정이 바뀐 카드마다 복습 기록이 추가됩니다. 꼭 필요할 때만 사용하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最长答题秒数：%d"
+            "value" : "保存后可能有大量卡片到期，并且每张改动的卡片都会添加一条复习记录。请节制使用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最長答題秒數：%d"
+            "value" : "儲存後可能有大量卡片到期，且每張變動的卡片都會新增一條複習記錄。請勿過度使用。"
           }
         }
       }
     },
-    "Maximum review interval: %dd" : {
+    "Max answer seconds" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最大間隔: %d 日"
+            "value" : "解答時間の上限（秒）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최대 복습간격: %d일"
+            "value" : "최대 답변 시간(초)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最大复习间隔：%d 天"
+            "value" : "最长答题秒数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最大複習間隔：%d 天"
+            "value" : "最長答題秒數"
+          }
+        }
+      }
+    },
+    "Maximum review interval (days)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大間隔（日）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 복습간격 (일)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大复习间隔（天）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大複習間隔（天）"
           }
         }
       }
@@ -3185,6 +3325,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已記住（期末）"
+          }
+        }
+      }
+    },
+    "Minimum interval (days)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最小間隔（日）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최소 복습주기 (일)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最小间隔（天）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最短間隔（天）"
           }
         }
       }
@@ -3497,30 +3665,30 @@
         }
       }
     },
-    "New cards/day: %d" : {
+    "New cards/day" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 日の新規カード: %d"
+            "value" : "1 日の新規カード"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "새 카드/일: %d"
+            "value" : "새 카드/일"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日新卡片：%d"
+            "value" : "每日新卡片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日新卡片：%d"
+            "value" : "每日新卡片"
           }
         }
       }
@@ -3581,30 +3749,30 @@
         }
       }
     },
-    "New/day: %lld" : {
+    "New interval after a lapse" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 日の新規: %lld"
+            "value" : "忘却後の間隔"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "새 카드/일: %lld"
+            "value" : "틀린 후 새 복습주기"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日新卡片：%lld"
+            "value" : "遗忘后的新间隔"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日新卡片：%lld"
+            "value" : "遺忘後的新間隔"
           }
         }
       }
@@ -4355,6 +4523,34 @@
         }
       }
     },
+    "Reschedule cards on change" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更時に復習予定を再計算する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기존 복습 일정 변경하기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改时将卡片重新排程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改同時重新排程卡片"
+          }
+        }
+      }
+    },
     "Retention vs cost" : {
       "localizations" : {
         "ja" : {
@@ -4523,86 +4719,58 @@
         }
       }
     },
-    "Reviews/day: %d" : {
+    "Reviews/day" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 日の復習: %d"
+            "value" : "1 日の復習"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "복습/일: %d"
+            "value" : "복습/일"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日复习：%d"
+            "value" : "每日复习"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日複習：%d"
+            "value" : "每日複習"
           }
         }
       }
     },
-    "Reviews/day: %lld" : {
+    "Check health when optimizing" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 日の復習: %lld"
+            "value" : "最適化時に学習データを診断する"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "복습/일: %lld"
+            "value" : "최적화 시 상태 확인"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日复习：%lld"
+            "value" : "优化时检查健康状况"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日複習：%lld"
-          }
-        }
-      }
-    },
-    "Run FSRS health check on save" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存時に FSRS のヘルスチェックを実行"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "저장할 때 FSRS 상태 점검 실행"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存时运行 FSRS 健康检查"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "儲存時執行 FSRS 健康檢查"
+            "value" : "最佳化時檢查健康情況"
           }
         }
       }
@@ -4971,30 +5139,30 @@
         }
       }
     },
-    "Simulator needs FSRS weights" : {
+    "Skip question when replaying answer" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "シミュレーターには FSRS の重みが必要です"
+            "value" : "解答面で音声を再生するときは問題面を省く"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시뮬레이터에 FSRS 가중치가 필요합니다"
+            "value" : "답변 재생할 때 질문 건너뛰기"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "模拟器需要 FSRS 权重"
+            "value" : "重播答案时跳过问题"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "模擬器需要 FSRS 權重"
+            "value" : "重播答案時略過問題"
           }
         }
       }
@@ -5023,6 +5191,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以空格或逗號分隔的引數"
+          }
+        }
+      }
+    },
+    "Starting ease" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初期間隔係数"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초기 ease"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初始简易度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起始輕鬆度"
           }
         }
       }
@@ -5307,6 +5503,34 @@
         }
       }
     },
+    "This deck" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデッキ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 덱"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前牌组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前牌組"
+          }
+        }
+      }
+    },
     "this preset" : {
       "localizations" : {
         "ja" : {
@@ -5331,34 +5555,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此預設組"
-          }
-        }
-      }
-    },
-    "This preset has no weights yet. Run Optimize Weights first, or save the preset." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このプリセットにはまだ重みがありません。先に「重みを最適化」を実行するか、プリセットを保存してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 사전 설정에는 아직 가중치가 없습니다. 먼저 '가중치 최적화'를 실행하거나 사전 설정을 저장하세요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此预设配置还没有权重。请先运行“优化权重”，或保存预设配置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此預設組還沒有權重。請先執行「最佳化權重」，或儲存預設組。"
           }
         }
       }
@@ -5443,6 +5639,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天"
+          }
+        }
+      }
+    },
+    "Today only" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日のみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘만"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅限今日"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅限今天"
           }
         }
       }
@@ -5699,6 +5923,34 @@
         }
       }
     },
+    "With %lld new cards each day, the review limit should be at least %lld." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 日に新規カードを %1$lld 枚追加する場合、復習上限は %2$lld 以上にすることをおすすめします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매일 새로운 카드 %1$lld개를 추가한다면, 복습 최대치는 적어도 %2$lld개가 되어야 합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若每天新增 %1$lld 张新卡片，复习上限至少应设为 %2$lld。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若每天要學習 %1$lld 張新卡片，複習上限至少應設定為 %2$lld 張。"
+          }
+        }
+      }
+    },
     "Working…" : {
       "localizations" : {
         "ja" : {
@@ -5919,34 +6171,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "선택한 요일의 복습을 줄입니다. 복습은 앞뒤 날짜로 옮겨집니다."
-          }
-        }
-      }
-    },
-    "Desired retention (this deck only)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目标记忆保留率（仅此牌组）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目標記憶保留率（僅此牌組）"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目標保持率（このデッキのみ）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "목표 기억률(이 덱만)"
           }
         }
       }

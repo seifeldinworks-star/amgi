@@ -53,15 +53,17 @@ struct DeckConfigView: View {
                 onCreate: { await model.createPreset() },
                 onRename: { await model.renamePreset() },
                 onDelete: { Task { await model.deletePreset() } },
-                onDiscard: onDismiss
+                onDiscard: discard
             ))
-            .task { await model.loadConfig() }
+            // Also runs on the way back from the simulator, which must not
+            // lose what was changed before.
+            .task { if !model.hasLoadedConfig { await model.loadConfig() } }
     }
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button(L("Cancel")) { attemptDismiss() }
+            Button(L("Cancel")) { askOrDiscard(before: .close) }
         }
         ToolbarItem(placement: .confirmationAction) {
             Button(L("Save")) { Task { if await model.saveConfig() { onDismiss() } } }
@@ -83,6 +85,7 @@ struct DeckConfigView: View {
                 loadedSections
             }
         }
+        .scrollDismissesKeyboard(.immediately)
     }
 
     @ViewBuilder
@@ -95,11 +98,8 @@ struct DeckConfigView: View {
             canDeletePreset: model.canDeletePreset,
             isPresetMutating: model.isPresetMutating,
             hasLoadedConfig: model.hasLoadedConfig,
-            onSelect: { target in Task { await model.selectPreset(target) } },
-            onAdd: {
-                model.newPresetName = ""
-                model.destination = .prompt(.createPreset)
-            },
+            onSelect: { target in askOrDiscard(before: .selectPreset(target)) },
+            onAdd: { askOrDiscard(before: .addPreset) },
             onRename: {
                 model.renamePresetDraft = model.currentPresetName ?? ""
                 model.destination = .prompt(.renamePreset)
@@ -107,18 +107,22 @@ struct DeckConfigView: View {
             onDelete: { model.destination = .alert(.deletePresetConfirm) }
         )
         DailyLimitsSection(
-            newCardsPerDay: $model.newCardsPerDay,
-            reviewsPerDay: $model.reviewsPerDay,
+            newLimit: $model.newLimit,
+            reviewLimit: $model.reviewLimit,
             newCardsIgnoreReviewLimit: $model.newCardsIgnoreReviewLimit,
-            applyAllParentLimits: $model.applyAllParentLimits
+            applyAllParentLimits: $model.applyAllParentLimits,
+            recommendedReviewLimit: model.recommendedReviewLimit
         )
         NewCardsSection(
+            fsrsEnabled: model.fsrsEnabled,
             learningStepsText: $model.learningStepsText,
             graduatingGoodDays: $model.graduatingGoodDays,
             graduatingEasyDays: $model.graduatingEasyDays
         )
         LapsesSection(
+            fsrsEnabled: model.fsrsEnabled,
             relearningStepsText: $model.relearningStepsText,
+            minimumIntervalDays: $model.minimumLapseIntervalDays,
             leechThreshold: $model.leechThreshold,
             leechAction: $model.leechAction
         )
@@ -144,21 +148,18 @@ struct DeckConfigView: View {
             secondsToShowQuestion: $model.secondsToShowQuestion,
             secondsToShowAnswer: $model.secondsToShowAnswer,
             questionAction: $model.questionAction,
-            answerAction: $model.answerAction
-        )
-        AdvancedSection(
-            maximumReviewIntervalDays: $model.maximumReviewIntervalDays,
-            intervalMultiplierPercent: $model.intervalMultiplierPercent,
-            hardMultiplierPercent: $model.hardMultiplierPercent,
-            easyMultiplierPercent: $model.easyMultiplierPercent,
-            disableAutoplay: $model.disableAutoplay,
+            answerAction: $model.answerAction,
             waitForAudio: $model.waitForAudio
+        )
+        AudioSection(
+            disableAutoplay: $model.disableAutoplay,
+            skipQuestionWhenReplayingAnswer: $model.skipQuestionWhenReplayingAnswer
         )
         FsrsSection(
             fsrsEnabled: $model.fsrsEnabled,
-            deckHasOwnRetention: model.deckHasOwnRetention,
+            retentionScope: $model.desiredRetention.scope,
             desiredRetentionPercent: $model.desiredRetentionPercent,
-            historicalRetentionPercent: $model.historicalRetentionPercent,
+            rescheduleCards: $model.rescheduleCards,
             fsrsHealthCheck: $model.fsrsHealthCheck,
             fsrsWeightsText: $model.fsrsWeightsText,
             isOptimizingFsrs: model.isOptimizingFsrs,
@@ -168,6 +169,17 @@ struct DeckConfigView: View {
             onOpenSimulatorWorkload: { model.openSimulator(mode: .workload) },
             onOptimizeAll: { Task { await model.optimizeAllPresets() } }
         )
+        AdvancedSection(
+            fsrsEnabled: model.fsrsEnabled,
+            maximumReviewIntervalDays: $model.maximumReviewIntervalDays,
+            historicalRetentionPercent: $model.historicalRetentionPercent,
+            ignoreReviewsBefore: $model.ignoreReviewsBefore,
+            initialEasePercent: $model.initialEasePercent,
+            intervalMultiplierPercent: $model.intervalMultiplierPercent,
+            hardMultiplierPercent: $model.hardMultiplierPercent,
+            easyMultiplierPercent: $model.easyMultiplierPercent,
+            lapseMultiplierPercent: $model.lapseMultiplierPercent
+        )
         EasyDaysSection(
             fsrsEnabled: model.fsrsEnabled,
             easyDayPercentages: $model.easyDayPercentages
@@ -175,11 +187,23 @@ struct DeckConfigView: View {
         ApplySection(applyToChildren: $model.applyToChildren)
     }
 
-    private func attemptDismiss() {
+    private func askOrDiscard(before step: DiscardingStep) {
         if model.hasUnsavedChanges {
-            model.destination = .alert(.discardChanges)
+            model.destination = .alert(.discardChanges(before: step))
         } else {
+            discard(before: step)
+        }
+    }
+
+    private func discard(before step: DiscardingStep) {
+        switch step {
+        case .close:
             onDismiss()
+        case .selectPreset(let target):
+            Task { await model.selectPreset(target) }
+        case .addPreset:
+            model.newPresetName = ""
+            model.destination = .prompt(.createPreset)
         }
     }
 }

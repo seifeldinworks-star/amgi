@@ -216,6 +216,19 @@ import AnkiProto
         #expect(envelope.methodId == DeckConfigMethod.getDeckConfig)
     }
 
+    @Test func UpdateDeckConfigsRequest_leaves_out_an_earlier_days_limit() {
+        func sent(isActive: Bool) -> Anki_DeckConfig_DeckConfigsForUpdate.CurrentDeck.Limits {
+            UpdateDeckConfigsRequest(
+                targetDeckID: DeckID(1),
+                configs: [],
+                limits: .init(new: 30, newToday: 5, newTodayActive: isActive)
+            ).toProto().limits
+        }
+        #expect(sent(isActive: false).hasNewToday == false)
+        #expect(sent(isActive: false).new == 30)
+        #expect(sent(isActive: true).newToday == 5)
+    }
+
     @Test func updateDeckConfigs_dispatches_correctly() {
         let request = UpdateDeckConfigsRequest(targetDeckID: DeckID(1), configs: [])
         let envelope: Request<Void> = .updateDeckConfigs(request)

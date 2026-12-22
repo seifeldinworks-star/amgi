@@ -88,25 +88,45 @@ struct PresetSection: View {
 }
 
 struct DailyLimitsSection: View {
-    @Binding var newCardsPerDay: Int32
-    @Binding var reviewsPerDay: Int32
+    @Binding var newLimit: ScopedValue<Int>
+    @Binding var reviewLimit: ScopedValue<Int>
     @Binding var newCardsIgnoreReviewLimit: Bool
     @Binding var applyAllParentLimits: Bool
+    let recommendedReviewLimit: Int?
 
     var body: some View {
-        Section(L("Daily Limits")) {
-            Stepper(L("New cards/day: \(newCardsPerDay)"), value: $newCardsPerDay, in: 0...9999)
-            Stepper(L("Reviews/day: \(reviewsPerDay)"), value: $reviewsPerDay, in: 0...9999)
+        Section {
+            limitRow(L("New cards/day"), limit: $newLimit)
+            limitRow(L("Reviews/day"), limit: $reviewLimit)
             Toggle(L("New cards ignore review limit"), isOn: $newCardsIgnoreReviewLimit)
             Toggle(L("Apply all parent limits"), isOn: $applyAllParentLimits)
+        } header: {
+            Text("Daily Limits", bundle: .module)
+        } footer: {
+            if let recommendedReviewLimit {
+                Text("With \(newLimit.value) new cards each day, the review limit should be at least \(recommendedReviewLimit).", bundle: .module)
+            }
+        }
+    }
+
+    private func limitRow(_ label: String, limit: Binding<ScopedValue<Int>>) -> some View {
+        VStack(spacing: AmgiSpacing.sm) {
+            NumberRow(label: label, value: limit.value, in: 0...9999)
+            Picker(label, selection: limit.scope) {
+                Text("Preset", bundle: .module).tag(ScopedValue<Int>.Scope.preset)
+                Text("This deck", bundle: .module).tag(ScopedValue<Int>.Scope.deck)
+                Text("Today only", bundle: .module).tag(ScopedValue<Int>.Scope.today)
+            }
+            .pickerStyle(.segmented)
         }
     }
 }
 
 struct NewCardsSection: View {
+    let fsrsEnabled: Bool
     @Binding var learningStepsText: String
-    @Binding var graduatingGoodDays: Int32
-    @Binding var graduatingEasyDays: Int32
+    @Binding var graduatingGoodDays: Int
+    @Binding var graduatingEasyDays: Int
 
     var body: some View {
         Section(L("New Cards")) {
@@ -117,15 +137,19 @@ struct NewCardsSection: View {
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
-            Stepper(L("Graduating interval: \(graduatingGoodDays)d"), value: $graduatingGoodDays, in: 0...365)
-            Stepper(L("Easy interval: \(graduatingEasyDays)d"), value: $graduatingEasyDays, in: 0...365)
+            if !fsrsEnabled {
+                NumberRow(label: L("Graduating interval (days)"), value: $graduatingGoodDays, in: 0...36500)
+                NumberRow(label: L("Easy interval (days)"), value: $graduatingEasyDays, in: 0...36500)
+            }
         }
     }
 }
 
 struct LapsesSection: View {
+    let fsrsEnabled: Bool
     @Binding var relearningStepsText: String
-    @Binding var leechThreshold: Int32
+    @Binding var minimumIntervalDays: Int
+    @Binding var leechThreshold: Int
     @Binding var leechAction: LeechAction
 
     var body: some View {
@@ -137,7 +161,10 @@ struct LapsesSection: View {
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
-            Stepper(L("Leech threshold: \(leechThreshold)"), value: $leechThreshold, in: 1...9999)
+            if !fsrsEnabled {
+                NumberRow(label: L("Minimum interval (days)"), value: $minimumIntervalDays, in: 1...36500)
+            }
+            NumberRow(label: L("Leech threshold"), value: $leechThreshold, in: 1...9999)
             Picker(L("Leech action"), selection: $leechAction) {
                 Text("Suspend card", bundle: .module).tag(LeechAction.suspend)
                 Text("Tag only", bundle: .module).tag(LeechAction.tagOnly)
@@ -220,13 +247,13 @@ struct BurySection: View {
 
 struct TimerSection: View {
     @Binding var showTimer: Bool
-    @Binding var capAnswerTimeToSecs: Int32
+    @Binding var capAnswerTimeToSecs: Int
     @Binding var stopTimerOnAnswer: Bool
 
     var body: some View {
         Section(L("Answer timer")) {
             Toggle(L("Show answer timer"), isOn: $showTimer)
-            Stepper(L("Max answer seconds: \(capAnswerTimeToSecs)"), value: $capAnswerTimeToSecs, in: 5...600, step: 5)
+            NumberRow(label: L("Max answer seconds"), value: $capAnswerTimeToSecs, in: 1...7200)
             Toggle(L("Stop timer on answer"), isOn: $stopTimerOnAnswer)
         }
     }
@@ -237,6 +264,7 @@ struct AutoAdvanceSection: View {
     @Binding var secondsToShowAnswer: Double
     @Binding var questionAction: QuestionAction
     @Binding var answerAction: AnswerAction
+    @Binding var waitForAudio: Bool
 
     var body: some View {
         Section(L("Auto-advance")) {
@@ -265,53 +293,79 @@ struct AutoAdvanceSection: View {
                 Text("Answer Good", bundle: .module).tag(AnswerAction.answerGood)
                 Text("Show reminder", bundle: .module).tag(AnswerAction.showReminder)
             }
-        }
-    }
-}
-
-struct AdvancedSection: View {
-    @Binding var maximumReviewIntervalDays: Int32
-    @Binding var intervalMultiplierPercent: Double
-    @Binding var hardMultiplierPercent: Double
-    @Binding var easyMultiplierPercent: Double
-    @Binding var disableAutoplay: Bool
-    @Binding var waitForAudio: Bool
-
-    var body: some View {
-        Section(L("Advanced (SM-2)")) {
-            Stepper(L("Maximum review interval: \(maximumReviewIntervalDays)d"), value: $maximumReviewIntervalDays, in: 1...36500, step: 30)
-            LabeledSlider(
-                label: L("Interval multiplier"),
-                value: $intervalMultiplierPercent,
-                in: 50...200,
-                step: 1,
-                valueText: "\(Int(intervalMultiplierPercent))%"
-            )
-            LabeledSlider(
-                label: L("Hard multiplier"),
-                value: $hardMultiplierPercent,
-                in: 80...200,
-                step: 1,
-                valueText: "\(Int(hardMultiplierPercent))%"
-            )
-            LabeledSlider(
-                label: L("Easy multiplier"),
-                value: $easyMultiplierPercent,
-                in: 100...300,
-                step: 1,
-                valueText: "\(Int(easyMultiplierPercent))%"
-            )
-            Toggle(L("Disable autoplay audio"), isOn: $disableAutoplay)
             Toggle(L("Wait for audio before answering"), isOn: $waitForAudio)
         }
     }
 }
 
+struct AudioSection: View {
+    @Binding var disableAutoplay: Bool
+    @Binding var skipQuestionWhenReplayingAnswer: Bool
+
+    var body: some View {
+        Section(L("Audio")) {
+            Toggle(L("Disable autoplay audio"), isOn: $disableAutoplay)
+            Toggle(L("Skip question when replaying answer"), isOn: $skipQuestionWhenReplayingAnswer)
+        }
+    }
+}
+
+/// Shows only what the scheduler in use reads, as the desktop does.
+struct AdvancedSection: View {
+    let fsrsEnabled: Bool
+    @Binding var maximumReviewIntervalDays: Int
+    @Binding var historicalRetentionPercent: Double
+    @Binding var ignoreReviewsBefore: Date?
+    @Binding var initialEasePercent: Double
+    @Binding var intervalMultiplierPercent: Double
+    @Binding var hardMultiplierPercent: Double
+    @Binding var easyMultiplierPercent: Double
+    @Binding var lapseMultiplierPercent: Double
+
+    var body: some View {
+        Section {
+            NumberRow(label: L("Maximum review interval (days)"), value: $maximumReviewIntervalDays, in: 1...36500)
+            if fsrsEnabled {
+                fsrsRows
+            } else {
+                intervalRows
+            }
+        } header: {
+            Text("Advanced", bundle: .module)
+        } footer: {
+            if maximumReviewIntervalDays < 180 {
+                Text("A maximum interval of less than 6 months is not recommended.", bundle: .module)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var fsrsRows: some View {
+        PercentSlider(label: L("Historical retention"), percent: $historicalRetentionPercent, in: 50...100)
+        Toggle(L("Ignore reviews before a date"), isOn: Binding(
+            get: { ignoreReviewsBefore != nil },
+            set: { ignoreReviewsBefore = $0 ? .now : nil }
+        ))
+        if let date = Binding($ignoreReviewsBefore) {
+            DatePicker(L("Date"), selection: date, in: ...Date.now, displayedComponents: .date)
+        }
+    }
+
+    @ViewBuilder
+    private var intervalRows: some View {
+        PercentSlider(label: L("Starting ease"), percent: $initialEasePercent, in: 131...500)
+        PercentSlider(label: L("Easy multiplier"), percent: $easyMultiplierPercent, in: 100...500)
+        PercentSlider(label: L("Interval multiplier"), percent: $intervalMultiplierPercent, in: 50...200)
+        PercentSlider(label: L("Hard multiplier"), percent: $hardMultiplierPercent, in: 50...130)
+        PercentSlider(label: L("New interval after a lapse"), percent: $lapseMultiplierPercent, in: 0...100)
+    }
+}
+
 struct FsrsSection: View {
     @Binding var fsrsEnabled: Bool
-    let deckHasOwnRetention: Bool
+    @Binding var retentionScope: ScopedValue<Float>.Scope
     @Binding var desiredRetentionPercent: Double
-    @Binding var historicalRetentionPercent: Double
+    @Binding var rescheduleCards: Bool
     @Binding var fsrsHealthCheck: Bool
     @Binding var fsrsWeightsText: String
     let isOptimizingFsrs: Bool
@@ -322,25 +376,21 @@ struct FsrsSection: View {
     let onOptimizeAll: () -> Void
 
     var body: some View {
-        Section(L("FSRS")) {
+        Section {
             Toggle(L("Enable FSRS"), isOn: $fsrsEnabled)
-            LabeledSlider(
-                label: deckHasOwnRetention ? L("Desired retention (this deck only)") : L("Desired retention"),
-                value: $desiredRetentionPercent,
-                in: 70...97,
-                step: 1,
-                valueText: "\(Int(desiredRetentionPercent))%"
-            )
-            LabeledSlider(
-                label: L("Historical retention"),
-                value: $historicalRetentionPercent,
-                in: 70...100,
-                step: 1,
-                valueText: "\(Int(historicalRetentionPercent))%"
-            )
-            Toggle(L("Run FSRS health check on save"), isOn: $fsrsHealthCheck)
 
             if fsrsEnabled {
+                VStack(spacing: AmgiSpacing.sm) {
+                    PercentSlider(label: L("Desired retention"), percent: $desiredRetentionPercent, in: 70...99)
+                    Picker(L("Desired retention"), selection: $retentionScope) {
+                        Text("Preset", bundle: .module).tag(ScopedValue<Float>.Scope.preset)
+                        Text("This deck", bundle: .module).tag(ScopedValue<Float>.Scope.deck)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Toggle(L("Reschedule cards on change"), isOn: $rescheduleCards)
+                Toggle(L("Check health when optimizing"), isOn: $fsrsHealthCheck)
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Weights", bundle: .module).amgiFont(.body)
                     TextField(
@@ -383,6 +433,12 @@ struct FsrsSection: View {
                     }
                 }
                 .disabled(isOptimizingFsrs)
+            }
+        } header: {
+            Text("FSRS", bundle: .module)
+        } footer: {
+            if fsrsEnabled, rescheduleCards {
+                Text("Many cards may become due when you save, and each moved card gets an entry in its review history. Use this rarely.", bundle: .module)
             }
         }
     }
@@ -457,6 +513,78 @@ struct LabeledSlider: View {
                 Text(valueText).foregroundStyle(palette.textSecondary)
             }
             Slider(value: $value, in: range, step: step)
+        }
+    }
+}
+
+struct PercentSlider: View {
+    let label: String
+    @Binding var percent: Double
+    let range: ClosedRange<Double>
+
+    init(label: String, percent: Binding<Double>, in range: ClosedRange<Double>) {
+        self.label = label
+        _percent = percent
+        self.range = range
+    }
+
+    var body: some View {
+        LabeledSlider(
+            label: label,
+            value: $percent,
+            in: range,
+            step: 1,
+            valueText: (percent / 100).formatted(.percent.precision(.fractionLength(0...2)))
+        )
+    }
+}
+
+/// "<label> ...... <number>", typed. The value follows each keystroke, so Save
+/// never misses the last one, and stays within `range` throughout.
+struct NumberRow: View {
+    let label: String
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+
+    @State private var draft: String?
+    @FocusState private var isFocused: Bool
+
+    init(label: String, value: Binding<Int>, in range: ClosedRange<Int>) {
+        self.label = label
+        _value = value
+        self.range = range
+    }
+
+    var body: some View {
+        // `LabeledContent` puts a field under any label it cannot share the
+        // width with evenly.
+        HStack {
+            Text(label)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            TextField(text: Binding(
+                get: { draft ?? String(value) },
+                set: { text in
+                    // Any script's digits: an Arabic keyboard types ٢٠.
+                    let digits = text.compactMap(\.wholeNumberValue).prefix(9)
+                    draft = digits.map(String.init).joined()
+                    guard !digits.isEmpty else { return }
+                    value = min(max(digits.reduce(0) { $0 * 10 + $1 }, range.lowerBound), range.upperBound)
+                }
+            ), prompt: Text(verbatim: String(value))) {
+                Text(label)
+            }
+            .focused($isFocused)
+            .keyboardType(.numberPad)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .frame(minWidth: 72)
+            .fixedSize()
+        }
+        .contentShape(.rect)
+        .onTapGesture { isFocused = true }
+        .onChange(of: isFocused) { _, focused in
+            // Typing replaces the number; leaving without typing keeps it.
+            draft = focused ? "" : nil
         }
     }
 }

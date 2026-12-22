@@ -70,10 +70,10 @@ extension DeckClient: DependencyKey {
             getDeckConfig: { deckId in
                 try await backendOffload { try decks.getDeckConfig(deckId) }
             },
-            updateDeckConfig: { deckId, config, applyToChildren, fsrsEnabled, ignoreReviewLimit, applyAllParentLimits, fsrsHealthCheck, deckRetention in
+            updateDeckConfigs: { request in
                 try await backendOffload {
-                    try decks.updateDeckConfig(deckId, config, applyToChildren, fsrsEnabled, ignoreReviewLimit, applyAllParentLimits, fsrsHealthCheck, deckRetention)
-                    logger.info("Updated deck config for deck=\(deckId), config=\(config.name), fsrs=\(fsrsEnabled)")
+                    try decks.updateDeckConfigs(request)
+                    logger.info("Updated deck configs for deck=\(request.targetDeckID), fsrs=\(request.fsrs)")
                 }
             },
             computeFsrsParams: { request in
@@ -84,12 +84,6 @@ extension DeckClient: DependencyKey {
             },
             simulateFsrsWorkload: { request in
                 try await backendOffload { try decks.simulateFsrsWorkload(request) }
-            },
-            optimizeFsrsPresets: { deckId, config in
-                try await backendOffload {
-                    try decks.optimizeFsrsPresets(deckId, config)
-                    logger.info("Optimized FSRS presets reachable from deck=\(deckId)")
-                }
             },
             selectDeckPreset: { deckId, config, applyToChildren in
                 try await backendOffload {

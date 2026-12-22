@@ -111,19 +111,13 @@ struct FsrsSimulatorSettingsSection: View {
 
     var body: some View {
         Section(L("Settings")) {
-            Stepper(L("Days: \(daysToSimulate)"), value: $daysToSimulate, in: 30...3650, step: 30)
-            Stepper(L("Additional cards: \(additionalCards)"), value: $additionalCards, in: 0...100000, step: 100)
+            NumberRow(label: L("Days"), value: $daysToSimulate, in: 30...3650)
+            NumberRow(label: L("Additional cards"), value: $additionalCards, in: 0...100000)
             if mode == .review {
-                LabeledSlider(
-                    label: L("Desired retention"),
-                    value: $desiredRetentionPercent,
-                    in: 70...99,
-                    step: 1,
-                    valueText: "\(Int(desiredRetentionPercent))%"
-                )
+                PercentSlider(label: L("Desired retention"), percent: $desiredRetentionPercent, in: 70...99)
             }
-            Stepper(L("New/day: \(newCardsPerDay)"), value: $newCardsPerDay, in: 0...9999)
-            Stepper(L("Reviews/day: \(reviewsPerDay)"), value: $reviewsPerDay, in: 0...9999)
+            NumberRow(label: L("New cards/day"), value: $newCardsPerDay, in: 0...9999)
+            NumberRow(label: L("Reviews/day"), value: $reviewsPerDay, in: 0...9999)
             LabeledContent(L("Search")) {
                 TextField(L("preset:\"…\" -is:suspended"), text: $search)
                     .multilineTextAlignment(.trailing)
