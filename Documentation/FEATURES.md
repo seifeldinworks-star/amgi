@@ -18,7 +18,10 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Hierarchical deck tree** — recursive expand/collapse with new/learning/review count badges on every node, as a list or a grid.
 - **Deck detail** — per-deck counts, retention, average cards/day, mature card count, and subdeck breakdown.
 - **Per-deck study options** — FSRS weights editor with optimizer and simulator, preset CRUD, Easy Days, bury rules, review timer, auto-advance.
-- **Custom study and filtered decks** — extend today's new-card and review limits per deck, and rebuild or empty a filtered deck to return its cards to their home decks.
+- **Custom study** — a session of forgotten cards, cards due in the next days, new cards, leeches, one tag, or everything you started. It shows how many cards match before you start, and says whether your answers change the schedule.
+- **Exam plan** — an exam date and a deck give the new cards needed each day, with days kept at the end for reviews only. Suspended cards are not counted, and one tap sets the daily limit.
+- **Time estimate** — how long the waiting cards should take, from your own answer times.
+- **Limits and filtered decks** — extend today's new-card and review limits per deck, and rebuild or empty a filtered deck to return its cards to their home decks.
 - **Import** — `.apkg` and `.colpkg` import, including from Files, AirDrop and share sheets, with progress and a way to stop. The learning progress inside a package is an option; if it has other progress for cards you already have, Amgi asks whether to use the newest of both. Big files are read in place instead of copied first.
 
 ## Notes
@@ -46,11 +49,12 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 
 ## Statistics
 
-- **Dashboard** — all-time and windowed summaries (reviewed, time, young, mature, new, relearn), future-due forecast with backlog toggle, stacked review history, and card count breakdown.
-- **What to improve** — the weakest medical systems and topics, learned cards that are fading, cards you keep forgetting, missed questions, and high-yield topics never seen. Each opens its numbers, its notes, and a study session of the cards that help most.
+- **Dashboard** — four groups: what you remember, how you study, what is coming, and your cards. Each card says its result in one plain sentence. The visuals follow the question: a ring against your FSRS target, 100 dots for what you know now, a forgetting curve, a 24-hour clock, a difficulty gauge, and areas for time.
+- **What to improve** — the weakest medical systems and topics, learned cards that are fading, cards you keep forgetting, missed questions, and high-yield topics never seen. Each opens its numbers, its notes, and a study session of the cards that help most. A radar compares the systems.
 - **Medical systems and question banks** — retention, recall and coverage for each system, for all of medicine or one exam, and how ready the cards make you for UWorld, AMBOSS and NBME questions. Read from AnKing tags, deck names, and the preset tags you give your own notes. A card counts in every system it serves.
 - **Review heatmap** — full-year contribution-style heatmap that auto-scrolls to today, with a streak counter.
-- **Streak card** — current streak against the same point last month, at the top of the dashboard.
+- **Streak** — the current streak and the last seven days. One missed day a week can be saved by a freeze.
+- **Study reminder** — an optional daily notification that stays quiet once the daily goal is reached.
 - **VoiceOver** — every chart is readable as an audio summary, not an unlabelled image.
 - **Scoping** — every graph can be scoped to the whole collection or one deck, over Today / 7 days / 1 month / 3 months / 1 year / all time.
 

@@ -80,6 +80,10 @@ private struct LibraryHeroContent: View {
                     Text("cards across \(data.deckCount) decks", bundle: .module)
                         .amgiFont(.caption)
                         .foregroundStyle(palette.textSecondary)
+                    if let minutes = data.minutes, data.totalDue > 0 {
+                        StudyTimeLabel(minutes: minutes)
+                            .padding(.top, AmgiSpacing.xs)
+                    }
                 }
                 Spacer(minLength: AmgiSpacing.md)
                 StreakBadge(days: data.streak)
@@ -115,8 +119,7 @@ private struct StreakBadge: View {
     var body: some View {
         if days > 0 {
             HStack(spacing: AmgiSpacing.xs) {
-                Image(systemName: "flame.fill")
-                    .amgiFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                AmgiIconView(.flame, size: 20, relativeTo: .footnote)
                 Text(days, format: .number)
                     .amgiFont(size: 14, weight: .semibold, relativeTo: .footnote)
                     .monospacedDigit()
@@ -141,8 +144,10 @@ private struct GoalRow: View {
 
     var body: some View {
         HStack(spacing: AmgiSpacing.md) {
-            Image(systemName: done >= goal ? "star.fill" : "star")
-                .symbolEffect(.bounce, value: done >= goal)
+            AmgiIconView(.star, size: 22, relativeTo: .footnote)
+                .saturation(done >= goal ? 1 : 0)
+                .scaleEffect(done >= goal ? 1.15 : 1)
+                .animation(AmgiMotion.momentum, value: done >= goal)
             ThickProgressBar(fraction: Double(done) / Double(max(goal, 1)), fill: palette.accent)
             Text("\(done)/\(goal)").monospacedDigit()
         }

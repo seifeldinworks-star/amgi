@@ -7,6 +7,7 @@
 
 public import SwiftUI
 import Theme
+import UI
 import Charts
 public import AnkiKit
 
@@ -21,81 +22,87 @@ public struct ReviewsChart: View {
 
     @Environment(\.palette) private var palette
 
-    private struct ReviewEntry: Identifiable {
-        static let typeCount = 5
-
-        var id: Int { day * Self.typeCount + typeIndex }
-        let day: Int
-        let typeIndex: Int
-        let type: String
-        let count: Int
+    private struct Kind {
+        let name: String
+        let count: (ReviewCountsAndTimes.Reviews) -> Int
         let color: Color
     }
 
-    private func entries(in days: ClosedRange<Int>) -> [ReviewEntry] {
-        let types: [(String, KeyPath<ReviewCountsAndTimes.Reviews, Int>, Color)] = [
-            (L("Learn"), \.learn, palette.cardStateNew),
-            (L("Relearn"), \.relearn, palette.cardStateRelearn),
-            (L("Young"), \.young, palette.cardStateReview),
-            (L("Mature"), \.mature, palette.cardStateMature),
-            (L("Filtered"), \.filtered, palette.textTertiary),
-        ]
-        var result: [ReviewEntry] = []
-        for (day, rev) in reviews.count where days.contains(day) {
-            for (typeIndex, (name, kp, color)) in types.enumerated() {
-                let value = rev[keyPath: kp]
-                if value > 0 {
-                    result.append(ReviewEntry(
-                        day: day, typeIndex: typeIndex,
-                        type: name, count: value, color: color
-                    ))
-                }
-            }
-        }
-        return result.sorted(by: { $0.day < $1.day })
+    private struct Entry: Identifiable {
+        let id: String
+        let bin: DayBins.Bin
+        let kind: String
+        let perDay: Double
     }
 
-    private func totalReviews(_ entries: [ReviewEntry]) -> Int {
-        entries.reduce(0) { $0 + $1.count }
+    private var kinds: [Kind] {
+        [
+            Kind(name: L("Mature"), count: { $0.mature }, color: palette.fill(.mature)),
+            Kind(name: L("Young"), count: { $0.young }, color: palette.fill(.positive)),
+            Kind(name: L("Learn"), count: { $0.learn }, color: palette.fill(.info)),
+            Kind(name: L("Relearn"), count: { $0.relearn }, color: palette.fill(.danger)),
+            Kind(name: L("Filtered"), count: { $0.filtered }, color: palette.fill(.warning)),
+        ]
     }
 
     public var body: some View {
         let days = period.pastDays(in: reviews.count.keys)
-        let entries = self.entries(in: days)
-        ChartCard(title: L("Reviews")) {
-            if entries.isEmpty {
+        let totals = kinds.map { kind in
+            reviews.count.reduce(0) { days.contains($1.key) ? $0 + kind.count($1.value) : $0 }
+        }
+        let total = totals.reduce(0, +)
+        let shown = kinds.indices.filter { totals[$0] > 0 }
+        ChartCard(
+            title: L("Reviews"), icon: .reviews,
+            subtitle: total > 0 && days.count > 1
+                ? L("You answered \(total) cards, about \(days.dailyAverage(of: total)) a day.") : nil
+        ) {
+            if total == 0 {
                 ChartPlaceholder(text: L("No review data"))
             } else {
-                Chart(entries) { entry in
-                    BarMark(
-                        x: .value(L("Day"), entry.day),
-                        y: .value(L("Count"), entry.count)
-                    )
-                    .foregroundStyle(by: .value(L("Type"), entry.type))
-                    .accessibilityLabel("\(entry.type), \(ChartSpeech.day(entry.day))")
-                    .accessibilityValue(ChartSpeech.count(entry.count, .review))
+                if days.count > 1 {
+                    chart(DayBins(days, anchoredAtEnd: true), kinds: shown.map { kinds[$0] })
+                } else {
+                    ProportionBar(shown.map { (kinds[$0].color, totals[$0]) })
+                        .padding(.vertical, AmgiSpacing.sm)
                 }
-                .chartForegroundStyleScale([
-                    L("Learn"): palette.fill(.info),
-                    L("Relearn"): palette.fill(.danger),
-                    L("Young"): palette.fill(.positive),
-                    L("Mature"): palette.fill(.mature),
-                    L("Filtered"): palette.textTertiary,
-                ])
-                .chartXScale(domain: days.dayChartDomain)
-                .chartXAxis {
-                    AxisMarks(values: days.dayChartTicks) { _ in
-                        AxisGridLine()
-                        AxisValueLabel()
-                    }
-                }
-                .frame(height: ChartSize.height)
+                ChartLegend(items: shown.map { (kinds[$0].color, kinds[$0].name, totals[$0].formatted()) })
             }
+        }
+    }
 
-            ChartFooter(items: [
-                (L("Total"), totalReviews(entries).formatted()),
-                (L("Avg/day"), days.dailyAverage(of: totalReviews(entries))),
-            ])
+    private func chart(_ bins: DayBins, kinds: [Kind]) -> some View {
+        Chart(entries(bins, kinds: kinds)) { entry in
+            AreaMark(
+                x: .value(L("Day"), entry.bin.middle),
+                y: .value(L("Reviews"), entry.perDay)
+            )
+            .interpolationMethod(.monotone)
+            .foregroundStyle(by: .value(L("Type"), entry.kind))
+            .accessibilityLabel("\(entry.kind), \(entry.bin.spoken)")
+            .accessibilityValue(ChartSpeech.count(Int(entry.perDay.rounded()), .review))
+        }
+        .chartForegroundStyleScale(domain: kinds.map(\.name), range: kinds.map(\.color))
+        .chartLegend(.hidden)
+        .chartXScale(domain: bins.domain)
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 5)) { _ in
+                AxisGridLine()
+                AxisValueLabel()
+            }
+        }
+        .frame(height: ChartSize.height)
+    }
+
+    /// Every kind on every day: an area with gaps would be drawn wrong.
+    private func entries(_ bins: DayBins, kinds: [Kind]) -> [Entry] {
+        kinds.flatMap { kind in
+            bins.bins.map { bin in
+                Entry(
+                    id: "\(kind.name)-\(bin.id)", bin: bin, kind: kind.name,
+                    perDay: bin.average { reviews.count[$0].map(kind.count) ?? 0 }
+                )
+            }
         }
     }
 }

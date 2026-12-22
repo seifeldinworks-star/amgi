@@ -36,12 +36,15 @@ import AnkiKit
 
     @Test func gapStopsTheCount() {
         let r = reviews([0: 5, -1: 3, -3: 1]) // missing -2
-        #expect(StreakCalculator.streak(reviews: r) == 2)
+        #expect(StreakCalculator.streak(reviews: r, freezes: false) == 2)
+        #expect(StreakCalculator.streak(reviews: r, freezes: true) == 3)
     }
 
-    @Test func bothTodayAndYesterdayEmptyReturnsZero() {
+    @Test func yesterdayMissedNeedsAFreeze() {
         let r = reviews([-2: 5, -3: 3])
-        #expect(StreakCalculator.streak(reviews: r) == 0)
+        #expect(StreakCalculator.streak(reviews: r, freezes: false) == 0)
+        #expect(StreakCalculator.streak(reviews: r, freezes: true) == 2)
+        #expect(StreakCalculator.streak(reviews: reviews([-3: 5, -4: 3]), freezes: true) == 0)
     }
 
     @Test func windowLimitsLookback() {

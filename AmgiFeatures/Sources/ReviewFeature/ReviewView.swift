@@ -47,6 +47,8 @@ package struct ReviewView: View {
     @Dependency(\.collectionStore) private var store
     @State private var session: ReviewSession
     @State private var destination: ReviewDestination?
+    @State private var backgroundTime = UIBackgroundTaskIdentifier.invalid
+    @Environment(\.scenePhase) private var scenePhase
 
     package init(deckId: DeckID, onDismiss: @escaping () -> Void) {
         self.deckId = deckId
@@ -87,6 +89,9 @@ package struct ReviewView: View {
         .onChange(of: playAudioInSilentMode) { _, newValue in
             ReviewAudioSession.apply(playInSilent: newValue)
         }
+        .onChange(of: scenePhase) {
+            if scenePhase == .background, session.sessionStats.reviewed > 0 { reportAnswers() }
+        }
         // Hands-free study: the screen would lock before the card turns.
         .onChange(of: session.isAutoAdvancing && !session.isFinished) { _, advancing in
             UIApplication.shared.isIdleTimerDisabled = advancing
@@ -95,6 +100,26 @@ package struct ReviewView: View {
             UIApplication.shared.isIdleTimerDisabled = false
             ReviewAudioSession.release()
         }
+    }
+
+    /// Many leave the app without closing the review, and may not come back
+    /// today: the reminder and the widgets must know these answers now.
+    private func reportAnswers() {
+        endBackgroundTime()
+        backgroundTime = UIApplication.shared.beginBackgroundTask(withName: "AmgiStudied") { endBackgroundTime() }
+        store.invalidateAll()
+        Task {
+            await store.widgetsWritten()
+            // Last: the root view starts one too, and only the newest is finished.
+            await StudyReminder.shared.refresh()
+            endBackgroundTime()
+        }
+    }
+
+    private func endBackgroundTime() {
+        guard backgroundTime != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTime)
+        backgroundTime = .invalid
     }
 }
 

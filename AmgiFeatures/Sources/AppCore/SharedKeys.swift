@@ -87,6 +87,14 @@ extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
     public static var celebrations: Self {
         Self[.appStorage("review_pref_celebrations"), default: true]
     }
+    /// One missed day a week does not end a streak.
+    public static var streakFreeze: Self {
+        Self[.appStorage("review_pref_streak_freeze"), default: true]
+    }
+    /// A notification on days without studying.
+    public static var studyReminder: Self {
+        Self[.appStorage("review_pref_study_reminder"), default: false]
+    }
     public static var playAudioInSilentMode: Self {
         Self[.appStorage("review_pref_play_audio_in_silent_mode"), default: false]
     }
@@ -103,6 +111,10 @@ extension SharedReaderKey where Self == AppStorageKey<Int>.Default {
     /// How many cards a day the user wants to answer.
     public static var dailyGoal: Self {
         Self[.appStorage("review_pref_daily_goal"), default: 50]
+    }
+    /// When the study reminder comes, in minutes after midnight.
+    public static var studyReminderMinute: Self {
+        Self[.appStorage("review_pref_study_reminder_minute"), default: 20 * 60]
     }
     public static var dictionaryScanLength: Self {
         Self[.appStorage("reader_pref_dictionary_scan_length"), default: 16]

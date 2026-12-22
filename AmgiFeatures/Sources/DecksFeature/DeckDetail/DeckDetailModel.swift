@@ -36,6 +36,9 @@ final class DeckDetailModel {
     var statsSnapshot: DeckDetailStats.Snapshot?
 
     private(set) var cardTotal: Int?
+    private var pace: StudyPace?
+    /// How long the due cards should take, from the user's own answer times.
+    var minutes: Int? { pace?.minutes(for: counts) }
 
     var isEmpty: Bool { Self.isEmpty(cardTotal: cardTotal, counts: counts, childDecks: childDecks) }
 
@@ -94,7 +97,9 @@ final class DeckDetailModel {
     func loadStats() {
         statsTask?.cancel()
         let deckName = deck.name
-        statsTask = Task { [weak self, statsClient] in
+        statsTask = Task { [weak self, statsClient, store] in
+            // The whole collection says more about the pace than one deck.
+            if let year = try? await store.reviewYear(), !Task.isCancelled { self?.pace = StudyPace(year.reviews) }
             // search syntax matches the Anki desktop "deck:" filter.
             let search = DeckSearch.term(deckName)
             let graphs = try? await statsClient.fetchGraphs(search, StreakCalculator.window)

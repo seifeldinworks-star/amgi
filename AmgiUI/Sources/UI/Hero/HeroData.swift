@@ -14,12 +14,15 @@ public struct HeroData: Equatable, Hashable, Sendable {
     public let deckCount: Int
     public let streak: Int
     public let last14Days: [Int]    // oldest → newest, length 14
+    /// How long the due cards should take; nil while nobody knows.
+    public let minutes: Int?
 
-    public init(totalDue: Int, deckCount: Int, streak: Int, last14Days: [Int]) {
+    public init(totalDue: Int, deckCount: Int, streak: Int, last14Days: [Int], minutes: Int? = nil) {
         self.totalDue = totalDue
         self.deckCount = deckCount
         self.streak = streak
         self.last14Days = last14Days
+        self.minutes = minutes
     }
 
     public static let zero = HeroData(

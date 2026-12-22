@@ -88,10 +88,10 @@ public struct PeriodStatsCard: View {
     @ViewBuilder
     private var statsContent: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(periodTitle)
-                .amgiFont(.captionBold)
-                .foregroundStyle(palette.textSecondary)
-                .textCase(.uppercase)
+            HStack(spacing: AmgiSpacing.sm) {
+                AmgiIconView(.study)
+                Text(periodTitle).amgiFont(.bodyEmphasis).accessibilityAddTraits(.isHeader)
+            }
 
             if period == .day {
                 HStack(spacing: AmgiSpacing.sm) {
@@ -100,7 +100,11 @@ public struct PeriodStatsCard: View {
                     statItem(title: L("Correct"), value: todayAccuracy, color: palette.positive)
                     statItem(title: L("Mature%"), value: todayMatureAccuracy, color: palette.cardStateMature)
                 }
-                Divider()
+                ProportionBar([
+                    (palette.cardStateNew, today.learnCount),
+                    (palette.cardStateRelearn, today.relearnCount),
+                    (palette.cardStateReview, today.reviewCount),
+                ])
                 HStack(spacing: AmgiSpacing.sm) {
                     statBadge(L("New"), count: today.learnCount, color: palette.cardStateNew)
                     statBadge(L("Relearn"), count: today.relearnCount, color: palette.cardStateRelearn)
@@ -113,7 +117,12 @@ public struct PeriodStatsCard: View {
                     statItem(title: L("Reviewed"), value: agg.total.formatted(), color: palette.textPrimary)
                     statItem(title: L("Time"), value: formatMillis(agg.timeMillis), color: palette.textPrimary)
                 }
-                Divider()
+                ProportionBar([
+                    (palette.cardStateNew, agg.learn),
+                    (palette.cardStateRelearn, agg.relearn),
+                    (palette.cardStateReview, agg.young),
+                    (palette.cardStateMature, agg.mature),
+                ])
                 HStack(spacing: AmgiSpacing.sm) {
                     statBadge(L("New"), count: agg.learn, color: palette.cardStateNew)
                     statBadge(L("Relearn"), count: agg.relearn, color: palette.cardStateRelearn)

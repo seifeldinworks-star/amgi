@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AppCore
+import AppShared
 import Theme
 import Sharing
 import ReviewCore
@@ -28,6 +29,14 @@ struct ReviewSettingsView: View {
     @Shared(.dailyGoal) private var dailyGoal
 
     @Shared(.celebrations) private var celebrations
+
+    @Shared(.streakFreeze) private var streakFreeze
+
+    @Shared(.studyReminder) private var studyReminder
+
+    @Shared(.studyReminderMinute) private var studyReminderMinute
+
+    private let reminder = StudyReminder.shared
 
     @Shared(.playAudioInSilentMode) private var playAudioInSilentMode
 
@@ -56,7 +65,50 @@ struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: L("Celebrations"), systemImage: "party.popper", isOn: Binding($celebrations)
                 )
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: L("Weekly streak freeze"), systemImage: "snowflake", isOn: Binding($streakFreeze)
+                )
+                SettingsSeparator()
+                SettingsToggleRow(title: L("Study reminder"), systemImage: "bell", isOn: remindsDaily)
+                if studyReminder {
+                    SettingsSeparator()
+                    SettingsRowLayout(title: L("Remind me at"), systemImage: "clock") {
+                        DatePicker(L("Remind me at"), selection: reminderTime, displayedComponents: .hourAndMinute)
+                            .labelsHidden()
+                    }
+                }
             }
+            SettingsFootnote(
+                reminder.isBlocked
+                    ? L("Notifications are off for Amgi. Turn them on in the Settings app to be reminded.")
+                    : L("A freeze keeps your streak when you miss one day in a week. The reminder stays quiet once your daily goal is reached.")
+            )
+        }
+    }
+
+    private var remindsDaily: Binding<Bool> {
+        Binding {
+            studyReminder
+        } set: { isOn in
+            if isOn {
+                Task { await reminder.turnOn() }
+            } else {
+                $studyReminder.withLock { $0 = false }
+                Task { await reminder.refresh() }
+            }
+        }
+    }
+
+    private var reminderTime: Binding<Date> {
+        Binding {
+            Calendar.current.date(
+                bySettingHour: studyReminderMinute / 60, minute: studyReminderMinute % 60, second: 0, of: .now
+            ) ?? .now
+        } set: { date in
+            let time = Calendar.current.dateComponents([.hour, .minute], from: date)
+            $studyReminderMinute.withLock { $0 = (time.hour ?? 0) * 60 + (time.minute ?? 0) }
+            Task { await reminder.refresh() }
         }
     }
 
