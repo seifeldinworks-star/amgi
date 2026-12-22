@@ -1,0 +1,482 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Anki Premium no longer supports AnkiWeb sync. Your local collection is safe. Choose another sync server or study offline." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anki Premium は AnkiWeb との同期に対応しなくなりました。端末のコレクションには影響ありません。別の同期サーバーを選ぶか、オフラインで学習してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anki Premium은 더 이상 AnkiWeb 동기화를 지원하지 않습니다. 기기의 컬렉션은 안전합니다. 다른 동기화 서버를 선택하거나 오프라인으로 학습하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anki Premium 不再支持与 AnkiWeb 同步。本地集合不受影响。请选择其他同步服务器或离线学习。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anki Premium 不再支援與 AnkiWeb 同步。本機集合不受影響。請選擇其他同步伺服器或離線學習。"
+          }
+        }
+      }
+    },
+    "Can’t reach %@. Check that the computer is on and on the same network, and that Anki Premium is allowed in Settings > Privacy & Security > Local Network." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に接続できません。コンピュータの電源が入っていて同じネットワークにあること、「設定」>「プライバシーとセキュリティ」>「ローカルネットワーク」で Anki Premium が許可されていることを確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 연결할 수 없습니다. 컴퓨터가 켜져 있고 같은 네트워크에 있는지, 설정 > 개인정보 보호 및 보안 > 로컬 네트워크에서 Anki Premium이 허용되어 있는지 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到 %@。请确认电脑已开机并在同一网络中，且已在“设置”>“隐私与安全性”>“本地网络”中允许 Anki Premium。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到 %@。請確認電腦已開機並在同一網路中，且已在「設定」>「隱私權與安全性」>「區域網路」中允許 Anki Premium。"
+          }
+        }
+      }
+    },
+    "Can’t reach Anki on %@. Open Anki there and check that both devices use the same Wi-Fi." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の Anki に接続できません。そちらで Anki を開き、両方の端末が同じ Wi-Fi を使っているか確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 Anki에 연결할 수 없습니다. 해당 컴퓨터에서 Anki를 열고 두 기기가 같은 Wi-Fi를 사용하는지 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到 %@ 上的 Anki。请在该电脑上打开 Anki，并确认两台设备使用同一 Wi-Fi。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到 %@ 上的 Anki。請在該電腦上打開 Anki，並確認兩台裝置使用同一個 Wi-Fi。"
+          }
+        }
+      }
+    },
+    "Enter a server address." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーのアドレスを入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 주소를 입력하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入服务器地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入伺服器位址。"
+          }
+        }
+      }
+    },
+    "http:// is only allowed for local or VPN addresses (e.g. 192.168.x.x, 100.x.x.x, *.local). Use https:// for anything else." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "http:// はローカルまたは VPN のアドレス（例: 192.168.x.x、100.x.x.x、*.local）でのみ使えます。それ以外は https:// を使ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "http://는 로컬 또는 VPN 주소(예: 192.168.x.x, 100.x.x.x, *.local)에만 사용할 수 있습니다. 그 외에는 https://를 사용하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "http:// 仅可用于本地或 VPN 地址（例如 192.168.x.x、100.x.x.x、*.local）。其他地址请使用 https://。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "http:// 僅可用於區域網路或 VPN 位址（例如 192.168.x.x、100.x.x.x、*.local）。其他位址請使用 https://。"
+          }
+        }
+      }
+    },
+    "No collection is open." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コレクションが開かれていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열려 있는 컬렉션이 없습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有打开的集合。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有開啟的集合。"
+          }
+        }
+      }
+    },
+    "That doesn’t look like a valid server address." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効なサーバーアドレスではないようです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올바른 서버 주소가 아닌 것 같습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这似乎不是有效的服务器地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這似乎不是有效的伺服器位址。"
+          }
+        }
+      }
+    },
+    "The cards kept changing during the sync. Try again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期中にカードが変更され続けました。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동기화하는 동안 카드가 계속 변경되었습니다. 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步期间卡片一直在变动。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步期間卡片一直在變動。請再試一次。"
+          }
+        }
+      }
+    },
+    "The merge did not start, because your cards could not be backed up." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カードをバックアップできなかったため、統合は開始されませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드를 백업할 수 없어 병합을 시작하지 않았습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于无法备份您的卡片，合并未开始。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由於無法備份你的卡片，合併未開始。"
+          }
+        }
+      }
+    },
+    "The merge stopped during the download." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統合はダウンロード中に停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드하는 동안 병합이 중단되었습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并在下载时中断。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併在下載時中斷。"
+          }
+        }
+      }
+    },
+    "The merge stopped during the upload." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統合はアップロード中に停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업로드하는 동안 병합이 중단되었습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并在上传时中断。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併在上傳時中斷。"
+          }
+        }
+      }
+    },
+    "The merge stopped while combining the cards." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統合はカードの結合中に停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드를 합치는 동안 병합이 중단되었습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并在合并卡片时中断。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併在合併卡片時中斷。"
+          }
+        }
+      }
+    },
+    "The server has no cards yet. Open Anki Premium and tap Sync to upload yours." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーにはまだカードがありません。Anki Premium を開いて「同期」をタップし、カードをアップロードしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 아직 카드가 없습니다. Anki Premium을 열고 동기화를 탭하여 카드를 업로드하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器上还没有卡片。请打开 Anki Premium 并轻点“同步”，上传您的卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器上還沒有卡片。請打開 Anki Premium 並點一下「同步」，上傳你的卡片。"
+          }
+        }
+      }
+    },
+    "The server sent an answer this app does not know (%lld). Nothing was transferred." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーからこのアプリが認識できない応答（%lld）がありました。何も転送されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 앱이 알 수 없는 응답(%lld)을 보냈습니다. 아무것도 전송되지 않았습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回了此应用无法识别的响应（%lld）。未传输任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器傳回了此 App 無法辨識的回應（%lld）。未傳輸任何內容。"
+          }
+        }
+      }
+    },
+    "The username or password is wrong." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ユーザー名またはパスワードが違います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자 이름 또는 비밀번호가 올바르지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户名或密码错误。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用者名稱或密碼錯誤。"
+          }
+        }
+      }
+    },
+    "This device and the server no longer match. Open Anki Premium and tap Sync to choose what to keep." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この端末とサーバーの内容が一致しなくなりました。Anki Premium を開いて「同期」をタップし、残す内容を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기와 서버의 내용이 더 이상 일치하지 않습니다. Anki Premium을 열고 동기화를 탭하여 유지할 내용을 선택하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备与服务器的内容不再一致。请打开 Anki Premium 并轻点“同步”，选择要保留的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此裝置與伺服器的內容不再一致。請打開 Anki Premium 並點一下「同步」，選擇要保留的內容。"
+          }
+        }
+      }
+    },
+    "Your cards are safe in Settings > Backups." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カードは「設定」>「バックアップ」に保存されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드는 설정 > 백업에 안전하게 보관되어 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的卡片已保存在“设置”>“备份”中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的卡片已儲存在「設定」>「備份」中。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

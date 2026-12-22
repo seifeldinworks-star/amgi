@@ -86,6 +86,9 @@ let project = AmgiModule.project(
             dependencies: [
                 .target(name: "AnkiKit"),
             ],
+            resources: [
+                .glob(pattern: .relativeToManifest("Sources/AnkiSync/Resources/Localizable.xcstrings")),
+            ],
             watchOS: true
         ),
         AmgiModule.target(
@@ -125,6 +128,7 @@ let project = AmgiModule.project(
                 .target(name: "AnkiBackend"),
                 .target(name: "AnkiProtoBridge"),
                 .target(name: "AnkiKit"),
+                .target(name: "AnkiSync"),
                 .external(name: "Dependencies"),
             ],
             tests: true
@@ -135,6 +139,7 @@ let project = AmgiModule.project(
             dependencies: [
                 .target(name: "AnkiClients"),
                 .target(name: "AnkiKit"),
+                .target(name: "AnkiSync"),
                 .project(target: "Reader", path: .relativeToRoot("AmgiReader")),
             ],
             tests: true

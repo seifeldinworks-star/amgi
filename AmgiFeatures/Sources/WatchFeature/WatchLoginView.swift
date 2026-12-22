@@ -6,7 +6,7 @@
 //
 
 import AnkiClients
-import AnkiSync
+import Dependencies
 import os
 public import SwiftUI
 import Theme
@@ -14,9 +14,11 @@ import Theme
 private let logger = Logger(subsystem: "com.amgiapp.AmgiApp", category: "WatchLogin")
 
 public struct WatchLoginView: View {
+    @Dependency(\.syncClient) private var syncClient
     @State private var username = ""
     @State private var password = ""
     @State private var endpoint = ""
+    @State private var notice: String?
     /// Form submission state. `showLoginFields` used to sit here too and was
     /// never read.
     enum SubmissionState {
@@ -41,15 +43,14 @@ public struct WatchLoginView: View {
             loginFieldsView
         }
         .onAppear {
-            // Prefill endpoint from keychain if available
-            if let saved = KeychainHelper.loadEndpoint() {
-                endpoint = saved
-            }
+            let account = syncClient.account()
+            endpoint = account.server ?? endpoint
+            notice = account.notice
         }
     }
     private var loginFieldsView: some View {
         VStack {
-            if let notice = KeychainHelper.migrationNotice {
+            if let notice {
                 Text(notice).font(.caption2)
             }
             TextField(L("Server URL"), text: $endpoint)
@@ -83,7 +84,7 @@ public struct WatchLoginView: View {
     private func login() async {
         submission = .submitting
         do {
-            _ = try await SyncClient.login(server: endpoint, username: username, password: password)
+            try await SyncClient.login(server: endpoint, username: username, password: password)
             submission = .idle
             onLoginSuccess()
         } catch {

@@ -19,7 +19,7 @@ struct LocalizationCatalogTests {
             .deletingLastPathComponent()   // repo root
 
     private static let catalogs: [URL] = {
-        ["AmgiApp", "AmgiFeatures", "AmgiUI"].flatMap { dir -> [URL] in
+        ["AmgiApp", "AmgiFeatures", "AmgiUI", "Sources"].flatMap { dir -> [URL] in
             let walker = FileManager.default.enumerator(at: repo.appendingPathComponent(dir), includingPropertiesForKeys: nil)
             return (walker?.allObjects as? [URL] ?? []).filter {
                 $0.pathExtension == "xcstrings" && !$0.path.contains("/Derived/")
@@ -37,6 +37,7 @@ struct LocalizationCatalogTests {
             "AmgiApp/Resources/Localizable.xcstrings", "AmgiApp/Resources/InfoPlist.xcstrings",
             "AmgiApp/Resources/AppShortcuts.xcstrings", "AmgiApp/Sources/Watch/Localizable.xcstrings",
             "AmgiApp/Sources/Widgets/Localizable.xcstrings", "AmgiUI/Sources/UI/Resources/Localizable.xcstrings",
+            "Sources/AnkiSync/Resources/Localizable.xcstrings",
         ] + features.map { "AmgiFeatures/Sources/\($0)/Resources/Localizable.xcstrings" }
         let found = Set(Self.catalogs.map { $0.resolvingSymlinksInPath().path })
         for path in required {

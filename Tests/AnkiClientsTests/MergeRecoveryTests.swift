@@ -1,6 +1,7 @@
 @testable import AnkiClients
 import AnkiKit
 import AnkiServices
+import AnkiSync
 import Foundation
 import Testing
 
@@ -26,7 +27,7 @@ struct MergeRecoveryTests {
                     if cancel {
                         withUnsafeCurrentTask { $0?.cancel() }
                     } else {
-                        throw SyncError(message: "Interrupted")
+                        throw SyncError.other("Interrupted")
                     }
                 }
                 defer { #expect(calls == Array(Stage.allCases.prefix(stage.rawValue + 1))) }
@@ -47,18 +48,33 @@ struct MergeRecoveryTests {
             }
             let result = try await task.value
             let error = try #require(result)
+            guard case .mergeFailed(let step, _, let backupPath) = error else {
+                Issue.record("Expected a merge failure, got \(error)")
+                return
+            }
+            #expect(step == failed(stage, cancelled: cancel))
             if stage == .export && !cancel {
-                #expect(error.recoveryBackupPath == nil)
+                #expect(backupPath == nil)
                 #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
                 continue
             }
-            let path = try #require(error.recoveryBackupPath)
+            let path = try #require(backupPath)
             let backup = URL(fileURLWithPath: path)
             try #require(backup.deletingLastPathComponent().path == folder.path)
             #expect(!backups.contains(backup))
             backups.append(backup)
             #expect(try Data(contentsOf: backup) == payload)
             #expect(try Data(contentsOf: backups[0]) == Data([1]))
+        }
+    }
+
+    /// A cancelled export is noticed as the next step begins.
+    private func failed(_ stage: Stage, cancelled: Bool) -> MergeStep {
+        switch stage {
+        case .export: cancelled ? .download : .backup
+        case .download: .download
+        case .mergeImport: .combine
+        case .upload: .upload
         }
     }
 

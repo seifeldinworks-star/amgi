@@ -261,6 +261,7 @@ let project = AmgiModule.project(
                 .target(name: "AppCore"),
                 .project(target: "AnkiKit", path: .relativeToRoot(".")),
                 .project(target: "AnkiClients", path: .relativeToRoot(".")),
+                .project(target: "AnkiSync", path: .relativeToRoot(".")),
                 .external(name: "Sharing"),
             ],
             tests: true
@@ -346,6 +347,18 @@ let project = AmgiModule.project(
                 .glob(pattern: .relativeToManifest("Sources/WatchFeature/Resources/Localizable.xcstrings")),
             ],
             watchOS: true
+        ),
+        AmgiModule.target(
+            "WatchFeatureTests",
+            package: "AmgiFeatures",
+            dependencies: [
+                .target(name: "WatchFeature"),
+                .project(target: "AnkiKit", path: .relativeToRoot(".")),
+                .project(target: "AnkiClients", path: .relativeToRoot(".")),
+                .project(target: "AnkiSync", path: .relativeToRoot(".")),
+                .external(name: "Dependencies"),
+            ],
+            tests: true
         ),
         AmgiModule.target(
             "IntentsFeature",

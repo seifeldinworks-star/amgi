@@ -23,17 +23,13 @@ public enum SyncEndpoint: Sendable {
         public var errorDescription: String? {
             switch self {
             case .empty:
-                return "Enter a server address."
+                return text("Enter a server address.")
             case .unsupportedServer:
-                return String(localized: "Anki Premium no longer supports AnkiWeb sync. Your local collection is safe. Choose another sync server or study offline.")
+                return text("Anki Premium no longer supports AnkiWeb sync. Your local collection is safe. Choose another sync server or study offline.")
             case .insecureScheme:
-                return """
-                    http:// is only allowed for local or VPN addresses \
-                    (e.g. 192.168.x.x, 100.x.x.x, *.local). Use https:// \
-                    for anything else.
-                    """
+                return text("http:// is only allowed for local or VPN addresses (e.g. 192.168.x.x, 100.x.x.x, *.local). Use https:// for anything else.")
             case .malformed:
-                return "That doesn't look like a valid server address."
+                return text("That doesn’t look like a valid server address.")
             }
         }
     }

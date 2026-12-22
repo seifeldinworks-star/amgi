@@ -5,6 +5,7 @@
 //  Created by Vladimir Gusev on 02.05.2026.
 //
 
+import AnkiSync
 import Foundation
 import Theme
 
@@ -40,6 +41,17 @@ enum SyncFullSyncRequirement: Sendable, Equatable {
             L("Your local and server collections have diverged. Choose how to reconcile them. Merge is the safest option.")
         case .serverEmpty:
             L("Your server has no cards yet. Upload this device\u{2019}s collection to start syncing.")
+        }
+    }
+}
+
+extension MergeStep {
+    var title: String {
+        switch self {
+        case .backup: L("Backing up your cards…")
+        case .download: L("Downloading from the server…")
+        case .combine: L("Combining the cards…")
+        case .upload: L("Uploading the result…")
         }
     }
 }

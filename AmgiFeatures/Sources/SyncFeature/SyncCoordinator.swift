@@ -13,8 +13,8 @@ import UIKit
 #endif
 import AppCore
 package import AppShared
-import AnkiClients
-package import AnkiKit
+package import AnkiClients
+import AnkiKit
 import AnkiSync
 package import Dependencies
 
@@ -34,6 +34,7 @@ package final class SyncCoordinator {
     private(set) var state: SyncState = .idle
     private(set) var logEntries: [SyncLogEntry] = []
     private(set) var requiresLogin: Bool = false
+    package private(set) var account = SyncAccount()
 
     var lastSuccessfulSync: Date? {
         lastSyncedAtUnix > 0 ? Date(timeIntervalSince1970: lastSyncedAtUnix) : nil
@@ -44,13 +45,6 @@ package final class SyncCoordinator {
     @ObservationIgnored private var activeTask: Task<Void, Never>?
     @ObservationIgnored private var shortcutTask: Task<Void, Error>?
     @ObservationIgnored var defaults = UserDefaults.standard
-    @ObservationIgnored var clearCredentials: @MainActor (_ forgettingServer: Bool) -> Void = { forgettingServer in
-        guard KeychainHelper.loadMac() == nil else { return KeychainHelper.deleteMac() }
-        if forgettingServer { KeychainHelper.deleteEndpoint() }
-        KeychainHelper.deleteCurrentEndpoint()
-        KeychainHelper.deleteHostKey()
-        KeychainHelper.deleteUsername()
-    }
     let lifecycle: CollectionLifecycle
     /// Set by `cancel()`. Distinct from `activeTask` because cancellation is
     /// advisory — the in-flight FFI call still runs to completion, so the
@@ -132,7 +126,7 @@ package final class SyncCoordinator {
 
     package func runShortcut() async throws {
         try Task.checkCancellation()
-        guard admit() else { throw SyncError(message: L("Sync already in progress")) }
+        guard admit() else { throw SyncError.other(L("Sync already in progress")) }
         let task = Task {
             try Task.checkCancellation()
             try await syncClient.sync()
@@ -226,8 +220,8 @@ package final class SyncCoordinator {
         appendLog("Merge started")
 
         run(L("Preparing merge...")) {
-            try await self.syncClient.merge { message in
-                Task { @MainActor in self.showMergeStep(message) }
+            try await self.syncClient.merge { step in
+                Task { @MainActor in self.showMergeStep(step.title) }
             }
         }
     }
@@ -254,25 +248,24 @@ package final class SyncCoordinator {
     }
 
     private func fail(_ error: any Error) {
-        let error = error as? SyncError ?? SyncError(message: error.localizedDescription)
-        // The backup is the way back to the cards, so a cancelled merge shows it too.
-        guard error.recoveryBackupPath != nil || !finishCancellationIfNeeded() else { return }
+        // The backup is the way back to the cards, so a cancelled merge says so too.
+        var keepsBackup = false
+        if case SyncError.mergeFailed(_, _, .some) = error { keepsBackup = true }
+        guard keepsBackup || !finishCancellationIfNeeded() else { return }
         switch error {
-        case .fullSyncRequired:
+        case SyncError.fullSyncRequired:
             appendLog("Server requires a full sync", level: .warning)
             state = .needsFullSync(.diverged)
-        case .fullUploadRequired:
+        case SyncError.fullUploadRequired:
             appendLog("Server requires a full upload", level: .warning)
             state = .needsFullSync(.serverEmpty)
-        case .authFailed:
+        case SyncError.authFailed:
             appendLog("Authentication failed", level: .error)
             requiresLogin = true
             state = .error(L("Your sign-in no longer works. Sign in again."))
         default:
-            var message = error.localizedDescription
-            if let backup = error.recoveryBackupPath, !message.contains(backup) { message += "\n\(backup)" }
-            appendLog("Sync failed: \(message)", level: .error)
-            state = .error(message)
+            appendLog("Sync failed: \(error.localizedDescription)", level: .error)
+            state = .error(error.localizedDescription)
         }
     }
 
@@ -280,15 +273,22 @@ package final class SyncCoordinator {
     package func signOut(forgettingServer: Bool) {
         cancel()
         isInterrupted = false
-        clearCredentials(forgettingServer)
+        syncClient.signOut(forgettingServer)
+        refreshAccount()
         appendLog("Signed out")
         state = .idle
         requiresLogin = false
     }
 
+    /// Screens that show the account call this as they appear.
+    package func refreshAccount() {
+        account = syncClient.account()
+    }
+
     /// Starts a sync, or asks for the server and sign-in it needs.
     package func startOrSetUp() async {
-        guard KeychainHelper.loadMac() != nil || (KeychainHelper.loadEndpoint() != nil && KeychainHelper.loadHostKey() != nil) else {
+        refreshAccount()
+        guard account.canSync else {
             state = .notSetUp
             return
         }
@@ -307,6 +307,7 @@ package final class SyncCoordinator {
         clearLog()
         requiresLogin = false
         state = .idle
+        refreshAccount()
     }
 
     /// Requests cancellation.

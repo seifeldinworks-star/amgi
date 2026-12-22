@@ -7,9 +7,11 @@
 
 import Testing
 import Foundation
+import ConcurrencyExtras
 import Dependencies
 import Sharing
 import AnkiKit
+import AnkiSync
 import AnkiClients
 import AppCore
 import AppShared
@@ -27,7 +29,6 @@ import AppShared
         let defaults = try #require(UserDefaults(suiteName: domain))
         let coordinator = SyncCoordinator(mediaPollInterval: .zero, progressInterval: nil, lifecycle: CollectionLifecycle(profileID: { "test" }), backgroundRun: nil)
         coordinator.defaults = defaults
-        coordinator.clearCredentials = { _ in }
         return coordinator
     }
 
@@ -59,7 +60,7 @@ import AppShared
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = {}
             $0.syncClient.mediaSyncStatus = {
-                throw SyncError(message: "Media checksum mismatch")
+                throw SyncError.other("Media checksum mismatch")
             }
         } operation: {
             let before = Date()
@@ -257,7 +258,7 @@ import AppShared
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = {
-                throw SyncError(message: "Network unreachable")
+                throw SyncError.other("Network unreachable")
             }
         } operation: {
             let coordinator = try makeCoordinator()
@@ -334,7 +335,7 @@ import AppShared
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = { throw SyncError.fullSyncRequired }
             $0.syncClient.merge = { _ in }
-            $0.syncClient.mediaSyncStatus = { throw SyncError(message: "disk full") }
+            $0.syncClient.mediaSyncStatus = { throw SyncError.other("disk full") }
         } operation: {
             let coordinator = try makeCoordinator()
             await coordinator.startSync()
@@ -413,21 +414,23 @@ import AppShared
     func signOutStopsTheSyncBeforeTheCredentialsGo() async throws {
         let barrier = SyncBarrier()
         let aborted = AsyncFlag()
+        let cleared = LockIsolated<[Bool]>([])
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = {
                 try await barrier.pause()
             }
             $0.syncClient.abortSync = { await aborted.set() }
+            $0.syncClient.signOut = { forgetting in cleared.withValue { $0.append(forgetting) } }
+            $0.syncClient.account = { SyncAccount() }
         } operation: {
             let coordinator = try makeCoordinator()
-            var cleared: [Bool] = []
-            coordinator.clearCredentials = { cleared.append($0) }
             await coordinator.startSync()
             await barrier.whilePaused(coordinator) {
                 coordinator.signOut(forgettingServer: true)
             }
-            #expect(cleared == [true])
+            #expect(cleared.value == [true])
+            #expect(coordinator.account == SyncAccount())
             #expect(await aborted.value)
             #expect(coordinator.state == .idle)
             #expect(coordinator.lastSuccessfulSync == nil)
