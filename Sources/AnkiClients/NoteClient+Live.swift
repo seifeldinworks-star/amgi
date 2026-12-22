@@ -24,6 +24,12 @@ extension NoteClient: DependencyKey {
             search: { query, order in
                 try await backend.invoke(.searchNoteIds(query: query, order: order))
             },
+            defaultsForAdding: { deckId in
+                try await backendOffload {
+                    if let deckId { try backend.invoke(.setCurrentDeck(deckId: deckId)) }
+                    return try backend.invoke(.defaultsForAdding)
+                }
+            },
             add: { notetypeId, fields, tags, deckId in
                 try await backendOffload {
                     var template = try backend.invoke(.newNote(notetypeId: notetypeId))

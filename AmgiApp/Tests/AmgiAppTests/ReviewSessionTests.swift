@@ -357,6 +357,29 @@ import AnkiClients
         }
     }
 
+    @Test func deckOptionsThatCouldNotBeReadAreReadAgain() async throws {
+        struct Busy: Error {}
+        let reads = Tally()
+        try await withDependencies {
+            stubReviewClients(&$0, gathers: Tally()) { _ in stubQueue([stubCard(1, note: 100)], new: 1) }
+            $0.deckClient.getDeckConfig = { _ in
+                reads.bump()
+                if reads.count == 1 { throw Busy() }
+                var preset = DeckConfig()
+                preset.config.capAnswerTimeToSecs = 7
+                return preset
+            }
+        } operation: {
+            let session = ReviewSession(deckId: DeckID(1))
+            session.start()
+            try await pollUntil { !session.isAdvancing }
+            #expect(session.deckOptions.capAnswerTimeToSecs != 7)
+
+            await session.refreshAfterEdit()
+            #expect(session.deckOptions.capAnswerTimeToSecs == 7)
+        }
+    }
+
     /// The right answer comes from the card's own note, also after an edit.
     @Test func typedAnswersCompareWithTheNotesOwnField() async throws {
         final class State: @unchecked Sendable { var back = "cor"; var noteReads = 0 }

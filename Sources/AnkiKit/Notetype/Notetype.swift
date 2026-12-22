@@ -247,3 +247,14 @@ public struct NotetypeNameId: Sendable, Hashable, Identifiable {
         self.name = name
     }
 }
+
+/// The deck and note type a new note starts with, as Anki remembers them.
+public struct AddingDefaults: Sendable, Hashable {
+    public var deckID: DeckID
+    public var notetypeID: NotetypeID
+
+    public init(deckID: DeckID, notetypeID: NotetypeID) {
+        self.deckID = deckID
+        self.notetypeID = notetypeID
+    }
+}

@@ -38,9 +38,9 @@ enum TemplateEditorTab: CaseIterable {
     var label: String {
         switch self {
         case .front:
-            return L("Front template")
+            return L("Front")
         case .back:
-            return L("Back template")
+            return L("Back")
         case .css:
             return "CSS"
         case .preview:

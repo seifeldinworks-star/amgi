@@ -26,6 +26,7 @@ struct TextPromptSheet: View {
     @State private var text: String
     @State private var isWorking = false
     @State private var errorMessage: String?
+    @FocusState private var isFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(
@@ -62,6 +63,7 @@ struct TextPromptSheet: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(capitalization)
                         .keyboardType(keyboard)
+                        .focused($isFocused)
                 } footer: {
                     if let footer { Text(footer) }
                 }
@@ -71,6 +73,7 @@ struct TextPromptSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .messageAlert(errorTitle, message: $errorMessage)
+            .onAppear { isFocused = true }
         }
     }
 

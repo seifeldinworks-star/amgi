@@ -75,6 +75,26 @@ extension Request where Response == NewNoteTemplate {
     }
 }
 
+// MARK: - defaultsForAdding
+
+extension Request where Response == AddingDefaults {
+    /// The deck and note type a new note starts with. The engine reads them
+    /// from the current deck, so callers must `setCurrentDeck` first.
+    public static var defaultsForAdding: Self {
+        Self(
+            serviceId: ServiceID.notes,
+            methodId: NotesMethod.defaultsForAdding,
+            encode: { try Anki_Notes_DefaultsForAddingRequest().serializedData() },
+            decode: { bytes in
+                let proto = try Anki_Notes_DeckAndNotetype(serializedBytes: bytes)
+                return AddingDefaults(
+                    deckID: DeckID(proto.deckID), notetypeID: NotetypeID(proto.notetypeID)
+                )
+            }
+        )
+    }
+}
+
 // MARK: - addNote / updateNote / removeNote (Void)
 
 extension Request where Response == Void {

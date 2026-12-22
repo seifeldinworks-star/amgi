@@ -127,19 +127,22 @@ final class AddNoteModel {
     }
 
     func loadData() async {
-        decks = (try? await deckClient.fetchAll()) ?? []
-        if let preselectedDeckId, decks.contains(where: { $0.id == preselectedDeckId }) {
-            selectedDeckId = preselectedDeckId
-        } else if let first = decks.first {
-            selectedDeckId = first.id
-        }
+        // Anki cannot add notes to a filtered deck.
+        decks = ((try? await deckClient.fetchAll()) ?? []).filter { !$0.isFiltered }
+        let wantedDeck = decks.first { $0.id == preselectedDeckId }?.id
+        let defaults = try? await noteClient.defaultsForAdding(wantedDeck)
+        selectedDeckId = wantedDeck
+            ?? decks.first { $0.id == defaults?.deckID }?.id
+            ?? decks.first?.id
+            ?? selectedDeckId
 
         do {
             notetypeNames = try await notetypesClient.listAll()
-            // Honour an incoming draft's preferred notetype when it matches
-            // one the user actually has; otherwise fall back to the first.
-            let chosen = initialDraft?.notetypeID
-                .flatMap { id in notetypeNames.first(where: { $0.id.rawValue == id }) }
+            // A draft can ask for a note type; it counts only when the user has it.
+            let wantedType = initialDraft?.notetypeID.map { NotetypeID($0) }
+            let rememberedType = await rememberedNotetype(defaults)
+            let chosen = notetypeNames.first { $0.id == wantedType }
+                ?? notetypeNames.first { $0.id == rememberedType }
                 ?? notetypeNames.first
             if let chosen {
                 selectedNotetypeId = chosen.id
@@ -153,6 +156,14 @@ final class AddNoteModel {
             draft.tags = initialDraft.tags.joined(separator: " ")
         }
         baseline.tags = draft.tags
+    }
+
+    /// Image occlusion notes have a form of their own, so that type is no start here.
+    private func rememberedNotetype(_ defaults: AddingDefaults?) async -> NotetypeID? {
+        guard let id = defaults?.notetypeID, let type = try? await notetypesClient.get(id),
+              type.config.originalStockKind != .imageOcclusion
+        else { return nil }
+        return id
     }
 
     func loadFields() async {

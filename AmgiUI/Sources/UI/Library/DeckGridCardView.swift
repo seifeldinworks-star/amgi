@@ -71,9 +71,11 @@ public struct DeckGridCardView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .contextMenu {
             Button { onRename() } label: { Label(L("Rename"), systemImage: "pencil") }
+                .tint(palette.textPrimary)
             Button(role: .destructive) { showDeleteAlert = true } label: {
                 Label(L("Delete"), systemImage: "trash")
             }
+            .tint(palette.danger)
         }
         .alert(L("Delete \"\(data.name)\"?"), isPresented: $showDeleteAlert) {
             Button(L("Delete"), role: .destructive, action: onDelete)

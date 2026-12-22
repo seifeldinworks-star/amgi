@@ -105,6 +105,7 @@ struct DispatchTableTests {
         // backend_notes_service (25)
         Method(ServiceID.notes, NotesMethod.newNote, "new_note"),
         Method(ServiceID.notes, NotesMethod.addNote, "add_note"),
+        Method(ServiceID.notes, NotesMethod.defaultsForAdding, "defaults_for_adding"),
         Method(ServiceID.notes, NotesMethod.updateNotes, "update_notes"),
         Method(ServiceID.notes, NotesMethod.getNote, "get_note"),
         Method(ServiceID.notes, NotesMethod.removeNotes, "remove_notes"),
