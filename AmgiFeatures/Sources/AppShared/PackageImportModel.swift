@@ -71,7 +71,6 @@ final class PackageImportModel {
         progress.cancel()
         release()
         isCancelling = false
-        await writeWidgetSnapshot()
 
         switch result {
         case .success(let next):

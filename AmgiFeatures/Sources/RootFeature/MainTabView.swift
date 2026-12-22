@@ -20,20 +20,11 @@ enum MainTab: Hashable {
 }
 
 /// Root tab bar. Pure layout: each tab wraps a feature view in a
-/// `NavigationStack`. `refreshID` (bumped by the host after sync / import /
-/// review) now only drives the tabs not yet on `CollectionStore` — Library
-/// and Study reload via the store's generation instead. All side effects are
-/// forwarded to the host via closures or `\.startSync` so this view owns no
-/// I/O or sync state.
-///
-/// `refreshID` is *handed to* the two tabs that reload from it, not applied as
-/// an `.id()`. As an `.id()` it discarded each tab's whole subtree — scroll
-/// position, search text, selected deck, pushed navigation — to trigger a
-/// reload their own `.task` already performs. Settings took the teardown and
-/// got nothing for it: its root has no data load at all.
+/// `NavigationStack`, and reloads by itself through `CollectionStore`. All
+/// side effects are forwarded to the host via closures or `\.startSync`, so
+/// this view owns no I/O or sync state.
 struct MainTabView: View {
     @Binding var selection: MainTab
-    let refreshID: UUID
     let onImport: () -> Void
     let onSelectStudyDeck: (DeckID) -> Void
 
@@ -60,7 +51,7 @@ struct MainTabView: View {
             // 3. Stats
             Tab(L("Stats"), systemImage: "chart.bar", value: MainTab.stats) {
                 NavigationStack {
-                    StatsDashboardView(refreshID: refreshID)
+                    StatsDashboardView()
                 }
             }
             // 4. Settings

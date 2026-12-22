@@ -23,6 +23,7 @@ extension Request where Response == ImportLogSummary {
         Self(
             serviceId: ServiceID.importExport,
             methodId: ImportExportMethod.importAnkiPackage,
+            changesCards: true,
             encode: {
                 var proto = Anki_ImportExport_ImportAnkiPackageRequest()
                 proto.packagePath = path
@@ -53,6 +54,7 @@ extension Request where Response == ImportLogSummary {
         Self(
             serviceId: ServiceID.importExport,
             methodId: ImportExportMethod.importAnkiPackage,
+            changesCards: true,
             encode: {
                 var proto = Anki_ImportExport_ImportAnkiPackageRequest()
                 proto.packagePath = path

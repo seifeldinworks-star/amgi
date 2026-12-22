@@ -5,6 +5,7 @@
 //  Created by Vladimir Gusev on 31.08.2026.
 //
 
+import Synchronization
 import Testing
 import AnkiKit
 @testable import AnkiProtoBridge
@@ -15,6 +16,35 @@ import AnkiKit
 /// .proto service blocks, and a miscount dispatches to a *different* method
 /// rather than failing — only a round-trip against the backend catches that.
 @Suite struct CardActionsLiveTests {
+    @Test func a_write_reports_that_cards_changed_and_a_read_or_a_failure_does_not() throws {
+        try withScratchCollection("card-actions-report") { backend, _ in
+            let reports = Mutex(0)
+            backend.onCardsChanged = { reports.withLock { $0 += 1 } }
+            func reported(_ work: () throws -> Void) rethrows -> Bool {
+                let before = reports.withLock { $0 }
+                try work()
+                return reports.withLock { $0 } == before + 1
+            }
+
+            let basic = try #require(try backend.invoke(.notetypeNames).first { $0.name == "Basic" })
+            var template = try backend.invoke(.newNote(notetypeId: basic.id))
+            template.fields[0] = "front"
+            #expect(try reported { try backend.invoke(.addNote(template: template, deckId: DeckID(1))) })
+
+            let queued = try backend.invoke(.getQueuedCards(fetchLimit: 1))
+            let card = try #require(queued.cards.first)
+            #expect(try !reported { _ = try backend.invoke(.deckTree()) })
+            #expect(try !reported {
+                try backend.invoke(.answerReviewCard(
+                    cardId: card.card.id, rating: .good, timeSpentMs: 1000, states: card.states
+                ))
+            }, "a review reports once, when it ends")
+            #expect(try reported { try backend.invoke(.suspendCards(cardIds: [card.card.id])) })
+            #expect(try reported { try backend.invoke(.removeNotes(ids: [card.card.nid])) })
+            #expect(!reported { try? backend.invoke(.renameDeck(deckId: DeckID(404), newName: "x")) })
+        }
+    }
+
     @Test func cardsOfNote_then_suspend_then_bury() throws {
         try withScratchCollection("card-actions") { backend, _ in
             let names = try backend.invoke(.notetypeNames)

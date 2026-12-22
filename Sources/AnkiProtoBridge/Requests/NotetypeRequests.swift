@@ -53,6 +53,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.notetypes,
             methodId: NotetypesMethod.updateNotetype,
+            changesCards: true,
             encode: { try notetype.toProto().serializedData() },
             decode: { _ in () }
         )
@@ -63,6 +64,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.notetypes,
             methodId: NotetypesMethod.removeNotetype,
+            changesCards: true,
             encode: {
                 var req = Anki_Notetypes_NotetypeId()
                 req.ntid = id.rawValue

@@ -38,6 +38,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.cards,
             methodId: CardsMethod.setFlag,
+            changesCards: true,
             encode: {
                 var proto = Anki_Cards_SetFlagRequest()
                 proto.cardIds = cardIds.map(\.rawValue)
@@ -54,6 +55,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.cards,
             methodId: CardsMethod.removeCards,
+            changesCards: true,
             encode: {
                 var proto = Anki_Cards_RemoveCardsRequest()
                 proto.cardIds = cardIds.map(\.rawValue)

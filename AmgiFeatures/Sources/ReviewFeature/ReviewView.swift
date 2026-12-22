@@ -92,7 +92,6 @@ package struct ReviewView: View {
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             ReviewAudioSession.release()
-            Task { await writeWidgetSnapshot() }
         }
     }
 }

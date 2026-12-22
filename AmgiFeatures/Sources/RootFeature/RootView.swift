@@ -40,7 +40,6 @@ public struct RootView: View {
     @State private var showImport = false
     /// A deck file opened from Files, AirDrop or a share sheet.
     @State private var openedPackage: URL?
-    @State private var refreshID = UUID()
     @State private var wordSheet: WordSpotlightSheet?
     private let wordSpotlight = WordSpotlightController.shared
     @State private var lastLoad = Date()
@@ -150,18 +149,12 @@ public struct RootView: View {
             rolloverHour: WidgetSnapshotStore.read(deckId: 0)?.forecast?.rolloverHour
         ) else { return }
         lastLoad = now
-        refresh()
-    }
-
-    private func refresh() {
         store.invalidateAll()
-        refreshID = UUID()
     }
 
     private var main: some View {
         MainTabView(
             selection: $tab,
-            refreshID: refreshID,
             onImport: { showImport = true },
             onSelectStudyDeck: { pendingReviewDeckId = $0 }
         )
@@ -173,14 +166,13 @@ public struct RootView: View {
         } message: {
             Text(accountStore.switchFailure ?? "")
         }
-        // still drives the tabs not yet on CollectionStore
-        .syncFlow { refreshID = UUID() }
-        .deckImport(isPresented: $showImport, onRefresh: refresh)
-        .packageImport($openedPackage, onImported: refresh)
+        .syncFlow()
+        .deckImport(isPresented: $showImport)
+        .packageImport($openedPackage)
         .fullScreenCover(item: $pendingReviewDeckId) { deckId in
             ReviewView(deckId: deckId) {
                 pendingReviewDeckId = nil
-                refresh()
+                store.invalidateAll()
             }
         }
         .environment(\.lookupPopup, ReaderLookupPopup())

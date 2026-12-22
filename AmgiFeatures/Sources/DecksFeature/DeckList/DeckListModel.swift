@@ -94,11 +94,10 @@ final class DeckListModel {
 
     func delete(_ id: DeckID) async {
         do {
-            let changes = try await deckClient.delete(id)
-            store.apply(changes)   // generation bump → the view's .task(id:) reloads
+            try await deckClient.delete(id)
         } catch {
             Log.decks.error("Delete failed: \(error)")
-            await load()           // error path: no invalidation happened, reload manually
+            await load()
         }
     }
 

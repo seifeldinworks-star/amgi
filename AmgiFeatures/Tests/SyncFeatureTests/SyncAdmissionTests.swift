@@ -54,10 +54,14 @@ import Testing
         defer { defaults.removePersistentDomain(forName: suite) }
         try await withDependencies {
             $0.syncClient.sync = {}
+            $0.collectionStore = CollectionStore(profileID: { "test" })
         } operation: {
+            @Dependency(\.collectionStore) var store
+            let before = store.generation
             let coordinator = SyncCoordinator(lifecycle: CollectionLifecycle(profileID: { "test" }), backgroundRun: nil)
             coordinator.defaults = defaults
             try await coordinator.runShortcut()
+            #expect(store.generation > before, "an open app shows what the shortcut brought")
             #expect(coordinator.lastSuccessfulSync != nil)
             #expect(coordinator.state == .idle)
         }

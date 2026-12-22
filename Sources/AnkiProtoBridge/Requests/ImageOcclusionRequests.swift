@@ -38,6 +38,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.imageOcclusion,
             methodId: ImageOcclusionMethod.addImageOcclusionNote,
+            changesCards: true,
             encode: {
                 var proto = Anki_ImageOcclusion_AddImageOcclusionNoteRequest()
                 proto.imagePath = imagePath
@@ -63,6 +64,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.imageOcclusion,
             methodId: ImageOcclusionMethod.updateImageOcclusionNote,
+            changesCards: true,
             encode: {
                 var proto = Anki_ImageOcclusion_UpdateImageOcclusionNoteRequest()
                 proto.noteID = noteId.rawValue

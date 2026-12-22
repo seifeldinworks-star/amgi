@@ -55,6 +55,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.deckConfig,
             methodId: DeckConfigMethod.updateDeckConfigs,
+            changesCards: true,
             encode: { try request.toProto().serializedData() },
             decode: { _ in () }
         )

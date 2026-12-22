@@ -22,16 +22,21 @@ public struct Request<Response: Sendable>: Sendable {
     package let methodId: UInt32
     package let encode: @Sendable () throws -> Data
     package let decode: @Sendable (Data) throws -> Response
+    /// Whether deck counts or statistics can differ once this has run. The
+    /// backend then reports it through `onCardsChanged`.
+    package let changesCards: Bool
     package var bypassesLock = false
 
     package init(
         serviceId: UInt32,
         methodId: UInt32,
+        changesCards: Bool = false,
         encode: @escaping @Sendable () throws -> Data,
         decode: @escaping @Sendable (Data) throws -> Response
     ) {
         self.serviceId = serviceId
         self.methodId = methodId
+        self.changesCards = changesCards
         self.encode = encode
         self.decode = decode
     }
@@ -40,11 +45,13 @@ public struct Request<Response: Sendable>: Sendable {
     package static func empty(
         serviceId: UInt32,
         methodId: UInt32,
+        changesCards: Bool = false,
         decode: @escaping @Sendable (Data) throws -> Response
     ) -> Self {
         Self(
             serviceId: serviceId,
             methodId: methodId,
+            changesCards: changesCards,
             encode: { Data() },
             decode: decode
         )

@@ -18,6 +18,7 @@ extension Request where Response == [String] {
         .empty(
             serviceId: ServiceID.collection,
             methodId: CollectionOpsMethod.checkDatabase,
+            changesCards: true,
             decode: { bytes in
                 try Anki_Collection_CheckDatabaseResponse(serializedBytes: bytes).problems
             }
@@ -35,6 +36,7 @@ extension Request where Response == String {
         .empty(
             serviceId: ServiceID.collection,
             methodId: CollectionOpsMethod.undo,
+            changesCards: true,
             decode: { try Anki_Collection_OpChangesAfterUndo(serializedBytes: $0).operation }
         )
     }

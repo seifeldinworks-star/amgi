@@ -60,7 +60,6 @@ final class BrowseModel {
     private let pageSize = 50
 
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
-    @ObservationIgnored @Dependency(\.collectionStore) private var store
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.tagClient) private var tagClient
@@ -177,7 +176,6 @@ final class BrowseModel {
     ) async {
         do {
             try await work(Array(noteIDs))
-            store.apply(CollectionChanges(card: true, note: verb == .delete, studyQueues: true))
         } catch {
             Log.browse.error("\(verb.rawValue) failed: \(error)")
             errorMessage = Self.batchFailureMessage(verb, failures: noteIDs.count, reason: error.localizedDescription)

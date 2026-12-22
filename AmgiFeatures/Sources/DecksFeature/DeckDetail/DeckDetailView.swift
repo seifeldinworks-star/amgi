@@ -213,7 +213,6 @@ private extension DeckDetailView {
             NavigationStack {
                 DeckConfigView(deckId: deck.id, deckName: deck.name) {
                     destination = nil
-                    store.apply(CollectionChanges(deck: true, studyQueues: true))
                 }
             }
         case .exportFile(let url):

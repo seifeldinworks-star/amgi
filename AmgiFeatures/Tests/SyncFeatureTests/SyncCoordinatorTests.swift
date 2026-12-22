@@ -211,6 +211,47 @@ import AppShared
         }
     }
 
+    @Test(arguments: [true, false]) @MainActor
+    func rejectedSignInDuringAFullSyncAsksForANewOne(merging: Bool) async throws {
+        try await withDependencies {
+            $0.appStorageKeyFormatWarningEnabled = false
+            $0.syncClient.sync = { throw SyncError.fullSyncRequired }
+            $0.syncClient.fullSync = { _ in throw SyncError.authFailed }
+            $0.syncClient.merge = { _ in throw SyncError.authFailed }
+        } operation: {
+            let coordinator = try makeCoordinator()
+            await coordinator.startSync()
+            await coordinator.waitForSync()
+            #expect(!coordinator.requiresLogin)
+            if merging {
+                await coordinator.mergeFullSync()
+            } else {
+                await coordinator.confirmFullSync(direction: .download)
+            }
+            await coordinator.waitForSync()
+            #expect(coordinator.requiresLogin)
+        }
+    }
+
+    @Test @MainActor
+    func screensRefreshBeforeTheImagesArrive() async throws {
+        let statuses = MediaStatusQueue()
+        try await withDependencies {
+            $0.appStorageKeyFormatWarningEnabled = false
+            $0.collectionStore = CollectionStore(profileID: { "test" })
+            $0.syncClient.sync = {}
+            $0.syncClient.mediaSyncStatus = { try await statuses.next() }
+        } operation: {
+            @Dependency(\.collectionStore) var store
+            let coordinator = try makeCoordinator()
+            let before = store.generation
+            await coordinator.startSync()
+            await statuses.barrier.whilePaused(coordinator) {
+                #expect(store.generation > before)
+            }
+        }
+    }
+
     @Test @MainActor
     func startSyncErrorTransitions() async throws {
         try await withDependencies {
