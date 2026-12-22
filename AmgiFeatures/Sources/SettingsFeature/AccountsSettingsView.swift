@@ -248,12 +248,13 @@ private extension AccountsSettingsView {
     }
 
     func attemptDelete(_ account: AmgiAccount, deleteFiles: Bool) {
-        do {
-            try store.remove(account, deleteFiles: deleteFiles)
-            KeychainHelper.deleteAll(forProfile: account.id)
-            destination = nil
-        } catch {
-            destination = .deleteFailed(error.localizedDescription)
+        Task {
+            do {
+                try await store.remove(account, deleteFiles: deleteFiles)
+                try KeychainHelper.removeAll(forProfile: account.id)
+            } catch {
+                destination = .deleteFailed(error.localizedDescription)
+            }
         }
     }
 }

@@ -114,16 +114,30 @@ public final class AccountStore {
 
     /// Removes a profile and (if requested) its on-disk collection.
     /// Refuses to delete the active profile or the last remaining one.
-    public func remove(_ account: AmgiAccount, deleteFiles: Bool) throws {
+    /// If the files can't be deleted the profile stays, so it can be retried.
+    public func remove(_ account: AmgiAccount, deleteFiles: Bool) async throws {
         guard accounts.count > 1 else { throw AccountStoreError.cannotDeleteLast }
         guard account.id != selectedID else { throw AccountStoreError.cannotDeleteActive }
-        accounts.removeAll { $0.id == account.id }
-        persistAccounts()
+        guard let index = accounts.firstIndex(where: { $0.id == account.id }) else { return }
+        // Off the list first: nobody can switch to it while its files go.
+        accounts.remove(at: index)
         if deleteFiles {
-            let dir = Self.profileDirectory(for: account.id)
-            try? FileManager.default.removeItem(at: dir)
+            do {
+                try await Self.removeDirectory(Self.profileDirectory(for: account.id))
+            } catch {
+                accounts.insert(account, at: min(index, accounts.count))
+                throw error
+            }
             WordSpotlightStore.removeProfile(account.id)
         }
+        persistAccounts()
+    }
+
+    /// Off the main thread: a media folder can hold tens of thousands of files.
+    @concurrent
+    private nonisolated static func removeDirectory(_ url: URL) async throws {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.removeItem(at: url)
     }
 
     /// Marks `account` as the active profile and persists the selection —

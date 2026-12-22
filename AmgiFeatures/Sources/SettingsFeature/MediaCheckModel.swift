@@ -45,64 +45,36 @@ final class MediaCheckModel {
         isLoading = false
     }
 
-    /// `async` and awaited from the view's Task, so leaving the screen
-    /// cancels it. These were untracked `Task.detached`s that kept running
-    /// and writing back to the model — repeated taps could start an
-    /// unbounded number of overlapping operations, and a stale one could
-    /// reset the busy flags. The MainActor.run hops were also redundant:
-    /// the model is already @MainActor.
     func trashUnused(filenames: [String]) async {
-        isTrashingUnused = true
-        defer { isTrashingUnused = false }
-        let client = mediaClient
-        do {
-            try await client.trashMediaFiles(filenames)
-            currentResult = try await client.checkMedia()
-            actionMessage = L("Files moved to trash")
-            actionFailed = false
-        } catch {
-            actionMessage = error.localizedDescription
-            actionFailed = true
+        await perform(\.isTrashingUnused, done: L("Files moved to trash")) { [mediaClient] in
+            try await mediaClient.trashMediaFiles(filenames)
         }
-        showActionAlert = true
     }
 
-    /// `async` and awaited from the view's Task, so leaving the screen
-    /// cancels it. These were untracked `Task.detached`s that kept running
-    /// and writing back to the model — repeated taps could start an
-    /// unbounded number of overlapping operations, and a stale one could
-    /// reset the busy flags. The MainActor.run hops were also redundant:
-    /// the model is already @MainActor.
     func emptyTrash() async {
-        isDeletingTrash = true
-        defer { isDeletingTrash = false }
-        let client = mediaClient
-        do {
-            try await client.emptyTrash()
-            currentResult = try await client.checkMedia()
-            actionMessage = L("Trash emptied")
-            actionFailed = false
-        } catch {
-            actionMessage = error.localizedDescription
-            actionFailed = true
+        await perform(\.isDeletingTrash, done: L("Trash emptied")) { [mediaClient] in
+            try await mediaClient.emptyTrash()
         }
-        showActionAlert = true
     }
 
-    /// `async` and awaited from the view's Task, so leaving the screen
-    /// cancels it. These were untracked `Task.detached`s that kept running
-    /// and writing back to the model — repeated taps could start an
-    /// unbounded number of overlapping operations, and a stale one could
-    /// reset the busy flags. The MainActor.run hops were also redundant:
-    /// the model is already @MainActor.
     func restoreTrash() async {
-        isRestoringTrash = true
-        defer { isRestoringTrash = false }
-        let client = mediaClient
+        await perform(\.isRestoringTrash, done: L("Trash restored")) { [mediaClient] in
+            try await mediaClient.restoreTrash()
+        }
+    }
+
+    /// Runs `action`, checks the media again and reports how it went.
+    private func perform(
+        _ busy: ReferenceWritableKeyPath<MediaCheckModel, Bool>,
+        done message: String,
+        action: () async throws -> Void
+    ) async {
+        self[keyPath: busy] = true
+        defer { self[keyPath: busy] = false }
         do {
-            try await client.restoreTrash()
-            currentResult = try await client.checkMedia()
-            actionMessage = L("Trash restored")
+            try await action()
+            currentResult = try await mediaClient.checkMedia()
+            actionMessage = message
             actionFailed = false
         } catch {
             actionMessage = error.localizedDescription

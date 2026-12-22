@@ -66,7 +66,7 @@ public enum AmgiRoot {
             }
             // After the dependencies, so StartupErrorView can restore a backup
             // through them when this throws.
-            try openCollection(for: activeProfile.id, backend: backend)
+            try openCollection(for: activeProfile.id, in: AccountStore.collectionRoot, backend: backend)
         } catch {
             CollectionLifecycle.shared.markUnavailable()
             startupError = error.localizedDescription
