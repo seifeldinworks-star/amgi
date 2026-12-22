@@ -45,4 +45,25 @@ import AnkiKit
             #expect(try backend.invoke(.notetypeNames).allSatisfy { $0.id != reversed.id })
         }
     }
+
+    /// The template editor leaves these checks to the engine.
+    @Test func updateNotetype_checksTemplates() throws {
+        try withScratchCollection("notetypes-check") { backend, _ in
+            let names = try backend.invoke(.notetypeNames)
+            let id = try #require(names.first { $0.name == "Cloze" }).id
+            let original = try backend.invoke(.notetype(for: id))
+
+            var conditional = original
+            conditional.templates[0].config.qFormat = "{{#c1}}first{{/c1}}{{cloze:Text}}"
+            try backend.invoke(.updateNotetype(conditional))
+            #expect(try backend.invoke(.notetype(for: id)).templates[0].config.qFormat.contains("{{#c1}}"))
+
+            var unknownField = original
+            unknownField.templates[0].config.qFormat = "{{cloze:Text}}{{Nowhere}}"
+            let error = #expect(throws: BackendError.self) {
+                try backend.invoke(.updateNotetype(unknownField))
+            }
+            #expect(error?.localizedDescription.contains("Nowhere") == true)
+        }
+    }
 }

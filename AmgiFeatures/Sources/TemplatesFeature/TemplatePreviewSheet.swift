@@ -18,6 +18,7 @@ struct TemplatePreviewSheet: View {
     @Dependency(\.cardRenderingService) var cardRenderingService
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
+    @Environment(\.cardPreview) private var cardPreview
 
     let title: String
     let emptyMessage: String
@@ -70,9 +71,16 @@ struct TemplatePreviewSheet: View {
                     isLoading: isLoading,
                     errorMessage: errorMessage,
                     isEmptyCard: isEmptyCard,
-                    emptyMessage: emptyMessage,
-                    html: currentHTML
-                )
+                    emptyMessage: emptyMessage
+                ) {
+                    // The unsaved CSS from the editor, not the engine's copy.
+                    cardPreview?.card(
+                        html: currentHTML,
+                        css: notetype.config.css,
+                        ordinal: selectedTemplateIndex,
+                        isAnswerSide: previewSide == .back
+                    )
+                }
             }
             .background(palette.surfaceElevated)
             .navigationTitle(title)
@@ -192,12 +200,12 @@ struct TemplatePreviewHeader: View {
     }
 }
 
-struct TemplatePreviewBody: View {
+struct TemplatePreviewBody<Card: View>: View {
     let isLoading: Bool
     let errorMessage: String?
     let isEmptyCard: Bool
     let emptyMessage: String
-    let html: String
+    @ViewBuilder let card: () -> Card
 
     @Environment(\.palette) private var palette
 
@@ -211,9 +219,7 @@ struct TemplatePreviewBody: View {
             } else if isEmptyCard {
                 placeholder(systemImage: "rectangle.slash", text: emptyMessage, tint: palette.textTertiary)
             } else {
-                ScrollView {
-                    Text(html).padding()
-                }
+                card()
             }
         }
     }

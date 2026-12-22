@@ -52,13 +52,8 @@ package struct TemplateEditorView: View {
         self.onSaved = onSaved
     }
 
-    private var currentTemplateValidationMessage: String? {
-        templateValidationMessage(for: model.notetype)
-    }
-
     private var canSaveTemplate: Bool {
         model.notetype.templates.indices.contains(model.selectedTemplateIndex)
-            && currentTemplateValidationMessage == nil
             && !model.isSaving
     }
 
@@ -87,25 +82,9 @@ package struct TemplateEditorView: View {
                     destination: $destination,
                     errorMessage: model.saveError,
                     onDiscard: { dismiss() },
-                    fieldManager: { fieldManagerSheet },
                     preview: { previewSheet }
                 ))
                 .task { await model.loadNotetype(notetypeId: notetypeId, preferred: initialTemplateIndex) }
-        }
-    }
-
-    private var fieldManagerSheet: some View {
-        NavigationStack {
-            NotetypeFieldManagerView(
-                notetypeId: notetypeId,
-                preferredName: model.notetype.name,
-                onSaved: {
-                    await model.loadNotetype(notetypeId: notetypeId)
-                    if let onSaved {
-                        await onSaved()
-                    }
-                }
-            )
         }
     }
 
@@ -130,11 +109,6 @@ package struct TemplateEditorView: View {
         ToolbarItem(placement: .cancellationAction) {
             Button(L("Cancel")) { attemptDismiss() }
                 .amgiToolbarTextButton(tone: .neutral)
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Button(L("Fields")) { destination = .fieldManager }
-                .amgiToolbarTextButton(tone: .neutral)
-                .disabled(model.isLoading)
         }
         ToolbarItem(placement: .confirmationAction) {
             if model.isSaving {
@@ -170,15 +144,6 @@ package struct TemplateEditorView: View {
                     },
                     borderColor: separatorBorderColor
                 )
-
-                if let currentTemplateValidationMessage {
-                    AmgiStatusMessageView(
-                        title: L("Template issue"),
-                        message: currentTemplateValidationMessage,
-                        systemImage: "exclamationmark.triangle",
-                        tone: .warning
-                    )
-                }
 
                 TemplateSourceEditor(
                     text: currentEditorBinding,
@@ -299,11 +264,10 @@ private extension TemplateEditorView {
     }
 }
 
-struct TemplateEditorPresentations<FieldManager: View, Preview: View>: ViewModifier {
+struct TemplateEditorPresentations<Preview: View>: ViewModifier {
     @Binding var destination: TemplateEditorDestination?
     let errorMessage: String?
     let onDiscard: () -> Void
-    @ViewBuilder let fieldManager: () -> FieldManager
     @ViewBuilder let preview: () -> Preview
 
     func body(content: Content) -> some View {
@@ -323,7 +287,6 @@ struct TemplateEditorPresentations<FieldManager: View, Preview: View>: ViewModif
             } message: {
                 Text("You have unsaved changes. Discard them?", bundle: .module)
             }
-            .sheet(isPresented: $destination.fieldManager) { fieldManager() }
             .sheet(isPresented: $destination.preview) { preview() }
     }
 }
