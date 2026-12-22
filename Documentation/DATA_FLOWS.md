@@ -74,6 +74,18 @@ snapshot, whose window follows the selected period — the charts render
 engine-side aggregates over that window, so widening the shared fetch would show
 a year of data under a "7 days" chip.
 
+The medical part counts in Swift, because the engine knows no systems:
+
+```
+1. studyData (service 200) → every note's tags, every card, every answer
+2. MedicalSorter reads the tags (StudyDigest): systems, topics, yield, questions
+3. StudyReport adds the cards up for one period and one exam
+```
+
+A card counts fully in every system it serves. Steps 1 and 2 run again only
+after the collection changed. "Remembered" is Anki's true retention: the answers
+to cards that had been away for a day or more.
+
 ## Widgets
 
 The widget extension is a separate process that never touches the engine. The

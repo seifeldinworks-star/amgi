@@ -175,13 +175,6 @@ import Testing
         try await withDependencies { $0.ankiBackend = backend } operation: { try await body(.liveValue) }
     }
 
-    private func addNote(_ front: String, to backend: AnkiBackend) async throws {
-        let basic = try #require(try await backend.invoke(.notetypeNames).first { $0.name == "Basic" })
-        var note = try await backend.invoke(.newNote(notetypeId: basic.id))
-        note.fields = [front, "Back"]
-        try await backend.invoke(.addNote(template: note, deckId: DeckID(1)))
-    }
-
     private func count(_ query: String, in backend: AnkiBackend) async throws -> Int {
         try await backend.invoke(.searchNoteIds(query: query)).count
     }

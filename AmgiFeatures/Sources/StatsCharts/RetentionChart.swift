@@ -11,9 +11,13 @@ public import AnkiKit
 
 public struct RetentionChart: View {
     let trueRetention: TrueRetentionStats
+    let period: StatsPeriod
 
-    public init(trueRetention: TrueRetentionStats) {
+    /// - Parameter period: The answers the numbers were counted from. Rows
+    ///   reaching further back are left out, they would miss answers.
+    public init(trueRetention: TrueRetentionStats, period: StatsPeriod) {
         self.trueRetention = trueRetention
+        self.period = period
     }
 
     @Environment(\.palette) private var palette
@@ -26,8 +30,9 @@ public struct RetentionChart: View {
     }
 
     private var rows: [RetentionRow] {
-        func row(_ label: String, _ r: TrueRetentionStats.TrueRetention) -> RetentionRow {
-            RetentionRow(
+        func row(_ label: String, days: Int, _ r: TrueRetentionStats.TrueRetention) -> RetentionRow? {
+            guard days <= period.days else { return nil }
+            return RetentionRow(
                 id: label,
                 label: label,
                 youngRate: Self.rate(passed: r.youngPassed, failed: r.youngFailed),
@@ -35,13 +40,13 @@ public struct RetentionChart: View {
             )
         }
         return [
-            row(L("Today"), trueRetention.today),
-            row(L("Yesterday"), trueRetention.yesterday),
-            row(L("Week"), trueRetention.week),
-            row(L("Month"), trueRetention.month),
-            row(L("Year"), trueRetention.year),
-            row(L("All Time"), trueRetention.allTime),
-        ]
+            row(L("Today"), days: 1, trueRetention.today),
+            row(L("Yesterday"), days: 2, trueRetention.yesterday),
+            row(L("Week"), days: 7, trueRetention.week),
+            row(L("Month"), days: 30, trueRetention.month),
+            row(L("Year"), days: 365, trueRetention.year),
+            row(L("All Time"), days: StatsPeriod.all.days, trueRetention.allTime),
+        ].compactMap(\.self)
     }
 
     public var body: some View {
@@ -102,7 +107,7 @@ private extension RetentionChart {
 
 #if DEBUG
 #Preview {
-    RetentionChart(trueRetention: .sample)
+    RetentionChart(trueRetention: .sample, period: .all)
         .padding()
 }
 #endif

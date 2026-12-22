@@ -32,7 +32,7 @@ public struct StatsChartStack: View {
         HourlyChart(hours: graphs.hours, period: period)
         ButtonsChart(buttons: graphs.buttons, period: period)
         AddedChart(added: graphs.added, period: period)
-        RetentionChart(trueRetention: graphs.trueRetention)
+        RetentionChart(trueRetention: graphs.trueRetention, period: period)
         if graphs.fsrs {
             RetrievabilityChart(retrievability: graphs.retrievability)
         }

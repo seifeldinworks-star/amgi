@@ -1,0 +1,205 @@
+//
+//  StudyReportTests.swift
+//  StatsFeatureTests
+//
+
+import AnkiKit
+import Foundation
+import StatsCharts
+@testable import StatsFeature
+import Testing
+
+struct StudyReportTests {
+    /// A collection where every note has one card.
+    private struct Notes {
+        var data = StudyData(decks: ["AnKing", "Spanish::Verbs"])
+        private var places: [String: Int] = [:]
+
+        /// Adds a card with `right` and `wrong` answers `daysAgo`.
+        @discardableResult
+        mutating func add(
+            _ tags: [String], deck: Int = 0, right: Int = 0, wrong: Int = 0, daysAgo: Int = 0, recall: Double? = nil,
+            isStarted: Bool = true, isSuspended: Bool = false, lapses: Int = 0
+        ) -> Int {
+            let start = data.tags.count
+            data.tags += tags
+            data.notes.append(.init(id: NoteID(Int64(100 + data.notes.count)), tags: Array(data.tags.indices)[start...]))
+            let card = data.cards.count
+            data.cards.append(.init(
+                id: CardID(Int64(card)), note: card, deck: deck, isStarted: isStarted, isSuspended: isSuspended,
+                interval: 30, lapses: lapses, recall: recall
+            ))
+            for index in 0..<(right + wrong) {
+                data.reviews.append(.init(card: card, daysAgo: daysAgo, isCorrect: index < right, seconds: 6))
+            }
+            return card
+        }
+
+        func report(_ period: StatsPeriod = .all, track: MedicalTrack? = nil) -> StudyReport {
+            StudyReport(StudyDigest(data), track: track, period: period)
+        }
+    }
+
+    private let renal = "#AK_Step1_v12::^Systems::Renal", cardio = "#AK_Step1_v12::^Systems::Cardio"
+    private func topic(_ name: String) -> String { "#AK_Step1_v12::#FirstAid::07_Cardiovascular::04_Path::01_\(name)" }
+
+    @Test func aCardCountsInEverySystemItServesButOnceInAll() {
+        var notes = Notes()
+        notes.add([renal, cardio], right: 3, wrong: 1, recall: 0.5)
+        notes.add([renal], isStarted: false)
+        let report = notes.report()
+        #expect(report.all.tally.cards == 2)
+        #expect(report.all.tally.tests == 4)
+        #expect(report.systems[.renal]?.tally.cards == 2)
+        #expect(report.systems[.renal]?.tally.mastery == 0.25)
+        #expect(report.systems[.renal]?.tally.recall == 0.5)
+        #expect(report.systems[.cardiovascular]?.tally.retention == 0.75)
+        #expect(report.systems[.cardiovascular]?.tally.secondsPerAnswer == 6)
+    }
+
+    @Test func onlyAnswersThatTestTheMemoryCount() {
+        var notes = Notes()
+        notes.add([renal], right: 1)
+        notes.data.reviews.append(.init(card: 0, daysAgo: 0, isCorrect: false, isTest: false))
+        let tally = notes.report().all.tally
+        #expect(tally.answers == 2)
+        #expect(tally.retention == 1)
+    }
+
+    @Test func thePeriodIsComparedWithTheOneBefore() throws {
+        var notes = Notes()
+        notes.add([renal], right: 18, wrong: 2, daysAgo: 6)
+        notes.add([renal], right: 10, wrong: 10, daysAgo: 7)
+        notes.add([renal], right: 0, wrong: 50, daysAgo: 14)
+        let tally = notes.report(.week).all.tally
+        #expect(tally.tests == 20)
+        #expect(abs(try #require(tally.change) - 0.4) < 0.001)
+        #expect(notes.report().all.tally.change == nil)
+    }
+
+    @Test func theWeakestSystemsHaveEnoughAnswers() {
+        var notes = Notes()
+        notes.add([renal], right: 12, wrong: 8)
+        notes.add([cardio], right: 0, wrong: 19)
+        notes.add(["#AK_Step1_v12::^Systems::Neuro"], right: 10, wrong: 10)
+        notes.add(["#AK_Step1_v12::^Systems::GI"], right: 19, wrong: 1)
+        #expect(notes.report().weakestSystems.map(\.system) == [.neurology, .renal])
+    }
+
+    @Test func aFewBadAnswersDoNotOutrankMany() {
+        var notes = Notes()
+        notes.add([topic("Endocarditis")], right: 2, wrong: 6)
+        notes.add([topic("Murmurs")], right: 30, wrong: 70)
+        notes.add([topic("Shock")], right: 90, wrong: 10)
+        notes.add([topic("Aneurysm")], wrong: 7)
+        let topics = notes.report().weakestTopics(limit: 5)
+        #expect(topics.map(\.name) == ["Murmurs", "Endocarditis"])
+        #expect(topics.first?.systems == [.cardiovascular])
+    }
+
+    @Test func twoNamesForTheSameCardsAreListedOnce() {
+        var notes = Notes()
+        for _ in 0..<3 { notes.add([topic("Murmurs"), topic("Valve_disease")], wrong: 5) }
+        let report = notes.report()
+        #expect(report.topics.count == 2)
+        #expect(report.weakestTopics(limit: 5).count == 1)
+    }
+
+    @Test func highYieldCardsNeverSeenAreFound() {
+        let highYield = "#AK_Step1_v12::#Low/HighYield::1-HighYield"
+        var notes = Notes()
+        notes.add([topic("Shock"), highYield], isStarted: false)
+        notes.add([topic("Murmurs"), highYield], isStarted: false)
+        notes.add([topic("Murmurs"), highYield], isStarted: false)
+        notes.add([topic("Aneurysm"), "#AK_Step1_v12::#Low/HighYield::5-LowYield"], isStarted: false)
+        notes.add([topic("Tetralogy"), highYield], recall: 0.9)
+        #expect(notes.report().unseenHighYield(limit: 5).map(\.name) == ["Murmurs", "Shock"])
+    }
+
+    @Test func whatIsNoMedicineIsCountedByDeck() {
+        var notes = Notes()
+        notes.add(["verb"], deck: 1, right: 2, wrong: 18)
+        let report = notes.report()
+        #expect(report.weakestTopics(limit: 5).map(\.name) == ["Verbs"])
+        #expect(report.topics.first?.systems == [])
+        #expect(report.weakestSystems.isEmpty)
+        #expect(notes.report(track: .usmle).all.cards.isEmpty)
+    }
+
+    @Test func theCardsThatHelpMostComeFirst() {
+        let highYield = "#AK_Step1_v12::#Low/HighYield::1-HighYield"
+        var notes = Notes()
+        let known = notes.add([renal], recall: 0.97)
+        let new = notes.add([renal], isStarted: false)
+        let newHighYield = notes.add([renal, highYield], isStarted: false)
+        let fading = notes.add([renal], recall: 0.2, isSuspended: true, lapses: 4)
+        let fadingHighYield = notes.add([renal, highYield], recall: 0.6)
+        let report = notes.report()
+        #expect(report.cardsToStudy(report.all.cards).map { Int($0.id.rawValue) }
+            == [fadingHighYield, fading, newHighYield, new, known])
+        #expect(report.cardsToStudy(report.all.cards, limit: 2).count == 2)
+        #expect(report.fading(name: "").cards == [fading, fadingHighYield])
+        #expect(report.fading(name: "").tally.paused == 1)
+        #expect(report.hard(name: "").cards == [fading])
+        #expect(report.search(of: [new, known]) == "nid:100,101")
+    }
+
+    @Test func aSessionHasOneCardOfEachNote() {
+        var notes = Notes()
+        let best = notes.add([renal], recall: 0.2)
+        let other = notes.add([renal], recall: 0.5)
+        notes.data.cards.append(.init(
+            id: CardID(9), note: best, deck: 0, isStarted: true, isSuspended: false, interval: 1, lapses: 0, recall: 0.3
+        ))
+        let report = notes.report()
+        #expect(report.cardsToStudy(report.all.cards).map { Int($0.id.rawValue) } == [best, other])
+    }
+
+    @Test func aGroupIsFoundAgainAfterTheCollectionChanged() {
+        var notes = Notes()
+        notes.add([cardio], recall: 0.9)
+        notes.add([renal], recall: 0.2)
+        let old = notes.report()
+        // The first card is deleted, the other one was studied.
+        let studied = notes.data.cards[1]
+        notes.data.cards = [.init(
+            id: studied.id, note: 1, deck: 0, isStarted: true, isSuspended: false, interval: 1, lapses: 0, recall: 0.8
+        )]
+        let new = notes.report().recounted(old.fading(name: "Fading"), from: old)
+        #expect(new.name == "Fading")
+        #expect(new.cards == [0])
+        #expect(new.tally.recall == 0.8)
+    }
+
+    @Test func missedQuestionsStayUntilTheirCardsAreKnown() {
+        func question(_ id: Int) -> String { "#AK_Step1_v12::#UWorld::Step::\(id)" }
+        var notes = Notes()
+        notes.add([renal, question(1)], recall: 0.3)
+        notes.add([renal, question(2)], recall: 0.95)
+        notes.add([cardio, question(3)], isStarted: false)
+        notes.add([renal, question(4), "#AK_Step1_v12::#UWorld::COMLEX::5"], recall: 0.3)
+        var log = QuestionLog()
+        for (id, isCorrect) in [(1, false), (2, false), (3, false), (4, true), (99, false)] {
+            log.record(.init(isCorrect: isCorrect, date: .now, system: .surgery), bank: .uworld, question: "\(id)")
+        }
+        let report = notes.report()
+        #expect(report.questions.count == 4)
+        #expect(report.missed(in: log).map(\.question.id) == ["3", "1"])
+        #expect(report.banks[.uworld]?.tally.cards == 4)
+        #expect(report.banks(in: .cardiovascular)[.uworld]?.tally.cards == 1)
+        // The cards know the system better than what was saved with the answer.
+        let systems = Dictionary(uniqueKeysWithValues: log.solved.map { ($0.question, report.systems(of: $0)) })
+        #expect(systems["1"] == [.renal])
+        #expect(systems["99"] == [.surgery])
+    }
+
+    @Test func theHistoryLeavesOutStepsWithHardlyAnAnswer() {
+        var notes = Notes()
+        notes.add([renal], right: 5, wrong: 5, daysAgo: 100)
+        notes.add([renal], right: 1, daysAgo: 50)
+        notes.add([renal], right: 9, wrong: 1, daysAgo: 0)
+        let report = notes.report()
+        #expect(report.history(of: report.all.cards).map(\.retention) == [0.5, 0.9])
+        #expect(report.history(of: [2]).isEmpty)
+    }
+}

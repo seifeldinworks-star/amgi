@@ -23,6 +23,7 @@ extension DeckClient {
         delete: { _ in },
         rebuildFilteredDeck: { _ in 0 },
         emptyFilteredDeck: { _ in },
+        fillFilteredDeck: { _, _ in DeckID(1) },
         extendLimits: { _, _, _ in },
         fetchDeckConfigContext: { _ in
             throw PreviewClientError.notImplementedInPreview("fetchDeckConfigContext")

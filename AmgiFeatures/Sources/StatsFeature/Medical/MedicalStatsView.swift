@@ -11,28 +11,35 @@ import SwiftUI
 import Theme
 import UI
 
-/// Cards and question bank questions by medical system.
+/// What to improve, how each medical system goes, and the question banks.
 struct MedicalStatsView: View {
     @Bindable var model: MedicalStatsModel
 
-    enum Page: CaseIterable { case cards, questions }
+    enum Page: CaseIterable { case improve, systems, questions }
 
     @Dependency(\.collectionStore) private var store
     @Environment(\.palette) private var palette
-    @State private var page = Page.cards
+    @State private var page = Page.improve
     @State private var isAddingQuestions = false
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: AmgiSpacing.lg) {
                 Picker(L("Show"), selection: $page) {
-                    Text("Cards", bundle: .module).tag(Page.cards)
+                    Text("Improve", bundle: .module).tag(Page.improve)
+                    Text("Systems", bundle: .module).tag(Page.systems)
                     Text("Questions", bundle: .module).tag(Page.questions)
                 }
                 .pickerStyle(.segmented)
-                switch page {
-                case .cards: cards
-                case .questions: questions
+                filters
+                if let report = model.report {
+                    switch page {
+                    case .improve: ImprovePage(report: report, model: model)
+                    case .systems: SystemsPage(report: report, model: model)
+                    case .questions: QuestionsPage(report: report, model: model) { isAddingQuestions = true }
+                    }
+                } else if model.isLoading {
+                    ProgressView(L("Sorting your cards...")).frame(maxWidth: .infinity).padding(.top, 40)
                 }
             }
             .padding(AmgiSpacing.lg)
@@ -53,19 +60,10 @@ struct MedicalStatsView: View {
                 page = .questions
             }
         }
-        .alert(L("Something Went Wrong"), isPresented: Binding(
-            get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }
-        )) {
-            Button(L("OK"), role: .cancel) {}
-        } message: {
-            Text(model.errorMessage ?? "")
-        }
+        .messageAlert(L("Something Went Wrong"), message: $model.errorMessage)
     }
 
-    // MARK: - Cards
-
-    @ViewBuilder
-    private var cards: some View {
+    private var filters: some View {
         HStack(spacing: AmgiSpacing.md) {
             Picker(L("Studied for"), selection: $model.track) {
                 Text("All Medicine", bundle: .module).tag(MedicalTrack?.none)
@@ -75,169 +73,288 @@ struct MedicalStatsView: View {
                 ForEach(StatsPeriod.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             Spacer(minLength: 0)
-            if model.isLoading { ProgressView() }
+            if model.isLoading, model.report != nil { ProgressView() }
         }
         .pickerStyle(.menu)
+    }
+}
 
-        if !model.weakest.isEmpty, !model.isLoading {
-            section(L("Needs Work")) {
-                ForEach(model.weakest) { cardRow($0) }
+// MARK: - Improve
+
+private struct ImprovePage: View {
+    let report: StudyReport
+    let model: MedicalStatsModel
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        let systems = report.weakestSystems.prefix(3)
+        let topics = report.weakestTopics(limit: 8)
+        let fading = report.fading(name: L("Fading Cards"))
+        let hard = report.hard(name: L("Cards You Keep Forgetting"))
+        let unseen = report.unseenHighYield(limit: 5)
+        let missed = report.missed(in: model.log)
+
+        OverviewCard(tally: report.all.tally)
+
+        if !systems.isEmpty {
+            StatsSection(L("Weakest Systems")) {
+                ForEach(systems, id: \.system) { system, group in
+                    SystemLink(system: system, group: group, report: report, model: model)
+                }
             }
         }
-        section(L("Systems")) {
-            ForEach(model.rows.filter { $0.system.kind == .organ }) { cardRow($0) }
+        if !topics.isEmpty {
+            StatsSection(L("Weakest Topics")) {
+                ForEach(topics) { TopicLink(topic: $0, report: report, model: model) }
+            }
         }
-        section(L("Subjects")) {
-            ForEach(model.rows.filter { $0.system.kind == .subject }) { cardRow($0) }
-        }
-        Text("Read from the AnKing tags, the deck names and the tags you give your own notes. A card can count in several systems.", bundle: .module)
-            .amgiFont(.caption)
+        if systems.isEmpty, topics.isEmpty {
+            Text(
+                report.all.tally.isJudged
+                    ? L("Nothing stands out. You remember most of what comes back.")
+                    : L("Weak spots show up after about 20 cards have come back to you in this period.")
+            )
             .foregroundStyle(palette.textSecondary)
+        }
+        if !fading.cards.isEmpty || !hard.cards.isEmpty || !missed.isEmpty {
+            StatsSection(L("Worth Another Look")) {
+                if !fading.cards.isEmpty {
+                    row(fading, symbol: "hourglass", color: palette.warning, detail: fadingDetail(fading.tally))
+                }
+                if !hard.cards.isEmpty {
+                    row(
+                        hard, symbol: "arrow.counterclockwise", color: palette.danger,
+                        detail: L("\(hard.tally.cards) cards, each forgotten at least \(StudyTally.lapsesOfHardCard) times")
+                    )
+                }
+                if !missed.isEmpty {
+                    row(
+                        missedGroup(missed), symbol: "xmark.circle.fill", color: palette.info,
+                        detail: L("\(missed.count) questions you got wrong and would not know yet")
+                    )
+                }
+            }
+        }
+        if !unseen.isEmpty {
+            StatsSection(L("High Yield, Not Seen Yet")) {
+                ForEach(unseen) { topic in
+                    TopicLink(topic: topic, report: report, model: model, showsUnseen: true)
+                }
+            }
+        }
+        Explanation()
     }
 
-    private func cardRow(_ stats: SystemStats) -> some View {
+    private func fadingDetail(_ tally: StudyTally) -> String {
+        tally.paused > 0
+            ? L("\(tally.cards) learned cards, \(tally.paused) of them suspended, so they do not come back")
+            : L("\(tally.cards) learned cards you have probably forgotten or are about to")
+    }
+
+    private func missedGroup(_ missed: [StudyReport.Question]) -> StudyGroup {
+        var seen: Set<Int> = []
+        return report.group(
+            id: "missed", name: L("Cards of Missed Questions"),
+            cards: missed.flatMap(\.cards).filter { seen.insert($0).inserted }
+        )
+    }
+
+    private func row(_ group: StudyGroup, symbol: String, color: Color, detail: String) -> some View {
         NavigationLink {
-            MedicalSystemView(system: stats.system, stats: stats, model: model)
+            StudyGroupView(group: group, report: report, model: model)
         } label: {
-            SystemRow(
-                system: stats.system,
-                share: stats.cards > 0 ? Double(stats.started) / Double(stats.cards) : 0,
-                caption: L("\(stats.started) of \(stats.cards) cards started"),
-                accuracy: stats.accuracy
-            )
+            HStack(spacing: AmgiSpacing.md) {
+                StatsIcon(symbol: symbol, color: color)
+                VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                    Text(group.name).amgiFont(.bodyEmphasis).foregroundStyle(palette.textPrimary)
+                    Text(detail).amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Chevron()
+            }
+            .padding(AmgiSpacing.md)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.pressScale)
     }
+}
 
-    // MARK: - Questions
+/// The three numbers that sum up a group of cards.
+struct OverviewCard: View {
+    let tally: StudyTally
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        AmgiCard(cornerRadius: AmgiRadius.inset) {
+            HStack(alignment: .top, spacing: AmgiSpacing.md) {
+                number(L("Remembered"), tally.retention, detail: L("\(tally.tests) answers"))
+                number(L("Known Now"), tally.recall, detail: L("of started cards"))
+                number(
+                    L("Started"), tally.cards > 0 ? Double(tally.started) / Double(tally.cards) : nil,
+                    detail: L("\(tally.started) of \(tally.cards)"), isGrade: false
+                )
+            }
+        }
+    }
+
+    private func number(_ title: String, _ value: Double?, detail: String, isGrade: Bool = true) -> some View {
+        VStack(spacing: AmgiSpacing.xxs) {
+            PercentLabel(value: value, scale: isGrade ? .cards : nil, font: .sectionHeading)
+            Text(title).amgiFont(.captionBold)
+            Text(detail).amgiFont(.micro).foregroundStyle(palette.textSecondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct Explanation: View {
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
+            Text("Remembered is how often you still knew a card when it came back at least a day later. Known Now is the chance that you would know your started cards today.", bundle: .module)
+            Text("Systems and topics are read from the AnKing tags, the deck names and the tags you give your own notes. A card counts in every system it serves.", bundle: .module)
+        }
+        .amgiFont(.caption)
+        .foregroundStyle(palette.textSecondary)
+    }
+}
+
+// MARK: - Systems
+
+private struct SystemsPage: View {
+    let report: StudyReport
+    let model: MedicalStatsModel
+
+    var body: some View {
+        section(L("Systems"), .organ)
+        section(L("Subjects"), .subject)
+        let other = report.topics.filter { $0.systems.isEmpty }
+        if !other.isEmpty {
+            StatsSection(L("Other Decks")) {
+                ForEach(other.sorted { $1.tally.cards < $0.tally.cards }) {
+                    TopicLink(topic: $0, report: report, model: model)
+                }
+            }
+        }
+        Explanation()
+    }
 
     @ViewBuilder
-    private var questions: some View {
-        let scores = model.log.scores()
-        let solved = scores.values.map(\.solved).reduce(0, +)
-        if solved == 0 {
+    private func section(_ title: String, _ kind: MedicalSystem.Kind) -> some View {
+        let systems = MedicalSystem.allCases.filter { $0.kind == kind && report.systems[$0]?.cards.isEmpty == false }
+        if !systems.isEmpty {
+            StatsSection(title) {
+                ForEach(systems) { system in
+                    if let group = report.systems[system] {
+                        SystemLink(system: system, group: group, report: report, model: model)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Questions
+
+private struct QuestionsPage: View {
+    let report: StudyReport
+    let model: MedicalStatsModel
+    let onAdd: () -> Void
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        let solved = model.log.solved
+        let score = solved.score
+        if solved.isEmpty {
             ContentUnavailableView {
                 Label(L("No Questions Yet"), systemImage: "checklist")
             } description: {
                 Text("Paste the numbers of the UWorld or AMBOSS questions you solved. Amgi finds their cards and shows how each system goes.", bundle: .module)
             } actions: {
-                Button(L("Add Questions")) { isAddingQuestions = true }
-                    .buttonStyle(AmgiPrimaryButtonStyle())
+                Button(L("Add Questions"), action: onAdd).buttonStyle(AmgiPrimaryButtonStyle())
             }
-            .padding(.top, AmgiSpacing.xxl)
         } else {
-            let correct = scores.values.map(\.correct).reduce(0, +)
             AmgiCard(cornerRadius: AmgiRadius.inset) {
                 ChartFooter(items: [
-                    (L("Solved"), solved.formatted()),
-                    (L("Correct"), correct.formatted()),
-                    (L("Accuracy"), (Double(correct) / Double(solved)).formatted(.percent.precision(.fractionLength(0)))),
+                    (L("Solved"), score.solved.formatted()),
+                    (L("Correct"), score.correct.formatted()),
+                    (L("Accuracy"), (score.accuracy ?? 0).formatted(.percent.precision(.fractionLength(0)))),
                 ])
             }
-            section(L("By System")) {
-                ForEach(MedicalSystem.allCases.filter { scores[$0] != nil }) { system in
-                    questionRow(system, score: scores[system] ?? .init())
+            StatsSection(L("Solved by System")) {
+                ForEach(MedicalSystem.allCases) { system in
+                    let score = solved.filter { report.systems(of: $0).contains(system) }.score
+                    if score.solved > 0 { link(system, score: score) }
                 }
-                if let unsorted = scores[nil] {
-                    LabeledContent(L("Not Sorted"), value: L("\(unsorted.solved) questions"))
+                let unsorted = solved.count { report.systems(of: $0).isEmpty }
+                if unsorted > 0 {
+                    LabeledContent(L("Not Sorted"), value: L("\(unsorted) questions"))
                         .foregroundStyle(palette.textSecondary)
                         .padding(AmgiSpacing.md)
                 }
             }
         }
+        BankSection(questions: report.questions, banks: report.banks)
     }
 
-    private func questionRow(_ system: MedicalSystem, score: QuestionLog.Score) -> some View {
-        NavigationLink {
-            MedicalSystemView(system: system, stats: model.rows.first { $0.system == system }, model: model)
-        } label: {
-            SystemRow(
-                system: system, share: score.accuracy ?? 0,
-                caption: L("\(score.correct) of \(score.solved) correct"), accuracy: score.accuracy
-            )
+    @ViewBuilder
+    private func link(_ system: MedicalSystem, score: QuestionLog.Score) -> some View {
+        if let group = report.systems[system] {
+            NavigationLink {
+                StudyGroupView(group: group, system: system, report: report, model: model)
+            } label: {
+                SystemRow(
+                    system: system, share: score.accuracy ?? 0,
+                    caption: L("\(score.correct) of \(score.solved) correct"),
+                    grade: PercentLabel(value: score.accuracy, scale: .questions)
+                )
+            }
+            .buttonStyle(.pressScale)
         }
-        .buttonStyle(.pressScale)
     }
+}
 
-    private func section(_ title: String, @ViewBuilder rows: @escaping () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-            Text(title)
-                .amgiFont(.captionBold)
-                .textCase(.uppercase)
+/// How far the cards made from each question bank are.
+struct BankSection: View {
+    let questions: [StudyReport.Question]
+    let banks: [QuestionBank: StudyGroup]
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        let shown = [QuestionBank.uworld, .amboss, .nbme].filter { banks[$0] != nil }
+        if !shown.isEmpty {
+            StatsSection(L("Cards from Question Banks")) {
+                ForEach(shown) { bank in
+                    let asked = questions.filter { $0.question.bank == bank }
+                    let tally = banks[bank]?.tally ?? StudyTally()
+                    VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+                        LabeledContent {
+                            PercentLabel(value: tally.retention, scale: .cards)
+                        } label: {
+                            Text(bank.rawValue).amgiFont(.bodyEmphasis)
+                        }
+                        ThickProgressBar(fraction: tally.cards > 0 ? Double(tally.started) / Double(tally.cards) : 0)
+                        Text(L("\(tally.started) of \(tally.cards) cards started"))
+                            .amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                        if !asked.isEmpty {
+                            Text(L("\(asked.count(where: { $0.tally.started > 0 })) of \(asked.count) questions touched, \(asked.count(where: \.isReady)) ready"))
+                                .amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                        }
+                    }
+                    .padding(AmgiSpacing.md)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            Text("A question is ready when you would know at least 80% of its cards today.", bundle: .module)
+                .amgiFont(.caption)
                 .foregroundStyle(palette.textSecondary)
-            AmgiCard(cornerRadius: AmgiRadius.inset, contentInsets: EdgeInsets()) {
-                VStack(spacing: 0) { rows() }
-            }
         }
-    }
-}
-
-/// One system: its picture, how far it is, and how often the answer was right.
-private struct SystemRow: View {
-    let system: MedicalSystem
-    let share: Double
-    let caption: String
-    let accuracy: Double?
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        HStack(spacing: AmgiSpacing.md) {
-            SystemIcon(system: system)
-            VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
-                Text(system.title)
-                    .amgiFont(.bodyEmphasis)
-                    .foregroundStyle(palette.textPrimary)
-                    .multilineTextAlignment(.leading)
-                ProgressView(value: min(1, max(0, share)))
-                    .tint(system.color(in: palette))
-                Text(caption).amgiFont(.caption).foregroundStyle(palette.textSecondary)
-            }
-            Spacer(minLength: 0)
-            AccuracyLabel(accuracy: accuracy)
-        }
-        .padding(AmgiSpacing.md)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct AccuracyLabel: View {
-    let accuracy: Double?
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        // As shown, so that equal numbers have equal colours.
-        if let accuracy = accuracy.map({ ($0 * 100).rounded() / 100 }) {
-            Text(accuracy, format: .percent.precision(.fractionLength(0)))
-                .amgiFont(.bodyEmphasis)
-                .monospacedDigit()
-                .foregroundStyle(accuracy >= 0.85 ? palette.positive : accuracy >= 0.7 ? palette.warning : palette.danger)
-                .accessibilityLabel(L("Accuracy"))
-                .accessibilityValue(accuracy.formatted(.percent.precision(.fractionLength(0))))
-        }
-    }
-}
-
-struct SystemIcon: View {
-    let system: MedicalSystem
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        let color = system.color(in: palette)
-        Image(systemName: system.symbol)
-            .amgiFont(.bodyEmphasis)
-            .foregroundStyle(palette.label(on: color))
-            .frame(width: 40, height: 40)
-            .background(color, in: RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
-extension MedicalSystem {
-    func color(in palette: Palette) -> Color {
-        palette.deckColor(Self.allCases.firstIndex(of: self) ?? 0) ?? palette.fill(.accent)
     }
 }

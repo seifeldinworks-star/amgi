@@ -77,7 +77,7 @@ with no prefix (`AppCore`, `AppShared`, `ReviewCore`, `StatsCharts`).
 | **ReviewFeature** | The review screen: WebKit card host, native renderer, flip chrome, rating bar, render-mode UI. |
 | **DecksFeature** | Deck list, deck detail, deck config with the FSRS simulator, profile picker. |
 | **ReaderFeature** | The offline dictionary lookup UI and the Study landing screen. The only module that touches `ReaderDictionary`. |
-| **StatsFeature** | The statistics dashboard. |
+| **StatsFeature** | The statistics dashboard, and what to improve by medical system, topic and question bank. |
 | **SyncFeature** | Sync coordinator, sync sheet, login, onboarding, sync toast. |
 | **SettingsFeature** | The Settings root and every screen it pushes to. The app's fan-in point. |
 | **IntentsFeature** | The App Intents surface: study a deck, sync, due count, and their entities. |

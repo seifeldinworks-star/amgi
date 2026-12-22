@@ -7,34 +7,118 @@ import AnkiKit
 import Foundation
 import Testing
 
-struct MedicalSystemTests {
+struct MedicalSorterTests {
+    private func sort(_ tags: [String], deck: String? = nil) -> MedicalSorter.Result {
+        var sorter = MedicalSorter()
+        return sorter.sort(tags: tags, deckName: deck)
+    }
+
     @Test(arguments: [
         (["#AK_Step1_v12::^Systems::Cardio::Murmurs", "#AK_Step1_v12::#FirstAid::04_Pathology"], MedicalSystem.cardiovascular),
         (["#AK_Step1_v12::#Pathoma::10_Gastrointestinal", "#AK_Step1_v12::#B&B::07_Gastroenterology"], .gastrointestinal),
         (["#AK_Step2_v12::#OME::Pediatrics", "#AK_Step1_v12::^Systems::Renal"], .renal),
         (["#Amgi::General::Neurology", "#AK_Step1_v12::^Systems::Renal"], .neurology),
+        (["#AK_Step1_v12::#FirstAid::12_Neurology_and_Special_Senses::05_Ophthalmology::03_Glaucoma"], .eyesEarsNoseThroat),
+        (["#AK_Step1_v12::#SketchyMicro::01_Bacteria"], .microbiology),
+        (["Cardiology::Murmurs"], .cardiovascular),
     ])
     func tagsNameTheSystem(tags: [String], system: MedicalSystem) {
-        #expect(MedicalSystem.main(tags: tags, deckName: nil) == system)
+        #expect(sort(tags).systems.first == system)
+    }
+
+    @Test func aCardServesEverySystemThatSeveralBooksFileItUnder() {
+        let systems = sort([
+            "#AK_Step1_v12::#FirstAid::15_Repro::04_Pathology::20_Preeclampsia",
+            "#AK_Step1_v12::#B&B::22_Repro::02_Pregnancy::07_Preeclampsia",
+            "#AK_Step1_v12::#Bootcamp::Nephrology::12_Kidney_Injury", "#AK_Step1_v12::#Pathoma::12_Renal::03_Nephritic",
+        ]).systems
+        #expect(Array(systems.prefix(2)) == [.reproductive, .renal])
+    }
+
+    @Test func oneOddFilingDoesNotMoveACard() {
+        let resources = ["#FirstAid::07_Cardiovascular", "#B&B::06_Cardio", "#Pathoma::08_Cardiac", "#Costanzo::Cardio"]
+        let tags = (resources + ["#SketchyPath::03_Pulmonary"]).map { "#AK_Step1_v12::\($0)" }
+        #expect(sort(tags).systems == [.cardiovascular])
+    }
+
+    @Test func aWordInsideAnotherSaysNothing() {
+        #expect(sort(["#AK_Step1_v12::#Bootcamp::Neurology::02_Brainstem"]).systems == [.neurology])
+        #expect(sort([], deck: "My Neurology").systems == [.neurology])
+        #expect(sort(["#AK_Step1_v12::#Bootcamp::Endocrinology::06_Adrenal_Glands"]).systems == [.endocrine])
     }
 
     @Test(arguments: [
-        ("Mehlman::HY Cardio", MedicalSystem.cardiovascular), ("USMLE::GI", .gastrointestinal),
-        ("Mehlman HY Pulmonary", .respiratory),
+        ("Mehlman::HY Cardio", [MedicalSystem.cardiovascular], "HY Cardio"), ("USMLE::GI", [.gastrointestinal], "GI"),
+        ("*Mehlmanmedical Repro/Obgyn", [.reproductive], "Mehlmanmedical Repro/Obgyn"),
+        ("PHARM::Mehlmanmedical Pharm - Cardio - Mixed HY drugs", [.cardiovascular, .pharmacology], "Mixed HY drugs"),
     ])
-    func theDeckNameHelpsACardWithoutTags(deck: String, system: MedicalSystem) {
-        #expect(MedicalSystem.main(tags: ["leech"], deckName: deck) == system)
+    func theDeckNameHelpsACardWithoutTags(deck: String, systems: [MedicalSystem], topic: String) {
+        let result = sort(["leech"], deck: deck)
+        #expect(result.systems == systems)
+        #expect(result.topics.map(\.name) == [topic])
     }
 
-    @Test func nothingIsGuessedWithoutASign() {
-        #expect(MedicalSystem.main(tags: ["marked"], deckName: "Japanese::Core 2000") == nil)
+    @Test(arguments: ["Japanese::Core 2000", "Skin care words", "Blood Type Diet", "Girona"])
+    func nothingIsGuessedWithoutASign(deck: String) {
+        #expect(sort(["marked", "#AK_Step1_v12::#UWorld::Step::17247"], deck: deck).systems.isEmpty)
+    }
+
+    @Test func theTopicsAreNamedByTheBooks() {
+        let topics = sort([
+            "#AK_Step1_v12::#FirstAid::07_Cardiovascular::03_Physiology::11_Heart_murmurs::*Aortic",
+            "#AK_Step1_v12::#FirstAid::07_Cardiovascular::03_Physiology", "#AK_Step1_v12::^Systems::Cardio::Pathology",
+            "#AK_Step2_v12::#Subjects::Cardiology::04_Valvular_disease", "#AK_Step1_v12::^Systems::Cardio::BGadds",
+            "#AK_Step1_v12::#FirstAid::07_Cardiovascular::04_Pathology::09_Shock",
+        ]).topics
+        #expect(topics.map(\.name) == ["Heart murmurs", "Shock"])
+        #expect(topics.first?.systems == [.cardiovascular, .physiology])
+    }
+
+    @Test func anotherBookNamesTheTopicOnlyWhenFirstAidDoesNot() {
+        let topics = sort([
+            "#AK_Step1_v12::^Systems::Cardio::Valves", "#AK_Step2_v12::#Subjects::Cardiology::04_Valvular_disease",
+        ]).topics
+        #expect(topics.map(\.name) == ["Valvular disease"])
+    }
+
+    @Test func theSkinAndTheMusclesShareAChapter() {
+        let chapter = "#AK_Step1_v12::#FirstAid::11_Musculoskeletal_Skin_and_Connective_Tissue"
+        #expect(sort(["\(chapter)::03_Derm::04_Psoriasis"]).systems == [.dermatology])
+        #expect(sort(["\(chapter)::02_Pathology::30_Gout"]).systems == [.musculoskeletal])
     }
 
     @Test(arguments: MedicalSystem.allCases)
     func aPresetTagLeadsBackToItsSystem(system: MedicalSystem) {
         for track in MedicalTrack.allCases {
-            #expect(MedicalSystem.main(tags: [system.presetTag(for: track)], deckName: nil) == system)
+            let tags = [system.presetTag(for: track)]
+            #expect(sort(tags).systems == [system])
+            #expect(tags.map(MedicalTrack.init(tag:)) == [track])
         }
+    }
+
+    @Test func everythingThatIsNotForTheExamIsGeneral() {
+        #expect(MedicalTrack(tag: "#AK_Step2_v12::#OME") == .usmle)
+        #expect(MedicalTrack(tag: "leech") == nil)
+        #expect(MedicalTrack.tracks(tags: [.usmle, .general], deckName: "") == [.usmle, .general])
+        #expect(MedicalTrack.tracks(tags: [], deckName: "Mehlman::Cardio") == [.usmle])
+        #expect(MedicalTrack.tracks(tags: [], deckName: "Ward") == [.general])
+    }
+
+    /// The votes of a resource are fractions, and sets of them have no order.
+    @Test func aCardOnTheLineIsAlwaysSortedTheSame() {
+        let found = Set((0..<300).map { round in
+            func tag(_ resource: String, _ chapter: String) -> String { "#AK_Step1_v12::#\(resource)\(round)::\(chapter)" }
+            var sorter = MedicalSorter()
+            return sorter.sort(tags: [
+                // Cardiology has 1/3 + 1/3 + 1/3 + 1/2 of the seven votes, just enough.
+                tag("A", "Cardio"), tag("A", "Renal"), tag("A", "Pulm"),
+                tag("B", "Cardio"), tag("B", "Neuro"), tag("B", "Derm"),
+                tag("C", "Cardio"), tag("C", "Endocrine"), tag("C", "GI"),
+                tag("D", "Cardio"), tag("D", "Psych"),
+                tag("E", "Heme"), tag("F", "Heme"), tag("G", "Heme"),
+            ], deckName: nil).systems
+        })
+        #expect(found == [[.hematology, .cardiovascular]])
     }
 }
 
@@ -71,9 +155,10 @@ struct QuestionLogTests {
         log.record(answer(true, .renal, day: 9), bank: .uworld, question: "1")
         log.record(answer(false, .renal, day: 9), bank: .amboss, question: "1")
         log.record(answer(true, nil), bank: .uworld, question: "2")
-        #expect(log.scores() == [.renal: .init(solved: 2, correct: 1), nil: .init(solved: 1, correct: 1)])
+        #expect(log.solved.score == .init(solved: 3, correct: 2))
+        #expect(log.solved.map(\.question) == ["1", "1", "2"])
         log.remove(bank: .amboss, question: "1")
-        #expect(log.scores()[.renal]?.accuracy == 1)
+        #expect(log.solved.score.accuracy == 1)
     }
 
     @Test func theLogSurvivesSaving() throws {

@@ -85,3 +85,57 @@ extension Request where Response == Int {
         )
     }
 }
+
+// MARK: - studyData
+
+/// The lists of numbers are flat; `study_data` in `aux.rs` has the order.
+private struct StudyDataResponse: Decodable {
+    let tags: [String]
+    let decks: [String]
+    let notes: [Int]
+    let cards: [Int]
+    let reviews: [Int]
+}
+
+extension StudyData {
+    fileprivate init(_ response: StudyDataResponse) {
+        self.init(tags: response.tags, decks: response.decks)
+
+        var place = 0
+        while place < response.notes.count {
+            let tags = (place + 2)..<(place + 2 + response.notes[place + 1])
+            notes.append(Note(id: NoteID(Int64(response.notes[place])), tags: response.notes[tags]))
+            place = tags.upperBound
+        }
+        let cardSize = 9, reviewSize = 5
+        cards.reserveCapacity(response.cards.count / cardSize)
+        for start in stride(from: 0, to: response.cards.count, by: cardSize) {
+            let card = response.cards[start..<(start + cardSize)]
+            cards.append(Card(
+                id: CardID(Int64(card[start])), note: card[start + 1], deck: card[start + 2],
+                isStarted: card[start + 3] != 0, isSuspended: card[start + 4] != 0, isDue: card[start + 5] != 0,
+                interval: card[start + 6], lapses: card[start + 7],
+                recall: card[start + 8] < 0 ? nil : Double(card[start + 8]) / 1000
+            ))
+        }
+        reviews.reserveCapacity(response.reviews.count / reviewSize)
+        for start in stride(from: 0, to: response.reviews.count, by: reviewSize) {
+            let review = response.reviews[start..<(start + reviewSize)]
+            reviews.append(Review(
+                card: review[start], daysAgo: review[start + 1], isCorrect: review[start + 2] > 1,
+                isTest: review[start + 3] != 0, seconds: Double(review[start + 4]) / 1000
+            ))
+        }
+    }
+}
+
+extension Request where Response == StudyData {
+    /// Reads every note, card and answer for the medical statistics.
+    public static var studyData: Self {
+        .empty(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.studyData,
+            decode: { StudyData(try JSONDecoder().decode(StudyDataResponse.self, from: $0)) }
+        )
+    }
+}

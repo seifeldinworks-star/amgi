@@ -36,6 +36,7 @@ package struct StatsDashboardView: View {
             onSelectDeck: { selectedDeck = $0 },
             onSelectPeriod: { period = $0 },
             onRetry: { Task { await reloadStats() } },
+            improve: medical.report,
             onOpenMedical: { showsMedical = true },
             streak: model.streak,
             heatmap: model.heatmap,
@@ -46,6 +47,9 @@ package struct StatsDashboardView: View {
         .navigationTitle(L("Statistics"))
         .navigationDestination(isPresented: $showsMedical) { MedicalStatsView(model: medical) }
         .task(id: store.generation) { await model.loadDecks() }
+        .task(id: medical.query(at: store.generation)) {
+            await medical.load(medical.query(at: store.generation))
+        }
         .task(id: query) { await reloadStats() }
         .task(id: streakQuery) { await model.loadStreak(search: search) }
         .refreshable {

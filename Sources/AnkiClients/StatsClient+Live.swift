@@ -16,6 +16,9 @@ extension StatsClient: DependencyKey {
         return Self(
             fetchGraphs: { search, days in
                 try await backendOffload { try backend.invoke(.graphs(search: search, days: days)) }
+            },
+            studyData: {
+                try await backendOffload { try backend.invoke(.studyData) }
             }
         )
     }()

@@ -34,7 +34,7 @@ struct StatsDashboardContentStateTests {
     ) -> StatsDashboardModel {
         var model: StatsDashboardModel?
         let built = withDependencies {
-            $0.statsClient = StatsClient { _, _ in
+            $0.statsClient.fetchGraphs = { _, _ in
                 await MainActor.run { probe.stateDuringFetch = model?.state }
                 return try result()
             }
@@ -59,7 +59,7 @@ struct StatsDashboardContentStateTests {
     @Test("a cancelled streak fetch keeps the streak on screen")
     func cancelledStreakFetchKeepsTheStreak() async {
         let model = withDependencies {
-            $0.statsClient = StatsClient { _, _ in
+            $0.statsClient.fetchGraphs = { _, _ in
                 try Task.checkCancellation()
                 return GraphsSnapshot()
             }

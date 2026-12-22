@@ -15,7 +15,8 @@ extension StatsClient {
     public static let previewValue = StatsClient(
         fetchGraphs: { _, _ in
             GraphsSnapshot.sample
-        }
+        },
+        studyData: { StudyData() }
     )
 }
 #endif

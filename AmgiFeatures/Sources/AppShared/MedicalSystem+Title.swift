@@ -31,6 +31,8 @@ package extension MedicalSystem {
         case .emergency: L("Emergency & Toxicology")
         case .surgery: L("Surgery")
         case .pediatrics: L("Pediatrics")
+        case .anatomy: L("Anatomy & Embryology")
+        case .physiology: L("Physiology")
         }
     }
 
@@ -57,6 +59,8 @@ package extension MedicalSystem {
         case .emergency: "cross.case.fill"
         case .surgery: "scissors"
         case .pediatrics: "figure.child"
+        case .anatomy: "figure.arms.open"
+        case .physiology: "waveform.path.ecg"
         }
     }
 }

@@ -7,6 +7,9 @@
 
 import Foundation
 import AnkiBackend
+import AnkiKit
+import AnkiProtoBridge
+import Testing
 
 func withScratchCollection<T>(
     _ label: String,
@@ -22,4 +25,11 @@ func withScratchCollection<T>(
     defer { try? backend.closeCollection() }
 
     return try await body(backend, dir)
+}
+
+func addNote(_ front: String, to backend: AnkiBackend) async throws {
+    let basic = try #require(try await backend.invoke(.notetypeNames).first { $0.name == "Basic" })
+    var note = try await backend.invoke(.newNote(notetypeId: basic.id))
+    note.fields = [front, "Back"]
+    try await backend.invoke(.addNote(template: note, deckId: DeckID(1)))
 }

@@ -38,11 +38,12 @@ struct PreparedCard: Sendable {
 
 /// What the tags and the deck of a card say it is about.
 public struct CardTopic: Equatable, Sendable {
-    public var system: MedicalSystem?
+    /// The one that says most about it first.
+    public var systems: [MedicalSystem] = []
     /// The question banks it was made from.
     public var sources: [QuestionBank.Source] = []
 
-    public var isEmpty: Bool { system == nil && sources.isEmpty }
+    public var isEmpty: Bool { systems.isEmpty && sources.isEmpty }
 }
 
 /// Makes the cards of one session ready to be shown: a queued card goes in, a
@@ -133,8 +134,9 @@ final class CardPreparation {
 @concurrent
 private func cardTopic(tags: String, deckName: String?) async -> CardTopic {
     let tags = tags.split(separator: " ").map(String.init)
+    var sorter = MedicalSorter()
     return CardTopic(
-        system: MedicalSystem.main(tags: tags, deckName: deckName), sources: QuestionBank.sources(in: tags)
+        systems: sorter.sort(tags: tags, deckName: deckName).systems, sources: QuestionBank.sources(in: tags)
     )
 }
 
