@@ -67,8 +67,6 @@ Test these failures with `CollectionTransitionTests`.
 
 - `CollectionStore`: Use the profile and generation for cached trees and pending fetches.
   Apply changes with `apply(_:)`. Invalidate the cache on transitions.
-- `ReaderProgressCoordinator`: Scope progress and pending pushes by profile ID and creation time.
-  Retry only for the original profile. An older successful push must not clear a newer pending save.
 - `AppShared/WriteWidgetSnapshot.swift`: Use `WidgetSnapshotStore` for snapshot updates.
   Require the active owner UUID for reads, writes and removal, even when deck IDs match.
   Treat missing or stale ownership as an unavailable snapshot.
@@ -86,7 +84,7 @@ The following list omits the `Feature` suffix:
 - `Intents → Sync`
 - `Root → Decks, Reader, Review, Settings, Stats, Sync`
 
-`RootFeature` supplies reader views through `AppShared` environment keys.
+`RootFeature` supplies the lookup views through `AppShared` environment keys.
 Use `lookupPopup` for Review. Use `dictionarySettings` for Settings.
 `ReviewFeature` depends on the Swift module `Reader`, not `ReaderFeature`.
 
@@ -126,8 +124,7 @@ See `AmgiApp/AGENTS.md` for App Intents, Siri phrases and host resources.
 
 ## Module responsibilities
 
-- `ReaderFeature` contains the readers, the Study landing screen and the lookup interface.
-  `ReaderBookDetailView.swift` selects the reader. Keep EPUB preferences (`reader_typo_*`) separate from Anki-note preferences (`reader_pref_*`).
+- `ReaderFeature` contains the Study landing screen and the dictionary lookup interface.
 - `BrowseFeature` contains browsing, note editing, batch tagging, tag management and the image occlusion editor.
 - `WidgetFeature` depends only on `AppCore` and `Theme`. Read data from the App Group, not the engine.
 - `WatchFeature` and its shared dependencies must support watchOS.

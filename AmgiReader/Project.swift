@@ -50,14 +50,5 @@ let project = AmgiModule.project(
             cxx: true,
             unsafeBoundary: true
         ),
-        AmgiModule.target(
-            "ReaderEPUB",
-            package: "AmgiReader",
-            dependencies: [
-                .target(name: "Reader"),
-                .project(target: "EPUBKit", path: .relativeToRoot("Libraries/EPUBKit")),
-            ],
-            watchOS: true
-        ),
     ]
 )

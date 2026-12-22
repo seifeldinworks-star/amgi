@@ -33,7 +33,6 @@ struct LookupEntryHeaderView: View {
     let styling: LookupEntryStyling
     let audioTemplate: String
     let audioPlaybackMode: LookupAudioPlaybackMode
-    let languageHint: String?
     let onMakeNote: () -> Void
 
     @State private var isResolvingAudio = false
@@ -69,7 +68,7 @@ struct LookupEntryHeaderView: View {
                 .disabled(isResolvingAudio)
                 .accessibilityLabel(L("Play pronunciation"))
                 Button {
-                    ReaderTTS.shared.speak(term, languageHint: languageHint)
+                    ReaderTTS.shared.speak(term)
                 } label: {
                     Image(systemName: "waveform.badge.mic").amgiFont(.cardTitle)
                 }
@@ -118,7 +117,6 @@ struct LookupEntryView: View {
     /// pref) and membership in this set.
     let collapsedDictionaries: Set<String>
     let onSetCollapsed: (String, Bool) -> Void
-    let languageHint: String?
     let onMakeNote: () -> Void
     let onLookupRequested: ((String) -> Void)?
 
@@ -133,7 +131,6 @@ struct LookupEntryView: View {
                 styling: styling,
                 audioTemplate: audioTemplate,
                 audioPlaybackMode: audioPlaybackMode,
-                languageHint: languageHint,
                 onMakeNote: onMakeNote
             )
 
@@ -271,7 +268,6 @@ private func previewEntry(
             styling: LookupEntryStyling(),
             collapsedDictionaries: [],
             onSetCollapsed: { _, _ in },
-            languageHint: "ja",
             onMakeNote: {},
             onLookupRequested: { _ in }
         )
@@ -289,7 +285,6 @@ private func previewEntry(
             styling: LookupEntryStyling(compactGlossaries: true),
             collapsedDictionaries: [],
             onSetCollapsed: { _, _ in },
-            languageHint: "ja",
             onMakeNote: {},
             onLookupRequested: { _ in }
         )
@@ -305,7 +300,6 @@ private func previewEntry(
         styling: LookupEntryStyling(),
         audioTemplate: "",
         audioPlaybackMode: .interrupt,
-        languageHint: "ja",
         onMakeNote: {}
     )
     .padding()

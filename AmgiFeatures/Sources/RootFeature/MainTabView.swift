@@ -29,14 +29,13 @@ import SyncFeature
 /// got nothing for it: its root has no data load at all.
 struct MainTabView: View {
     let refreshID: UUID
-    let showReaderTab: Bool
     let onImport: () -> Void
     let onSelectStudyDeck: (DeckID) -> Void
 
     @Environment(\.startSync) private var startSync
 
     private enum MainTab: Hashable {
-        case library, read, study, stats, settings
+        case library, study, stats, settings
     }
 
     @State private var selection: MainTab = .library
@@ -53,26 +52,19 @@ struct MainTabView: View {
                     )
                 }
             }
-            // 2. Reader and 3. Study both live in ReaderFeature.
-            if showReaderTab {
-                Tab(L("Read"), systemImage: "book", value: MainTab.read) {
-                    NavigationStack {
-                        ReaderLibraryView(refreshID: refreshID)
-                    }
-                }
-            }
+            // 2. Study
             Tab(L("Study"), systemImage: "graduationcap", value: MainTab.study) {
                 NavigationStack {
                     StudyLandingView(onSelectDeck: onSelectStudyDeck)
                 }
             }
-            // 4. Stats
+            // 3. Stats
             Tab(L("Stats"), systemImage: "chart.bar", value: MainTab.stats) {
                 NavigationStack {
                     StatsDashboardView(refreshID: refreshID)
                 }
             }
-            // 5. Settings
+            // 4. Settings
             Tab(L("Settings"), systemImage: "gearshape", value: MainTab.settings) {
                 NavigationStack {
                     SettingsView(onSwitchProfile: { await switchProfile(to: $0) })

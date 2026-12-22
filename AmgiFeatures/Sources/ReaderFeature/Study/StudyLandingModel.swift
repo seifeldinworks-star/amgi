@@ -8,7 +8,6 @@
 import OSLog
 import AppCore
 import AppShared
-import Reader
 import UI
 import AnkiClients
 import AnkiKit
@@ -16,19 +15,14 @@ import Dependencies
 import Foundation
 import Theme
 
-/// Data loading for the study landing screen. Owns the deck + reader-book
-/// clients, the progress coordinator, the mapped `StudyLandingContent.State`,
-/// and the book-sheet selection so the Container carries no `@Dependency`;
-/// the Container keeps only its navigation callback and load-task lifecycle.
+/// Data loading for the study landing screen: the deck tree mapped to
+/// `StudyLandingContent.State`. The Container keeps only its navigation
+/// callback and load-task lifecycle.
 @Observable
 @MainActor
 final class StudyLandingModel {
     var contentState: StudyLandingContent.State = .loading
-    var selectedBook: ReaderBook?
 
-    let progressCoordinator = ReaderProgressCoordinator()
-
-    @ObservationIgnored @Dependency(\.readerBookClient) private var readerBookClient
     @ObservationIgnored @Dependency(\.collectionStore) private var store
 
     func load() async {
@@ -79,50 +73,12 @@ final class StudyLandingModel {
                 deckCount: deckCount
             )
 
-            // 4. Books → sort by lastRead desc → take 8 → map to DTO
-            let readingRecs = await loadReadingRecs()
-
-            contentState = .loaded(summary: summary, decks: deckRows, readingRecs: readingRecs)
+            contentState = .loaded(summary: summary, decks: deckRows)
         } catch is CancellationError {
             return
         } catch {
             Log.reader.error("Error loading: \(error)")
             contentState = .empty
         }
-    }
-
-    func selectBook(_ bookID: String) {
-        guard let configuration = ReaderConfigurationLoader.loadConfiguration() else { return }
-        Task {
-            if let book = try? await readerBookClient.loadBook(bookID, configuration) {
-                selectedBook = book
-            }
-        }
-    }
-
-    private func loadReadingRecs() async -> [StudyReadingRecData] {
-        guard let configuration = ReaderConfigurationLoader.loadConfiguration(),
-              let books = try? await readerBookClient.loadBooks(configuration) else {
-            return []
-        }
-
-        var lastRead = [String: Date](minimumCapacity: books.count)
-        for book in books {
-            lastRead[book.id] = await progressCoordinator.resolved(bookID: book.id)?.updatedAt
-        }
-
-        return books
-            .sorted { lhs, rhs in
-                (lastRead[lhs.id] ?? .distantPast) > (lastRead[rhs.id] ?? .distantPast)
-            }
-            .prefix(8)
-            .map { book in
-                StudyReadingRecData(
-                    id: book.id,
-                    title: book.title,
-                    coverImagePath: book.coverImagePath,
-                    authorLabel: ""
-                )
-            }
     }
 }

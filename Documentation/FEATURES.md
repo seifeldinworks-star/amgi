@@ -28,13 +28,10 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Image occlusion** — create and edit occlusion notes with rectangle, ellipse, polygon, and text masks, with reviewer parity with upstream Anki.
 - **Card templates** — a full template editor with front/back/styling source editing, live preview, validation, and notetype field management.
 
-## Reader
+## Dictionary
 
-- **EPUB reader** — read books chapter by chapter with native paging, vertical writing mode, and Latin/CJK auto-detection.
-- **Offline dictionary lookup** — tap any word for a Yomitan-compatible lookup, with chained popups, search history, and per-dictionary collapsed memory.
-- **Text-to-speech** — a speak button with language-aware voice selection.
-- **Bundled Korean fonts** — Nanum Myeongjo, Nanum Gothic.
-- **Progress sync** — reading position travels with the collection across devices.
+- **Offline lookup** — tap any word on a card for a Yomitan-compatible lookup, with chained popups, search history, and per-dictionary collapsed memory.
+- **Text-to-speech** — a speak button that picks a voice from the word's script.
 
 ## Sync and accounts
 
@@ -60,7 +57,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 
 ## Maintenance and appearance
 
-- **Guided first run** — a four-step welcome tour before the sync choice, skippable at any point.
+- **Guided first run** — a three-step welcome tour before the sync choice, skippable at any point.
 - **Multi-theme system** — Vivid and Muted palettes with Light/Dark/Follow-System, shared with the widgets through an App Group. Every bundled palette meets WCAG AA contrast, and a test keeps it that way.
 - **Database tools** — check database, find empty cards, media check, and backups that can be restored, also when the collection no longer opens. A restore keeps a copy of the current collection first.
 

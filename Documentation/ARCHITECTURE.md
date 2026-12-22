@@ -33,8 +33,8 @@ How Amgi is structured. Two companion documents go deeper:
 └─────────────────────────────────────────────────┘
 ```
 
-**Swift owns**: UI, navigation, dependency wiring, charts, keychain, the EPUB
-reader and dictionary lookup.
+**Swift owns**: UI, navigation, dependency wiring, charts, keychain and
+dictionary lookup.
 **Rust owns**: the SQLite database, sync protocol, FSRS scheduling, card
 template rendering, search, import/export, statistics.
 
@@ -47,7 +47,7 @@ directly. Direct `AnkiBackend` use is reserved for the composition roots and for
 
 One Tuist workspace with native app, widget, watch, library and test targets.
 Each local module group owns a `Project.swift`: the repository root declares
-`AnkiBridge`; `AmgiFeatures/`, `AmgiReader/`, `AmgiUI/` and `Libraries/EPUBKit/`
+`AnkiBridge`; `AmgiFeatures/`, `AmgiReader/` and `AmgiUI/`
 declare their respective projects. Cross-group edges use project dependencies.
 `Tuist/ProjectDescriptionHelpers/` shares first-party project and compiler settings;
 `Tuist/Package.swift` centralizes remote dependencies.
@@ -81,7 +81,7 @@ with no prefix (`AppCore`, `AppShared`, `ReviewCore`, `StatsCharts`).
 | **TemplatesFeature** | Card-template editor, template source editing, preview, and notetype field management. |
 | **ReviewFeature** | The review screen: WebKit card host, native renderer, flip chrome, rating bar, render-mode UI. |
 | **DecksFeature** | Deck list, deck detail, deck config with the FSRS simulator, profile picker. |
-| **ReaderFeature** | The EPUB and Anki-note readers, the offline dictionary lookup UI, and the Study landing screen. The only module that touches `ReaderDictionary`. |
+| **ReaderFeature** | The offline dictionary lookup UI and the Study landing screen. The only module that touches `ReaderDictionary`. |
 | **StatsFeature** | The statistics dashboard. |
 | **SyncFeature** | Sync coordinator, sync sheet, login, onboarding, sync toast. |
 | **SettingsFeature** | The Settings root and every screen it pushes to. The app's fan-in point. |
@@ -101,8 +101,7 @@ this are in [CODE_STYLE.md](CODE_STYLE.md) and in each package's `AGENTS.md`.
 |---|---|
 | **Theme** | Palette data, theme tokens, resources. Themes are data (a string id plus `PaletteData`), not enum-bound code. |
 | **UI** | Shared SwiftUI components built on `Theme`. |
-| **Reader** | Pure-Swift reader domain types. No EPUB or C++ dependencies. |
-| **ReaderEPUB** | EPUB parsing on top of the vendored `EPUBKit`. |
+| **Reader** | Pure-Swift dictionary lookup types. No C++ dependency. |
 | **ReaderDictionary** | C++-interop wrapper around `hoshidicts` (Yomitan-compatible offline dictionaries). Isolated so that importing `Reader` stays C++-free. |
 
 ### App project (`AmgiApp/`)

@@ -41,11 +41,6 @@
 	<string>Connects to a sync server on your own network, if you set one up.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record your pronunciation or other audio directly onto flashcards.</string>
-	<key>UIAppFonts</key>
-	<array>
-		<string>Fonts/NanumMyeongjo-Regular.ttf</string>
-		<string>Fonts/NanumGothic-Regular.ttf</string>
-	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

@@ -82,10 +82,8 @@ let package = Package(
         .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-log.git", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.28.0"),
-        // Reader/Dictionary domain types live in a sibling package so the
-        // book/chapter/lookup model isn't entangled with Anki primitives.
-        // The Anki-bridged loader (ReaderBookClient) lives in AnkiClients
-        // and imports this package for its types.
+        // Dictionary domain types live in a sibling package so the lookup
+        // model isn't entangled with Anki primitives.
         .package(path: "AmgiReader"),
     ],
     targets: [
@@ -156,7 +154,6 @@ let package = Package(
                 "AnkiServices",
                 "AnkiSync",
                 .product(name: "Reader", package: "AmgiReader"),
-                .product(name: "ReaderEPUB", package: "AmgiReader"),
                 .product(name: "Dependencies", package: "swift-dependencies"),
                 .product(name: "DependenciesMacros", package: "swift-dependencies"),
                 .product(name: "Logging", package: "swift-log"),

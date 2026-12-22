@@ -166,24 +166,6 @@ public final class AnkiBackend: Sendable {
 
     // MARK: - Collection Config (typed JSON helpers)
 
-    /// Fetches a JSON-encoded value from the Anki collection config under
-    /// `key` and decodes it as `T`. Returns nil if the key has never been
-    /// set (`notFoundError` from the backend).
-    public func getConfigJSONValue<T: Decodable>(for key: String) throws -> T? {
-        var req = Anki_Generic_String()
-        req.val = key
-        do {
-            let response: Anki_Generic_Json = try invoke(
-                service: Service.config,
-                method: ConfigMethod.getConfigJson,
-                request: req
-            )
-            return try JSONDecoder().decode(T.self, from: response.json)
-        } catch let error as BackendError where error.kind == .notFoundError {
-            return nil
-        }
-    }
-
     /// Encodes `value` as JSON and writes it under `key` in the collection
     /// config. Uses the no-undo variant — config writes are not part of
     /// the user-visible undo stack.

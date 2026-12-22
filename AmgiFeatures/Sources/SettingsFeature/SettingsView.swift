@@ -41,7 +41,7 @@ package struct SettingsView: View {
                 appearanceSection
                 accountSection
                 studySection
-                readerSection
+                dictionarySection
                 maintenanceSection
                 aboutSection
                 footer
@@ -66,16 +66,6 @@ package struct SettingsView: View {
                 ) {
                     AppearanceSettingsView(manager: .shared)
                 }
-                #if canImport(UIKit)
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: L("Reader Display"),
-                    systemImage: "book",
-                    tone: .learning
-                ) {
-                    ReaderSettingsView()
-                }
-                #endif
             }
         }
     }
@@ -160,10 +150,10 @@ package struct SettingsView: View {
         }
     }
 
-    private var readerSection: some View {
+    private var dictionarySection: some View {
         Group {
             if let dictionarySettings {
-                SettingsSectionHeader(title: L("Reader"))
+                SettingsSectionHeader(title: L("Dictionary"))
                 SettingsGroup {
                     SettingsRowLink(
                         title: L("Dictionaries"),
@@ -171,6 +161,14 @@ package struct SettingsView: View {
                         tone: .danger
                     ) {
                         dictionarySettings.settings()
+                    }
+                    SettingsSeparator()
+                    SettingsRowLink(
+                        title: L("Lookup Popup"),
+                        systemImage: "text.magnifyingglass",
+                        tone: .info
+                    ) {
+                        LookupPopupSettingsView()
                     }
                 }
             }
@@ -252,7 +250,7 @@ package struct SettingsView: View {
     // MARK: - Trailing values
 
     /// Only values the screen can state with certainty are shown. The mock
-    /// also puts a value on Reader Display, Sync Server and Dictionaries;
+    /// also puts a value on Sync Server and Dictionaries;
     /// those need state this screen doesn't own, so they stay blank rather
     /// than guess.
     private var themeName: String {

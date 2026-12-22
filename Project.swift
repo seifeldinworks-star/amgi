@@ -74,7 +74,6 @@ let project = AmgiModule.project(
                 .target(name: "AnkiServices"),
                 .target(name: "AnkiSync"),
                 .project(target: "Reader", path: .relativeToRoot("AmgiReader")),
-                .project(target: "ReaderEPUB", path: .relativeToRoot("AmgiReader")),
                 .external(name: "Dependencies"),
                 .external(name: "DependenciesMacros"),
                 .external(name: "Logging"),

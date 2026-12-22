@@ -8,15 +8,6 @@
 import AnkiKit
 public import Foundation
 
-public enum ReaderThemeMode: String, CaseIterable, Identifiable {
-    case system
-    case eyeCare
-    case sepia
-    case custom
-
-    public var id: String { rawValue }
-}
-
 public enum ReviewPreferences {
     public enum Keys {
         public static let playAudioInSilentMode = "review_pref_play_audio_in_silent_mode"
@@ -36,41 +27,10 @@ public enum ReviewPreferences {
     }
 }
 
+/// Dictionary lookup. The keys keep their first prefix so saved settings survive.
 public enum ReaderPreferences {
     public enum Keys {
-        public static let showTab = "reader_pref_show_tab"
         public static let tapLookup = "reader_pref_tap_lookup"
-        public static let deckID = "reader_pref_deck_id"
-        public static let notetypeID = "reader_pref_notetype_id"
-        public static let bookIDField = "reader_pref_book_id_field"
-        public static let bookTitleField = "reader_pref_book_title_field"
-        public static let bookCoverField = "reader_pref_book_cover_field"
-        public static let chapterTitleField = "reader_pref_chapter_title_field"
-        public static let chapterOrderField = "reader_pref_chapter_order_field"
-        public static let contentField = "reader_pref_content_field"
-        public static let languageField = "reader_pref_language_field"
-        public static let bookshelfColumns = "reader_pref_bookshelf_columns"
-        public static let bookshelfSortMode = "reader_pref_bookshelf_sort_mode"
-        public static let verticalLayout = "reader_pref_vertical_layout"
-        public static let selectedFont = "reader_pref_selected_font"
-        public static let fontSize = "reader_pref_font_size"
-        public static let hideFurigana = "reader_pref_hide_furigana"
-        public static let horizontalPadding = "reader_pref_horizontal_padding"
-        public static let verticalPadding = "reader_pref_vertical_padding"
-        public static let avoidPageBreak = "reader_pref_avoid_page_break"
-        public static let justifyText = "reader_pref_justify_text"
-        public static let layoutAdvanced = "reader_pref_layout_advanced"
-        public static let lineHeight = "reader_pref_line_height"
-        public static let characterSpacing = "reader_pref_character_spacing"
-        public static let showTitle = "reader_pref_show_title"
-        public static let showPercentage = "reader_pref_show_percentage"
-        public static let showProgressTop = "reader_pref_show_progress_top"
-        public static let themeMode = "reader_pref_theme_mode"
-        public static let customContentColor = "reader_pref_custom_content_color"
-        public static let customBackgroundColor = "reader_pref_custom_background_color"
-        public static let customTextColor = "reader_pref_custom_text_color"
-        public static let customHintColor = "reader_pref_custom_hint_color"
-        public static let popupWidth = "reader_pref_popup_width"
         public static let popupHeight = "reader_pref_popup_height"
         public static let popupFontSize = "reader_pref_popup_font_size"
         public static let popupFrequencyFontSize = "reader_pref_popup_frequency_font_size"
@@ -82,10 +42,8 @@ public enum ReaderPreferences {
         public static let popupCollapseDictionaries = "reader_pref_popup_collapse_dictionaries"
         public static let popupCompactGlossaries = "reader_pref_popup_compact_glossaries"
         public static let popupAudioSourceTemplate = "reader_pref_popup_audio_source_template"
-        public static let popupLocalAudioEnabled = "reader_pref_popup_local_audio_enabled"
         public static let popupAudioAutoplay = "reader_pref_popup_audio_autoplay"
         public static let popupAudioPlaybackMode = "reader_pref_popup_audio_playback_mode"
-        public static let popupDebugInfoEnabled = "reader_pref_popup_debug_info_enabled"
         public static let dictionaryMaxResults = "reader_pref_dictionary_max_results"
         public static let dictionaryScanLength = "reader_pref_dictionary_scan_length"
         public static let lookupNoteTemplate = "reader_pref_lookup_note_template"

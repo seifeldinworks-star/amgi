@@ -69,24 +69,3 @@ public struct StudyDeckRowData: Identifiable, Equatable, Sendable {
         self.isFiltered = isFiltered
     }
 }
-
-/// A book recommendation card in the Study "Reading recommendations" horizontal strip.
-public struct StudyReadingRecData: Identifiable, Equatable, Sendable {
-    public let id: String
-    public let title: String
-    public let coverImagePath: String?
-    /// e.g. "ANTOINE DE SAINT-EXUPÉRY"
-    public let authorLabel: String
-
-    public init(
-        id: String,
-        title: String,
-        coverImagePath: String? = nil,
-        authorLabel: String
-    ) {
-        self.id = id
-        self.title = title
-        self.coverImagePath = coverImagePath
-        self.authorLabel = authorLabel
-    }
-}

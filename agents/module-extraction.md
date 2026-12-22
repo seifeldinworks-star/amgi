@@ -52,14 +52,3 @@ The iOS target excludes `Sources/Widgets` and `Sources/Watch`. The iOS scheme sk
 
 Moving `AmgiWidget`, its intent and its provider into a package prevented native WidgetKit previews.
 Restoring those previews requires reversing the move. See `agents/build-and-verify.md` for the alternative.
-
-## Reader boundaries
-
-`ReaderBookDetailView.swift` selects between two readers with separate preferences:
-
-- EPUB: `reader_typo_*`
-- Anki notes: `reader_pref_*`
-
-Combining these preferences requires a product decision, not a refactor.
-`Theme` and `ReaderThemeColor` intentionally use separate hex conversion code.
-Check the rule and count in `DesignConformanceTests` before changing either implementation.

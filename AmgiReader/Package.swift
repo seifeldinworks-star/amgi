@@ -69,14 +69,8 @@ let package = Package(
     products: [
         .library(name: "Reader", targets: ["Reader"]),
         .library(name: "ReaderDictionary", targets: ["ReaderDictionary"]),
-        .library(name: "ReaderEPUB", targets: ["ReaderEPUB"]),
     ],
     dependencies: [
-        // Vendored MIT-licensed EPUB parser. Path-relative so the package
-        // resolves without network access. Kept off the base AmgiReader
-        // target — only ReaderEPUB depends on it, which keeps the
-        // pure-Swift module zip/XML-free.
-        .package(path: "../Libraries/EPUBKit"),
         // hoshidicts: Yomitan-compatible offline dictionary engine.
         // Pin matches DreamAfar's verified revision so we get the same
         // ABI / generated bindings. C++ interop ships in this dependency,
@@ -88,11 +82,9 @@ let package = Package(
         .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.0.0"),
     ],
     targets: [
-        // Pure-Swift domain types for the Reader/Dictionary feature.
-        // Deliberately has no Anki dependency: a "book" / "chapter" /
-        // "dictionary lookup entry" exists independently of how we happen
-        // to source them today (Anki notes). Anki-bridged loaders live in
-        // the AnkiBridge package and import this one for the types.
+        // Pure-Swift domain types for dictionary lookup. Deliberately has
+        // no Anki dependency; the Anki-backed store lives in the AnkiBridge
+        // package and imports this one for the types.
         .target(
             name: "Reader",
             dependencies: [
@@ -128,19 +120,6 @@ let package = Package(
             dependencies: ["ReaderDictionary", "Reader"],
             resources: [.copy("Fixtures")],
             swiftSettings: interopSwiftSettings + [.interoperabilityMode(.Cxx)]
-        ),
-        // EPUB-source adapter. Sits between AmgiReader's pure domain
-        // types and the vendored EPUBKit parser. No EPUBKit types ever
-        // appear in ReaderEPUB's public API — callers see only
-        // ReaderBook / ReaderChapter values and the ParsedEPUBBook
-        // wrapper defined locally here.
-        .target(
-            name: "ReaderEPUB",
-            dependencies: [
-                "Reader",
-                .product(name: "EPUBKit", package: "EPUBKit"),
-            ],
-            swiftSettings: sharedSwiftSettings
         ),
     ],
     swiftLanguageModes: [.v6]

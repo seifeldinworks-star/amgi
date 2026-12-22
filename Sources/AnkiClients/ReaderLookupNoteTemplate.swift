@@ -11,7 +11,7 @@ import Foundation
 
 /// Lookup-derived data the user wants to fold into a new Anki note.
 /// Pure value type — the popup builds one of these from a
-/// `DictionaryLookupEntry` and the chapter context, then a template
+/// `DictionaryLookupEntry` and its sentence, then a template
 /// projects it onto the user's chosen notetype field names.
 public struct ReaderLookupNotePayload: Sendable, Hashable {
     public var term: String
