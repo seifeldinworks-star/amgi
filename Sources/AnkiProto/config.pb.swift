@@ -8,7 +8,7 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
-// Copyright: Ankitects Pty Ltd and contributors
+// Copyright: Anki Software, LLC and contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 #if canImport(FoundationEssentials)
@@ -26,6 +26,44 @@ public import SwiftProtobuf
 fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAPIVersionCheck {
   struct _2: SwiftProtobuf.ProtobufAPIVersion_2 {}
   typealias Version = _2
+}
+
+public nonisolated enum Anki_Config_ExperimentalFeatureFlag: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case testFlag // = 0
+  case svelteEditor // = 1
+  case svelteReviewer // = 2
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .testFlag
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .testFlag
+    case 1: self = .svelteEditor
+    case 2: self = .svelteReviewer
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .testFlag: return 0
+    case .svelteEditor: return 1
+    case .svelteReviewer: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Anki_Config_ExperimentalFeatureFlag] = [
+    .testFlag,
+    .svelteEditor,
+    .svelteReviewer,
+  ]
+
 }
 
 public nonisolated struct Anki_Config_ConfigKey: Sendable {
@@ -472,6 +510,10 @@ public nonisolated struct Anki_Config_Preferences: @unchecked Sendable {
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "anki.config"
+
+nonisolated extension Anki_Config_ExperimentalFeatureFlag: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TEST_FLAG\0\u{1}SVELTE_EDITOR\0\u{1}SVELTE_REVIEWER\0")
+}
 
 nonisolated extension Anki_Config_ConfigKey: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConfigKey"

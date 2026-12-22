@@ -8,7 +8,7 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
-// Copyright: Ankitects Pty Ltd and contributors
+// Copyright: Anki Software, LLC and contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 public import SwiftProtobuf
@@ -194,6 +194,11 @@ public nonisolated struct Anki_Stats_CardStatsResponse: @unchecked Sendable {
   public var fsrsParams: [Float] {
     get {_storage._fsrsParams}
     set {_uniqueStorage()._fsrsParams = newValue}
+  }
+
+  public var fsrsEnabled: Bool {
+    get {_storage._fsrsEnabled}
+    set {_uniqueStorage()._fsrsEnabled = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -920,6 +925,10 @@ public nonisolated struct Anki_Stats_CardEntry: Sendable {
 
   public var deckID: Int64 = 0
 
+  public var templateIdx: UInt32 = 0
+
+  public var notetypeID: Int64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -995,7 +1004,7 @@ nonisolated extension Anki_Stats_ReviewLogs: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Anki_Stats_CardStatsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CardStatsResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}revlog\0\u{3}card_id\0\u{3}note_id\0\u{1}deck\0\u{1}added\0\u{3}first_review\0\u{3}latest_review\0\u{3}due_date\0\u{3}due_position\0\u{1}interval\0\u{1}ease\0\u{1}reviews\0\u{1}lapses\0\u{3}average_secs\0\u{3}total_secs\0\u{3}card_type\0\u{1}notetype\0\u{3}memory_state\0\u{3}fsrs_retrievability\0\u{3}custom_data\0\u{1}preset\0\u{3}original_deck\0\u{3}desired_retention\0\u{3}fsrs_params\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}revlog\0\u{3}card_id\0\u{3}note_id\0\u{1}deck\0\u{1}added\0\u{3}first_review\0\u{3}latest_review\0\u{3}due_date\0\u{3}due_position\0\u{1}interval\0\u{1}ease\0\u{1}reviews\0\u{1}lapses\0\u{3}average_secs\0\u{3}total_secs\0\u{3}card_type\0\u{1}notetype\0\u{3}memory_state\0\u{3}fsrs_retrievability\0\u{3}custom_data\0\u{1}preset\0\u{3}original_deck\0\u{3}desired_retention\0\u{3}fsrs_params\0\u{3}fsrs_enabled\0")
 
   fileprivate class _StorageClass {
     var _revlog: [Anki_Stats_CardStatsResponse.StatsRevlogEntry] = []
@@ -1022,6 +1031,7 @@ nonisolated extension Anki_Stats_CardStatsResponse: SwiftProtobuf.Message, Swift
     var _originalDeck: String? = nil
     var _desiredRetention: Float? = nil
     var _fsrsParams: [Float] = []
+    var _fsrsEnabled: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1056,6 +1066,7 @@ nonisolated extension Anki_Stats_CardStatsResponse: SwiftProtobuf.Message, Swift
       _originalDeck = source._originalDeck
       _desiredRetention = source._desiredRetention
       _fsrsParams = source._fsrsParams
+      _fsrsEnabled = source._fsrsEnabled
     }
   }
 
@@ -1098,6 +1109,7 @@ nonisolated extension Anki_Stats_CardStatsResponse: SwiftProtobuf.Message, Swift
         case 22: try { try decoder.decodeSingularStringField(value: &_storage._originalDeck) }()
         case 23: try { try decoder.decodeSingularFloatField(value: &_storage._desiredRetention) }()
         case 24: try { try decoder.decodeRepeatedFloatField(value: &_storage._fsrsParams) }()
+        case 25: try { try decoder.decodeSingularBoolField(value: &_storage._fsrsEnabled) }()
         default: break
         }
       }
@@ -1182,6 +1194,9 @@ nonisolated extension Anki_Stats_CardStatsResponse: SwiftProtobuf.Message, Swift
       if !_storage._fsrsParams.isEmpty {
         try visitor.visitPackedFloatField(value: _storage._fsrsParams, fieldNumber: 24)
       }
+      if _storage._fsrsEnabled != false {
+        try visitor.visitSingularBoolField(value: _storage._fsrsEnabled, fieldNumber: 25)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1215,6 +1230,7 @@ nonisolated extension Anki_Stats_CardStatsResponse: SwiftProtobuf.Message, Swift
         if _storage._originalDeck != rhs_storage._originalDeck {return false}
         if _storage._desiredRetention != rhs_storage._desiredRetention {return false}
         if _storage._fsrsParams != rhs_storage._fsrsParams {return false}
+        if _storage._fsrsEnabled != rhs_storage._fsrsEnabled {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2374,7 +2390,7 @@ nonisolated extension Anki_Stats_RevlogEntry.ReviewKind: SwiftProtobuf._ProtoNam
 
 nonisolated extension Anki_Stats_CardEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CardEntry"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}note_id\0\u{3}deck_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}note_id\0\u{3}deck_id\0\u{3}template_idx\0\u{3}notetype_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2385,6 +2401,8 @@ nonisolated extension Anki_Stats_CardEntry: SwiftProtobuf.Message, SwiftProtobuf
       case 1: try { try decoder.decodeSingularInt64Field(value: &self.id) }()
       case 2: try { try decoder.decodeSingularInt64Field(value: &self.noteID) }()
       case 3: try { try decoder.decodeSingularInt64Field(value: &self.deckID) }()
+      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.templateIdx) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.notetypeID) }()
       default: break
       }
     }
@@ -2400,6 +2418,12 @@ nonisolated extension Anki_Stats_CardEntry: SwiftProtobuf.Message, SwiftProtobuf
     if self.deckID != 0 {
       try visitor.visitSingularInt64Field(value: self.deckID, fieldNumber: 3)
     }
+    if self.templateIdx != 0 {
+      try visitor.visitSingularUInt32Field(value: self.templateIdx, fieldNumber: 4)
+    }
+    if self.notetypeID != 0 {
+      try visitor.visitSingularInt64Field(value: self.notetypeID, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2407,6 +2431,8 @@ nonisolated extension Anki_Stats_CardEntry: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.id != rhs.id {return false}
     if lhs.noteID != rhs.noteID {return false}
     if lhs.deckID != rhs.deckID {return false}
+    if lhs.templateIdx != rhs.templateIdx {return false}
+    if lhs.notetypeID != rhs.notetypeID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

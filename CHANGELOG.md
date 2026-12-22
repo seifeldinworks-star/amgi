@@ -6,6 +6,11 @@ Notable changes per release. For everything else, see the
 Versions are `0.MINOR.PATCH` until 1.0: a minor release carries features, a
 patch release carries fixes only.
 
+## Unreleased
+
+The engine moves from Anki `26.05` to `26.11`, with the FSRS version official
+Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
+
 ## 0.2.0 — 2026-09-19
 
 Two things that were quietly broken got fixed: media sync now waits for the

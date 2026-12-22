@@ -8,7 +8,7 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
-// Copyright: Ankitects Pty Ltd and contributors
+// Copyright: Anki Software, LLC and contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 #if canImport(FoundationEssentials)
@@ -439,6 +439,8 @@ public nonisolated struct Anki_CardRendering_CompareAnswerRequest: Sendable {
   public var provided: String = String()
 
   public var combining: Bool = false
+
+  public var ignoreCase: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1354,7 +1356,7 @@ nonisolated extension Anki_CardRendering_HtmlToTextLineRequest: SwiftProtobuf.Me
 
 nonisolated extension Anki_CardRendering_CompareAnswerRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CompareAnswerRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}expected\0\u{1}provided\0\u{1}combining\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}expected\0\u{1}provided\0\u{1}combining\0\u{3}ignore_case\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1365,6 +1367,7 @@ nonisolated extension Anki_CardRendering_CompareAnswerRequest: SwiftProtobuf.Mes
       case 1: try { try decoder.decodeSingularStringField(value: &self.expected) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.provided) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.combining) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.ignoreCase) }()
       default: break
       }
     }
@@ -1380,6 +1383,9 @@ nonisolated extension Anki_CardRendering_CompareAnswerRequest: SwiftProtobuf.Mes
     if self.combining != false {
       try visitor.visitSingularBoolField(value: self.combining, fieldNumber: 3)
     }
+    if self.ignoreCase != false {
+      try visitor.visitSingularBoolField(value: self.ignoreCase, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1387,6 +1393,7 @@ nonisolated extension Anki_CardRendering_CompareAnswerRequest: SwiftProtobuf.Mes
     if lhs.expected != rhs.expected {return false}
     if lhs.provided != rhs.provided {return false}
     if lhs.combining != rhs.combining {return false}
+    if lhs.ignoreCase != rhs.ignoreCase {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

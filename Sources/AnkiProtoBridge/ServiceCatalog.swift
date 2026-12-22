@@ -164,11 +164,11 @@ enum ImageOcclusionMethod {
 
 /// BackendMediaService (41).
 enum MediaMethod {
-    static let checkMedia: UInt32 = 0
-    static let addMediaFile: UInt32 = 1
-    static let trashMediaFiles: UInt32 = 2
-    static let emptyTrash: UInt32 = 3
-    static let restoreTrash: UInt32 = 4
+    static let checkMedia: UInt32 = 1
+    static let addMediaFile: UInt32 = 2
+    static let trashMediaFiles: UInt32 = 4
+    static let emptyTrash: UInt32 = 5
+    static let restoreTrash: UInt32 = 6
 }
 
 /// BackendCardRenderingService (27). The collection-level service

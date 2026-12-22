@@ -8,7 +8,7 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
-// Copyright: Ankitects Pty Ltd and contributors
+// Copyright: Anki Software, LLC and contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 public import SwiftProtobuf
@@ -28,6 +28,14 @@ public nonisolated struct Anki_Backend_BackendInit: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Preferred translation languages, in priority order. Each entry is a Unicode
+  /// language identifier: language[-script][-region][-variant...], such as "en",
+  /// "en-GB", "zh-Hant-TW", or "ca-ES-valencia". Hyphens and underscores are
+  /// accepted as separators, and casing is normalized.
+  /// Locale extensions (e.g. "pl-PL-u-fw-mon") and private-use subtags are not
+  /// supported; remove them before passing a locale here.
+  /// Invalid identifiers are ignored. English is always a fallback, and listing
+  /// an English preference stops consideration of subsequent entries.
   public var preferredLangs: [String] = []
 
   public var localeFolderPath: String = String()
@@ -44,6 +52,7 @@ public nonisolated struct Anki_Backend_I18nBackendInit: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Language identifiers in the same format as BackendInit.preferred_langs.
   public var preferredLangs: [String] = []
 
   public var localeFolderPath: String = String()
