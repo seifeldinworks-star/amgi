@@ -48,21 +48,18 @@ struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: L("Match toolbar to card background"),
                     systemImage: "paintbrush",
-                    tone: .mature,
                     isOn: Binding($autoMatchCardBackground)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: L("Open links externally"),
                     systemImage: "arrow.up.right.square",
-                    tone: .accent,
                     isOn: Binding($openLinksExternally)
                 )
                 SettingsSeparator()
                 SettingsPickerRow(
                     title: L("Content alignment"),
                     systemImage: "arrow.up.and.down.text.horizontal",
-                    tone: .link,
                     selection: Binding($cardContentAlignment)
                 ) {
                     Text("Center", bundle: .module).tag(CardWebViewContentAlignment.center.rawValue)
@@ -79,14 +76,12 @@ struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: L("Show remaining counts"),
                     systemImage: "number",
-                    tone: .review,
                     isOn: Binding($showRemainingDays)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: L("Show next review time"),
                     systemImage: "clock",
-                    tone: .info,
                     isOn: Binding($showNextReviewTime)
                 )
             }
@@ -100,7 +95,6 @@ struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: L("Play audio in silent mode"),
                     systemImage: "speaker.wave.2",
-                    tone: .learning,
                     isOn: Binding($playAudioInSilentMode)
                 )
             }

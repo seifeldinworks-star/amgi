@@ -9,7 +9,7 @@ import Foundation
 
 // MARK: - DTOs (no AnkiKit / AnkiClients imports — pure view data)
 
-/// Aggregate due-card counts for the Study summary ring.
+/// Aggregate due-card counts for the Study summary.
 public struct StudySummaryData: Equatable, Sendable {
     public let totalDue: Int
     public let newCount: Int
@@ -19,8 +19,6 @@ public struct StudySummaryData: Equatable, Sendable {
     public let todayLabel: String
     /// e.g. "Wednesday · 4 decks due"
     public let subtitleLabel: String
-    /// Number of decks with cards due — used by ring's "across N decks" subline.
-    public let deckCount: Int
 
     public init(
         totalDue: Int,
@@ -28,8 +26,7 @@ public struct StudySummaryData: Equatable, Sendable {
         learnCount: Int,
         reviewCount: Int,
         todayLabel: String,
-        subtitleLabel: String,
-        deckCount: Int
+        subtitleLabel: String
     ) {
         self.totalDue = totalDue
         self.newCount = newCount
@@ -37,15 +34,16 @@ public struct StudySummaryData: Equatable, Sendable {
         self.reviewCount = reviewCount
         self.todayLabel = todayLabel
         self.subtitleLabel = subtitleLabel
-        self.deckCount = deckCount
     }
 }
 
 /// A single deck row in the Study "Up Next" list.
 public struct StudyDeckRowData: Identifiable, Equatable, Sendable {
     public let id: Int64
+    /// The deck's own name, without its parents.
     public let name: String
-    public let totalDue: Int
+    /// The parents, e.g. "AnKing › Step 2". Nil for a top-level deck.
+    public let parentPath: String?
     public let newCount: Int
     public let learnCount: Int
     public let reviewCount: Int
@@ -54,7 +52,7 @@ public struct StudyDeckRowData: Identifiable, Equatable, Sendable {
     public init(
         id: Int64,
         name: String,
-        totalDue: Int,
+        parentPath: String? = nil,
         newCount: Int,
         learnCount: Int,
         reviewCount: Int,
@@ -62,7 +60,7 @@ public struct StudyDeckRowData: Identifiable, Equatable, Sendable {
     ) {
         self.id = id
         self.name = name
-        self.totalDue = totalDue
+        self.parentPath = parentPath
         self.newCount = newCount
         self.learnCount = learnCount
         self.reviewCount = reviewCount

@@ -48,15 +48,10 @@ struct NotetypeRow: View {
             HStack(spacing: 12) {
                 Image(systemName: "square.stack.3d.up")
                     .foregroundStyle(palette.accent)
-                VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
-                    Text(entry.name)
-                        .amgiFont(.body)
-                        .foregroundStyle(palette.textPrimary)
-                    Text(verbatim: "ID: \(entry.id)")
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(entry.name)
+                    .amgiFont(.body)
+                    .foregroundStyle(palette.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textTertiary)

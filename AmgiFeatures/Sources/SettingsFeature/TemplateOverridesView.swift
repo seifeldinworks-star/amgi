@@ -65,7 +65,7 @@ struct TemplateOverridesView: View {
 
     private func row(for entry: (key: String, engine: CardRenderEngine)) -> some View {
         HStack(spacing: AmgiSpacing.md) {
-            SettingsIconTile(systemImage: "doc.text", tone: .neutral)
+            SettingsIcon(systemImage: "doc.text")
             Text(displayNames[entry.key] ?? entry.key)
                 .amgiFont(.body)
                 .foregroundStyle(palette.textPrimary)

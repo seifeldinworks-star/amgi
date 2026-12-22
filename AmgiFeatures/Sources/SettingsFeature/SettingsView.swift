@@ -61,7 +61,6 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: L("Theme & Appearance"),
                     systemImage: "paintpalette",
-                    tone: .mature,
                     detail: themeName
                 ) {
                     AppearanceSettingsView(manager: .shared)
@@ -77,7 +76,6 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: L("Profiles"),
                     systemImage: "person.crop.circle",
-                    tone: .accent,
                     detail: AccountStore.shared.current.displayName
                 ) {
                     AccountsSettingsView(onSwitchProfile: onSwitchProfile)
@@ -85,8 +83,7 @@ package struct SettingsView: View {
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Sync Server"),
-                    systemImage: "arrow.triangle.2.circlepath",
-                    tone: .info
+                    systemImage: "arrow.triangle.2.circlepath"
                 ) {
                     SyncSettingsView()
                 }
@@ -100,8 +97,7 @@ package struct SettingsView: View {
             SettingsGroup {
                 SettingsRowLink(
                     title: L("Word Spotlight"),
-                    systemImage: "character.book.closed",
-                    tone: .accent
+                    systemImage: "character.book.closed"
                 ) {
                     WordSpotlightSettingsView()
                 }
@@ -109,40 +105,35 @@ package struct SettingsView: View {
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Review Behavior"),
-                    systemImage: "timer",
-                    tone: .review
+                    systemImage: "timer"
                 ) {
                     ReviewSettingsView()
                 }
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Card Rendering"),
-                    systemImage: "textformat",
-                    tone: .accent
+                    systemImage: "textformat"
                 ) {
                     CardRenderingSettingsView()
                 }
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Manage Templates"),
-                    systemImage: "doc.text",
-                    tone: .learning
+                    systemImage: "doc.text"
                 ) {
                     DeckTemplateListView()
                 }
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Template Overrides"),
-                    systemImage: "arrow.turn.down.right",
-                    tone: .neutral
+                    systemImage: "arrow.turn.down.right"
                 ) {
                     TemplateOverridesView()
                 }
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Code Editor"),
-                    systemImage: "chevron.left.forwardslash.chevron.right",
-                    tone: .link
+                    systemImage: "chevron.left.forwardslash.chevron.right"
                 ) {
                     CodeEditorSettingsView()
                 }
@@ -157,16 +148,14 @@ package struct SettingsView: View {
                 SettingsGroup {
                     SettingsRowLink(
                         title: L("Dictionaries"),
-                        systemImage: "character.book.closed",
-                        tone: .danger
+                        systemImage: "character.book.closed"
                     ) {
                         dictionarySettings.settings()
                     }
                     SettingsSeparator()
                     SettingsRowLink(
                         title: L("Lookup Popup"),
-                        systemImage: "text.magnifyingglass",
-                        tone: .info
+                        systemImage: "text.magnifyingglass"
                     ) {
                         LookupPopupSettingsView()
                     }
@@ -181,40 +170,35 @@ package struct SettingsView: View {
             SettingsGroup {
                 SettingsRowLink(
                     title: L("Manage Tags"),
-                    systemImage: "tag",
-                    tone: .neutral
+                    systemImage: "tag"
                 ) {
                     TagsView()
                 }
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Database"),
-                    systemImage: "internaldrive",
-                    tone: .info
+                    systemImage: "internaldrive"
                 ) {
                     MaintenanceView()
                 }
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Empty Cards"),
-                    systemImage: "square.dashed",
-                    tone: .danger
+                    systemImage: "square.dashed"
                 ) {
                     EmptyCardsView()
                 }
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Backups"),
-                    systemImage: "clock.arrow.circlepath",
-                    tone: .mature
+                    systemImage: "clock.arrow.circlepath"
                 ) {
                     BackupView(profileName: AccountStore.shared.current.displayName)
                 }
                 SettingsSeparator()
                 SettingsRowLink(
                     title: L("Media Check"),
-                    systemImage: "photo",
-                    tone: .learning
+                    systemImage: "photo"
                 ) {
                     MediaCheckResultView()
                 }
@@ -229,7 +213,6 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: L("About Amgi"),
                     systemImage: "info.circle",
-                    tone: .accent,
                     detail: appVersion
                 ) {
                     AboutView()

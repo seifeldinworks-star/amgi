@@ -13,7 +13,7 @@ public extension EnvironmentValues {
 
 public extension View {
     /// Apply at the app's root view. Reads `ThemeManager` and writes the resolved
-    /// `Palette` into the environment plus applies `.preferredColorScheme(...)`
+    /// `Palette` into the environment, tints controls with its accent, and applies `.preferredColorScheme(...)`
     /// when the user has overridden the system appearance.
     func themedRoot(manager: ThemeManager = .shared) -> some View {
         modifier(ThemedRootModifier(manager: manager))
@@ -25,8 +25,10 @@ private struct ThemedRootModifier: ViewModifier {
     @Environment(\.colorScheme) private var systemScheme
 
     func body(content: Content) -> some View {
+        let palette = manager.palette(for: systemScheme)
         content
-            .environment(\.palette, manager.palette(for: systemScheme))
+            .environment(\.palette, palette)
+            .tint(palette.accent)
             .preferredColorScheme(preferredScheme)
     }
 

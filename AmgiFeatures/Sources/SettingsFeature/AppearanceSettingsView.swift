@@ -42,7 +42,6 @@ struct AppearanceSettingsView: View {
                 SettingsPickerRow(
                     title: L("Font"),
                     systemImage: "textformat",
-                    tone: .accent,
                     selection: Binding($appFontRaw)
                 ) {
                     Text("System", bundle: .module).tag(AppFont.system.rawValue)

@@ -27,23 +27,21 @@ final class StudyLandingModel {
 
     func load() async {
         do {
-            // 1. Deck tree → flatten → filter due > 0 → sort desc
             let tree = try await store.tree()
             guard !tree.isEmpty else {
                 contentState = .empty
                 return
             }
 
-            let allDecks: [DeckInfo] = tree.flattened()
-            let dueDecks = allDecks
-                .filter { $0.counts.total > 0 }
+            let dueDecks = tree.decksWithOwnCardsDue()
                 .sorted { $0.counts.total > $1.counts.total }
 
             let deckRows = dueDecks.map { deck in
-                StudyDeckRowData(
+                let path = deck.name.components(separatedBy: "::")
+                return StudyDeckRowData(
                     id: deck.id.rawValue,
-                    name: deck.name,
-                    totalDue: deck.counts.total,
+                    name: path.last ?? deck.name,
+                    parentPath: path.count > 1 ? path.dropLast().joined(separator: " › ") : nil,
                     newCount: deck.counts.newCount,
                     learnCount: deck.counts.learnCount,
                     reviewCount: deck.counts.reviewCount,
@@ -51,10 +49,9 @@ final class StudyLandingModel {
                 )
             }
 
-            let counts = allDecks.topLevelCounts
+            let counts = tree.flattened().topLevelCounts
             let deckCount = dueDecks.count
 
-            // 3. Build subtitle label from current weekday + deck count
             let weekday = Date().formatted(.dateTime.weekday(.wide))
             let subtitleLabel: String
             if deckCount == 0 {
@@ -69,8 +66,7 @@ final class StudyLandingModel {
                 learnCount: counts.learnCount,
                 reviewCount: counts.reviewCount,
                 todayLabel: L("Today"),
-                subtitleLabel: subtitleLabel,
-                deckCount: deckCount
+                subtitleLabel: subtitleLabel
             )
 
             contentState = .loaded(summary: summary, decks: deckRows)

@@ -147,7 +147,7 @@ struct AccountsSettingsView: View {
                 destination = .add(NewProfile())
             } label: {
                 HStack(spacing: AmgiSpacing.md) {
-                    SettingsIconTile(systemImage: "plus", tone: .accent)
+                    SettingsIcon(systemImage: "plus")
                     Text("New profile", bundle: .module)
                         .amgiFont(.body)
                         .foregroundStyle(palette.textPrimary)
@@ -261,9 +261,7 @@ private extension AccountsSettingsView {
 
 // MARK: - Monogram
 
-/// The design's gradient profile avatar, at row scale. Uses the same
-/// accent→link ramp as the mock's `linear-gradient(135deg,#0a84ff,#5e5ce6)`,
-/// resolved from the palette so it follows the active theme.
+/// The profile avatar, at row scale.
 private struct ProfileMonogram: View {
     @Environment(\.palette) private var palette
 
@@ -279,14 +277,7 @@ private struct ProfileMonogram: View {
             .fontWeight(.semibold)
             .foregroundStyle(.white)
             .frame(width: 30, height: 30)
-            .background(
-                LinearGradient(
-                    colors: [palette.accent, palette.link],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: Circle()
-            )
+            .background(palette.accent, in: Circle())
     }
 }
 

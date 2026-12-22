@@ -83,6 +83,12 @@ extension DeckTreeNode {
         return result
     }
 
+    fileprivate func decksWithOwnCardsDue() -> [DeckInfo] {
+        guard counts.total > 0 else { return [] }
+        let below = children.reduce(0) { $0 + $1.counts.total }
+        return (counts.total > below ? [asDeckInfo] : []) + children.decksWithOwnCardsDue()
+    }
+
     public var asDeckInfo: DeckInfo {
         DeckInfo(id: id, name: fullName, counts: counts, isFiltered: isFiltered)
     }
@@ -102,6 +108,13 @@ extension Array where Element == DeckTreeNode {
     /// using `fullName` for `DeckInfo.name`.
     public func flattened() -> [DeckInfo] {
         flatMap { node in [node.asDeckInfo] + node.flattened() }
+    }
+
+    /// The decks to list as due, each card counted once: a parent is left out
+    /// when the decks below it already account for everything it has waiting,
+    /// and so is everything under a parent that has reached its daily limit.
+    public func decksWithOwnCardsDue() -> [DeckInfo] {
+        flatMap { $0.decksWithOwnCardsDue() }
     }
 
     public var sortedByName: [DeckInfo] {

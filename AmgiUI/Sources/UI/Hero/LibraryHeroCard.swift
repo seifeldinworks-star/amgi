@@ -8,9 +8,8 @@
 public import SwiftUI
 import Theme
 
-/// Library hero card. Built on `AmgiHeroSummary`. Wraps it to supply the
-/// streak pill (top-right decoration slot) and the CTA + sparkline
-/// (footer slot).
+/// The Library's lead card: what is due, the streak, the last 14 days, and the
+/// screen's one main button.
 ///
 /// `data.totalDue == 0` disables the CTA; the rest still renders so
 /// the user sees their streak + sparkline.
@@ -38,67 +37,66 @@ public struct LibraryHeroCard: View {
     }
 
     public var body: some View {
-        AmgiHeroSummary(
-            eyebrow: L("Due today"),
-            bigNumber: "\(data.totalDue)",
-            subtitle: subtitleText,
-            background: heroGradient,
-            decoration: {
-                StreakBadge(days: data.streak)
-                    .redacted(reason: activityPending ? .placeholder : [])
-            },
-            footer: {
-                VStack(spacing: 12) {
-                    Button(action: onStartReview) {
-                        Label(L("Start today's review"), systemImage: "play.fill")
-                            .frame(maxWidth: .infinity)
-                            .amgiFont(size: 16, weight: .semibold, relativeTo: .body)
+        AmgiCard {
+            VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Due today", bundle: .module)
+                            .amgiFont(.captionBold)
+                            .foregroundStyle(palette.textSecondary)
+                        Text(data.totalDue, format: .number)
+                            .amgiFont(size: 56, weight: .bold, tracking: -1.2, relativeTo: .largeTitle)
+                            .foregroundStyle(palette.textPrimary)
+                            .contentTransition(.numericText())
+                            .animation(AmgiMotion.standard, value: data.totalDue)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                        Text("cards across \(data.deckCount) decks", bundle: .module)
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.textSecondary)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .tint(.white.opacity(0.22))
-                    .foregroundStyle(.white)
-                    .disabled(data.totalDue == 0)
-
-                    SparklineBars(values: data.last14Days)
-                        .frame(height: 28)
+                    Spacer(minLength: AmgiSpacing.md)
+                    StreakBadge(days: data.streak)
                         .redacted(reason: activityPending ? .placeholder : [])
                 }
+
+                SparklineBars(values: data.last14Days)
+                    .frame(height: 28)
+                    .redacted(reason: activityPending ? .placeholder : [])
+
+                Button(action: onStartReview) {
+                    Label(L("Start today's review"), systemImage: "play.fill")
+                        .frame(maxWidth: .infinity)
+                        .amgiFont(size: 16, weight: .semibold, relativeTo: .body)
+                        .foregroundStyle(data.totalDue > 0 ? palette.onAccent : palette.textSecondary)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(data.totalDue == 0)
             }
-        )
-    }
-
-    private var subtitleText: String {
-        L("cards across \(data.deckCount) decks")
-    }
-
-    private var heroGradient: AmgiCardBackground {
-        .gradient(
-            start: palette.accent,
-            end: Color(red: 0.37, green: 0.36, blue: 0.91), // #5E5CE6 Apple indigo
-            angle: .degrees(155)
-        )
+        }
     }
 }
 
-// MARK: - Streak pill
+// MARK: - Streak
 
 private struct StreakBadge: View {
     let days: Int
 
+    @Environment(\.palette) private var palette
+
     var body: some View {
         if days > 0 {
-            HStack(spacing: 4) {
-                Image(systemName: "flame.fill")
-                    .amgiFont(size: 12, weight: .bold, relativeTo: .footnote)
-                Text("\(days)")
+            HStack(spacing: AmgiSpacing.xs) {
+                Image(systemName: "flame")
+                    .amgiFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                Text(days, format: .number)
                     .amgiFont(size: 14, weight: .semibold, relativeTo: .footnote)
                     .monospacedDigit()
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .foregroundStyle(.white)
-            .background(.white.opacity(0.22), in: Capsule())
+            .foregroundStyle(palette.textSecondary)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Streak: \(days)", bundle: .module))
         }
     }
 }
@@ -108,23 +106,29 @@ private struct StreakBadge: View {
 private struct SparklineBars: View {
     let values: [Int]
 
+    @Environment(\.palette) private var palette
+
     var body: some View {
         let maxValue = max(values.max() ?? 0, 1)
         GeometryReader { geo in
-            HStack(alignment: .bottom, spacing: 4) {
-                ForEach(Array(values.enumerated()), id: \.offset) { _, value in
+            HStack(alignment: .bottom, spacing: AmgiSpacing.xs) {
+                ForEach(Array(values.enumerated()), id: \.offset) { index, value in
                     // A zero day is a faint baseline tick, not a short bar —
                     // the 4pt floor otherwise renders 0 and 1 identically, and
                     // an all-zero series as 14 stubs that read as real data.
+                    // Today is the last bar, in full colour.
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(.white.opacity(value == 0 ? 0.18 : 0.55))
+                        .fill(value == 0
+                              ? palette.separator
+                              : palette.accent.opacity(index == values.count - 1 ? 1 : 0.35))
                         .frame(height: value == 0
                                ? 2
                                : max(4, geo.size.height * CGFloat(value) / CGFloat(maxValue)))
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .bottom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
+        .accessibilityHidden(true)
     }
 }
 

@@ -23,23 +23,20 @@ struct AboutView: View {
                 SettingsValueRow(
                     title: L("Version"),
                     value: appVersion,
-                    systemImage: "number",
-                    tone: .info
+                    systemImage: "number"
                 )
                 SettingsSeparator()
                 SettingsValueRow(
                     title: L("Korean origin"),
                     value: L("암기 — memorization"),
-                    systemImage: "character.book.closed",
-                    tone: .mature
+                    systemImage: "character.book.closed"
                 )
                 SettingsSeparator()
                 Link(destination: URL(string: "https://github.com/antigluten/amgi")!) {
                     SettingsValueRow(
                         title: L("Source code"),
                         value: "antigluten/amgi",
-                        systemImage: "chevron.left.forwardslash.chevron.right",
-                        tone: .info
+                        systemImage: "chevron.left.forwardslash.chevron.right"
                     )
                 }
                 .buttonStyle(.plain)
@@ -50,16 +47,14 @@ struct AboutView: View {
                 SettingsValueRow(
                     title: L("Anki engine"),
                     value: "ankitects/anki",
-                    systemImage: "shippingbox",
-                    tone: .accent
+                    systemImage: "shippingbox"
                 )
                 SettingsSeparator()
                 Link(destination: URL(string: "https://github.com/antigluten/amgi/blob/main/CONTRIBUTORS.md")!) {
                     SettingsValueRow(
                         title: L("Community"),
                         value: L("Contributors"),
-                        systemImage: "person.2",
-                        tone: .learning
+                        systemImage: "person.2"
                     )
                 }
                 .buttonStyle(.plain)

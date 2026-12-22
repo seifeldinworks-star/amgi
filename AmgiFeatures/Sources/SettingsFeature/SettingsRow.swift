@@ -9,68 +9,28 @@ import SwiftUI
 import Theme
 import UI
 
-// MARK: - Tone
+// MARK: - Icon
 
-/// Icon-tile tint for a settings row.
-///
-/// The design mock (`amgi-settings.jsx`) spells these as raw hues —
-/// `#bf5af2`, `#ff9f0a`, `#30d158`, `#8e8e93`. Every one of them is
-/// already a slot the theme JSONs define, so the cases name the palette
-/// role rather than the colour: the tiles re-tint with the active theme
-/// instead of pinning the default theme's values, which is what keeps
-/// mono-light and mono-dark legible.
-enum SettingsTone {
-    case accent
-    case info
-    case review
-    case learning
-    case mature
-    case danger
-    case neutral
-    case link
-
-    func color(_ palette: Palette) -> Color {
-        switch self {
-        case .accent:   palette.accent             // mock #0a84ff
-        case .info:     palette.info               // mock #5ac8fa
-        case .review:   palette.cardStateReview    // mock #30d158
-        case .learning: palette.cardStateLearning  // mock #ff9f0a
-        case .mature:   palette.cardStateMature    // mock #bf5af2
-        case .danger:   palette.cardStateRelearn   // mock #ff453a
-        case .neutral:  palette.textSecondary      // mock #8e8e93
-        case .link:     palette.link               // mock #5e5ce6
-        }
-    }
-}
-
-// MARK: - Icon tile
-
-/// The design's 30pt tinted glyph tile. Shared by every row kind so the
-/// icon column lines up whether the row navigates, toggles, or picks.
-struct SettingsIconTile: View {
+/// A settings row's symbol, in a fixed 30pt column so titles line up whether
+/// the row navigates, toggles, or picks.
+struct SettingsIcon: View {
     @Environment(\.palette) private var palette
 
     let systemImage: String
-    let tone: SettingsTone
+    var isDestructive = false
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
+            .font(.system(size: 17, weight: .regular))
+            .foregroundStyle(isDestructive ? palette.danger : palette.textSecondary)
             .frame(width: 30, height: 30)
-            .background(
-                tone.color(palette),
-                // Mock says 7; `AmgiRadius.small` is 8. Rounding to the token
-                // rather than adding a ninth radius for a 1pt difference.
-                in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)
-            )
             .accessibilityHidden(true)
     }
 }
 
 // MARK: - Row
 
-/// One settings row: tinted 30pt glyph tile, title, optional trailing
+/// One settings row: symbol, title, optional trailing
 /// value, chevron. Mirrors `.row` in the design's `styles.css`
 /// (44pt minimum height, 17pt title, value in secondary text).
 struct SettingsRowLink<Destination: View>: View {
@@ -78,7 +38,6 @@ struct SettingsRowLink<Destination: View>: View {
 
     let title: String
     let systemImage: String
-    let tone: SettingsTone
     var detail: String?
     @ViewBuilder let destination: () -> Destination
 
@@ -87,7 +46,7 @@ struct SettingsRowLink<Destination: View>: View {
             destination()
         } label: {
             HStack(spacing: AmgiSpacing.md) {
-                iconTile
+                SettingsIcon(systemImage: systemImage)
                 Text(title)
                     .amgiFont(.body)
                     .foregroundStyle(palette.textPrimary)
@@ -106,10 +65,6 @@ struct SettingsRowLink<Destination: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressScale)
-    }
-
-    private var iconTile: some View {
-        SettingsIconTile(systemImage: systemImage, tone: tone)
     }
 
     private var chevron: some View {
@@ -142,7 +97,7 @@ struct SettingsGroup<Content: View>: View {
     }
 }
 
-/// Hairline between two rows, inset to the tile's leading edge.
+/// Hairline between two rows, inset to the symbol's leading edge.
 struct SettingsSeparator: View {
     @Environment(\.palette) private var palette
 

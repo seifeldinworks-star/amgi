@@ -176,6 +176,7 @@ struct DeckDetailView: View {
             } label: {
                 Label(L("More"), systemImage: "ellipsis")
             }
+            .tint(palette.textPrimary)
         }
     }
 }

@@ -101,16 +101,24 @@ struct HeatmapGridTests {
         #expect(short.weeks.suffix(5).map(\.id) == long.weeks.suffix(5).map(\.id))
     }
 
-    @Test("month labels mark exactly the columns where the month changes")
+    @Test("month labels mark the columns where the month changes, without crowding at the start")
     func monthLabelsMarkMonthBoundaries() {
         let cal = Calendar.current
         let grid = HeatmapGrid.build(weekCount: 26, counts: [:], today: Date())
 
         var lastMonth = -1
-        for week in grid.weeks {
+        for week in grid.weeks.dropFirst() {
             let month = cal.component(.month, from: week.days[0].date)
-            #expect((week.monthLabel != nil) == (month != lastMonth))
+            if lastMonth != -1 { #expect((week.monthLabel != nil) == (month != lastMonth)) }
             lastMonth = month
+        }
+
+        // Whatever the day, the first label has room before the next one.
+        for offset in 0..<60 {
+            let day = Date().addingTimeInterval(Double(-offset) * 86_400)
+            let labels = HeatmapGrid.build(weekCount: 26, counts: [:], today: day).weeks.map { $0.monthLabel != nil }
+            #expect(labels.prefix(3).count(where: \.self) <= 1)
+            #expect(labels.prefix(5).contains(true))
         }
     }
 

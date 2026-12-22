@@ -50,14 +50,12 @@ struct LookupPopupSettingsView: View {
                 SettingsToggleRow(
                     title: L("Tap word to look up"),
                     systemImage: "hand.tap",
-                    tone: .info,
                     isOn: Binding($tapLookup)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: L("Full-screen popup"),
                     systemImage: "arrow.up.left.and.arrow.down.right",
-                    tone: .accent,
                     isOn: Binding($popupFullWidth)
                 )
                 if !popupFullWidth {
@@ -65,7 +63,6 @@ struct LookupPopupSettingsView: View {
                     SettingsStepperRow(
                         title: L("Popup height"),
                         systemImage: "arrow.up.and.down",
-                        tone: .accent,
                         value: Binding($popupHeight),
                         range: 30...95,
                         step: 5
@@ -75,28 +72,24 @@ struct LookupPopupSettingsView: View {
                 SettingsToggleRow(
                     title: L("Swipe-down handle"),
                     systemImage: "hand.draw",
-                    tone: .info,
                     isOn: Binding($popupSwipeToDismiss)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: L("Collapse dictionaries"),
                     systemImage: "rectangle.compress.vertical",
-                    tone: .neutral,
                     isOn: Binding($popupCollapseDictionaries)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: L("Compact glossaries"),
                     systemImage: "list.bullet",
-                    tone: .neutral,
                     isOn: Binding($popupCompactGlossaries)
                 )
                 SettingsSeparator()
                 SettingsStepperRow(
                     title: L("Body font"),
                     systemImage: "textformat.size",
-                    tone: .mature,
                     value: Binding($popupFontSize),
                     range: 11...28,
                     step: 1
@@ -105,7 +98,6 @@ struct LookupPopupSettingsView: View {
                 SettingsStepperRow(
                     title: L("Definition font"),
                     systemImage: "text.alignleft",
-                    tone: .mature,
                     value: Binding($popupContentFontSize),
                     range: 11...28,
                     step: 1
@@ -114,7 +106,6 @@ struct LookupPopupSettingsView: View {
                 SettingsStepperRow(
                     title: L("Reading font"),
                     systemImage: "quote.bubble",
-                    tone: .link,
                     value: Binding($popupKanaFontSize),
                     range: 9...24,
                     step: 1
@@ -123,7 +114,6 @@ struct LookupPopupSettingsView: View {
                 SettingsStepperRow(
                     title: L("Frequency font"),
                     systemImage: "number",
-                    tone: .review,
                     value: Binding($popupFrequencyFontSize),
                     range: 8...20,
                     step: 1
@@ -132,7 +122,6 @@ struct LookupPopupSettingsView: View {
                 SettingsStepperRow(
                     title: L("Dictionary header"),
                     systemImage: "character.book.closed",
-                    tone: .learning,
                     value: Binding($popupDictionaryNameFontSize),
                     range: 8...20,
                     step: 1
