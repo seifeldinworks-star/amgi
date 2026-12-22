@@ -276,6 +276,29 @@ public final class ReviewSession {
         }
     }
 
+    /// Whether the side on screen has been there long enough for a swipe or tap
+    /// to be meant for it, and not for the one before.
+    public var isSideSettled: Bool {
+        (answerShownTime ?? reviewStartTime).duration(to: .now) >= .milliseconds(300)
+    }
+
+    /// Rates the card without its button. On the question it shows the answer:
+    /// a card has to be seen before it is rated.
+    public func rateByGesture(_ rating: Rating) {
+        guard !isAdvancing, currentQueuedCard != nil else { return }
+        guard showAnswer else { return revealAnswer() }
+        show(.rated(rating))
+        answer(rating: rating)
+    }
+
+    public func buryCurrentCard() {
+        takeCurrentCardOut { [cardClient] in try await cardClient.bury([$0]) }
+    }
+
+    public func suspendCurrentCard() {
+        takeCurrentCardOut { [cardClient] in try await cardClient.suspend([$0]) }
+    }
+
     /// The engine's undo name for a graded card. The engine ships English only.
     private static let answerOperation = "Answer Card"
 
@@ -352,6 +375,8 @@ public final class ReviewSession {
     public struct StudyNotice: Equatable, Sendable {
         public enum Kind: Equatable, Sendable {
             case takenOutOfStudy(Int)
+            /// Rated by a swipe or a tap, so no button showed which it was.
+            case rated(Rating)
             case questionTimeUp
             case answerTimeUp
             case autoAdvanceOn
@@ -616,15 +641,14 @@ private extension ReviewSession {
         }
     }
 
-    func buryCurrentCard() {
+    func takeCurrentCardOut(_ takeOut: @escaping (CardID) async throws -> Void) {
         guard !isAdvancing, let cardId = currentCardId else { return }
-        let cardClient = self.cardClient
         Task {
             do {
-                try await cardClient.bury([cardId])
+                try await takeOut(cardId)
                 requeueAfterCardRemoval()
             } catch {
-                Log.review.error("Bury failed: \(error)")
+                Log.review.error("Taking a card out of study failed: \(error)")
                 failure = Failure(act: .requeue, reason: error.localizedDescription)
             }
         }

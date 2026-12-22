@@ -48,6 +48,13 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     var paddingScript: String { "amgiSetBodyPaddingBottom(\(bodyPaddingBottom));" }
     var displayScript = ""
     var openLinksExternally: Bool = true
+    /// The ones that do something. Without any, the recognizers are off.
+    var gestures: Set<CardGesture> = [] {
+        didSet { for recognizer in gestureRecognizers { recognizer.isEnabled = !gestures.isEmpty } }
+    }
+    var gestureRecognizers: [UIGestureRecognizer] = []
+    /// The height of the buttons over the card.
+    var bottomInset: CGFloat = 0
     weak var currentWebView: WKWebView?
     /// Tests speak without being heard.
     static var speechVolume: Float = 1

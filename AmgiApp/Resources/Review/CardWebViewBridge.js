@@ -253,15 +253,10 @@ function amgiCardLookupPayloadAt(x, y, scanLength) {
     return window.amgiLookup.payloadAt(x, y, scanLength);
 }
 
-window.addEventListener('click', function(event) {
-    var state = amgiCardState();
-    if (state.renderedAt && Date.now() - state.renderedAt < 300) return;
+// Calls `done` once the card's own handlers have run for a click, with whether
+// one of them changed the card or kept the click for itself.
+function amgiAfterCardClick(event, qa, done) {
     var target = event.target;
-    var qa = document.getElementById('qa');
-    if (event.defaultPrevented || !qa || !qa.contains(target)) return;
-    var payload = amgiCardLookupPayloadAt(event.clientX, event.clientY, state.dictionaryScanLength);
-    if (!payload) return;
-
     var changed = false;
     function checkChanges(records) {
         if (records.some(function(record) {
@@ -285,11 +280,60 @@ window.addEventListener('click', function(event) {
     setTimeout(function() {
         window.removeEventListener('click', finishClick);
         observer.disconnect();
-        if (!bubbled || changed || event.defaultPrevented || state !== amgiCardState()) return;
-        if (!target.isConnected || window.getSelection()?.toString()) return;
-        try { window.webkit.messageHandlers.amgiLookupText.postMessage(payload); } catch(e) {}
+        done(!bubbled || changed || event.defaultPrevented);
     }, 0);
+}
+
+window.addEventListener('click', function(event) {
+    var state = amgiCardState();
+    if (state.renderedAt && Date.now() - state.renderedAt < 300) return;
+    var target = event.target;
+    var qa = document.getElementById('qa');
+    if (event.defaultPrevented || !qa || !qa.contains(target)) return;
+    var payload = amgiCardLookupPayloadAt(event.clientX, event.clientY, state.dictionaryScanLength);
+    amgiAfterCardClick(event, qa, function(reacted) {
+        if (reacted) amgiTouch.reactedAt = Date.now();
+        if (reacted || !payload || state !== amgiCardState()) return;
+        if (!target.isConnected || amgiHasSelection()) return;
+        try { window.webkit.messageHandlers.amgiLookupText.postMessage(payload); } catch(e) {}
+    });
 }, true);
+
+// ===== Swipes and taps =====
+// The app sees the touch itself, so nothing here can rate a card. It only says
+// whether the card needs a touch: to open a hint, select text or scroll sideways.
+var amgiTouch = { reactedAt: 0, deselectedAt: 0, hadSelection: false };
+
+function amgiHasSelection() { return !!(window.getSelection() && window.getSelection().toString()); }
+
+document.addEventListener('selectionchange', function() {
+    var selected = amgiHasSelection();
+    if (amgiTouch.hadSelection && !selected) amgiTouch.deselectedAt = Date.now();
+    amgiTouch.hadSelection = selected;
+});
+
+// Asked shortly after a tap, when the card has had its turn with it.
+function amgiTapIsFree(x, y) {
+    if (amgiHasSelection() || Date.now() - Math.max(amgiTouch.reactedAt, amgiTouch.deselectedAt) < 500) return false;
+    var target = document.elementFromPoint(x, y);
+    if (!target) return true;
+    if (target.closest('audio, video, iframe, object') || amgiIsTemplateControl(target)) return false;
+    if (target.tagName === 'IMG' && target.naturalWidth >= 80) return false;
+    return !amgiCardLookupPayloadAt(x, y, amgiCardState().dictionaryScanLength);
+}
+
+function amgiSwipeIsFree(x, y, sideways) {
+    if (amgiHasSelection()) return false;
+    for (var node = document.elementFromPoint(x, y); node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+        if (node.matches('input, textarea, select, audio, video, iframe')) return false;
+        var style = window.getComputedStyle(node);
+        if (style.touchAction === 'none') return false;
+        var overflow = sideways ? style.overflowX : style.overflowY;
+        if (overflow !== 'auto' && overflow !== 'scroll') continue;
+        if (sideways ? node.scrollWidth > node.clientWidth + 1 : node.scrollHeight > node.clientHeight + 1) return false;
+    }
+    return true;
+}
 
 function amgiSetCardCSS(cssText) {
     var style = document.getElementById('amgi-card-css');

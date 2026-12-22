@@ -31,11 +31,14 @@ struct ReviewSettingsView: View {
 
     @Shared(.playAudioInSilentMode) private var playAudioInSilentMode
 
+    @Shared(.usesCardGestures) private var usesCardGestures
+
     var body: some View {
         SettingsPage {
             motivationSection
             cardDisplaySection
             answerButtonsSection
+            gesturesSection
             audioSection
         }
         .navigationTitle(L("Review"))
@@ -112,6 +115,19 @@ struct ReviewSettingsView: View {
                 )
             }
         }
+    }
+
+    private var gesturesSection: some View {
+        SettingsGroup {
+            SettingsRowLink(
+                title: L("Swipes and taps"),
+                systemImage: "hand.draw",
+                detail: usesCardGestures ? L("On") : L("Off")
+            ) {
+                CardGestureSettingsView()
+            }
+        }
+        .padding(.top, AmgiSpacing.lg)
     }
 
     private var audioSection: some View {

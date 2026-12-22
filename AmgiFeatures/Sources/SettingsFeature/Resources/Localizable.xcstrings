@@ -521,6 +521,34 @@
         }
       }
     },
+    "Before the answer shows, a rating only turns the card over. Swiping up and down works on cards that fit on the screen, so long cards still scroll. A card with a wide table or formula scrolls sideways instead." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答えが表示される前の評価は、カードを裏返すだけです。上下のスワイプは画面に収まるカードで使えるため、長いカードは今までどおりスクロールします。幅の広い表や数式があるカードは、左右のスワイプで横にスクロールします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정답이 표시되기 전의 평가는 카드를 뒤집기만 합니다. 위아래 쓸기는 화면에 다 들어오는 카드에서만 작동하므로 긴 카드는 그대로 스크롤됩니다. 넓은 표나 수식이 있는 카드는 좌우로 쓸면 옆으로 스크롤됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示答案之前，评分只会翻开卡片。上下滑动仅适用于能完整显示在屏幕上的卡片，因此长卡片仍可滚动。带有较宽表格或公式的卡片会改为横向滚动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示答案之前，評分只會翻開卡片。上下滑動僅適用於能完整顯示在螢幕上的卡片，因此長卡片仍可捲動。帶有較寬表格或公式的卡片會改為橫向捲動。"
+          }
+        }
+      }
+    },
     "Celebrations" : {
       "localizations" : {
         "ja" : {
@@ -689,6 +717,34 @@
         }
       }
     },
+    "Links, buttons, hints and pictures keep their own taps. While “Tap word to look up” is on, so do words." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンク、ボタン、ヒント、画像のタップは今までどおり動作します。「単語をタップして調べる」がオンのときは、単語のタップも同じです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "링크, 버튼, 힌트, 이미지의 탭은 원래대로 작동합니다. ‘단어를 탭해 찾아보기’이 켜져 있으면 단어도 마찬가지입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接、按钮、提示和图片的点按保持原有功能。开启“点按单词即可查词”时，单词也是如此。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結、按鈕、提示和圖片的點按保持原有功能。開啟「點按單詞即可查詞」時，單字也是如此。"
+          }
+        }
+      }
+    },
     "Monthly" : {
       "localizations" : {
         "ja" : {
@@ -797,6 +853,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켬"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟"
           }
         }
       }
@@ -913,6 +997,34 @@
         }
       }
     },
+    "Rate a card without the buttons. The buttons stay on the screen." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボタンを使わずにカードを評価します。ボタンは画面に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버튼 없이 카드를 평가합니다. 버튼은 화면에 그대로 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不用按钮即可为卡片评分。按钮仍会保留在屏幕上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不用按鈕即可為卡片評分。按鈕仍會保留在螢幕上。"
+          }
+        }
+      }
+    },
     "Rounded" : {
       "localizations" : {
         "ja" : {
@@ -993,6 +1105,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "占用空間"
+          }
+        }
+      }
+    },
+    "Swipes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スワイプ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쓸기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動"
+          }
+        }
+      }
+    },
+    "Swipes and taps" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スワイプとタップ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쓸기와 탭"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动和点按"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動和點按"
+          }
+        }
+      }
+    },
+    "Taps" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點按"
           }
         }
       }
