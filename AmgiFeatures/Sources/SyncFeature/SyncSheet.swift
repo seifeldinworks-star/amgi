@@ -22,10 +22,10 @@ import Sharing
 enum SyncSheetState {
     case idle
     case syncing(String)
-    case success(SyncSummary)
+    case success
     case error(String)
     case needsFullSync(SyncFullSyncRequirement)
-    case noServer
+    case notSetUp
 
     init(_ state: SyncCoordinator.SyncState) {
         switch state {
@@ -37,14 +37,14 @@ enum SyncSheetState {
             // Same wording as the toast — the two used to disagree, the sheet
             // showing a flat "Syncing media…" while the toast counted files.
             self = .syncing(message)
-        case .success(let summary):
-            self = .success(summary)
+        case .success:
+            self = .success
         case .error(let message):
             self = .error(message)
         case .needsFullSync(let requirement):
             self = .needsFullSync(requirement)
-        case .noServer:
-            self = .noServer
+        case .notSetUp:
+            self = .notSetUp
         }
     }
 }
@@ -59,9 +59,7 @@ struct SyncSheet: View {
     @Dependency(\.syncCoordinator) private var coordinator
 
     @State private var syncState: SyncSheetState = .idle
-    @State private var showLogin = false
     @State private var showServerSetup = false
-    @Shared(.syncMode) private var syncMode
 
     init(isPresented: Binding<Bool>) {
         _isPresented = isPresented
@@ -72,76 +70,28 @@ struct SyncSheet: View {
             state: syncState,
             endpoint: KeychainHelper.loadEndpoint(),
             username: KeychainHelper.loadUsername(),
-            syncMode: syncMode,
             logEntries: coordinator.logEntries,
             lastSyncedLabel: lastSyncedLabel,
-            footerError: footerError,
             onDone: { isPresented = false },
             onChangeServer: { showServerSetup = true },
-            onLogout: { logout() },
-            onSetUpServer: { showServerSetup = true },
-            onRetryFooter: { Task { await coordinator.startSync() } },
-            onStartSync: { Task { await startSync() } },
-            onFullSync: { direction in Task { await fullSync(direction) } },
-            onMerge: { Task { await mergeFullSync() } }
+            onLogout: { coordinator.signOut(forgettingServer: false) },
+            onStartSync: { Task { await coordinator.startOrSetUp() } },
+            onFullSync: { direction in Task { await coordinator.confirmFullSync(direction: direction) } },
+            onMerge: { Task { await coordinator.mergeFullSync() } }
         )
-        .sheet(isPresented: $showLogin) {
-            LoginSheet(isPresented: $showLogin) {
-                Task { await startSync() }
-            }
-        }
-        .sheet(isPresented: $showServerSetup) {
-            ServerSetupSheet(isPresented: $showServerSetup) {
-                Task { await startSync() }
-            }
+        .serverSetupSheet(isPresented: $showServerSetup) {
+            Task { await coordinator.startOrSetUp() }
         }
         .onChange(of: coordinator.state, initial: true) { _, state in
             syncState = SyncSheetState(state)
         }
         .onChange(of: coordinator.requiresLogin, initial: true) { _, needsLogin in
-            if needsLogin { showLogin = true }
+            if needsLogin { showServerSetup = true }
         }
-        .task { await startSync() }
     }
 
     private var lastSyncedLabel: String {
         guard let last = coordinator.lastSuccessfulSync else { return L("Never synced") }
-        return L("Last synced \(last.formatted(.relative(presentation: .numeric)))")
-    }
-
-    private var footerError: String? {
-        if case .error(let message) = coordinator.state { return message }
-        return nil
-    }
-}
-
-private extension SyncSheet {
-    func startSync() async {
-        guard KeychainHelper.loadEndpoint() != nil else {
-            syncState = .noServer
-            return
-        }
-
-        guard KeychainHelper.loadHostKey() != nil else {
-            showLogin = true
-            return
-        }
-
-        await coordinator.startSync()
-    }
-
-    func logout() {
-        KeychainHelper.deleteHostKey()
-        KeychainHelper.deleteUsername()
-        KeychainHelper.deleteCurrentEndpoint()
-        syncState = .idle
-    }
-
-    func fullSync(_ direction: SyncDirection) async {
-        await coordinator.confirmFullSync(direction: direction)
-    }
-
-    func mergeFullSync() async {
-        await coordinator.mergeFullSync()
+        return L("Last synced \(last.formatted(.relative(presentation: .named)))")
     }
 }

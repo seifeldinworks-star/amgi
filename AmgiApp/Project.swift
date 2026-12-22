@@ -84,6 +84,7 @@ let project = Project(
                 "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
                 "WKCompanionAppBundleIdentifier": "com.amgiapp.AmgiApp",
                 "CFBundleLocalizations": ["en", "zh-Hans", "zh-Hant", "ja", "ko"],
+                "NSLocalNetworkUsageDescription": "Connects to a sync server on your own network, if you set one up.",
             ]),
             sources: ["Sources/Watch/**"],
             resources: ["Sources/Watch/Localizable.xcstrings"],

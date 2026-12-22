@@ -37,14 +37,14 @@ final class SyncToastController {
         case .syncingMedia(let message):
             cancelDismiss()
             toast = .progress(message)
-        case .success(let summary):
-            toast = .success(SyncToast.summaryMessage(for: summary))
+        case .success:
+            toast = .success(L("Synced"))
             cancelDismiss()
             dismissTask = Task { @MainActor in
                 try? await Task.sleep(for: .seconds(2))
                 if !Task.isCancelled { toast = nil }
             }
-        case .needsFullSync, .error, .noServer, .idle:
+        case .needsFullSync, .error, .notSetUp, .idle:
             cancelDismiss()
             toast = nil
         }
@@ -58,7 +58,7 @@ final class SyncToastController {
     /// Whether a state should pull up the sync sheet for the user.
     static func needsAttention(_ state: SyncCoordinator.SyncState) -> Bool {
         switch state {
-        case .needsFullSync, .error: return true
+        case .needsFullSync, .error, .notSetUp: return true
         default: return false
         }
     }

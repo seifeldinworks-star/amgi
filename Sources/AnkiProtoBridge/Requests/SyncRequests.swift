@@ -83,6 +83,29 @@ extension Request where Response == Void {
     }
 }
 
+extension Request where Response == SyncProgress? {
+    /// How far the running collection sync is. Skips the backend lock, which
+    /// the sync holds.
+    public static var syncProgress: Self {
+        var request = Self.empty(
+            serviceId: ServiceID.collection,
+            methodId: CollectionOpsMethod.latestProgress,
+            decode: { bytes in
+                switch try Anki_Collection_Progress(serializedBytes: bytes).value {
+                case .fullSync(let sync) where sync.total > 0:
+                    .transfer(done: Int64(sync.transferred), total: Int64(sync.total))
+                case .normalSync(let sync) where !sync.added.isEmpty:
+                    .changes(sync.added)
+                default:
+                    nil
+                }
+            }
+        )
+        request.bypassesLock = true
+        return request
+    }
+}
+
 extension Request where Response == MediaSyncStatus {
     public static var mediaSyncStatus: Self {
         .empty(

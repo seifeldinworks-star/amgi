@@ -28,21 +28,18 @@ struct SyncLogEntry: Identifiable, Sendable, Equatable {
     }
 }
 
-struct SyncFullSyncRequirement: Sendable, Equatable {
-    let reason: String
+enum SyncFullSyncRequirement: Sendable, Equatable {
+    /// Both sides changed in a way a normal sync cannot join.
+    case diverged
+    /// Only this device has cards, so uploading is the one sensible choice.
+    case serverEmpty
 
-    /// True when the local collection appears empty — UI may default to download.
-    let localIsEmpty: Bool
-}
-
-extension SyncFullSyncRequirement {
-    static let diverged = SyncFullSyncRequirement(
-        reason: L("Your local and server collections have diverged. Choose how to reconcile them \u{2014} Merge is the safest option."),
-        localIsEmpty: false
-    )
-
-    static let serverEmpty = SyncFullSyncRequirement(
-        reason: L("The server's collection is empty. Merge or \u{201C}Replace server\u{201D} keeps your cards; \u{201C}Replace local\u{201D} would erase them."),
-        localIsEmpty: false
-    )
+    var reason: String {
+        switch self {
+        case .diverged:
+            L("Your local and server collections have diverged. Choose how to reconcile them \u{2014} Merge is the safest option.")
+        case .serverEmpty:
+            L("Your server has no cards yet. Upload this device\u{2019}s collection to start syncing.")
+        }
+    }
 }

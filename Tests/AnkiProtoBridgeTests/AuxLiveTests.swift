@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SQLite3
 import Testing
 import AnkiKit
 @testable import AnkiProtoBridge
@@ -106,6 +107,149 @@ import AnkiKit
                 return error.kind == .invalidInput
                     && error.message.contains("unknown aux method 99")
             }
+        }
+    }
+
+    // MARK: - mergeReviews
+
+    /// Two copies of one collection with the notes alpha and beta, like a phone
+    /// and a server that started from the same upload.
+    private func withDivergedCopies(
+        _ label: String, _ body: (_ here: AnkiBackend, _ other: AnkiBackend, _ closeOther: () throws -> URL) throws -> Void
+    ) throws {
+        try withScratchCollection(label) { here, dir in
+            try addNote(here, front: "alpha")
+            try addNote(here, front: "beta")
+            try here.closeCollection()
+            let copy = dir.appendingPathComponent("other.anki2")
+            try FileManager.default.copyItem(at: dir.appendingPathComponent("collection.anki2"), to: copy)
+            try here.reopenCollection()
+
+            let other = try AnkiBackend()
+            try other.openCollection(
+                collectionPath: copy.path,
+                mediaFolderPath: dir.appendingPathComponent("other-media").path,
+                mediaDbPath: dir.appendingPathComponent("other-media.db").path
+            )
+            try body(here, other) {
+                try other.closeCollection()
+                return copy
+            }
+        }
+    }
+
+    private func card(_ front: String, in backend: AnkiBackend) throws -> CardRecord {
+        let note = try #require(try backend.invoke(.searchNoteIds(query: front)).first)
+        return try backend.invoke(.getCard(id: try #require(try backend.invoke(.cardIDsOfNote(id: note)).first)))
+    }
+
+    private func answer(_ front: String, _ rating: Rating, in backend: AnkiBackend) throws {
+        let id = try card(front, in: backend).id
+        let queued: QueuedCardsResult = try backend.invoke(.getQueuedCards(fetchLimit: 10))
+        let entry = try #require(queued.cards.first { $0.card.id == id })
+        try backend.invoke(.answerReviewCard(cardId: id, rating: rating, timeSpentMs: 900, states: entry.states))
+    }
+
+    private func reviews(in backend: AnkiBackend) throws -> Int {
+        Int(try backend.invoke(.graphs(search: "deck:*", days: 31)).today.answerCount)
+    }
+
+    private func change(_ sql: String, in file: URL) throws {
+        var db: OpaquePointer?
+        try #require(sqlite3_open(file.path, &db) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "\(String(cString: sqlite3_errmsg(db)))")
+    }
+
+    @Test func mergeReviews_keepsTheReviewsOfBothSides() throws {
+        try withDivergedCopies("merge-both") { here, other, closeOther in
+            try answer("alpha", .easy, in: here)
+            // The queue shows alpha first, so the other side answers both.
+            try answer("alpha", .again, in: other)
+            try answer("beta", .easy, in: other)
+            let theirs = try card("beta", in: other)
+            let mine = try card("alpha", in: here)
+
+            let file = try closeOther()
+            // Everything here happens within milliseconds, which are the ids of
+            // the reviews; spread it out.
+            try change("""
+                update cards set mod = mod + iif(id = \(theirs.id.rawValue), 5, -100);
+                update revlog set id = id - 1000
+                """, in: file)
+            try here.invoke(.mergeReviews(from: file.path))
+
+            #expect(try reviews(in: here) == 3)
+            let beta = try card("beta", in: here)
+            #expect(beta.type == 2)
+            #expect([beta.ivl, beta.due, beta.reps] == [theirs.ivl, theirs.due, theirs.reps])
+            #expect(beta.data == theirs.data, "the FSRS memory state comes along")
+            #expect(beta.usn == -1, "the change still has to sync")
+            #expect(try card("alpha", in: here).due == mine.due)
+            #expect(try here.invoke(.checkDatabase).isEmpty)
+
+            try here.invoke(.mergeReviews(from: file.path))
+            #expect(try reviews(in: here) == 3, "merging twice adds nothing")
+        }
+    }
+
+    @Test func mergeReviews_letsTheNewerCardWin() throws {
+        try withDivergedCopies("merge-newer") { here, other, closeOther in
+            try answer("alpha", .easy, in: here)
+            try answer("alpha", .again, in: other)
+            let file = try closeOther()
+            try change("update cards set mod = mod - 100; update revlog set id = id - 1000", in: file)
+            try here.invoke(.mergeReviews(from: file.path))
+
+            #expect(try card("alpha", in: here).type == 2, "the older answer must not undo the newer one")
+            #expect(try reviews(in: here) == 2)
+        }
+    }
+
+    @Test func mergeReviews_movesTheDueDayBetweenCollectionsOfDifferentAge() throws {
+        try withDivergedCopies("merge-crt") { here, other, closeOther in
+            try answer("alpha", .easy, in: other)
+            let theirs = try card("alpha", in: other)
+            let file = try closeOther()
+            // The other collection is ten days older, so its days count from earlier.
+            try change("update col set crt = crt - 864000; update cards set mod = mod + 5, due = due + 10 where type = 2", in: file)
+            try here.invoke(.mergeReviews(from: file.path))
+            #expect(try card("alpha", in: here).due == theirs.due)
+        }
+    }
+
+    @Test func mergeReviews_leavesLearningTimestampsAndNewPositionsAlone() throws {
+        try withDivergedCopies("merge-learning") { here, other, closeOther in
+            try answer("alpha", .again, in: other)
+            let theirs = try card("alpha", in: other)
+            let position = try card("beta", in: here).due
+            let file = try closeOther()
+            try change("update col set crt = crt - 864000; update cards set mod = mod + 5", in: file)
+            try here.invoke(.mergeReviews(from: file.path))
+            #expect(theirs.due > 1_000_000_000)
+            #expect(try card("alpha", in: here).due == theirs.due)
+            #expect(try card("beta", in: here).due == position)
+        }
+    }
+
+    @Test func mergeReviews_keepsTheSchedulingOfFilteredDeckCards() throws {
+        try withDivergedCopies("merge-filtered") { here, other, closeOther in
+            try answer("alpha", .easy, in: other)
+            let file = try closeOther()
+            try change("update cards set mod = mod + 5, odid = 1, odue = due where type = 2", in: file)
+            try here.invoke(.mergeReviews(from: file.path))
+            #expect(try card("alpha", in: here).type == 0)
+            #expect(try reviews(in: here) == 1)
+        }
+    }
+
+    @Test func mergeReviews_changesNothingWhenTheFileIsNotACollection() throws {
+        try withScratchCollection("merge-bad") { backend, dir in
+            try addNote(backend, front: "alpha")
+            let bad = dir.appendingPathComponent("bad.anki2")
+            try Data("not a database".utf8).write(to: bad)
+            #expect(throws: BackendError.self) { try backend.invoke(.mergeReviews(from: bad.path)) }
+            #expect(try backend.invoke(.searchNoteIds(query: "alpha")).count == 1)
         }
     }
 }

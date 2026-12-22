@@ -24,17 +24,15 @@ use std::collections::HashMap;
 pub const SERVICE: u32 = 200;
 
 const FIND_DUPLICATES: u32 = 0;
+const MERGE_REVIEWS: u32 = 1;
 
 /// Routes one aux call. `Ok` is the response body, `Err` a serialized
 /// `BackendError` — the same convention `run_service_method` uses, so the
 /// Swift side's `0 = ok / 1 = error-protobuf` handling is unchanged.
-///
-/// `_input` is unused while `findDuplicates` is the only method — it takes no
-/// arguments. It stays in the signature because the next method will have some
-/// and because it mirrors what `anki_run_method` was handed.
-pub fn dispatch(backend: &Backend, method: u32, _input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
+pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     match method {
         FIND_DUPLICATES => find_duplicates(backend),
+        MERGE_REVIEWS => merge_reviews(backend, input),
         other => Err(error(
             ErrorKind::InvalidInput,
             format!("unknown aux method {other}"),
@@ -137,6 +135,95 @@ fn group_rows(rows: Vec<Row>) -> Vec<DuplicateGroup> {
 /// untagged JSON arrays, so this is a tuple struct rather than a named one.
 #[derive(Deserialize)]
 struct Row(i64, i64, String);
+
+// MARK: - mergeReviews
+
+#[derive(Deserialize)]
+struct MergeReviewsRequest {
+    /// A closed copy of the other collection.
+    path: String,
+}
+
+/// Brings the study progress of another copy of the collection into the open
+/// one: every review it has, and the scheduling of each card it changed last.
+///
+/// A package import leaves cards that already exist alone, so on its own it
+/// drops the reviews made on one side. The rules here are the ones a normal
+/// sync uses (`rslib/src/sync/collection/chunks.rs`): the review log is a
+/// union, and the newer card wins. Cards are matched by note guid and position,
+/// because an import may have given the same card another id.
+///
+/// Studied cards are due on a day counted from the creation of their own
+/// collection, so the due day moves by the difference between the two. A
+/// learning step within the day is due at a timestamp, which needs no change.
+///
+/// Cards that sit in a filtered deck on either side keep their scheduling; only
+/// their reviews are added.
+fn merge_reviews(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
+    let request: MergeReviewsRequest = serde_json::from_slice(input)
+        .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
+
+    query(backend, "attach database ? as other", serde_json::json!([request.path]))?;
+    let merged = in_transaction(backend, || {
+        query(
+            backend,
+            "create temp table shared_cards (id integer primary key, other_id integer)",
+            serde_json::json!([]),
+        )?;
+        query(
+            backend,
+            "insert or ignore into shared_cards \
+             select c.id, o.id from other.cards o \
+             join other.notes n on n.id = o.nid \
+             join main.notes m on m.guid = n.guid \
+             join main.cards c on c.nid = m.id and c.ord = o.ord",
+            serde_json::json!([]),
+        )?;
+        query(
+            backend,
+            "update main.cards set \
+             type = o.type, queue = o.queue, ivl = o.ivl, factor = o.factor, \
+             reps = o.reps, lapses = o.lapses, left = o.left, flags = o.flags, \
+             data = o.data, mod = o.mod, usn = -1, \
+             due = case when o.type = 0 or o.due >= 1000000000 then o.due \
+             else o.due - cast(round( \
+             ((select crt from main.col) - (select crt from other.col)) / 86400.0) as integer) end \
+             from other.cards o join shared_cards s on s.other_id = o.id \
+             where main.cards.id = s.id and o.mod > main.cards.mod \
+             and o.odid = 0 and main.cards.odid = 0",
+            serde_json::json!([]),
+        )?;
+        query(
+            backend,
+            "insert or ignore into main.revlog \
+             (id, cid, usn, ease, ivl, lastIvl, factor, time, type) \
+             select r.id, s.id, -1, r.ease, r.ivl, r.lastIvl, r.factor, r.time, r.type \
+             from other.revlog r join shared_cards s on s.other_id = r.cid",
+            serde_json::json!([]),
+        )?;
+        query(backend, "drop table shared_cards", serde_json::json!([]))
+    });
+    let detached = query(backend, "detach database other", serde_json::json!([]));
+    merged.and(detached)
+}
+
+fn in_transaction(
+    backend: &Backend,
+    work: impl FnOnce() -> Result<Vec<u8>, Vec<u8>>,
+) -> Result<Vec<u8>, Vec<u8>> {
+    backend.run_db_command_bytes(br#"{"kind":"begin"}"#)?;
+    let result = work();
+    let end: &[u8] = if result.is_ok() { br#"{"kind":"commit"}"# } else { br#"{"kind":"rollback"}"# };
+    backend.run_db_command_bytes(end)?;
+    result.map(|_| Vec::new())
+}
+
+fn query(backend: &Backend, sql: &str, args: serde_json::Value) -> Result<Vec<u8>, Vec<u8>> {
+    let request = serde_json::json!({
+        "kind": "query", "sql": sql, "args": args, "first_row_only": false,
+    });
+    backend.run_db_command_bytes(request.to_string().as_bytes())
+}
 
 // MARK: - Errors
 

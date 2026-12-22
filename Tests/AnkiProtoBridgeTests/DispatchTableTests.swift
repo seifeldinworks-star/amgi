@@ -234,9 +234,9 @@ struct DispatchTableTests {
 
     @Test("no dispatch constant is left unpinned")
     func everyConstantIsPinned() throws {
-        // `ServiceID.aux` and `AuxMethod.findDuplicates` are ours, not
+        // `ServiceID.aux` and the two `AuxMethod`s are ours, not
         // upstream's: service 200 never reaches `run_service_method`.
-        let auxConstants = 2
+        let auxConstants = 3
 
         let catalog = try Self.constantCount(
             in: "Sources/AnkiProtoBridge/ServiceCatalog.swift"

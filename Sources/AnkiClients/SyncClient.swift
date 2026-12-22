@@ -12,8 +12,9 @@ import Foundation
 
 @DependencyClient
 public struct SyncClient: Sendable {
-    public var sync: @Sendable () async throws -> SyncSummary
+    public var sync: @Sendable () async throws -> Void
     public var fullSync: @Sendable (_ direction: SyncDirection) async throws -> Void
+    public var progress: @Sendable () throws -> SyncProgress?
     public var mediaSyncStatus: @Sendable () async throws -> MediaSyncStatus
     public var abortMediaSync: @Sendable () async throws -> Void
     public var abortSync: @Sendable () async throws -> Void
@@ -21,7 +22,8 @@ public struct SyncClient: Sendable {
     /// Merge local + server collections by:
     /// 1. exporting local as a temporary .apkg
     /// 2. full-downloading the server's collection (replacing local on disk)
-    /// 3. importing the .apkg into the just-downloaded collection
+    /// 3. adding the local reviews, then importing the .apkg into the
+    ///    just-downloaded collection
     /// 4. full-uploading the merged result back to the server
     /// 5. deleting the temporary .apkg on success
     ///

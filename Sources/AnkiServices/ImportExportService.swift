@@ -41,13 +41,20 @@ public struct ImportExportService: Sendable {
 
     /// Export the entire current collection as an .apkg suitable for the merge
     /// flow (re-importable into another collection). Always includes media,
-    /// scheduling, and deck configs.
+    /// scheduling, and deck configs. A copy of the collection file goes next to
+    /// it, because a package import cannot carry reviews over to cards that
+    /// already exist.
     public var exportApkgForMerge: @Sendable (_ outPath: String) throws -> Void
 
     /// Import an .apkg into the current collection using merge-friendly
-    /// options (merge notetypes, update notes/notetypes if newer). Returns
-    /// the import log summary string.
-    public var importApkgForMerge: @Sendable (_ path: String) throws -> String
+    /// options (merge notetypes, update notes/notetypes if newer), along with
+    /// the reviews from the collection copy next to it.
+    public var importApkgForMerge: @Sendable (_ path: String) throws -> ImportLogSummary
+
+    /// Where `exportApkgForMerge` puts the collection copy for a package.
+    public static func collectionCopy(forMergePackage path: String) -> String {
+        ((path as NSString).deletingPathExtension as NSString).appendingPathExtension("anki2") ?? path + ".anki2"
+    }
 }
 
 extension ImportExportService: DependencyKey {
@@ -95,10 +102,22 @@ extension ImportExportService: DependencyKey {
             },
             exportApkgForMerge: { outPath in
                 try backend.invoke(.exportAnkiPackageForMerge(outPath: outPath))
+                guard let paths = backend.collectionPaths else { return }
+                try backend.closeCollection()
+                let copied = Result {
+                    try FileManager.default.copyItem(
+                        atPath: paths.collection, toPath: Self.collectionCopy(forMergePackage: outPath)
+                    )
+                }
+                try backend.reopenCollection()
+                try copied.get()
             },
             importApkgForMerge: { path in
-                let log = try backend.invoke(.importAnkiPackageForMerge(path: path))
-                return "Merged: \(log.newCount) new, \(log.updatedCount) updated, \(log.duplicateCount) duplicates"
+                let copy = Self.collectionCopy(forMergePackage: path)
+                if FileManager.default.fileExists(atPath: copy) {
+                    try backend.invoke(.mergeReviews(from: copy))
+                }
+                return try backend.invoke(.importAnkiPackageForMerge(path: path))
             }
         )
     }()

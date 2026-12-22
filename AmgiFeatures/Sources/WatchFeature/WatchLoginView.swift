@@ -6,9 +6,7 @@
 //
 
 import AnkiClients
-import AnkiKit
 import AnkiSync
-import Dependencies
 import os
 public import SwiftUI
 import Theme
@@ -16,7 +14,6 @@ import Theme
 private let logger = Logger(subsystem: "com.amgiapp.AmgiApp", category: "WatchLogin")
 
 public struct WatchLoginView: View {
-    @Dependency(\.syncClient) private var syncClient
     @State private var username = ""
     @State private var password = ""
     @State private var endpoint = ""
@@ -86,10 +83,7 @@ public struct WatchLoginView: View {
     private func login() async {
         submission = .submitting
         do {
-            try KeychainHelper.saveEndpoint(endpoint)
-            _ = try await SyncClient.login(username: username, password: password)
-            // Initial sync to get the collection
-            _ = try await syncClient.sync()
+            _ = try await SyncClient.login(server: endpoint, username: username, password: password)
             submission = .idle
             onLoginSuccess()
         } catch {

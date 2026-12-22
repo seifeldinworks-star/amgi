@@ -41,6 +41,8 @@ struct WatchDeckListView: View {
     @State private var expandedDecks: Set<DeckID> = []
     @State private var isSyncing = false
     @State private var syncError: String?
+    /// The server and the watch cannot be joined by a normal sync.
+    @State private var confirmReplace = false
     @State private var destination: Destination?
     @State private var rows: [FlattenedItem] = []
 
@@ -124,6 +126,18 @@ struct WatchDeckListView: View {
         } message: {
             Text(syncError ?? "")
         }
+        .confirmationDialog(
+            L("Replace the decks on this watch?"),
+            isPresented: $confirmReplace,
+            titleVisibility: .visible
+        ) {
+            Button(L("Replace"), role: .destructive) {
+                Task { await sync { try await syncClient.fullSync(.download) } }
+            }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: {
+            Text("The watch and the server no longer match. Reviews made only on this watch will be lost.", bundle: .module)
+        }
         .sheet(item: $destination) { target in
             switch target {
             case .syncMenu:
@@ -141,7 +155,7 @@ struct WatchDeckListView: View {
             case .login:
                 WatchLoginView(onLoginSuccess: {
                     destination = nil
-                    Task { await loadDecks() }
+                    Task { await sync() }
                 })
             }
         }
@@ -151,14 +165,22 @@ struct WatchDeckListView: View {
     }
 
     private func sync() async {
+        await sync { try await syncClient.sync() }
+    }
+
+    private func sync(_ work: () async throws -> Void) async {
         guard KeychainHelper.loadEndpoint() != nil, KeychainHelper.loadHostKey() != nil else {
             destination = .login
             return
         }
         isSyncing = true
         do {
-            _ = try await syncClient.sync()
+            try await work()
             await loadDecks()
+        } catch let error as SyncError where error == .fullSyncRequired {
+            confirmReplace = true
+        } catch let error as SyncError where error == .fullUploadRequired {
+            syncError = L("The server has no cards yet. Sync your iPhone first.")
         } catch {
             logger.error("Sync error: \(error)")
             syncError = error.localizedDescription

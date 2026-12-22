@@ -54,7 +54,16 @@ import Testing
     @Test func httpsAndBareHostsAreUnchanged() throws {
         #expect(try SyncEndpoint.normalized("https://sync.example.com") == "https://sync.example.com")
         #expect(try SyncEndpoint.normalized("  sync.example.com\n") == "https://sync.example.com")
-        #expect(try SyncEndpoint.normalized("192.168.1.5:8080") == "https://192.168.1.5:8080")
+    }
+
+    @Test(arguments: ["192.168.1.5:8080", "my-mac.local:27701/", "100.100.1.2:8080"])
+    func privateAddressWithAPortGetsHTTP(_ raw: String) throws {
+        #expect(try SyncEndpoint.normalized(raw) == "http://" + raw)
+    }
+
+    @Test func missingSchemeOtherwiseMeansHTTPS() throws {
+        #expect(try SyncEndpoint.normalized("sync.example.com:8080") == "https://sync.example.com:8080")
+        #expect(try SyncEndpoint.normalized("my-mac.local") == "https://my-mac.local")
     }
 
     @Test(arguments: [

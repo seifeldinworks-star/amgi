@@ -37,6 +37,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Connects to a sync server on your own network, if you set one up.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record your pronunciation or other audio directly onto flashcards.</string>
 	<key>UIAppFonts</key>

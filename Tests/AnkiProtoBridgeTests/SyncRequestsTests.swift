@@ -151,6 +151,24 @@ private import SwiftProtobuf
         #expect(try request.body.isEmpty)
     }
 
+    // MARK: - syncProgress
+
+    @Test func syncProgress_decodes_transfers_and_changes() throws {
+        let request: Request<SyncProgress?> = .syncProgress
+        var transfer = Anki_Collection_Progress()
+        transfer.fullSync = .with { $0.transferred = 10; $0.total = 40 }
+        #expect(try request.decode(transfer.serializedData()) == .transfer(done: 10, total: 40))
+
+        var changes = Anki_Collection_Progress()
+        changes.normalSync = .with { $0.added = "Added: 3"; $0.removed = "Removed: 1" }
+        guard case .changes(let text) = try request.decode(changes.serializedData()) else {
+            Issue.record("expected .changes")
+            return
+        }
+        #expect(text.contains("Added: 3"))
+        #expect(try request.decode(Anki_Collection_Progress().serializedData()) == nil)
+    }
+
     // MARK: - syncLogin
 
     @Test func syncLogin_dispatches_and_encodes_credentials() throws {
