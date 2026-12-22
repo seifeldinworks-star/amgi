@@ -35,6 +35,7 @@ public struct RootView: View {
     @Dependency(\.collectionStore) private var store
     @Bindable private var accountStore = AccountStore.shared
 
+    @State private var tab = MainTab.library
     @State private var pendingReviewDeckId: DeckID?
     @State private var showImport = false
     @State private var refreshID = UUID()
@@ -48,9 +49,9 @@ public struct RootView: View {
             // every screen holds state derived from the previously open
             // collection. `.id(_:)` sets identity for `routed` and its
             // subtree only; it does not touch state held on `RootView`
-            // itself, so `pendingReviewDeckId` needs the explicit clear
-            // below.
+            // itself, so that needs the explicit clear below.
             .id(CollectionLifecycle.shared.presentationID)
+            .onChange(of: CollectionLifecycle.shared.presentationID) { tab = .library }
             .onChange(of: accountStore.selectedID) {
                 pendingReviewDeckId = nil
                 wordSheet = nil
@@ -91,7 +92,8 @@ public struct RootView: View {
                           .queryItems?.first(where: { $0.name == "deckId" })?.value,
                       let deckId = Int64(deckIdStr)
                 else { return }
-                pendingReviewDeckId = DeckID(deckId)
+                // The widget's "All Decks" is not a deck that can be studied.
+                if deckId == 0 { tab = .study } else { pendingReviewDeckId = DeckID(deckId) }
             }
             .sheet(item: $wordSheet) { spotlightSheet($0) }
             .themedRoot()
@@ -139,6 +141,7 @@ public struct RootView: View {
 
     private var main: some View {
         MainTabView(
+            selection: $tab,
             refreshID: refreshID,
             onImport: { showImport = true },
             onSelectStudyDeck: { pendingReviewDeckId = $0 }

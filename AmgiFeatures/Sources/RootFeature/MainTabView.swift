@@ -15,6 +15,10 @@ import SwiftUI
 import Theme
 import SyncFeature
 
+enum MainTab: Hashable {
+    case library, study, stats, settings
+}
+
 /// Root tab bar. Pure layout: each tab wraps a feature view in a
 /// `NavigationStack`. `refreshID` (bumped by the host after sync / import /
 /// review) now only drives the tabs not yet on `CollectionStore` — Library
@@ -28,17 +32,12 @@ import SyncFeature
 /// reload their own `.task` already performs. Settings took the teardown and
 /// got nothing for it: its root has no data load at all.
 struct MainTabView: View {
+    @Binding var selection: MainTab
     let refreshID: UUID
     let onImport: () -> Void
     let onSelectStudyDeck: (DeckID) -> Void
 
     @Environment(\.startSync) private var startSync
-
-    private enum MainTab: Hashable {
-        case library, study, stats, settings
-    }
-
-    @State private var selection: MainTab = .library
 
     var body: some View {
         TabView(selection: $selection) {
