@@ -90,7 +90,6 @@ let project = Project(
                 .project(target: "AnkiKit", path: .relativeToRoot(".")),
                 .project(target: "Theme", path: .relativeToRoot("AmgiUI")),
                 .project(target: "UI", path: .relativeToRoot("AmgiUI")),
-                .project(target: "AnkiServices", path: .relativeToRoot(".")),
                 .project(target: "AnkiClients", path: .relativeToRoot(".")),
                 .project(target: "AnkiSync", path: .relativeToRoot(".")),
                 .project(target: "AnkiBackend", path: .relativeToRoot(".")),

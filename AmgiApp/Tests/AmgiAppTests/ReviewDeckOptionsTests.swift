@@ -5,7 +5,6 @@
 
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import Dependencies
 import Foundation
 import Testing
@@ -29,8 +28,8 @@ import Testing
                 let left = Array((1...cards).dropFirst(gather - 1))
                 return stubQueue(left.map { stubCard(Int64($0), note: Int64($0) + 100) }, new: left.count)
             }
-            $0.decksService.getDeckConfig = { _ in DeckConfig(config: options) }
-            $0.cardRenderingService.renderCard = { _ in
+            $0.deckClient.getDeckConfig = { _ in DeckConfig(config: options) }
+            $0.cardRenderingClient.renderCard = { _ in
                 RenderedCard(frontHTML: front, backHTML: back, cardCSS: "")
             }
             configure(&$0)
@@ -73,7 +72,7 @@ import Testing
     @Test func theDeckOptionsAreReadOncePerDeck() async throws {
         let reads = Tally()
         try await withSession(.init(), configure: {
-            $0.decksService.getDeckConfig = { _ in
+            $0.deckClient.getDeckConfig = { _ in
                 reads.bump()
                 return DeckConfig(config: .init(showTimer: true))
             }
@@ -91,7 +90,7 @@ import Testing
     @Test func aDeckWhoseOptionsCannotBeReadIsStillStudied() async throws {
         struct Unreadable: Error {}
         try await withSession(.init(), configure: {
-            $0.decksService.getDeckConfig = { _ in throw Unreadable() }
+            $0.deckClient.getDeckConfig = { _ in throw Unreadable() }
         }) { session in
             #expect(session.frontHTML == "<p>front</p>")
             #expect(!session.deckOptions.disableAutoplay)
@@ -162,7 +161,7 @@ import Testing
     func autoAdvanceGradesTheWholeDeck(action: AnswerAction, rating: Rating) async throws {
         let grades = LockIsolated<[Rating]>([])
         try await withSession(Self.advancing(answerAction: action), configure: {
-            $0.schedulerService.answerReviewCard = { _, rating, _, _ in grades.withValue { $0.append(rating) } }
+            $0.schedulerClient.answerReviewCard = { _, rating, _, _ in grades.withValue { $0.append(rating) } }
         }) { session in
             session.toggleAutoAdvance()
             try #require(await wait { session.isFinished })

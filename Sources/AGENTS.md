@@ -1,8 +1,8 @@
 # AnkiBridge
 
 Use the root `Project.swift` for Tuist dependencies.
-Check imports separately. Some live clients invoke `Request` factories directly.
-Tuist lists `AnkiProtoBridge` under `AnkiServices`, not as a direct dependency of `AnkiClients`.
+Live clients invoke `Request` factories. Features do not import `AnkiBackend` or `AnkiProtoBridge`:
+`scripts/check-architecture.py` reads their imports. `RootFeature` and `WatchFeature` own the backend and are exempt.
 
 | Module | Role |
 |---|---|
@@ -10,8 +10,7 @@ Tuist lists `AnkiProtoBridge` under `AnkiServices`, not as a direct dependency o
 | `AnkiProto` | Generated SwiftProtobuf types. Keep imports in `AnkiBackend`, `AnkiProtoBridge` and bridge tests. |
 | `AnkiBackend` | Wraps the C FFI, owns the backend pointer, dispatches `Request<R>` and provides `backendOffload`. |
 | `AnkiProtoBridge` | `Request<R>` factories, protobuf conversions, `ServiceCatalog.swift`. Return Swift values to callers. |
-| `AnkiServices` | Engine facades such as `DecksService` and `SyncService`. |
-| `AnkiClients` | `@DependencyClient` structs + live values. The UI's entry point. |
+| `AnkiClients` | `@DependencyClient` structs + live values. The UI's only way to the engine. |
 | `AnkiSync` | `KeychainHelper`, scoped per profile. `SyncError` and its translated text. Screens read the account through `SyncClient.account`. |
 | `AmgiCardWeb` | Swift helpers for card HTML, assets and native rendering. |
 | `AnkiRustLib.xcframework` | Binary dependency of `AnkiBackend`: iOS device, iOS simulator and watchOS simulator. |
@@ -34,7 +33,7 @@ can prepend methods before delegating. Address collection operations through
    `Request<[DeckTreeNode]>.deckTree(at:)` uses
    `init(serviceId:methodId:encode:decode:)`. `invoke` runs the throwing encoder
    at dispatch time. Use `.empty(serviceId:methodId:decode:)` for an empty body.
-3. Expose the operation through the relevant service or live client. Keep
+3. Expose the operation through the relevant live client. Keep
    generated messages, dispatch numbers and wire conversions out of features.
 4. Test the encoding and decoded values. Add a scratch-collection round trip in
    `Tests/AnkiProtoBridgeTests/*LiveTests.swift`. Assert the observable result.
@@ -62,7 +61,7 @@ JIT needs the exported `anki_*` symbols for library-target previews.
 ## Clients and profile identity
 
 Follow `AnkiClients/DeckClient.swift` and `DeckClient+Live.swift` for the async
-client and offloaded service call. For login, preserve `SyncClient.login`'s
+client and offloaded engine call. For login, preserve `SyncClient.login`'s
 profile and endpoint checks after suspension. Keep credentials scoped through
 `KeychainHelper`. Propagate removal errors during reset. iOS sync admission and
 profile changes belong to the coordinators in `AmgiFeatures/AGENTS.md`.

@@ -7,7 +7,6 @@
 
 import AnkiKit
 import AnkiClients
-import AnkiServices
 import Dependencies
 import Foundation
 
@@ -23,7 +22,7 @@ final class EmptyCardsModel {
     var noteEntries: [NoteEntry] = []
     var isDeletingAll = false
 
-    @ObservationIgnored @Dependency(\.cardRenderingService) private var cardRenderingService
+    @ObservationIgnored @Dependency(\.cardRenderingClient) private var cardRendering
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
@@ -42,15 +41,13 @@ final class EmptyCardsModel {
     }
 
     func loadEmptyCards() async throws {
-        let cardRenderingServiceCapture = cardRenderingService
+        let capturedCardRendering = cardRendering
         let capturedCardClient = cardClient
         let capturedDeckClient = deckClient
         defer { isLoading = false }
-        // Build the full report + per-note entries off the main actor —
-        // fetchAll() and the per-note fetchByNote() loop are synchronous
-        // backend calls that scale with note count.
+        // The loop grows with the number of notes, so it stays off the main actor.
         let (reportText, entries) = try await Task.detached {
-            let emptyReport = try cardRenderingServiceCapture.getEmptyCardsReport()
+            let emptyReport = try await capturedCardRendering.getEmptyCardsReport()
             let deckById = (try? await capturedDeckClient.fetchAll())?.reduce(into: [DeckID: String]()) { partial, deck in
                 partial[deck.id] = deck.name
             } ?? [:]

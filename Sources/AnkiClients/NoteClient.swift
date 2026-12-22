@@ -14,8 +14,12 @@ public struct NoteClient: Sendable {
     public var fetch: @Sendable (_ noteId: NoteID) async throws -> NoteRecord?
     /// The notes that still exist, in the order asked for.
     public var fetchAll: @Sendable (_ noteIds: [NoteID]) async throws -> [NoteRecord]
-    /// The ids of every match. Load the notes in pages with `fetchAll`.
-    public var search: @Sendable (_ query: String, _ order: NoteSortOrder) async throws -> [NoteID]
+    /// The ids of every match, unsorted without an `order`. Load the notes in pages with `fetchAll`.
+    public var search: @Sendable (_ query: String, _ order: NoteSortOrder?) async throws -> [NoteID]
+    /// Adds a note of this type. `fields` are in the order of the type.
+    public var add: @Sendable (
+        _ notetypeId: NotetypeID, _ fields: [String], _ tags: [String], _ deckId: DeckID
+    ) async throws -> Void
     public var save: @Sendable (_ note: NoteRecord) async throws -> Void
     public var delete: @Sendable (_ noteIds: [NoteID]) async throws -> Void
     public var findDuplicates: @Sendable () async throws -> [DuplicateGroup]

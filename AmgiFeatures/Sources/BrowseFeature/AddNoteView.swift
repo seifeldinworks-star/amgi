@@ -217,7 +217,7 @@ struct AddNoteContent: View {
     let model = AddNoteModel()
     model.decks = [.sample, .filtered]
     model.selectedDeckId = DeckInfo.sample.id
-    model.notetypeNames = [(NotetypeID(1), "Basic"), (NotetypeID(2), "Cloze")]
+    model.notetypeNames = [.init(id: NotetypeID(1), name: "Basic"), .init(id: NotetypeID(2), name: "Cloze")]
     model.selectedNotetypeId = NotetypeID(1)
     model.fieldNames = ["Front", "Back"]
     model.draft = NoteDraft(fields: ["안녕하세요", "Hello"], tags: "vocab korean")

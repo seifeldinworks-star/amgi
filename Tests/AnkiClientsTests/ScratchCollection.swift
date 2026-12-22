@@ -1,6 +1,6 @@
 //
 //  ScratchCollection.swift
-//  AnkiServicesTests
+//  AnkiClientsTests
 //
 //  Created by Vladimir Gusev on 25.10.2026.
 //

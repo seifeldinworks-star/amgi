@@ -9,7 +9,6 @@
 import AnkiBackend
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import AVFoundation
 import Dependencies
 import Foundation
@@ -39,7 +38,7 @@ struct CardPlaybackTests {
             let basic = try #require(names.first { $0.name == "Basic" })
             var notetype = try await client.get(basic.id)
             notetype.templates[0].config.qFormat = "{{tts en_US voices=MissingVoice speed=0.8:Front}}"
-            return try CardRenderingService.liveValue.renderUncommittedCard(
+            return try await CardRenderingClient.liveValue.renderUncommittedCard(
                 notetype, 0, [field, "back"]
             ).frontHTML
         }
@@ -341,7 +340,7 @@ extension CardPlaybackTests {
             notetype.templates[0].config.aFormat = "<div lang=\"ja\">{{Word}}<div style='font-size:25px;'>{{Sentence}}</div>{{Word Audio}}{{Sentence Audio}}</div>"
             try await client.update(notetype)
             notetype = try await client.get(basic.id)
-            let rendered = try CardRenderingService.liveValue.renderUncommittedCard(
+            let rendered = try await CardRenderingClient.liveValue.renderUncommittedCard(
                 notetype, 0, ["先生", "<b>先生</b>は来た。", "[sound:先生 space.mp3]", "[sound:sentence.mp3]"]
             )
             var playing = false

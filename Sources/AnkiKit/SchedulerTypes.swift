@@ -8,7 +8,7 @@
 package import Foundation
 
 /// Opaque wrapper for a serialized proto SchedulingState. App code holds these
-/// but cannot inspect them; AnkiServices reads/writes the bytes internally.
+/// but cannot inspect them; AnkiClients reads/writes the bytes internally.
 public struct SchedulingStateToken: Sendable {
     package let bytes: Data
     package init(_ bytes: Data) { self.bytes = bytes }

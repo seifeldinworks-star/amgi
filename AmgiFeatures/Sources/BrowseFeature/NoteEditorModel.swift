@@ -8,10 +8,8 @@
 import OSLog
 import AppCore
 import AppShared
-import AnkiBackend
 import AnkiKit
 import AnkiClients
-import AnkiServices
 import Dependencies
 import SwiftUI
 import Theme
@@ -28,7 +26,7 @@ final class NoteEditorModel {
     var saveError: String?
 
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
-    @ObservationIgnored @Dependency(\.notetypesService) private var notetypesService
+    @ObservationIgnored @Dependency(\.notetypesClient) private var notetypesClient
     @ObservationIgnored private let note: NoteRecord
     @ObservationIgnored private var saved = NoteDraft()
 
@@ -42,10 +40,7 @@ final class NoteEditorModel {
 
     func loadNote() async {
         do {
-            let service = notetypesService
-            let mid = note.mid
-            let notetype = try await backendOffload { try service.getNotetype(mid) }
-            fieldNames = notetype.fieldNames
+            fieldNames = try await notetypesClient.get(note.mid).fields.map(\.name)
         } catch {
             Log.browse.error("Error loading notetype: \(error)")
         }

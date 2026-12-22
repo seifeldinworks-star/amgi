@@ -3,12 +3,18 @@
 
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
 
+ROOT = Path(__file__).resolve().parents[1]
 PROJECTS = {"AmgiApp", "AmgiFeatures", "AmgiReader", "AmgiUI", "AnkiBridge"}
+# These open and close the collection. Every other feature uses AnkiClients.
+ENGINE_FEATURES = {"RootFeature", "WatchFeature"}
+SHARED = {"AppCore", "AppShared", "ReviewCore", "StatsCharts"}
+ENGINE_IMPORT = re.compile(r"^(?:\w+ |@\w+(?:\(\w+\))? )*import (?:\w+ )?(AnkiBackend|AnkiProto\w*|AnkiRustLib)\b", re.M)
 
 
 def dependencies(target):
@@ -32,6 +38,15 @@ def reachable(edges, start):
     return seen
 
 
+def engine_imports(sources):
+    """An import compiles without the dependency in the manifest, so read the files."""
+    for file in sorted(sources.rglob("*.swift")):
+        feature = file.relative_to(sources).parts[0]
+        for name in ENGINE_IMPORT.findall(file.read_text()):
+            if feature not in ENGINE_FEATURES:
+                yield f"{file.relative_to(sources)} imports {name}: use AnkiClients"
+
+
 def violations(graph):
     projects = {p["name"]: p["targets"] for p in graph["projects"][1::2]}
     missing = PROJECTS - projects.keys()
@@ -52,6 +67,12 @@ def violations(graph):
         if forbidden:
             yield f"{root} reaches engine targets: {sorted(forbidden)}"
 
+    features = {name for name in projects["AmgiFeatures"] if name.endswith("Feature")}
+    for name in sorted(SHARED | set(projects["AmgiUI"]) | set(projects["AnkiBridge"])):
+        above = reachable(edges, name) & features
+        if above:
+            yield f"{name} is shared, but reaches {sorted(above)}"
+
     scheme = next(s for s in graph["workspace"]["schemes"] if s["name"] == "AmgiApp")
     registered = {t["target"]["name"] for t in scheme["testAction"]["targets"] if not t["isSkipped"]}
     for name, target in sorted(targets.items()):
@@ -65,12 +86,12 @@ def violations(graph):
 
 
 def main():
-    app = Path(__file__).resolve().parents[1] / "AmgiApp"
+    app = ROOT / "AmgiApp"
     with TemporaryDirectory() as folder:
         subprocess.run(["tuist", "graph", "--path", str(app), "--format", "json", "--no-open",
                         "--skip-external-dependencies", "--output-path", folder], check=True)
         graph = json.loads((Path(folder) / "graph.json").read_text())
-    errors = list(violations(graph))
+    errors = [*violations(graph), *engine_imports(ROOT / "AmgiFeatures/Sources")]
     for error in errors:
         print(error, file=sys.stderr)
     return int(bool(errors))

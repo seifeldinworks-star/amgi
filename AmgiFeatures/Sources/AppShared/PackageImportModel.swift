@@ -1,6 +1,5 @@
-import AnkiBackend
 import AnkiKit
-import AnkiServices
+import AnkiClients
 import AppCore
 import Dependencies
 import Foundation
@@ -29,7 +28,7 @@ final class PackageImportModel {
     private(set) var phase = Phase.ready
     private(set) var isCancelling = false
 
-    @ObservationIgnored @Dependency(\.importExportService) private var service
+    @ObservationIgnored @Dependency(\.importExportClient) private var client
     @ObservationIgnored private var ranOutOfBackgroundTime = false
 
     init(url: URL, kind: PackageKind) {
@@ -77,7 +76,7 @@ final class PackageImportModel {
             phase = next
         case .failure where ranOutOfBackgroundTime:
             phase = .failed(L("Anki Premium was in the background for too long, so the import stopped. Import the file again and keep Anki Premium open. Pictures that were already copied are skipped."))
-        case .failure(let error as BackendError) where error.kind == .interrupted:
+        case .failure(is CancellationError):
             phase = .ready
         case .failure(let error):
             phase = .failed(error.localizedDescription)
@@ -87,7 +86,7 @@ final class PackageImportModel {
     func cancel() {
         guard isRunning, !isCancelling else { return }
         isCancelling = true
-        try? service.abort()
+        try? client.abort()
     }
 
     private func importPackage(_ takesProgress: Bool?) async throws -> Phase {
@@ -96,7 +95,6 @@ final class PackageImportModel {
 
         // The engine reads the file where it is. A copy would need the size
         // of the deck a second time.
-        let (service, url) = (service, url)
         let safetyFolder = BackupLibrary.backups(profileName: AccountStore.shared.current.displayName).folder
         switch kind {
         case .deck:
@@ -105,34 +103,23 @@ final class PackageImportModel {
             }
         case .collection:
             try await CollectionTransition.live.replaceCollection {
-                try await backendOffload {
-                    try readInPlace(url) { try service.restoreCollection($0.path, safetyFolder) }
-                }
+                try await client.restoreCollection(url.path, safetyFolder)
             }
             return .finished(summary: L("Your cards were restored."))
         }
     }
 
     private func importDeck(_ takesProgress: Bool?, safetyFolder: URL) async throws -> Phase {
-        let (service, url, scheduling, options) = (service, url, keepsProgress, keepsDeckOptions)
         let isMergeCopy = BackupLibrary.interruptedMerges.contains(url)
         if takesProgress == true {
-            try await backendOffload {
-                try readInPlace(url) { try service.takeDeckFileProgress($0.path, safetyFolder) }
-            }
-        } else if takesProgress == nil, scheduling, !isMergeCopy {
-            let cards = try await backendOffload {
-                try readInPlace(url) { try service.deckFileProgress($0.path) }
-            }
+            try await client.takeDeckFileProgress(url.path, safetyFolder)
+        } else if takesProgress == nil, keepsProgress, !isMergeCopy {
+            let cards = try await client.deckFileProgress(url.path)
             if cards > 0 { return .asking(cards: cards) }
         }
-        let log = try await backendOffload {
-            try readInPlace(url) {
-                isMergeCopy
-                    ? try service.importApkgForMerge($0.path)
-                    : try service.importAnkiPackage($0.path, scheduling, options)
-            }
-        }
+        let log = isMergeCopy
+            ? try await client.importApkgForMerge(url.path)
+            : try await client.importAnkiPackage(url.path, keepsProgress, keepsDeckOptions)
         return .finished(summary: L("\(log.newCount) added, \(log.updatedCount) updated, \(log.duplicateCount) already here"))
     }
 
@@ -142,8 +129,8 @@ final class PackageImportModel {
             guard isRunning, !Task.isCancelled else { return }
             // Each stage of the import starts by clearing an earlier request,
             // so one that arrives between two stages has to be repeated.
-            if isCancelling { try? service.abort() }
-            if let detail = try? service.progress() { phase = .running(detail: detail) }
+            if isCancelling { try? client.abort() }
+            if let detail = try? client.progress() { phase = .running(detail: detail) }
         }
     }
 
@@ -165,17 +152,4 @@ final class PackageImportModel {
         return {}
         #endif
     }
-}
-
-/// Reads a file another app may own. The coordinator first downloads it when
-/// it is still in iCloud Drive.
-private func readInPlace<T>(_ url: URL, _ body: (URL) throws -> T) throws -> T {
-    var coordinationError: NSError?
-    var result: Result<T, any Error>?
-    NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &coordinationError) { url in
-        result = Result { try body(url) }
-    }
-    if let coordinationError { throw coordinationError }
-    guard let result else { throw CocoaError(.fileReadUnknown) }
-    return try result.get()
 }

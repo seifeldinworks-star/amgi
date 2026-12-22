@@ -1,6 +1,5 @@
 @testable import AnkiClients
 import AnkiKit
-import AnkiServices
 import AnkiSync
 import Foundation
 import Testing
@@ -110,7 +109,7 @@ struct MergeRecoveryTests {
             exportBackup: { path in
                 calls.append(.export)
                 try payload.write(to: URL(fileURLWithPath: path))
-                try payload.write(to: URL(fileURLWithPath: ImportExportService.collectionCopy(forMergePackage: path)))
+                try payload.write(to: URL(fileURLWithPath: ImportExportClient.collectionCopy(forMergePackage: path)))
             },
             fullSync: { direction, media in
                 calls.append(direction == .download ? .download : .upload)

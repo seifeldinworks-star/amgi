@@ -4,7 +4,7 @@ Check the exact symptom before treating a failure as a known issue.
 
 ## Engine
 
-- **Missing counts after sync.** `DecksService.fetchTree` requests the counted
+- **Missing counts after sync.** `DeckClient.fetchTree` requests the counted
   tree and propagates errors. On error, `fetchAll` uses `.deckNames`.
   This request supplies names, not counts. `countsForDeck` calls `.deckCounts(for:)`,
   which repeats the same counted `getDeckTree` RPC and searches the tree.

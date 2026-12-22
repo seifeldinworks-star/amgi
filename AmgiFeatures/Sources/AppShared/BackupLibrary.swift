@@ -1,6 +1,4 @@
-import AnkiBackend
-import AnkiClients
-package import AnkiServices
+package import AnkiClients
 package import Foundation
 
 /// Backup files kept on this device, newest first.
@@ -39,11 +37,11 @@ package struct BackupLibrary {
     }
 
     /// Saves the open collection with its media, and returns the new file.
-    package func create(with service: ImportExportService) async throws -> URL {
+    package func create(with client: ImportExportClient) async throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let file = folder.appendingPathComponent("\(ImportExportService.backupStamp()).colpkg")
+        let file = folder.appendingPathComponent("\(ImportExportClient.backupStamp()).colpkg")
         // A copy of the open collection file would miss its latest changes.
-        try await backendOffload { try service.exportCollectionPackage(file.path, true) }
+        try await client.exportCollectionPackage(file.path, true)
         return file
     }
 

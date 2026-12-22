@@ -1,5 +1,5 @@
 import AnkiBackend
-import AnkiServices
+import AnkiClients
 import Dependencies
 import Foundation
 import Testing
@@ -18,7 +18,7 @@ struct MaintenancePathTests {
         defer { try? backend.closeCollection() }
         try await withDependencies {
             $0.ankiBackend = backend
-            $0.collectionService = .liveValue
+            $0.collectionClient = .liveValue
         } operation: {
             let model = MaintenanceModel()
             await model.checkDatabase()
@@ -27,7 +27,7 @@ struct MaintenancePathTests {
             try backend.closeCollection()
             var nativeError: String?
             do {
-                _ = try CollectionService.liveValue.checkDatabase()
+                _ = try await CollectionClient.liveValue.checkDatabase()
                 Issue.record("Closed native collection must fail")
             } catch {
                 nativeError = error.localizedDescription

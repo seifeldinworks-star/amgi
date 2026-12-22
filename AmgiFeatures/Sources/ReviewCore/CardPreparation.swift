@@ -14,7 +14,6 @@ import UIKit
 public import AmgiCardWeb
 import AnkiClients
 public import AnkiKit
-import AnkiServices
 import Dependencies
 import Foundation
 import Sharing
@@ -41,10 +40,10 @@ struct PreparedCard: Sendable {
 /// card while the user reads. The engine work runs off the main thread.
 @MainActor
 final class CardPreparation {
-    @Dependency(\.notesService) private var notes
-    @Dependency(\.cardRenderingService) private var rendering
+    @Dependency(\.noteClient) private var notes
+    @Dependency(\.cardRenderingClient) private var rendering
     @Dependency(\.notetypesClient) private var notetypes
-    @Dependency(\.decksService) private var decks
+    @Dependency(\.deckClient) private var decks
 
     private var knownNotetypes: [NotetypeID: Notetype] = [:]
     private var knownDeckOptions: [DeckID: DeckConfig.Config] = [:]
@@ -142,18 +141,18 @@ public func currentRenderEnginePreferences(mid: NotetypeID?, ord: Int) -> (globa
 @concurrent
 private func prepareCard(
     for queued: QueuedReviewCard,
-    notes: NotesService,
-    cardRendering: CardRenderingService,
+    notes: NoteClient,
+    cardRendering: CardRenderingClient,
     notetypesClient: NotetypesClient,
-    decks: DecksService,
+    decks: DeckClient,
     knownNotetypes: [NotetypeID: Notetype],
     knownDeckOptions: DeckConfig.Config?
 ) async -> (card: PreparedCard, notetype: Notetype?) {
     var card = PreparedCard()
     do {
-        card.note = try notes.getNote(queued.card.nid)
+        card.note = try await notes.fetch(queued.card.nid)
     } catch {
-        Log.review.error("getNote failed: \(error)")
+        Log.review.error("Reading the note failed: \(error)")
     }
 
     // Without its note type a card has no name for its template and asks for
@@ -181,7 +180,7 @@ private func prepareCard(
         card.deckOptions = knownDeckOptions
     } else {
         do {
-            card.deckOptions = try decks.getDeckConfig(queued.card.homeDeckID).config
+            card.deckOptions = try await decks.getDeckConfig(queued.card.homeDeckID).config
         } catch {
             // The card is still worth studying without its preset.
             Log.review.error("getDeckConfig failed: \(error)")
@@ -189,13 +188,13 @@ private func prepareCard(
     }
 
     do {
-        let rendered = try cardRendering.renderCard(queued.card.id)
+        let rendered = try await cardRendering.renderCard(queued.card.id)
         card.renderedFrontHTML = rendered.frontHTML
         card.renderedBackHTML = rendered.backHTML
         card.cardCSS = rendered.cardCSS
         card.frontHTML = strippingTypedAnswerPlaceholders(from: rendered.frontHTML)
         if let note = card.note, let notetype {
-            card.typedAnswerState = typedAnswerState(
+            card.typedAnswerState = await typedAnswerState(
                 frontHTML: rendered.frontHTML, note: note, notetype: notetype,
                 cardOrdinal: UInt32(max(0, queued.card.ord)), cardRendering: cardRendering
             )

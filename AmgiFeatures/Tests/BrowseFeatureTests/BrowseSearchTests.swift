@@ -7,7 +7,6 @@
 
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import Dependencies
 import Testing
 import Foundation
@@ -262,7 +261,7 @@ struct BrowseSearchTests {
             }
             $0.deckClient.fetchAll = { [] }
             $0.tagClient.getAllTags = { [] }
-            $0.notetypesService.getNotetypeNames = { [] }
+            $0.notetypesClient.listAll = { [] }
         } operation: {
             let model = BrowseModel()
             await model.loadInitial()

@@ -90,6 +90,7 @@ jobs:
         run: |
           tuist install
           tuist generate --path AmgiApp --no-open
+          python3 scripts/check-architecture.py
           echo "=== Files in AmgiApp/ ==="
           ls -la AmgiApp/
 

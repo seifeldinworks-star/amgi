@@ -7,7 +7,6 @@
 
 import AnkiBackend
 import AnkiKit
-import AnkiServices
 import AnkiSync
 public import Dependencies
 import DependenciesMacros
@@ -66,7 +65,7 @@ private func sweepStaleMergeBackups(in folder: URL, now: Date) {
 extension SyncClient: DependencyKey {
     public static let liveValue: Self = {
         @Dependency(\.syncService) var syncService
-        @Dependency(\.importExportService) var importExportService
+        @Dependency(\.importExportClient) var importExport
 
         return Self(
             account: { .saved() },
@@ -100,13 +99,13 @@ extension SyncClient: DependencyKey {
                     in: mergeBackupsFolder,
                     progress: progress,
                     exportBackup: { path in
-                        try await backendOffload { try importExportService.exportApkgForMerge(path) }
+                        try await importExport.exportApkgForMerge(path)
                     },
                     fullSync: { direction, media in
                         try await syncService.fullSync(endpoint, hostKey, direction, media)
                     },
                     importBackup: { path in
-                        _ = try await backendOffload { try importExportService.importApkgForMerge(path) }
+                        _ = try await importExport.importApkgForMerge(path)
                     }
                 )
             }
@@ -161,6 +160,6 @@ extension SyncClient: DependencyKey {
 
     private static func removeMergeBackup(at url: URL) {
         try? FileManager.default.removeItem(at: url)
-        try? FileManager.default.removeItem(atPath: ImportExportService.collectionCopy(forMergePackage: url.path))
+        try? FileManager.default.removeItem(atPath: ImportExportClient.collectionCopy(forMergePackage: url.path))
     }
 }

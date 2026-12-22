@@ -165,12 +165,7 @@ final class DeckDetailModel {
         exportInProgress = true
         defer { exportInProgress = false }
         do {
-            let deckId = deck.id
-            let deckName = deck.name
-            let url = try await Task.detached {
-                try ImportHelper.exportDeck(deckId: deckId, deckName: deckName)
-            }.value
-            return .success(url)
+            return .success(try await ImportHelper.exportDeck(deckId: deck.id, deckName: deck.name))
         } catch {
             return .failure(L("Failed to export deck: \(error.localizedDescription)"))
         }

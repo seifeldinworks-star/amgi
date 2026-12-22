@@ -7,40 +7,48 @@
 
 import AnkiBackend
 import AnkiKit
-import AnkiServices
+import AnkiProtoBridge
 public import Dependencies
-import DependenciesMacros
 
 extension NoteClient: DependencyKey {
     public static let liveValue: Self = {
-        @Dependency(\.notesService) var notes
+        @Dependency(\.ankiBackend) var backend
 
         return Self(
             fetch: { noteId in
-                try await backendOffload { try notes.getNote(noteId) }
+                try await backend.invoke(.getNote(id: noteId))
             },
             fetchAll: { noteIds in
-                try await backendOffload { noteIds.compactMap { try? notes.getNote($0) } }
+                try await backendOffload { noteIds.compactMap { try? backend.invoke(.getNote(id: $0)) } }
             },
             search: { query, order in
-                try await backendOffload { try notes.sortedNoteIds(query, order) }
+                try await backend.invoke(.searchNoteIds(query: query, order: order))
+            },
+            add: { notetypeId, fields, tags, deckId in
+                try await backendOffload {
+                    var template = try backend.invoke(.newNote(notetypeId: notetypeId))
+                    template.fields = fields
+                    template.tags = tags
+                    try backend.invoke(.addNote(template: template, deckId: deckId))
+                }
             },
             save: { note in
-                try await backendOffload { try notes.saveNote(note) }
+                try await backend.invoke(.updateNote(note))
             },
             delete: { noteIds in
-                try await backendOffload { try notes.deleteNotes(noteIds) }
+                try await backend.invoke(.removeNotes(ids: noteIds))
             },
             findDuplicates: {
-                try await backendOffload { try notes.findDuplicates() }
+                try await backend.invoke(.findDuplicates)
             },
-            fieldNamesForNotes: { noteIDs in
-                try await backendOffload { try notes.fieldNamesForNotes(noteIDs) }
+            fieldNamesForNotes: { noteIds in
+                try await backend.invoke(.fieldNamesForNotes(noteIds: noteIds))
             },
-            findAndReplace: { noteIDs, search, replacement, regex, matchCase, fieldName in
-                try await backendOffload {
-                    try notes.findAndReplace(noteIDs, search, replacement, regex, matchCase, fieldName)
-                }
+            findAndReplace: { noteIds, search, replacement, regex, matchCase, fieldName in
+                try await backend.invoke(.findAndReplace(
+                    noteIds: noteIds, search: search, replacement: replacement,
+                    regex: regex, matchCase: matchCase, fieldName: fieldName
+                ))
             }
         )
     }()

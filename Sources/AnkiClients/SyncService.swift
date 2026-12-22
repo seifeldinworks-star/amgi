@@ -1,6 +1,6 @@
 //
 //  SyncService.swift
-//  AnkiServices
+//  AnkiClients
 //
 //  Created by Vladimir Gusev on 27.03.2026.
 //

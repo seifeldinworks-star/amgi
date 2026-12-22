@@ -5,7 +5,6 @@
 
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import Dependencies
 import Foundation
 import Theme
@@ -29,7 +28,7 @@ final class TemplatePreviewModel {
     private let noteId: NoteID?
 
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
-    @ObservationIgnored @Dependency(\.cardRenderingService) private var cardRenderingService
+    @ObservationIgnored @Dependency(\.cardRenderingClient) private var cardRendering
 
     init(notetype: Notetype, templateIndex: Int, noteId: NoteID?) {
         self.notetype = notetype
@@ -49,10 +48,7 @@ final class TemplatePreviewModel {
         }
         do {
             let fields = try await sampleFields()
-            let card = try await Task.detached(priority: .userInitiated) {
-                [notetype, templateIndex, cardRenderingService] in
-                try cardRenderingService.renderUncommittedCard(notetype, templateIndex, fields)
-            }.value
+            let card = try await cardRendering.renderUncommittedCard(notetype, templateIndex, fields)
             let hasContent = [card.frontHTML, card.backHTML].contains {
                 !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             }

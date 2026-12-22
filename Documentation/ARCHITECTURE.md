@@ -14,9 +14,6 @@ How Amgi is structured. Two companion documents go deeper:
 │           @DependencyClient structs             │
 │                 (AnkiClients)                   │
 ├─────────────────────────────────────────────────┤
-│              Service facades                    │
-│                (AnkiServices)                   │
-├─────────────────────────────────────────────────┤
 │        Typed protobuf request factories         │
 │               (AnkiProtoBridge)                 │
 ├─────────────────────────────────────────────────┤
@@ -38,9 +35,8 @@ dictionary lookup.
 **Rust owns**: the SQLite database, sync protocol, FSRS scheduling, card
 template rendering, search, import/export, statistics.
 
-The layers are strictly ordered. Feature code reaches for an `AnkiClients`
-client first; where no client wrapper exists it may use an `AnkiServices` facade
-directly. Direct `AnkiBackend` use is reserved for the composition roots and for
+The layers are strictly ordered. Feature code calls `AnkiClients`; an
+operation it lacks is added there. `scripts/check-architecture.py` enforces it. Direct `AnkiBackend` use is reserved for the composition roots and for
 `backendOffload`, the hop off the main actor for a blocking FFI call.
 
 ## Package layout
@@ -60,8 +56,7 @@ declare their respective projects. Cross-group edges use project dependencies.
 | **AnkiProto** | Generated SwiftProtobuf types from the 25 `.proto` service files. Package-internal — only `AnkiBackend` and `AnkiProtoBridge` may import it. |
 | **AnkiBackend** | Swift class wrapping the Rust C FFI. Owns the backend pointer, dispatches `Request<R>`, decodes responses, carries the `RPCObserver` hook. |
 | **AnkiProtoBridge** | The only sanctioned protobuf ↔ Swift-mirror boundary. Exposes `Request<R>` factories, `ServiceCatalog`, and typed `*Method` dispatch wrappers. |
-| **AnkiServices** | High-level facades: `DecksService`, `SchedulerService`, `SyncService`, `StatsService`, `NotesService`, `NotetypesService`, `CardRenderingService`, `ImportExportService`, `CollectionService`. |
-| **AnkiClients** | `@DependencyClient` structs plus their live values. The UI's preferred entry point. |
+| **AnkiClients** | `@DependencyClient` structs plus their live values. The UI's only way to the engine. |
 | **AnkiSync** | `KeychainHelper` for sync credentials, scoped per profile. `MacConnection` and `MacBrowser` for Anki on the Mac. |
 | **AmgiCardWeb** | WebKit-based card renderer host. |
 | **AnkiRustLib** | `.xcframework` dependency pointing at `AnkiRustLib.xcframework`. iOS and watchOS only. |

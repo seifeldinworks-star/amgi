@@ -33,12 +33,11 @@ package layout), `RUST_BRIDGE.md` (the C seam and its build pipeline),
 ## The layer rule
 
 ```
-feature code → AnkiClients → AnkiServices → AnkiProtoBridge → AnkiBackend → Rust
+feature code → AnkiClients → AnkiProtoBridge → AnkiBackend → Rust
 ```
 
 This diagram shows the preferred RPC path, not all target dependencies.
-Use an `AnkiClients` client if one provides the operation.
-Otherwise, use an `AnkiServices` facade.
+Features call an `AnkiClients` client. If none has the operation, add it there.
 Use `backendOffload` for blocking FFI calls outside the main actor.
 Only composition roots and transition code manage backend lifetime and open or close collections.
 

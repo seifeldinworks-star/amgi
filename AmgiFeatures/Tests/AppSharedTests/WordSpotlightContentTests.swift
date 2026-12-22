@@ -1,7 +1,6 @@
 import AppCore
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import Dependencies
 import Foundation
 import Testing
@@ -49,10 +48,12 @@ import Testing
         try await withDependencies {
             $0.deckClient.fetchAll = { [DeckInfo(id: DeckID(1), name: "Vocabulary")] }
             $0.notetypesClient.get = { _ in notetype }
-            $0.notesService.searchNoteIds = { _ in (1...600).reversed().map { NoteID(Int64($0)) } }
-            $0.notesService.getNote = { id in
-                fetched.withValue { $0.append(id.rawValue) }
-                return NoteRecord(id: id, guid: "", mid: NotetypeID(1), mod: 0, fields: ["猫", "ねこ", "A cat"])
+            $0.noteClient.search = { _, _ in (1...600).reversed().map { NoteID(Int64($0)) } }
+            $0.noteClient.fetchAll = { ids in
+                fetched.withValue { $0 += ids.map(\.rawValue) }
+                return ids.map {
+                    NoteRecord(id: $0, guid: "", mid: NotetypeID(1), mod: 0, fields: ["猫", "ねこ", "A cat"])
+                }
             }
         } operation: {
             let words = try await WordSpotlightController().preview(preferences, profileID: AccountStore.shared.selectedID)
@@ -73,11 +74,11 @@ import Testing
         try await withDependencies {
             $0.deckClient.fetchAll = { [DeckInfo(id: DeckID(1), name: "Vocabulary")] }
             $0.notetypesClient.get = { _ in notetype }
-            $0.notesService.searchNoteIds = { query in
+            $0.noteClient.search = { query, _ in
                 #expect(query == #"deck:"Vocabulary" mid:1 -is:suspended -is:buried"#)
                 return [sample.id]
             }
-            $0.notesService.getNote = { _ in sample }
+            $0.noteClient.fetchAll = { _ in [sample] }
         } operation: {
             let controller = WordSpotlightController()
             let words = try await controller.preview(preferences, profileID: profileID)
@@ -107,8 +108,8 @@ import Testing
         try await withDependencies {
             $0.deckClient.fetchAll = { [DeckInfo(id: DeckID(1), name: "Vocabulary")] }
             $0.notetypesClient.get = { _ in notetype }
-            $0.notesService.searchNoteIds = { _ in [sample.id] }
-            $0.notesService.getNote = { _ in sample }
+            $0.noteClient.search = { _, _ in [sample.id] }
+            $0.noteClient.fetchAll = { _ in [sample] }
         } operation: {
             let controller = WordSpotlightController()
             #expect(await controller.refresh())
@@ -141,7 +142,7 @@ import Testing
                 #expect(await foreground.value)
             }
             await withDependencies {
-                $0.notesService.searchNoteIds = { _ in throw CocoaError(.fileReadUnknown) }
+                $0.noteClient.search = { _, _ in throw CocoaError(.fileReadUnknown) }
             } operation: {
                 #expect(await controller.refresh(advance: true) == false)
                 #expect(controller.currentWord == original)
@@ -217,8 +218,8 @@ import Testing
                         .init(name: "Expression"), .init(name: "Reading"), .init(name: "Definition"),
                     ])
                 }
-                $0.notesService.searchNoteIds = { _ in [sample.id] }
-                $0.notesService.getNote = { _ in sample }
+                $0.noteClient.search = { _, _ in [sample.id] }
+                $0.noteClient.fetchAll = { _ in [sample] }
             } operation: {
                 let lifecycle = CollectionLifecycle()
                 let controller = WordSpotlightController(lifecycle: lifecycle)
@@ -249,11 +250,11 @@ import Testing
                         .init(name: "Expression"), .init(name: "Reading"), .init(name: "Definition"),
                     ])
                 }
-                $0.notesService.searchNoteIds = { _ in
+                $0.noteClient.search = { _, _ in
                     searches.withValue { $0 += 1 }
                     return [sample.id]
                 }
-                $0.notesService.getNote = { _ in sample }
+                $0.noteClient.fetchAll = { _ in [sample] }
             } operation: {
                 let controller = WordSpotlightController()
                 #expect(await controller.refresh())

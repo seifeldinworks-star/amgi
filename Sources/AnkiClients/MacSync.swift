@@ -1,6 +1,5 @@
 import AnkiBackend
 import AnkiKit
-import AnkiServices
 import AnkiSync
 import Dependencies
 import Foundation
@@ -20,7 +19,7 @@ final class MacSync: Sendable {
 
     func sync(with saved: MacPairing) async throws {
         @Dependency(\.ankiBackend) var backend
-        @Dependency(\.importExportService) var importExport
+        @Dependency(\.importExportClient) var importExport
 
         await stopMedia()
         Self.removeTemporaryFiles()
@@ -45,16 +44,16 @@ final class MacSync: Sendable {
         ), mac: saved.name)
     }
 
-    private func exchangeCards(over connection: MacConnection, _ service: ImportExportService) async throws {
+    private func exchangeCards(over connection: MacConnection, _ importExport: ImportExportClient) async throws {
         // Studying can go on meanwhile. Another round then adds what came in between.
         for _ in 0..<3 {
             try Task.checkCancellation()
             let copy = FileManager.default.temporaryDirectory.appendingPathComponent("mac-sync-\(UUID().uuidString).anki2")
             defer { Self.removeTemporaryFiles() }
-            let version = try await backendOffload { try service.copyCollection(copy) }
+            let version = try await importExport.copyCollection(copy)
             try await connection.exchange(collection: copy)
             try Task.checkCancellation()
-            if try await backendOffload({ try service.replaceCollection(copy, version) }) { return }
+            if try await importExport.replaceCollection(copy, version) { return }
         }
         throw SyncError.cardsKeptChanging
     }

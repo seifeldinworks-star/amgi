@@ -10,7 +10,6 @@ import AppCore
 import AppShared
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import Dependencies
 import Theme
 import UI
@@ -573,7 +572,7 @@ struct NoteRowView: View {
         }
         $0.deckClient.fetchAll = { [] }
         $0.tagClient.getAllTags = { ["cardio::murmurs", "marked"] }
-        $0.notetypesService.getNotetypeNames = { [] }
+        $0.notetypesClient.listAll = { [] }
     }
     return NavigationStack { BrowseView() }
 }

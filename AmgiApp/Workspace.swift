@@ -6,7 +6,7 @@ let testGroups: [(project: Path, parallel: Bool, names: [String])] = [
     (".", false, ["AmgiAppUITests"]),
     (".", true, ["AmgiAppTests"]),
     ("../AmgiReader", true, ["ReaderTests", "ReaderDictionaryTests"]),
-    ("..", true, ["AnkiKitTests", "AnkiProtoBridgeTests", "AmgiCardWebTests", "AnkiServicesTests", "AnkiClientsTests", "AnkiSyncTests"]),
+    ("..", true, ["AnkiKitTests", "AnkiProtoBridgeTests", "AmgiCardWebTests", "AnkiClientsTests", "AnkiSyncTests"]),
     ("../AmgiFeatures", true, ["AppCoreTests", "StatsFeatureTests", "BrowseFeatureTests", "DecksFeatureTests", "SyncFeatureTests", "WatchFeatureTests", "WidgetFeatureTests"]),
     ("../AmgiFeatures", false, ["AppSharedTests", "SettingsFeatureTests"]),
     ("../AmgiUI", true, ["ThemeTests", "UITests"]),

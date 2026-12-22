@@ -14,7 +14,6 @@ import UIKit
 import AmgiCardWeb
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import Dependencies
 import Foundation
 // MARK: - Typed-answer state resolution
@@ -25,8 +24,8 @@ func typedAnswerState(
     note: NoteRecord,
     notetype: Notetype,
     cardOrdinal: UInt32,
-    cardRendering: CardRenderingService
-) -> TypedAnswerState? {
+    cardRendering: CardRenderingClient
+) async -> TypedAnswerState? {
     guard let placeholder = firstTypedAnswerPlaceholder(in: frontHTML, cardOrdinal: cardOrdinal) else { return nil }
     let index = notetype.fields.firstIndex { $0.name == placeholder.fieldName }
     var expected = ""
@@ -35,7 +34,7 @@ func typedAnswerState(
         expected = note.fields[index]
         if let clozeOrdinal = placeholder.clozeOrdinal {
             do {
-                expected = try cardRendering.extractClozeForTyping(expected, clozeOrdinal)
+                expected = try await cardRendering.extractClozeForTyping(expected, clozeOrdinal)
             } catch {
                 Log.review.error("Reading the typed cloze failed: \(error)")
                 return nil
@@ -59,7 +58,7 @@ func typedAnswerBackHTML(
     state: TypedAnswerState,
     typedAnswer: String,
     renderedBackHTML: String,
-    cardRendering: CardRenderingService
+    cardRendering: CardRenderingClient
 ) async -> String {
     guard renderedBackHTML.contains(state.placeholder) else {
         return renderedBackHTML
@@ -68,7 +67,7 @@ func typedAnswerBackHTML(
         return renderedBackHTML.replacingOccurrences(of: state.placeholder, with: "")
     }
     do {
-        let diff = try cardRendering.compareAnswer(state.expected, typedAnswer, state.combining)
+        let diff = try await cardRendering.compareAnswer(state.expected, typedAnswer, state.combining)
         let wrapped = "<div style=\"font-family: '\(state.fontName)'; font-size: \(state.fontSize)px\">\(diff)</div>"
         return renderedBackHTML.replacingOccurrences(of: state.placeholder, with: wrapped)
     } catch {

@@ -11,7 +11,7 @@ import UIKit
 import Dependencies
 import Foundation
 import AnkiKit
-import AnkiServices
+import AnkiClients
 @testable import AmgiApp
 @testable import ReviewCore
 
@@ -130,7 +130,7 @@ import AnkiServices
     @Test func startWithEmptyQueueFinishesSession() async throws {
         try await withDependencies {
             stubReviewMetadata(&$0)
-            $0.schedulerService.getQueuedCards = { _ in
+            $0.schedulerClient.getQueuedCards = { _ in
                 QueuedCardsResult(cards: [], newCount: 0, learningCount: 0, reviewCount: 0)
             }
         } operation: {
@@ -213,13 +213,13 @@ import AnkiServices
         )
 
         try await withDependencies {
-            $0.notesService.getNote = { noteId in
+            $0.noteClient.fetch = { noteId in
                 callCounter.value += 1
                 #expect(noteId == NoteID(100))
                 return stubNote
             }
-            $0.schedulerService.getQueuedCards = { _ in stubResult }
-            $0.cardRenderingService.renderCard = { _ in
+            $0.schedulerClient.getQueuedCards = { _ in stubResult }
+            $0.cardRenderingClient.renderCard = { _ in
                 RenderedCard(frontHTML: "<p>front</p>", backHTML: "<p>back</p>", cardCSS: "")
             }
             stubReviewMetadata(&$0)
@@ -248,9 +248,9 @@ import AnkiServices
         )
 
         try await withDependencies {
-            $0.notesService.getNote = { _ in stubNote }
-            $0.schedulerService.getQueuedCards = { _ in stubResult }
-            $0.cardRenderingService.renderCard = { _ in
+            $0.noteClient.fetch = { _ in stubNote }
+            $0.schedulerClient.getQueuedCards = { _ in stubResult }
+            $0.cardRenderingClient.renderCard = { _ in
                 RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "")
             }
             stubReviewMetadata(&$0)
@@ -275,9 +275,9 @@ import AnkiServices
         let stubNote = NoteRecord(id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0, fields: [])
 
         try await withDependencies {
-            $0.notesService.getNote = { _ in stubNote }
-            $0.schedulerService.getQueuedCards = { _ in stubResult }
-            $0.cardRenderingService.renderCard = { _ in
+            $0.noteClient.fetch = { _ in stubNote }
+            $0.schedulerClient.getQueuedCards = { _ in stubResult }
+            $0.cardRenderingClient.renderCard = { _ in
                 RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "")
             }
             stubReviewMetadata(&$0)
@@ -325,11 +325,11 @@ import AnkiServices
         )
 
         try await withDependencies {
-            $0.notesService.getNote = { _ in
+            $0.noteClient.fetch = { _ in
                 NoteRecord(id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0, fields: state.noteFields)
             }
-            $0.schedulerService.getQueuedCards = { _ in stubResult }
-            $0.cardRenderingService.renderCard = { _ in
+            $0.schedulerClient.getQueuedCards = { _ in stubResult }
+            $0.cardRenderingClient.renderCard = { _ in
                 state.renderCallCount += 1
                 return RenderedCard(
                     frontHTML: "<p>render-\(state.renderCallCount)</p>",
@@ -363,10 +363,10 @@ import AnkiServices
         let state = State()
         try await withDependencies {
             stubReviewMetadata(&$0)
-            $0.schedulerService.getQueuedCards = { _ in
+            $0.schedulerClient.getQueuedCards = { _ in
                 QueuedCardsResult(cards: [stubCard(1, note: 100)], newCount: 1, learningCount: 0, reviewCount: 0)
             }
-            $0.notesService.getNote = { id in
+            $0.noteClient.fetch = { id in
                 state.noteReads += 1
                 return NoteRecord(id: id, guid: "g", mid: NotetypeID(200), mod: 0, fields: ["heart", state.back])
             }
@@ -375,10 +375,10 @@ import AnkiServices
                     .init(name: "Front"), .init(name: "Back", config: .init(fontName: "Georgia", fontSize: 31)),
                 ])
             }
-            $0.cardRenderingService.renderCard = { _ in
+            $0.cardRenderingClient.renderCard = { _ in
                 RenderedCard(frontHTML: "heart [[type:Back]]", backHTML: "is [[type:Back]]", cardCSS: "")
             }
-            $0.cardRenderingService.compareAnswer = { expected, typed, _ in "\(typed) for \(expected)" }
+            $0.cardRenderingClient.compareAnswer = { expected, typed, _ in "\(typed) for \(expected)" }
         } operation: {
             let s = ReviewSession(deckId: DeckID(1))
             s.start()
@@ -413,15 +413,15 @@ import AnkiServices
 
         try await withDependencies {
             stubReviewMetadata(&$0)
-            $0.schedulerService.getQueuedCards = { _ in
+            $0.schedulerClient.getQueuedCards = { _ in
                 // start() sees both cards; after answerReviewCard fires, only card2 remains.
                 box.answered
                     ? QueuedCardsResult(cards: [card2], newCount: 1, learningCount: 0, reviewCount: 0)
                     : QueuedCardsResult(cards: [card1, card2], newCount: 2, learningCount: 0, reviewCount: 0)
             }
-            $0.schedulerService.answerReviewCard = { _, _, _, _ in box.answered = true }
-            $0.notesService.getNote = { id in id == NoteID(100) ? note1 : note2 }
-            $0.cardRenderingService.renderCard = { _ in
+            $0.schedulerClient.answerReviewCard = { _, _, _, _ in box.answered = true }
+            $0.noteClient.fetch = { id in id == NoteID(100) ? note1 : note2 }
+            $0.cardRenderingClient.renderCard = { _ in
                 RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "")
             }
         } operation: {
@@ -449,13 +449,13 @@ import AnkiServices
         let card = QueuedReviewCard.preview(cardId: CardID(1), noteId: NoteID(100), ord: 0)
         try await withDependencies {
             stubReviewMetadata(&$0)
-            $0.schedulerService.getQueuedCards = { _ in
+            $0.schedulerClient.getQueuedCards = { _ in
                 QueuedCardsResult(cards: [card], newCount: 1, learningCount: 0, reviewCount: 0)
             }
-            $0.notesService.getNote = { _ in
+            $0.noteClient.fetch = { _ in
                 NoteRecord(id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0, fields: [])
             }
-            $0.cardRenderingService.renderCard = { _ in
+            $0.cardRenderingClient.renderCard = { _ in
                 RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "")
             }
         } operation: {
@@ -477,8 +477,8 @@ import AnkiServices
         struct StartFailure: Error {}
 
         try await withDependencies {
-            $0.decksService.setCurrentDeck = { _ in throw StartFailure() }
-            $0.schedulerService.getQueuedCards = { _ in
+            $0.deckClient.setCurrent = { _ in throw StartFailure() }
+            $0.schedulerClient.getQueuedCards = { _ in
                 QueuedCardsResult(cards: [], newCount: 0, learningCount: 0, reviewCount: 0)
             }
         } operation: {
@@ -760,7 +760,7 @@ import AnkiServices
             stubReviewClients(&deps, gathers: gathers) { gather in
                 gather == 2 ? stubQueue([c2], new: 1) : stubQueue([c1, c2], new: 2)
             }
-            deps.collectionService.undoLast = { "Answer Card" }
+            deps.collectionClient.undoLast = { "Answer Card" }
         } operation: {
             let s = ReviewSession(deckId: DeckID(1))
             s.start()
@@ -790,7 +790,7 @@ import AnkiServices
 
         try await withDependencies { deps in
             stubReviewClients(&deps, gathers: gathers) { _ in stubQueue(cards, new: 2) }
-            deps.collectionService.undoLast = {
+            deps.collectionClient.undoLast = {
                 undos.bump()
                 return undos.count == 1 ? "Update Note" : "Answer Card"
             }
@@ -821,7 +821,7 @@ import AnkiServices
             stubReviewClients(&deps, gathers: gathers) { gather in
                 gather == 2 ? stubQueue([], new: 0) : stubQueue([stubCard(1, note: 100)], new: 1)
             }
-            deps.collectionService.undoLast = { "Answer Card" }
+            deps.collectionClient.undoLast = { "Answer Card" }
         } operation: {
             let s = ReviewSession(deckId: DeckID(1))
             s.start()
@@ -842,7 +842,7 @@ import AnkiServices
         let gathers = Tally()
         try await withDependencies { deps in
             stubReviewClients(&deps, gathers: gathers) { _ in stubQueue([stubCard(1, note: 100)], new: 1) }
-            deps.collectionService.undoLast = { throw UndoFailure() }
+            deps.collectionClient.undoLast = { throw UndoFailure() }
         } operation: {
             let s = ReviewSession(deckId: DeckID(1))
             s.start()
@@ -984,13 +984,13 @@ import AnkiServices
 
         try await withDependencies {
             stubReviewMetadata(&$0)
-            $0.schedulerService.getQueuedCards = { _ in
+            $0.schedulerClient.getQueuedCards = { _ in
                 QueuedCardsResult(cards: [card1, card2], newCount: 2, learningCount: 0, reviewCount: 0)
             }
-            $0.notesService.getNote = { id in
+            $0.noteClient.fetch = { id in
                 NoteRecord(id: id, guid: "g", mid: NotetypeID(200), mod: 0, fields: [])
             }
-            $0.cardRenderingService.renderCard = { id in
+            $0.cardRenderingClient.renderCard = { id in
                 rendered.record(id)
                 return RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "")
             }
@@ -1039,28 +1039,28 @@ func stubReviewClients(
     queue: @escaping @Sendable (_ gather: Int) throws -> QueuedCardsResult
 ) {
     stubReviewMetadata(&values)
-    values.schedulerService.getQueuedCards = { _ in
+    values.schedulerClient.getQueuedCards = { _ in
         gathers.bump()
         return try queue(gathers.count)
     }
-    values.schedulerService.answerReviewCard = { _, _, _, _ in }
-    values.notesService.getNote = { id in
+    values.schedulerClient.answerReviewCard = { _, _, _, _ in }
+    values.noteClient.fetch = { id in
         NoteRecord(
             id: id, guid: "g\(id.rawValue)", mid: NotetypeID(200), mod: 0,
             fields: ["f", "b"]
         )
     }
-    values.cardRenderingService.renderCard = { _ in
+    values.cardRenderingClient.renderCard = { _ in
         renders?.bump()
         return RenderedCard(frontHTML: "<p>front</p>", backHTML: "<p>back</p>", cardCSS: "")
     }
 }
 
 func stubReviewMetadata(_ values: inout DependencyValues) {
-    values.decksService.setCurrentDeck = { _ in }
-    values.decksService.getCurrentDeck = { DeckInfo(id: DeckID(1), name: "Deck") }
+    values.deckClient.setCurrent = { _ in }
+    values.deckClient.fetchCurrent = { DeckInfo(id: DeckID(1), name: "Deck") }
     values.notetypesClient.get = { _ in throw NoNotetype() }
-    values.decksService.getDeckConfig = { _ in DeckConfig() }
+    values.deckClient.getDeckConfig = { _ in DeckConfig() }
 }
 
 private struct NoNotetype: Error {}

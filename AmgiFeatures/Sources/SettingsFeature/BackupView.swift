@@ -10,7 +10,7 @@ import Theme
 import UI
 import AppCore
 import AppShared
-import AnkiServices
+import AnkiClients
 import Dependencies
 import CasePaths
 import SwiftNavigation
@@ -21,7 +21,7 @@ import SwiftUINavigation
 /// The user can create, restore, share (AirDrop / Files / Mail) and delete
 /// them. Copies left by a failed sync merge are listed below.
 struct BackupView: View {
-    @Dependency(\.importExportService) private var importExportService
+    @Dependency(\.importExportClient) private var importExport
     let library: BackupLibrary
 
     @State private var backups: [BackupLibrary.Entry] = []
@@ -132,7 +132,7 @@ private extension BackupView {
         isCreating = true
         defer { isCreating = false }
         do {
-            let file = try await CollectionLifecycle.shared.access { _ in try await library.create(with: importExportService) }
+            let file = try await CollectionLifecycle.shared.access { _ in try await library.create(with: importExport) }
             loadBackups()
             destination = .success(L("Saved \(file.lastPathComponent)."))
         } catch {
