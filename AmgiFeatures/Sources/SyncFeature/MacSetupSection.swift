@@ -56,7 +56,7 @@ private struct MacCodeForm: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Form {
+        AmgiForm {
             Section {
                 TextField(L("Code"), text: $code)
                     .amgiFont(.body, .monospaced)
@@ -89,7 +89,6 @@ private struct MacCodeForm: View {
                 Text("The first sync combines the cards on both. Nothing is deleted.", bundle: .module)
             }
         }
-        .amgiScreenBackground()
         .navigationTitle(mac)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: isConnecting) { if isConnecting { await pair() } }

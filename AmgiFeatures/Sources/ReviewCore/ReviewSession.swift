@@ -16,6 +16,7 @@ import AnkiClients
 public import AnkiKit
 import Dependencies
 import Foundation
+import Sharing
 
 public enum ResolvedRenderMode: Equatable, Sendable {
     case native(front: NativeCardContent, back: NativeCardContent)
@@ -34,6 +35,9 @@ public final class ReviewSession {
     @ObservationIgnored @Dependency(\.collectionClient) var collection
     @ObservationIgnored @Dependency(\.cardClient) var cardClient
 
+    @ObservationIgnored @SharedReader(.dailyGoal) private var dailyGoal
+    @ObservationIgnored @SharedReader(.celebrations) private var celebrates
+
     @ObservationIgnored private let preparation = CardPreparation()
     /// The card on screen. It stays when the session ends, so the closing
     /// screen does not slide in over an empty page.
@@ -44,6 +48,9 @@ public final class ReviewSession {
     public var cardCSS: String { shown.cardCSS }
     public private(set) var showAnswer: Bool = false
     public private(set) var sessionStats: SessionStats = .init()
+    public private(set) var momentum = StudyMomentum()
+    /// What to celebrate now. `id` tells two alike apart.
+    public private(set) var celebration: ShownCelebration?
     public private(set) var remainingCounts: DeckCounts = .zero
     public private(set) var deckName: String = ""
     public private(set) var isFinished: Bool = false
@@ -244,6 +251,10 @@ public final class ReviewSession {
                     sessionStats.reviewed += 1
                     if rating != .again { sessionStats.correct += 1 }
                     sessionStats.totalTimeMs += Int(timeSpent)
+                    let earned = momentum.answered(correctly: rating != .again, goal: dailyGoal)
+                    if celebrates, let earned {
+                        celebration = ShownCelebration(id: sessionStats.reviewed, what: earned)
+                    }
                     lastRating = rating
                     canUndo = true
 
@@ -288,6 +299,8 @@ public final class ReviewSession {
                         sessionStats.correct = max(0, sessionStats.correct - 1)
                     }
                     lastRating = nil
+                    momentum.undone()
+                    celebration = nil
                 }
 
                 applyFreshGather(queue)
@@ -306,6 +319,21 @@ public final class ReviewSession {
         /// The engine's own words.
         public let reason: String
     }
+
+    // MARK: - Celebrations
+
+    public struct ShownCelebration: Equatable, Sendable {
+        public let id: Int
+        public let what: Celebration
+    }
+
+    /// The answers already given today and the days in a row, as the collection
+    /// had them when the session began.
+    public func dayRead(answers: Int, streak: Int) {
+        momentum.dayRead(answers: answers, streak: streak)
+    }
+
+    public func endCelebration() { celebration = nil }
 
     // MARK: - Re-queue
 

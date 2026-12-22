@@ -40,7 +40,12 @@ import AnkiKit
                 ))
             }, "a review reports once, when it ends")
             #expect(try reported { try backend.invoke(.suspendCards(cardIds: [card.card.id])) })
-            #expect(try reported { try backend.invoke(.removeNotes(ids: [card.card.nid])) })
+            let notes = [card.card.nid]
+            #expect(try reported { try backend.invoke(.addNoteTags(noteIds: notes, tags: "a b")) })
+            #expect(try reported { try backend.invoke(.removeNoteTags(noteIds: notes, tags: "b")) })
+            #expect(try reported { try backend.invoke(.renameTags(oldPrefix: "a", newPrefix: "c")) })
+            #expect(try reported { try backend.invoke(.removeTags(name: "c")) })
+            #expect(try reported { try backend.invoke(.removeNotes(ids: notes)) })
             #expect(!reported { try? backend.invoke(.renameDeck(deckId: DeckID(404), newName: "x")) })
         }
     }

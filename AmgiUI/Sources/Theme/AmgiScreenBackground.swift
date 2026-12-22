@@ -22,3 +22,27 @@ private struct AmgiScreenBackground: ViewModifier {
             .background(palette.background.ignoresSafeArea())
     }
 }
+
+/// A form in the theme's colours, its rows included.
+public struct AmgiForm<Content: View>: View {
+    private let content: Content
+    @Environment(\.palette) private var palette
+
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    public var body: some View {
+        Form { Group { content }.listRowBackground(palette.surfaceElevated) }.amgiScreenBackground()
+    }
+}
+
+/// A list in the theme's colours, its rows included.
+public struct AmgiList<Content: View>: View {
+    private let content: Content
+    @Environment(\.palette) private var palette
+
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    public var body: some View {
+        List { Group { content }.listRowBackground(palette.surfaceElevated) }.amgiScreenBackground()
+    }
+}

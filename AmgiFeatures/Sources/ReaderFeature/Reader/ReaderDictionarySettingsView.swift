@@ -44,7 +44,7 @@ package struct ReaderDictionarySettingsView: View {
     }
 
     package var body: some View {
-        Form {
+        AmgiForm {
             Section(L("Lookup behavior")) {
                 Stepper(L("Max results: \(maxResults)"), value: Binding($maxResults), in: 1...50)
                 Stepper(L("Scan length: \(scanLength)"), value: Binding($scanLength), in: 4...64)
@@ -131,7 +131,6 @@ package struct ReaderDictionarySettingsView: View {
                 }
             }
         }
-        .amgiScreenBackground()
         .navigationTitle(L("Dictionaries"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

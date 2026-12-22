@@ -207,7 +207,7 @@ private struct IOTextEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AmgiForm {
                 Section(L("Prompt")) {
                     TextField(L("Enter prompt text"), text: $draft.text, axis: .vertical)
                         .lineLimit(3...6)
@@ -217,8 +217,6 @@ private struct IOTextEditorSheet: View {
                     ColorPicker(L("Custom"), selection: $draft.color, supportsOpacity: true)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(palette.background)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -243,13 +241,11 @@ private struct IOFillEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AmgiForm {
                 Section(L("Custom")) {
                     ColorPicker(L("Custom"), selection: $draft.color, supportsOpacity: true)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(palette.background)
             .navigationTitle(L("Custom"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

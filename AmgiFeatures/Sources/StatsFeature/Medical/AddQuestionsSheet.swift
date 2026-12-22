@@ -19,7 +19,7 @@ struct AddQuestionsSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AmgiForm {
                 Section {
                     Picker(L("Question bank"), selection: $model.bank) {
                         ForEach([QuestionBank.uworld, .amboss]) { Text($0.rawValue).tag($0) }
@@ -41,7 +41,6 @@ struct AddQuestionsSheet: View {
                 }
                 if !model.found.ids.isEmpty { results }
             }
-            .amgiScreenBackground()
             .safeAreaInset(edge: .bottom) { saveButtons }
             .navigationTitle(L("Add Questions"))
             .navigationBarTitleDisplayMode(.inline)

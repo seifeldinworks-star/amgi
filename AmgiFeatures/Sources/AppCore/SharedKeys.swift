@@ -13,6 +13,11 @@ public import Theme
 // The app's settings, each with its saved name and the value it starts with.
 // The saved names must not change, or people lose what they chose.
 
+/// The goals the onboarding and the settings offer.
+public enum DailyGoal {
+    public static let choices = [10, 20, 50, 100, 150, 200, 300, 500]
+}
+
 extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
     public static var onboardingCompleted: Self {
         Self[.appStorage("onboardingCompleted"), default: false]
@@ -56,6 +61,10 @@ extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
     public static var tapLookup: Self {
         Self[.appStorage("reader_pref_tap_lookup"), default: true]
     }
+    /// Combos, streaks and the daily goal get a moment while studying.
+    public static var celebrations: Self {
+        Self[.appStorage("review_pref_celebrations"), default: true]
+    }
     public static var playAudioInSilentMode: Self {
         Self[.appStorage("review_pref_play_audio_in_silent_mode"), default: false]
     }
@@ -69,6 +78,10 @@ extension SharedReaderKey where Self == AppStorageKey<Double>.Default {
 }
 
 extension SharedReaderKey where Self == AppStorageKey<Int>.Default {
+    /// How many cards a day the user wants to answer.
+    public static var dailyGoal: Self {
+        Self[.appStorage("review_pref_daily_goal"), default: 50]
+    }
     public static var dictionaryScanLength: Self {
         Self[.appStorage("reader_pref_dictionary_scan_length"), default: 16]
     }

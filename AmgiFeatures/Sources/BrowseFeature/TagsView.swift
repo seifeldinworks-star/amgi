@@ -88,13 +88,11 @@ package struct TagsView: View {
     // MARK: - Extracted Sub-Views
 
     private var tagListContent: some View {
-        List {
+        AmgiList {
             NameHierarchyRows(hierarchy: model.tags, search: search, level: $level) { tagRow($0) }
         }
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
         .navigationDestination(item: $browsedTag) { BrowseView(tag: $0) }
-        .scrollContentBackground(.hidden)
-        .background(palette.background)
         .listStyle(.insetGrouped)
     }
 
@@ -204,7 +202,7 @@ package struct TagsView: View {
 
     private var addTagSheet: some View {
         NavigationStack {
-            Form {
+            AmgiForm {
                 Section(L("Tag Name")) {
                     TextField(L("e.g. anatomy::heart"), text: newTagNameBinding)
                         .autocorrectionDisabled()
@@ -216,8 +214,6 @@ package struct TagsView: View {
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(palette.background)
             .navigationTitle(L("New Tag"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

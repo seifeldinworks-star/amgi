@@ -57,7 +57,7 @@ struct TextPromptSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AmgiForm {
                 Section {
                     TextField(placeholder, text: $text)
                         .autocorrectionDisabled()
@@ -68,7 +68,6 @@ struct TextPromptSheet: View {
                     if let footer { Text(footer) }
                 }
             }
-            .amgiScreenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }

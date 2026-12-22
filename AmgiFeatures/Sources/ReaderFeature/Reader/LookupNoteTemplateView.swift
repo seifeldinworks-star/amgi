@@ -26,7 +26,7 @@ struct LookupNoteTemplateView: View {
     private var template: ReaderLookupNoteTemplate { .decode(from: serialized) }
 
     var body: some View {
-        Form {
+        AmgiForm {
             if let loadError {
                 Section { Label(loadError, systemImage: "exclamationmark.triangle") }
             }
@@ -53,7 +53,6 @@ struct LookupNoteTemplateView: View {
                 }
             }
         }
-        .amgiScreenBackground()
         .navigationTitle(L("Notes from lookups"))
         .navigationBarTitleDisplayMode(.inline)
         .task {

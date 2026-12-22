@@ -373,11 +373,11 @@ struct BrowseContent: View {
             ForEach(model.notes, id: \.id) { note in
                 noteRow(note)
                     .listRowBackground(
-                        NoteMark.rowBackground(
+                        (NoteMark.rowBackground(
                             tags: note.tags,
                             isSelected: selectionState.contains(note.id),
                             scheme: colorScheme
-                        )?.background(palette.surface)
+                        ) ?? .clear).background(palette.surfaceElevated)
                     )
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
@@ -573,6 +573,7 @@ struct NoteRowView: View {
                     .truncationMode(.tail)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 2)
     }
 }

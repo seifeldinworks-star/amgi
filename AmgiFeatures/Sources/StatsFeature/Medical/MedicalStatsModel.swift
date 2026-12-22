@@ -106,9 +106,10 @@ final class MedicalStatsModel {
     }
 
     func removeQuestion(_ question: String, bank: QuestionBank) async {
-        var changed = log
-        changed.remove(bank: bank, question: question)
         do {
+            // Read again: a sync may have brought new answers since.
+            var changed = try await questionLogClient.load()
+            changed.remove(bank: bank, question: question)
             try await questionLogClient.save(changed)
             log = changed
         } catch {

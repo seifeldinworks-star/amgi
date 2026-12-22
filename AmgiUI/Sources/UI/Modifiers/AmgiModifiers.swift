@@ -12,18 +12,17 @@ public import Theme
 
 public struct AmgiSecondaryButtonStyle: ButtonStyle {
     @Environment(\.palette) private var palette
+    @Environment(\.controlSize) private var controlSize
 
     public init() {}
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .amgiFont(.body)
+            .amgiFont(.bodyEmphasis)
             .foregroundStyle(palette.accent)
-            .padding(.vertical, AmgiSpacing.sm)
+            .padding(.vertical, controlSize == .large ? 14 : 10)
             .padding(.horizontal, 20)
-            .background(
-                Capsule().stroke(palette.accent, lineWidth: 1)
-            )
+            .amgiCardChrome(fill: palette.surface, edge: palette.border, cornerRadius: AmgiRadius.control)
             .amgiPressFeedback(configuration.isPressed)
     }
 }

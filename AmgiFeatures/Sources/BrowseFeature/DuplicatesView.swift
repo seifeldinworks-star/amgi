@@ -56,7 +56,7 @@ package struct DuplicatesView: View {
     }
 
     private func groupList(_ groups: [DuplicateGroup]) -> some View {
-        List {
+        AmgiList {
             Section {
                 ForEach(groups) { group in
                     groupRow(group)
@@ -67,8 +67,6 @@ package struct DuplicatesView: View {
                 Text("Notes are duplicates when their first fields match once formatting is ignored. Anki uses the same rule when it warns you while adding a note.", bundle: .module)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(palette.background)
         .listStyle(.insetGrouped)
         .refreshable { await model.load() }
     }

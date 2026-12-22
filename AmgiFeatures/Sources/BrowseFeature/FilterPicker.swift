@@ -30,11 +30,10 @@ struct FilterPicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            AmgiList {
                 if search.isEmpty, level == nil { row(nil) }
                 NameHierarchyRows(hierarchy: hierarchy, search: search, level: $level) { row($0) }
             }
-            .amgiScreenBackground()
             .overlay {
                 if !search.isEmpty,
                    NameHierarchyRows<Text>.names(in: hierarchy, level: nil, search: search).isEmpty {

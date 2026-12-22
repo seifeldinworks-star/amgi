@@ -44,6 +44,7 @@ package struct ReviewView: View {
 
     @Shared(.playAudioInSilentMode) private var playAudioInSilentMode
 
+    @Dependency(\.collectionStore) private var store
     @State private var session: ReviewSession
     @State private var destination: ReviewDestination?
 
@@ -68,6 +69,9 @@ package struct ReviewView: View {
         .task {
             ReviewAudioSession.apply(playInSilent: playAudioInSilentMode)
             session.start()
+            if let year = try? await store.reviewYear().reviews.count {
+                session.dayRead(answers: year[0]?.total ?? 0, streak: StreakCalculator.streak(reviews: year))
+            }
         }
         // `start()`'s failure is not here: that gets its own retry surface in
         // `ReviewContent`, because a failure is not a finished deck.

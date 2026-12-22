@@ -44,7 +44,7 @@ struct MedicalSystemView: View {
     }
 
     var body: some View {
-        List {
+        AmgiList {
             if let stats {
                 Section(L("Cards")) {
                     number(L("Cards"), stats.cards)
@@ -90,7 +90,6 @@ struct MedicalSystemView: View {
                 }
             }
         }
-        .amgiScreenBackground()
         .navigationTitle(system.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadBankCards() }

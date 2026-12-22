@@ -28,6 +28,7 @@ package struct DeckListView: View {
     @State private var renameTarget: DeckRowViewData?
     @State private var pendingDeck: DeckInfo?
     @State private var accounts = AccountStore.shared
+    @Shared(.dailyGoal) private var dailyGoal
     @Shared(.showProfileInToolbar) private var showProfileInToolbar
 
     package init(
@@ -66,6 +67,7 @@ package struct DeckListView: View {
             onCreateDeck: { showCreateSheet = true }
         )
         .equatable()
+        .environment(\.dailyGoal, dailyGoal)
         .navigationTitle(L("Library"))
         .navigationDestination(item: $pendingDeck) { deck in
             DeckDetailView(deck: deck)

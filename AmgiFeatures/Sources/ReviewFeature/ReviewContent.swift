@@ -61,7 +61,7 @@ struct ReviewContent: View {
     /// Something other than the card has the user's attention.
     private var isCardCovered: Bool {
         !keyboardActive || showRenderModeSheet || isCardMenuOpen || cardActions.isPresenting || scenePhase != .active
-            || session.failure != nil
+            || session.failure != nil || session.celebration?.what.isBig == true
     }
 
     private var matchesCard: Bool {
@@ -206,6 +206,7 @@ struct ReviewContent: View {
                 }
             }
         }
+        .celebrations(of: session)
     }
 
     #if !canImport(UIKit)
@@ -285,6 +286,9 @@ private struct ReviewHaptics: ViewModifier {
                 session.tappedRating == .again
                     ? .impact(weight: .medium)
                     : .impact(weight: .light)
+            }
+            .sensoryFeedback(trigger: session.showAnswer) { _, shown in
+                shown ? .impact(flexibility: .soft, intensity: 0.7) : nil
             }
             .sensoryFeedback(.impact(flexibility: .soft), trigger: session.undoneCount)
             .sensoryFeedback(trigger: session.isFinished) { _, finished in
@@ -560,22 +564,15 @@ private struct OpenMenuStyle: ButtonStyle {
 private struct ReviewProgressBar: View {
     let session: ReviewSession
 
-    @Environment(\.palette) private var palette
+    @Shared(.celebrations) private var celebrates
     @Environment(\.reviewChromeForeground) private var chromeForeground
 
     var body: some View {
-        let fraction = min(max(session.progressFraction, 0), 1)
-        GeometryReader { bar in
-            Capsule()
-                .fill(chromeForeground?.opacity(0.2) ?? palette.separator)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(palette.fill(.accent))
-                        .frame(width: fraction > 0 ? max(bar.size.height, bar.size.width * fraction) : 0)
-                }
+        HStack(spacing: AmgiSpacing.sm) {
+            ThickProgressBar(fraction: session.progressFraction, track: chromeForeground?.opacity(0.2))
+            if celebrates { ComboBadge(combo: session.momentum.combo) }
         }
-        .frame(height: 12)
-        .animation(AmgiMotion.standard, value: fraction)
+        .animation(AmgiMotion.momentum, value: session.momentum.combo)
     }
 }
 
@@ -620,76 +617,6 @@ private struct ReviewStartFailureView: View {
             Button(L("Try Again"), action: onRetry)
                 .buttonStyle(AmgiPrimaryButtonStyle())
         }
-    }
-}
-
-private struct ReviewFinishedView: View {
-    let session: ReviewSession
-    let onDone: () -> Void
-
-    @Environment(\.palette) private var palette
-    @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 96
-    @State private var celebrates = false
-
-    var body: some View {
-        let stats = session.sessionStats
-        VStack(spacing: AmgiSpacing.lg) {
-            Spacer()
-            Image(systemName: stats.reviewed > 0 ? "trophy.fill" : "checkmark.circle.fill")
-                .font(.system(size: glyphSize))
-                .foregroundStyle(stats.reviewed > 0 ? palette.warning : palette.positive)
-                .symbolEffect(.bounce, value: celebrates)
-                .accessibilityHidden(true)   // "Congratulations!" below says it
-            Text("Congratulations!", bundle: .module)
-                .amgiFont(.displayHero)
-                .foregroundStyle(palette.textPrimary)
-            Text("You've reviewed \(stats.reviewed) cards", bundle: .module)
-                .amgiFont(.body)
-                .foregroundStyle(palette.textSecondary)
-            if stats.reviewed > 0 {
-                HStack(spacing: AmgiSpacing.md) {
-                    tile(L("Cards"), stats.reviewed.formatted(), palette.fill(.info))
-                    tile(L("Accuracy"), stats.accuracy.formatted(.percent.precision(.fractionLength(0))), palette.fill(.positive))
-                    tile(
-                        L("Time"),
-                        Duration.milliseconds(stats.totalTimeMs).formatted(.time(pattern: .minuteSecond)),
-                        palette.fill(.mature)
-                    )
-                }
-                .padding(.horizontal)
-            }
-            Spacer()
-            Button(action: onDone) {
-                Text("Done", bundle: .module).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(AmgiPrimaryButtonStyle())
-            .controlSize(.large)
-            .padding()
-            .reviewStudyNotice(session.studyNotice)
-        }
-        .background {
-            if stats.reviewed > 0 { Confetti(colors: palette.deckColors) }
-        }
-        .onAppear { celebrates = true }
-    }
-
-    private func tile(_ label: String, _ value: String, _ color: Color) -> some View {
-        AmgiCard(
-            background: .filled(color),
-            contentInsets: EdgeInsets(
-                top: AmgiSpacing.md, leading: AmgiSpacing.xs, bottom: AmgiSpacing.md, trailing: AmgiSpacing.xs
-            )
-        ) {
-            VStack(spacing: AmgiSpacing.xxs) {
-                Text(value).amgiFont(.cardTitle, .monospacedDigits)
-                Text(label).amgiFont(.captionBold)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .foregroundStyle(palette.label(on: color))
-            .frame(maxWidth: .infinity)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
