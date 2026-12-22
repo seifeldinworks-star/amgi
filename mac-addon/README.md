@@ -3,8 +3,6 @@
 Lets Amgi and Anki on the Mac exchange study progress. The Mac keeps syncing
 with AnkiWeb as before; Amgi never contacts AnkiWeb.
 
-Amgi cannot connect to it yet.
-
 ## Install
 
     cd mac-addon/amgi_sync && zip -r ../../build/amgi_sync.ankiaddon . -x '*__pycache__*'
@@ -77,6 +75,19 @@ Tokens are stored hashed. Only private network addresses are answered.
 | An image or sound changed on both | The newer file |
 
 An image or sound deleted on one side stays on the other.
+
+## Deck files
+
+Anki's own import leaves the progress of cards you already have as it is. With
+the add-on, Anki first asks whether to use the newest progress of the `.apkg`
+file and your collection, makes a backup and then opens its normal import. Amgi
+does the same with the same rules, in `amgi_sync/progress.sql`:
+
+- All reviews of both are kept, and the side that studied a card last sets its
+  schedule. Today's reviews count toward the daily limits.
+- A card in a filtered deck only gets the reviews.
+- A file exported without scheduling information changes no progress. In Anki,
+  tick "Include scheduling information" when you export.
 
 ## Tests
 

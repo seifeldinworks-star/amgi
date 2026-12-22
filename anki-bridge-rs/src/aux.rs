@@ -16,15 +16,24 @@
 
 use anki::backend::Backend;
 use anki::text::strip_html_preserving_media_filenames;
+use anki_proto::scheduler::SchedTimingTodayResponse;
+use anki_proto::scheduler::UpdateStatsRequest;
 use prost::Message;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::HashMap;
+use std::fs::File;
 
 pub const SERVICE: u32 = 200;
 
 const FIND_DUPLICATES: u32 = 0;
 const MERGE_REVIEWS: u32 = 1;
+const DECK_FILE_PROGRESS: u32 = 2;
+
+/// Upstream's scheduler service, by number because its methods are private.
+const SCHEDULER: u32 = 13;
+const SCHED_TIMING_TODAY: u32 = 5;
+const UPDATE_STATS: u32 = 8;
 
 /// Routes one aux call. `Ok` is the response body, `Err` a serialized
 /// `BackendError` — the same convention `run_service_method` uses, so the
@@ -33,6 +42,7 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
     match method {
         FIND_DUPLICATES => find_duplicates(backend),
         MERGE_REVIEWS => merge_reviews(backend, input),
+        DECK_FILE_PROGRESS => deck_file_progress(backend, input),
         other => Err(error(
             ErrorKind::InvalidInput,
             format!("unknown aux method {other}"),
@@ -145,66 +155,99 @@ struct MergeReviewsRequest {
 }
 
 /// Brings the study progress of another copy of the collection into the open
-/// one: every review it has, and the scheduling of each card it changed last.
-///
-/// A package import leaves cards that already exist alone, so on its own it
-/// drops the reviews made on one side. The rules here are the ones a normal
-/// sync uses (`rslib/src/sync/collection/chunks.rs`): the review log is a
-/// union, and the newer card wins. Cards are matched by note guid and position,
-/// because an import may have given the same card another id.
-///
-/// Studied cards are due on a day counted from the creation of their own
-/// collection, so the due day moves by the difference between the two. A
-/// learning step within the day is due at a timestamp, which needs no change.
-///
-/// Cards that sit in a filtered deck on either side keep their scheduling; only
-/// their reviews are added.
+/// one. A package import leaves cards that already exist alone, so on its own
+/// it drops the reviews made on one side. `progress.sql` has the rules.
 fn merge_reviews(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     let request: MergeReviewsRequest = serde_json::from_slice(input)
         .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
+    progress_of(backend, &request.path, true).map(|_| Vec::new())
+}
 
-    query(backend, "attach database ? as other", serde_json::json!([request.path]))?;
-    let merged = in_transaction(backend, || {
-        query(
-            backend,
-            "create temp table shared_cards (id integer primary key, other_id integer)",
-            serde_json::json!([]),
-        )?;
-        query(
-            backend,
-            "insert or ignore into shared_cards \
-             select c.id, o.id from other.cards o \
-             join other.notes n on n.id = o.nid \
-             join main.notes m on m.guid = n.guid \
-             join main.cards c on c.nid = m.id and c.ord = o.ord",
-            serde_json::json!([]),
-        )?;
-        query(
-            backend,
-            "update main.cards set \
-             type = o.type, queue = o.queue, ivl = o.ivl, factor = o.factor, \
-             reps = o.reps, lapses = o.lapses, left = o.left, flags = o.flags, \
-             data = o.data, mod = o.mod, usn = -1, \
-             due = case when o.type = 0 or o.due >= 1000000000 then o.due \
-             else o.due - cast(round( \
-             ((select crt from main.col) - (select crt from other.col)) / 86400.0) as integer) end \
-             from other.cards o join shared_cards s on s.other_id = o.id \
-             where main.cards.id = s.id and o.mod > main.cards.mod \
-             and o.odid = 0 and main.cards.odid = 0",
-            serde_json::json!([]),
-        )?;
-        query(
-            backend,
-            "insert or ignore into main.revlog \
-             (id, cid, usn, ease, ivl, lastIvl, factor, time, type) \
-             select r.id, s.id, -1, r.ease, r.ivl, r.lastIvl, r.factor, r.time, r.type \
-             from other.revlog r join shared_cards s on s.other_id = r.cid",
-            serde_json::json!([]),
-        )?;
-        query(backend, "drop table shared_cards", serde_json::json!([]))
+/// Returns how many cards the closed collection at `path` has progress for that
+/// the open one lacks, and with `take` brings it over.
+fn progress_of(backend: &Backend, path: &str, take: bool) -> Result<i64, Vec<u8>> {
+    let rules = include_str!("../../mac-addon/amgi_sync/progress.sql");
+    let (find, rest) = rules.split_once("-- @today").unwrap_or_default();
+    let (today, bring_over) = rest.split_once("-- @take").unwrap_or_default();
+    query(backend, "attach database ? as other", serde_json::json!([path]))?;
+    let counted = in_transaction(backend, || {
+        run_script(backend, find)?;
+        let count = query(backend, "select count(*) from progress", serde_json::json!([]))?;
+        if take {
+            let timing = backend.run_service_method(SCHEDULER, SCHED_TIMING_TODAY, &[])?;
+            let timing = SchedTimingTodayResponse::decode(timing.as_slice())
+                .map_err(|e| error(ErrorKind::ProtoError, format!("aux: decoding the day: {e}")))?;
+            let day_start = (timing.next_day_at - 86400) * 1000;
+            let studied = query(backend, today, serde_json::json!([day_start]))?;
+            run_script(backend, bring_over)?;
+            for (deck_id, new_delta, review_delta, millisecond_delta) in rows(&studied)? {
+                let counts = UpdateStatsRequest { deck_id, new_delta, review_delta, millisecond_delta };
+                backend.run_service_method(SCHEDULER, UPDATE_STATS, &counts.encode_to_vec())?;
+            }
+        }
+        query(backend, "drop table progress", serde_json::json!([]))?;
+        Ok(count)
     });
     let detached = query(backend, "detach database other", serde_json::json!([]));
-    merged.and(detached)
+    let counted = rows::<(i64,)>(&counted?)?;
+    detached?;
+    Ok(counted.first().map_or(0, |row| row.0))
+}
+
+fn rows<T: serde::de::DeserializeOwned>(json: &[u8]) -> Result<Vec<T>, Vec<u8>> {
+    serde_json::from_slice(json).map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding rows: {e}")))
+}
+
+fn run_script(backend: &Backend, sql: &str) -> Result<(), Vec<u8>> {
+    for statement in sql.split(";\n").filter(|statement| !statement.trim().is_empty()) {
+        query(backend, statement, serde_json::json!([]))?;
+    }
+    Ok(())
+}
+
+// MARK: - deckFileProgress
+
+#[derive(Deserialize)]
+struct DeckFileProgressRequest {
+    /// An .apkg file.
+    path: String,
+    take: bool,
+}
+
+/// The same for a deck package, which holds a collection with only its cards.
+/// A package that was exported without progress has no reviews. Its cards look
+/// new and must not reset the ones here.
+fn deck_file_progress(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
+    let request: DeckFileProgressRequest = serde_json::from_slice(input)
+        .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
+    let mut collection = tempfile::NamedTempFile::new().map_err(import_error)?;
+    unpack_collection(&request.path, collection.as_file_mut()).map_err(import_error)?;
+    let path = collection.path().to_string_lossy();
+
+    query(backend, "attach database ? as other", serde_json::json!([path]))?;
+    let reviews = query(backend, "select 1 from other.revlog limit 1", serde_json::json!([]));
+    query(backend, "detach database other", serde_json::json!([]))?;
+    let count = if reviews? == b"[]" { 0 } else { progress_of(backend, &path, request.take)? };
+    Ok(count.to_string().into_bytes())
+}
+
+/// Newer packages also hold a dummy under the older names, so the newest wins.
+fn unpack_collection(package: &str, to: &mut File) -> std::io::Result<()> {
+    let mut archive = zip::ZipArchive::new(File::open(package)?)?;
+    let name = ["collection.anki21b", "collection.anki21", "collection.anki2"]
+        .into_iter()
+        .find(|name| archive.index_for_name(name).is_some())
+        .ok_or(std::io::ErrorKind::InvalidData)?;
+    let mut packed = archive.by_name(name)?;
+    if name == "collection.anki21b" {
+        zstd::stream::copy_decode(packed, to)
+    } else {
+        std::io::copy(&mut packed, to).map(|_| ())
+    }
+}
+
+fn import_error(e: std::io::Error) -> Vec<u8> {
+    error(ErrorKind::ImportError, format!("Can't read the deck file: {e}"))
 }
 
 fn in_transaction(
@@ -215,7 +258,7 @@ fn in_transaction(
     let result = work();
     let end: &[u8] = if result.is_ok() { br#"{"kind":"commit"}"# } else { br#"{"kind":"rollback"}"# };
     backend.run_db_command_bytes(end)?;
-    result.map(|_| Vec::new())
+    result
 }
 
 fn query(backend: &Backend, sql: &str, args: serde_json::Value) -> Result<Vec<u8>, Vec<u8>> {

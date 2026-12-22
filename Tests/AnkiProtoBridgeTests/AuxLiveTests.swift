@@ -7,8 +7,10 @@
 
 import Foundation
 import SQLite3
+import SwiftProtobuf
 import Testing
 import AnkiKit
+import AnkiProto
 @testable import AnkiProtoBridge
 @testable import AnkiBackend
 
@@ -252,6 +254,72 @@ import AnkiKit
             try Data("not a database".utf8).write(to: bad)
             #expect(throws: BackendError.self) { try backend.invoke(.mergeReviews(from: bad.path)) }
             #expect(try backend.invoke(.searchNoteIds(query: "alpha")).count == 1)
+        }
+    }
+
+    // MARK: - deckFileProgress
+
+    private func exportDefaultDeck(of backend: AnkiBackend, to file: URL, scheduling: Bool = true, legacy: Bool = false) throws -> String {
+        _ = try backend.invoke(.exportAnkiPackage(
+            deckId: DeckID(1), outPath: file.path, withScheduling: scheduling,
+            withDeckConfigs: false, withMedia: false, legacy: legacy
+        ))
+        return file.path
+    }
+
+    private func newCardsToday(in backend: AnkiBackend) throws -> Int32 {
+        try backend.invoke(Request<Int32>(
+            serviceId: ServiceID.scheduler,
+            methodId: 10, // CountsForDeckToday, which the app itself does not use
+            encode: { try Anki_Decks_DeckId.with { $0.did = 1 }.serializedData() },
+            decode: { try Anki_Scheduler_CountsForDeckTodayResponse(serializedBytes: $0).new }
+        ))
+    }
+
+    @Test(arguments: [false, true])
+    func deckFileProgress_bringsReviewsOverForCardsThatAreHere(legacy: Bool) throws {
+        try withDivergedCopies("deck-file") { here, other, closeOther in
+            try answer("alpha", .easy, in: other)
+            let theirs = try card("alpha", in: other)
+            let file = try closeOther().deletingLastPathComponent().appendingPathComponent("deck.apkg")
+            try other.reopenCollection()
+            let path = try exportDefaultDeck(of: other, to: file, legacy: legacy)
+
+            #expect(try here.invoke(.deckFileProgress(path: path, take: false)) == 1)
+            #expect(try card("alpha", in: here).type == 0, "counting changes nothing")
+            #expect(try reviews(in: here) == 0)
+
+            #expect(try here.invoke(.deckFileProgress(path: path, take: true)) == 1)
+            _ = try here.invoke(.importAnkiPackage(path: path, withScheduling: true, withDeckConfigs: false))
+            let mine = try card("alpha", in: here)
+            #expect(mine.type == theirs.type)
+            #expect([mine.ivl, mine.reps, mine.due] == [theirs.ivl, theirs.reps, theirs.due])
+            #expect(try reviews(in: here) == 1)
+            #expect(try newCardsToday(in: here) == 1, "the daily limit counts the card")
+            #expect(try here.invoke(.deckFileProgress(path: path, take: false)) == 0)
+            #expect(try here.invoke(.checkDatabase).isEmpty)
+        }
+    }
+
+    @Test func deckFileProgress_ignoresAFileExportedWithoutProgress() throws {
+        try withDivergedCopies("deck-file-plain") { here, other, closeOther in
+            try answer("alpha", .easy, in: here)
+            try answer("alpha", .easy, in: other)
+            let file = try closeOther().deletingLastPathComponent().appendingPathComponent("deck.apkg")
+            try other.reopenCollection()
+            let path = try exportDefaultDeck(of: other, to: file, scheduling: false)
+            #expect(try here.invoke(.deckFileProgress(path: path, take: true)) == 0)
+            #expect(try card("alpha", in: here).type == 2)
+        }
+    }
+
+    @Test func deckFileProgress_reportsAFileThatIsNotADeck() throws {
+        try withScratchCollection("deck-file-bad") { backend, dir in
+            let bad = dir.appendingPathComponent("bad.apkg")
+            try Data("not a deck".utf8).write(to: bad)
+            #expect { try backend.invoke(.deckFileProgress(path: bad.path, take: true)) } throws: {
+                ($0 as? BackendError)?.kind == .importError
+            }
         }
     }
 }

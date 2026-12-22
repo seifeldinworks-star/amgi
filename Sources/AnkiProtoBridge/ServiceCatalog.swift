@@ -33,6 +33,7 @@ enum ServiceID {
 enum AuxMethod {
     static let findDuplicates: UInt32 = 0
     static let mergeReviews: UInt32 = 1
+    static let deckFileProgress: UInt32 = 2
 }
 
 enum CollectionOpsMethod {
