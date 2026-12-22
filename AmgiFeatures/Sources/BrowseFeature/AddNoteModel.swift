@@ -29,8 +29,7 @@ final class AddNoteModel {
     var selectedDeckId: DeckID = DeckID(1)
     var selectedNotetypeId: NotetypeID = NotetypeID(0)
     var fieldNames: [String] = []
-    var fieldValues: [String] = []
-    var tags: String = ""
+    var draft = NoteDraft()
     var fieldAudio: [[URL]] = []
     var isSaving = false
     var isLoadingFields = false
@@ -45,18 +44,17 @@ final class AddNoteModel {
     @ObservationIgnored private let preselectedDeckId: DeckID?
     @ObservationIgnored private let initialDraft: AddNoteDraft?
 
-    @ObservationIgnored private var baselineFieldValues: [String] = []
-    @ObservationIgnored private var baselineTags: String = ""
+    @ObservationIgnored private var baseline = NoteDraft()
     @ObservationIgnored private var fieldLoadRequest: UUID?
 
     var hasUnsavedChanges: Bool {
-        fieldValues != baselineFieldValues || tags != baselineTags || hasAudio
+        draft != baseline || hasAudio
     }
 
     var hasAudio: Bool { fieldAudio.contains { !$0.isEmpty } }
 
     var canAdd: Bool {
-        !isSaving && !isLoadingFields && (!fieldValues.allSatisfy(\.isEmpty) || hasAudio)
+        !isSaving && !isLoadingFields && (!draft.fields.allSatisfy(\.isEmpty) || hasAudio)
     }
 
     func attachAudio(_ url: URL, toField index: Int) {
@@ -98,7 +96,7 @@ final class AddNoteModel {
     /// Stable recording filenames make a failed note save safe to retry without
     /// uploading a second copy of every clip. Temporary originals stay until success.
     func fieldsWithAudio() async throws -> [String] {
-        var fields = fieldValues
+        var fields = draft.fields
         do {
             for (index, clips) in fieldAudio.enumerated() where fields.indices.contains(index) {
                 for url in clips {
@@ -127,15 +125,6 @@ final class AddNoteModel {
         self.initialDraft = initialDraft
     }
 
-    /// Positional projection into `fieldValues`, read through `@Bindable` as
-    /// `$model[fieldAt: index]`. A subscript rather than a
-    /// `Binding(get:set:)`-returning method so the field editors get a stable
-    /// binding instead of a freshly-allocated closure pair on every body pass.
-    subscript(fieldAt index: Int) -> String {
-        get { index < fieldValues.count ? fieldValues[index] : "" }
-        set { if index < fieldValues.count { fieldValues[index] = newValue } }
-    }
-
     func loadData() async {
         decks = (try? await deckClient.fetchAll()) ?? []
         if let preselectedDeckId, decks.contains(where: { $0.id == preselectedDeckId }) {
@@ -161,9 +150,9 @@ final class AddNoteModel {
         }
 
         if let initialDraft, !initialDraft.tags.isEmpty {
-            tags = initialDraft.tags.joined(separator: " ")
+            draft.tags = initialDraft.tags.joined(separator: " ")
         }
-        baselineTags = tags
+        baseline.tags = draft.tags
     }
 
     func loadFields() async {
@@ -186,11 +175,11 @@ final class AddNoteModel {
             // notetype's actual field-name list. Names not present on this
             // notetype are silently dropped.
             let blank = notetype.fieldNames.map { initialDraft?.fieldValues[$0] ?? "" }
-            fieldValues = fieldValues == baselineFieldValues
+            draft.fields = draft.fields == baseline.fields
                 ? blank
-                : Self.carryOver(fieldValues, from: fieldNames, to: notetype.fieldNames)
+                : Self.carryOver(draft.fields, from: fieldNames, to: notetype.fieldNames)
             fieldNames = notetype.fieldNames
-            baselineFieldValues = blank
+            baseline.fields = blank
         } catch {
             Log.browse.error("Error loading fields: \(error)")
         }
@@ -223,7 +212,7 @@ final class AddNoteModel {
             let notetypeID = selectedNotetypeId
             let deckID = selectedDeckId
             let fields = try await fieldsWithAudio()
-            let tagList = tags.split(separator: " ").map(String.init)
+            let tagList = draft.tagList
             do {
                 try await backendOffload {
                     var template = try notes.newNote(notetypeID)

@@ -11,11 +11,8 @@ import Dependencies
 import Foundation
 import Theme
 
-/// Tag-management I/O for `TagsView`. Owns the `tagClient` dependency and
-/// the engine-coupled state (the tag list, load/apply/delete flags, error
-/// alert) so the view carries no `@Dependency`. Target note ids are passed
-/// per call; the view keeps its selection/sheet/dialog UI state and resets
-/// it after each action.
+/// The tag list of the collection and the changes to it. Browse changes the
+/// tags of chosen notes through `BatchTagModel`.
 @Observable
 @MainActor
 final class TagsModel {
@@ -24,7 +21,6 @@ final class TagsModel {
     /// Non-nil drives the error alert; there is no separate `showError`
     /// flag to keep in sync with it.
     var errorMessage: String?
-    var isApplying = false
     var isDeleting = false
     var lastCleanupCount: Int?
 
@@ -40,41 +36,15 @@ final class TagsModel {
         }
     }
 
-    /// Adds `name` collection-wide when `targetNoteIDs` is empty, otherwise to
-    /// the given notes. Returns `true` on success so the view can clear its
-    /// draft + dismiss the add sheet.
-    func createTag(name: String, targetNoteIDs: [NoteID]) async -> Bool {
+    /// Returns `true` on success, so the view can close the add sheet.
+    func createTag(name: String) async -> Bool {
         do {
-            if targetNoteIDs.isEmpty {
-                try await tagClient.addTag(name)
-            } else {
-                try await tagClient.addTagToNotes(name, targetNoteIDs)
-            }
+            try await tagClient.addTag(name)
             await loadTags()
             return true
         } catch {
             errorMessage = L("Failed to create tag: \(error.localizedDescription)")
             return false
-        }
-    }
-
-    func applyTag(_ tag: String, targetNoteIDs: [NoteID]) async {
-        isApplying = true
-        defer { isApplying = false }
-        do {
-            try await tagClient.addTagToNotes(tag, targetNoteIDs)
-        } catch {
-            errorMessage = L("Failed to apply tag: \(error.localizedDescription)")
-        }
-    }
-
-    func removeTagFromNotes(_ tag: String, targetNoteIDs: [NoteID]) async {
-        isApplying = true
-        defer { isApplying = false }
-        do {
-            try await tagClient.removeTagFromNotes(tag, targetNoteIDs)
-        } catch {
-            errorMessage = L("Failed to remove tag: \(error.localizedDescription)")
         }
     }
 

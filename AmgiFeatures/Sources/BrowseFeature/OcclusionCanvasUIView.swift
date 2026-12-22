@@ -32,12 +32,6 @@ final class OcclusionCanvasUIView: UIView {
         case polygonVertex(maskIndex: Int, vertexIndex: Int)
     }
 
-    struct BoxTransform {
-        let origin: CGPoint
-        let size: CGSize
-        let angle: CGFloat
-    }
-
     struct SelectionGeometry {
         let corners: [CGPoint]
         let handleCenters: [SelectionHandle: CGPoint]
@@ -67,6 +61,9 @@ final class OcclusionCanvasUIView: UIView {
     var maskOpacity: CGFloat = 0.72
     weak var coordinator: OcclusionCanvasView.Coordinator?
 
+    /// Where the finger came down. A pan is recognized only after it moved, too
+    /// far to still hit a handle.
+    private var touchDown: CGPoint?
     private var dragStart: CGPoint?
     private var currentDragRect: CGRect?
     private var polygonPoints: [CGPoint] = []
@@ -93,6 +90,7 @@ final class OcclusionCanvasUIView: UIView {
         backgroundColor = .clear
 
         let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
+        pan.delegate = self
         addGestureRecognizer(pan)
 
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(handleDoubleTap(_:)))
@@ -182,13 +180,14 @@ final class OcclusionCanvasUIView: UIView {
         let imgRect = imageRect(in: bounds)
         switch g.state {
         case .began:
-            if let drag = beginMaskDrag(at: loc, imgRect: imgRect) {
+            let start = touchDown ?? loc
+            if let drag = beginMaskDrag(at: start, imgRect: imgRect) {
                 coordinator?.beginTransform()
                 activeDrag = drag
                 return
             }
             guard shapeType == .rect || shapeType == .ellipse else { return }
-            dragStart = loc
+            dragStart = start
             currentDragRect = nil
         case .changed:
             if let activeDrag {
@@ -242,11 +241,7 @@ final class OcclusionCanvasUIView: UIView {
         }
         if shapeType == .text {
             guard imgRect.contains(location) else { return }
-            let normalizedPoint = CGPoint(
-                x: max(0, min(1, (location.x - imgRect.minX) / imgRect.width)),
-                y: max(0, min(1, (location.y - imgRect.minY) / imgRect.height))
-            )
-            coordinator?.requestText(at: normalizedPoint)
+            coordinator?.requestText(at: normalizedPoint(for: location, imgRect: imgRect))
             return
         }
 
@@ -274,17 +269,19 @@ final class OcclusionCanvasUIView: UIView {
         guard shapeType == .polygon else { return }
         if polygonPoints.count >= 3 {
             let imgRect = imageRect(in: bounds)
-            let pts = polygonPoints.map { pt -> CGPoint in
-                CGPoint(
-                    x: max(0, min(1, (pt.x - imgRect.minX) / imgRect.width)),
-                    y: max(0, min(1, (pt.y - imgRect.minY) / imgRect.height))
-                )
-            }
+            let pts = polygonPoints.map { normalizedPoint(for: $0, imgRect: imgRect) }
             coordinator?.appendMask(.polygon(points: pts, extras: [:]))
         }
         polygonPoints.removeAll()
         setNeedsDisplay()
     }
 
+}
+
+extension OcclusionCanvasUIView: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        touchDown = touch.location(in: self)
+        return true
+    }
 }
 #endif

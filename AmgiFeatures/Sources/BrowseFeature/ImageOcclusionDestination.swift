@@ -9,15 +9,11 @@ import SwiftUI
 import CasePaths
 
 /// Single source of truth for every modal axis on the image-occlusion
-/// workspace: the text editor, the custom-fill editor, and the discard
-/// confirmation. Replaces the parallel `showTextEditor` / `showFillEditor` /
-/// `showDiscardConfirmation` flags and the five loose `pendingText*` vars
-/// that used to encode which editor was open and what it was editing.
+/// workspace: the text editor and the custom-fill editor.
 @CasePathable
 enum ImageOcclusionDestination {
     case textEditor(IOTextDraft)
     case fillEditor(IOFillDraft)
-    case discardConfirmation
 }
 
 /// In-flight text mask edit. `target` doubles as the sheet's identity so

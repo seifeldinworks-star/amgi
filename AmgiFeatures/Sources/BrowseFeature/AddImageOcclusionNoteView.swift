@@ -15,15 +15,13 @@ import AnkiKit
 // MARK: - AddImageOcclusionNoteView
 
 /// Add Image Occlusion container: owns the modal chrome, the photo picker
-/// selection, and the occlusion-editor cover, and drives an
-/// `AddImageOcclusionModel` for deck loading and the note write. The form is
+/// selection, and drives an `AddImageOcclusionModel` for deck loading and
+/// the note write. The form is
 /// `AddImageOcclusionContent`, bound to the model.
 struct AddImageOcclusionNoteView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: AddImageOcclusionModel
     @State private var selectedItem: PhotosPickerItem?
-    @State private var showOcclusionEditor = false
-    @State private var showDiscardConfirm = false
 
     let onSave: () -> Void
 
@@ -36,35 +34,14 @@ struct AddImageOcclusionNoteView: View {
         NavigationStack {
             AddImageOcclusionContent(
                 model: model,
-                selectedItem: $selectedItem,
-                onEditMasks: { showOcclusionEditor = true }
+                selectedItem: $selectedItem
             )
             .toolbarVisibility(.hidden, for: .tabBar)
             .navigationTitle(L("Image Occlusion"))
             .navigationBarTitleDisplayMode(.inline)
             .task { await model.loadDecks() }
-            .interactiveDismissDisabled(model.hasUnsavedChanges)
-            .confirmationDialog(
-                L("Discard this note?"),
-                isPresented: $showDiscardConfirm,
-                titleVisibility: .visible
-            ) {
-                Button(L("Discard"), role: .destructive) { dismiss() }
-                Button(L("Cancel"), role: .cancel) {}
-            } message: {
-                Text("The note hasn't been saved yet. Discarding loses the image and its masks.", bundle: .module)
-            }
+            .confirmsDiscardingChanges(model.hasUnsavedChanges, inSheet: true)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L("Cancel")) {
-                        if model.hasUnsavedChanges {
-                            showDiscardConfirm = true
-                        } else {
-                            dismiss()
-                        }
-                    }
-                    .amgiToolbarTextButton(tone: .neutral)
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Save")) {
                         Task {
@@ -74,23 +51,9 @@ struct AddImageOcclusionNoteView: View {
                             }
                         }
                     }
-                    .amgiToolbarTextButton()
                     .disabled(!model.canSave || model.isSaving)
                     .overlay {
                         if model.isSaving { ProgressView().scaleEffect(0.7) }
-                    }
-                }
-            }
-            .fullScreenCover(isPresented: $showOcclusionEditor) {
-                if let selectedImage = model.selectedImage {
-                    NavigationStack {
-                        ImageOcclusionWorkspaceView(
-                            title: L("Edit"),
-                            image: selectedImage,
-                            initialMasks: model.masks
-                        ) { updatedMasks in
-                            model.masks = updatedMasks
-                        }
                     }
                 }
             }
@@ -106,7 +69,6 @@ struct AddImageOcclusionNoteView: View {
 struct AddImageOcclusionContent: View {
     @Bindable var model: AddImageOcclusionModel
     @Binding var selectedItem: PhotosPickerItem?
-    let onEditMasks: () -> Void
 
     @Environment(\.palette) private var palette
 
@@ -153,43 +115,7 @@ struct AddImageOcclusionContent: View {
                 Text("Image", bundle: .module)
             }
 
-            if let uiImage = model.selectedImage {
-                Section {
-                    ImageOcclusionMaskSummaryCard(image: uiImage, masks: model.masks) {
-                        onEditMasks()
-                    }
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                    .listRowBackground(Color.clear)
-                } header: {
-                    Text("Masks", bundle: .module)
-                } footer: {
-                    Text("Tap and drag to draw a mask. Drag handles to resize.", bundle: .module)
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                }
-            }
-
-            Section(L("Content")) {
-                TextField(L("Header"), text: $model.header)
-                TextField(L("Extra info shown on the back"), text: $model.backExtra)
-            }
-
-            Section {
-                TextField(L("Tags"), text: $model.tagsText)
-            } header: {
-                Text("Tags", bundle: .module)
-            } footer: {
-                Text("Space-separated", bundle: .module)
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textSecondary)
-            }
-
-            if let err = model.errorMessage {
-                Section {
-                    Text(err)
-                        .amgiStatusText(.danger, font: .caption)
-                }
-            }
+            OcclusionFormSections(image: model.selectedImage, draft: $model.draft, errorMessage: model.errorMessage)
         }
         .scrollContentBackground(.hidden)
         .background(palette.background)
@@ -205,13 +131,12 @@ struct AddImageOcclusionContent: View {
     let model = AddImageOcclusionModel()
     model.decks = [.sample, .filtered]
     model.selectedDeckId = DeckInfo.sample.id
-    model.header = "Diagram of the heart"
-    model.tagsText = "anatomy biology"
+    model.draft.header = "Diagram of the heart"
+    model.draft.tagsText = "anatomy biology"
     return NavigationStack {
         AddImageOcclusionContent(
             model: model,
-            selectedItem: .constant(nil),
-            onEditMasks: {}
+            selectedItem: .constant(nil)
         )
         .navigationTitle("Image Occlusion")
         .navigationBarTitleDisplayMode(.inline)

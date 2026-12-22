@@ -13,80 +13,41 @@ import UI
 
 // MARK: - EditImageOcclusionNoteView
 
-/// Edit Image Occlusion container: owns the (optional) navigation wrapper,
-/// the toolbar, and the occlusion-editor cover, and drives an
+/// Edit Image Occlusion container: owns the toolbar and drives an
 /// `EditImageOcclusionModel` for the note fetch + update. The form is
 /// `EditImageOcclusionContent`, bound to the model.
 struct EditImageOcclusionNoteView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: EditImageOcclusionModel
-    @State private var showOcclusionEditor = false
 
     let onSave: () -> Void
-    let embedInNavigationStack: Bool
 
-    init(noteId: NoteID, onSave: @escaping () -> Void, embedInNavigationStack: Bool = true) {
+    init(noteId: NoteID, onSave: @escaping () -> Void) {
         _model = State(initialValue: EditImageOcclusionModel(noteId: noteId))
         self.onSave = onSave
-        self.embedInNavigationStack = embedInNavigationStack
     }
 
     var body: some View {
-        Group {
-            if embedInNavigationStack {
-                NavigationStack {
-                    editorBody
-                }
-            } else {
-                editorBody
-            }
-        }
-    }
-
-    private var editorBody: some View {
-        EditImageOcclusionContent(
-            model: model,
-            onEditMasks: { showOcclusionEditor = true }
-        )
-        .toolbarVisibility(.hidden, for: .tabBar)
-        .navigationTitle(L("Edit Image Occlusion"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if embedInNavigationStack, !model.hasUnsavedChanges {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L("Cancel")) { dismiss() }
-                        .amgiToolbarTextButton(tone: .neutral)
-                }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(L("Save")) {
-                    Task {
-                        if await model.save() {
-                            onSave()
-                            dismiss()
+        EditImageOcclusionContent(model: model)
+            .toolbarVisibility(.hidden, for: .tabBar)
+            .navigationTitle(L("Edit Image Occlusion"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("Save")) {
+                        Task {
+                            if await model.save() {
+                                onSave()
+                                dismiss()
+                            }
                         }
                     }
-                }
-                .amgiToolbarTextButton()
-                .disabled(!model.canSave)
-                .overlay { if model.isSaving { ProgressView().scaleEffect(0.7) } }
-            }
-        }
-        .fullScreenCover(isPresented: $showOcclusionEditor) {
-            if let uiImage = model.uiImage {
-                NavigationStack {
-                    ImageOcclusionWorkspaceView(
-                        title: L("Edit"),
-                        image: uiImage,
-                        initialMasks: model.masks
-                    ) { updatedMasks in
-                        model.masks = updatedMasks
-                    }
+                    .disabled(!model.canSave)
+                    .overlay { if model.isSaving { ProgressView().scaleEffect(0.7) } }
                 }
             }
-        }
-        .confirmsDiscardingChanges(model.hasUnsavedChanges)
-        .task { await model.loadNote() }
+            .confirmsDiscardingChanges(model.hasUnsavedChanges)
+            .task { await model.loadNote() }
     }
 }
 
@@ -97,7 +58,6 @@ struct EditImageOcclusionNoteView: View {
 /// owns no I/O, so it renders in a `#Preview` from a seeded model.
 struct EditImageOcclusionContent: View {
     @Bindable var model: EditImageOcclusionModel
-    let onEditMasks: () -> Void
 
     @Environment(\.palette) private var palette
 
@@ -119,43 +79,7 @@ struct EditImageOcclusionContent: View {
 
     private var form: some View {
         Form {
-            if let img = model.uiImage {
-                Section {
-                    ImageOcclusionMaskSummaryCard(image: img, masks: model.masks) {
-                        onEditMasks()
-                    }
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                    .listRowBackground(Color.clear)
-                } header: {
-                    Text("Masks", bundle: .module)
-                } footer: {
-                    Text("Tap and drag to draw a mask. Drag handles to resize.", bundle: .module)
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                }
-            }
-
-            Section(L("Content")) {
-                TextField(L("Header"), text: $model.header)
-                TextField(L("Extra info shown on the back"), text: $model.backExtra)
-            }
-
-            Section {
-                TextField(L("Tags"), text: $model.tagsText)
-            } header: {
-                Text("Tags", bundle: .module)
-            } footer: {
-                Text("Space-separated", bundle: .module)
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textSecondary)
-            }
-
-            if let err = model.saveError {
-                Section {
-                    Text(err)
-                        .amgiStatusText(.danger, font: .caption)
-                }
-            }
+            OcclusionFormSections(image: model.uiImage, draft: $model.draft, errorMessage: model.saveError)
         }
         .scrollContentBackground(.hidden)
         .background(palette.background)
@@ -170,11 +94,11 @@ struct EditImageOcclusionContent: View {
     // mask section stays hidden. Renders without a backend.
     let model = EditImageOcclusionModel(noteId: NoteID(1))
     model.isLoading = false
-    model.header = "Diagram of the heart"
-    model.backExtra = "The left ventricle pumps oxygenated blood to the body."
-    model.tagsText = "anatomy biology"
+    model.draft.header = "Diagram of the heart"
+    model.draft.backExtra = "The left ventricle pumps oxygenated blood to the body."
+    model.draft.tagsText = "anatomy biology"
     return NavigationStack {
-        EditImageOcclusionContent(model: model, onEditMasks: {})
+        EditImageOcclusionContent(model: model)
             .navigationTitle("Edit Image Occlusion")
             .navigationBarTitleDisplayMode(.inline)
     }

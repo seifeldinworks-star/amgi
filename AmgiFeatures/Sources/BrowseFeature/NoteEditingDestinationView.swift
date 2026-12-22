@@ -36,11 +36,7 @@ package struct NoteEditingDestinationView: View {
     private var destinationBody: some View {
         #if canImport(UIKit)
         if note.isImageOcclusionNote {
-            EditImageOcclusionNoteView(
-                noteId: note.id,
-                onSave: onSave,
-                embedInNavigationStack: false
-            )
+            EditImageOcclusionNoteView(noteId: note.id, onSave: onSave)
         } else {
             NoteEditorView(note: note, onSave: onSave)
         }

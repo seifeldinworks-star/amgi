@@ -23,32 +23,21 @@ import Theme
 @MainActor
 final class NoteEditorModel {
     var fieldNames: [String] = []
-    var fieldValues: [String] = []
-    var tags: String = ""
+    var draft = NoteDraft()
     var isSaving = false
     var saveError: String?
 
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
     @ObservationIgnored @Dependency(\.notetypesService) private var notetypesService
     @ObservationIgnored private let note: NoteRecord
-    @ObservationIgnored private var savedFieldValues: [String] = []
-    @ObservationIgnored private var savedTags: String = ""
+    @ObservationIgnored private var saved = NoteDraft()
 
     var hasUnsavedChanges: Bool {
-        fieldValues != savedFieldValues || tags != savedTags
+        draft != saved
     }
 
     init(note: NoteRecord) {
         self.note = note
-    }
-
-    /// Positional projection into `fieldValues`, read through `@Bindable` as
-    /// `$model[fieldAt: index]`. A subscript rather than a
-    /// `Binding(get:set:)`-returning method so the field editors get a stable
-    /// binding instead of a freshly-allocated closure pair on every body pass.
-    subscript(fieldAt index: Int) -> String {
-        get { index < fieldValues.count ? fieldValues[index] : "" }
-        set { if index < fieldValues.count { fieldValues[index] = newValue } }
     }
 
     func loadNote() async {
@@ -61,11 +50,12 @@ final class NoteEditorModel {
             Log.browse.error("Error loading notetype: \(error)")
         }
 
-        fieldValues = note.fields
-        while fieldValues.count < fieldNames.count { fieldValues.append("") }
-        tags = note.tags.trimmingCharacters(in: .whitespaces)
-        savedFieldValues = fieldValues
-        savedTags = tags
+        let missing = max(0, fieldNames.count - note.fields.count)
+        draft = NoteDraft(
+            fields: note.fields + Array(repeating: "", count: missing),
+            tags: note.tags.trimmingCharacters(in: .whitespaces)
+        )
+        saved = draft
     }
 
     /// Persist the edited fields/tags. Returns whether the write succeeded;
@@ -75,14 +65,14 @@ final class NoteEditorModel {
         saveError = nil
         defer { isSaving = false }
 
+        let submitted = draft
         var updatedNote = note
-        updatedNote.fields = fieldValues
-        updatedNote.tags = " \(tags) "
-        let submitted = (fieldValues, tags)
+        updatedNote.fields = submitted.fields
+        updatedNote.tags = " \(submitted.tags) "
 
         do {
             try await noteClient.save(updatedNote)
-            (savedFieldValues, savedTags) = submitted
+            saved = submitted
             Task { await WordSpotlightController.shared.refresh() }
             return true
         } catch {

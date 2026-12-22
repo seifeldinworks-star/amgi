@@ -120,7 +120,7 @@ struct LongCardTests {
             id: NoteID(1), guid: "g", mid: NotetypeID(1), mod: 0, fields: []
         ))
         model.fieldNames = ["Front", "Back"]
-        model.fieldValues = [String(repeating: "A long line in a note<br>", count: 100) + "Last line", ""]
+        model.draft.fields = [String(repeating: "A long line in a note<br>", count: 100) + "Last line", ""]
         let host = UIHostingController(rootView: NoteEditorContent(model: model))
         let window = try show(host)
         defer { window.isHidden = true }
@@ -142,7 +142,7 @@ struct LongCardTests {
         field.selectedRange = NSRange(location: field.text.utf16.count, length: 0)
         field.scrollRangeToVisible(field.selectedRange)
         field.insertText(" edited")
-        #expect(model.fieldValues.first?.hasSuffix("Last line edited") == true)
+        #expect(model.draft.fields.first?.hasSuffix("Last line edited") == true)
         while field.contentOffset.y <= 0 {
             try #require(ContinuousClock.now < deadline)
             try await Task.sleep(for: .milliseconds(50))

@@ -47,6 +47,26 @@ struct IOMaskSerializationTests {
         #expect(parseMasks(from: IOMask.occlusionText(for: masks)) == masks)
     }
 
+    @Test("every shape survives a save and reload", arguments: [
+        IOMask.rect(left: 0.1, top: 0.2, width: 0.3, height: 0.4, extras: ["angle": "45", "oi": "1"]),
+        .ellipse(left: 0.1, top: 0.2, rx: 0.15, ry: 0.25, extras: ["fill": "FF8E8ECC"]),
+        .polygon(points: [CGPoint(x: 0.1, y: 0.1), CGPoint(x: 0.5, y: 0.2), CGPoint(x: 0.3, y: 0.7)], extras: [:]),
+        .text(left: 0.1, top: 0.2, text: "Aorta", scale: 1.5, fontSize: 0.05, extras: ["fill": "000000FF"]),
+    ])
+    func shapesRoundTrip(shape: IOMask) {
+        let mask = shape.applyingSerializationOrdinal(2)
+        #expect(parseMasks(from: IOMask.occlusionText(for: [mask, rect(1)])).last == rect(1))
+        #expect(parseMasks(from: mask.occlusionText(ordinal: 2)) == [mask])
+    }
+
+    @Test("a moved mask stops at the edge of the image")
+    func movesStayOnTheImage() {
+        let image = CGRect(x: 100, y: 100, width: 200, height: 200)
+        #expect(rect().moved(by: CGPoint(x: -500, y: 0), in: image)
+            == .rect(left: 0, top: 0.2, width: 0.3, height: 0.4, extras: [:]))
+        #expect(rect().moved(by: CGPoint(x: 1, y: 1), in: .zero) == nil)
+    }
+
     @Test("a drag that starts outside the image covers only the part inside it")
     func dragIsClippedToTheImage() throws {
         let canvas = OcclusionCanvasUIView(image: UIImage())

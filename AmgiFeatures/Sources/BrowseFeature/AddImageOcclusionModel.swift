@@ -17,8 +17,7 @@ import Theme
 import UIKit
 
 /// Data state + load/save logic for the Add Image Occlusion form. The View
-/// owns the modal chrome, the photo picker selection, and the occlusion
-/// editor cover; the model owns deck loading, image ingestion, and the note
+/// owns the modal chrome and the photo picker selection; the model owns deck loading, image ingestion, and the note
 /// write so the form stays testable and the View stays thin.
 @Observable
 @MainActor
@@ -26,10 +25,7 @@ final class AddImageOcclusionModel {
     var decks: [DeckInfo] = []
     var selectedDeckId: DeckID
     var selectedImage: UIImage?
-    var masks: [IOMask] = []
-    var header: String = ""
-    var backExtra: String = ""
-    var tagsText: String = ""
+    var draft = OcclusionDraft()
     var isSaving = false
     var errorMessage: String?
     var imageURL: URL?
@@ -47,12 +43,11 @@ final class AddImageOcclusionModel {
     /// In Anki's IO notetype, occlusions are the first required field; header
     /// is a later optional field.
     var canSave: Bool {
-        selectedDeckId.rawValue != 0 && selectedImage != nil && imageURL != nil && IOMask.makesCards(masks)
+        selectedDeckId.rawValue != 0 && selectedImage != nil && imageURL != nil && draft.makesCards
     }
 
     var hasUnsavedChanges: Bool {
-        selectedImage != nil || !masks.isEmpty
-            || !header.isEmpty || !backExtra.isEmpty || !tagsText.isEmpty
+        selectedImage != nil || draft != OcclusionDraft()
     }
 
     func loadDecks() async {
@@ -98,7 +93,7 @@ final class AddImageOcclusionModel {
             errorMessage = L("Couldn't load this image. Choose another one.")
             return
         }
-        masks = []
+        draft.masks = []
         selectedImage = image
         imageURL = url
     }
@@ -126,7 +121,7 @@ final class AddImageOcclusionModel {
             errorMessage = L("Image is missing.")
             return false
         }
-        guard IOMask.makesCards(masks) else {
+        guard draft.makesCards else {
             errorMessage = L("Add at least one mask before saving.")
             return false
         }
@@ -134,11 +129,10 @@ final class AddImageOcclusionModel {
         errorMessage = nil
         defer { isSaving = false }
 
-        let occlusions = IOMask.occlusionText(for: masks)
-        let tags = tagsText.split(separator: " ").map(String.init).filter { !$0.isEmpty }
-
         do {
-            try await client.addNote(url, occlusions, header, backExtra, tags, selectedDeckId, NotetypeID(0))
+            try await client.addNote(
+                url, draft.occlusions, draft.header, draft.backExtra, draft.tags, selectedDeckId, NotetypeID(0)
+            )
             return true
         } catch {
             errorMessage = error.localizedDescription

@@ -8,6 +8,7 @@
 package import SwiftUI
 package import AnkiKit
 import Theme
+import UI
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -18,7 +19,6 @@ import UIKit
 package struct AddNoteView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: AddNoteModel
-    @State private var showDiscardConfirm = false
     @Environment(\.scenePhase) private var scenePhase
     #if canImport(UIKit)
     @State private var recorder = VoiceRecorder()
@@ -40,34 +40,10 @@ package struct AddNoteView: View {
             content
                 .navigationTitle(L("Add Note"))
                 .navigationBarTitleDisplayMode(.inline)
-                .interactiveDismissDisabled(model.hasUnsavedChanges || recordingActive || model.isSaving)
-                .confirmationDialog(
-                    L("Discard this note?"),
-                    isPresented: $showDiscardConfirm,
-                    titleVisibility: .visible
-                ) {
-                    Button(L("Discard"), role: .destructive) {
-                        #if canImport(UIKit)
-                        recorder.cancel()
-                        #endif
-                        model.discardAudio()
-                        dismiss()
-                    }
-                    Button(L("Cancel"), role: .cancel) {}
-                } message: {
-                    Text("The note hasn't been added yet. Discarding loses your text and recordings.", bundle: .module)
-                }
+                .confirmsDiscardingChanges(
+                    model.hasUnsavedChanges || recordingActive, inSheet: true, isBusy: model.isSaving
+                )
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(L("Cancel")) {
-                            if model.hasUnsavedChanges || recordingActive {
-                                showDiscardConfirm = true
-                            } else {
-                                dismiss()
-                            }
-                        }
-                        .disabled(model.isSaving)
-                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button(L("Add")) {
                             finishRecording()
@@ -172,7 +148,6 @@ extension AddNoteView {
 /// tags field. Bound to an `AddNoteModel`; owns no I/O of its own, so it
 /// renders in a `#Preview` from a seeded model.
 struct AddNoteContent: View {
-    @Environment(\.palette) private var palette
     @Bindable var model: AddNoteModel
     #if canImport(UIKit)
     var recorder: VoiceRecorder? = nil
@@ -200,56 +175,32 @@ struct AddNoteContent: View {
                 }
             }
 
-            Section(L("Fields")) {
-                ForEach(Array(model.fieldNames.enumerated()), id: \.element) { index, name in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(name)
-                                .amgiFont(.caption)
-                                .foregroundStyle(palette.textSecondary)
-                            Spacer()
-                            #if canImport(UIKit)
-                            if let recorder {
-                                NoteVoiceRecordButton(recorder: recorder, fieldIndex: index) { url in
-                                    model.attachAudio(url, toField: index)
-                                }
-                                .disabled(model.isSaving)
+            NoteDraftSections(fieldNames: model.fieldNames, draft: $model.draft, errorMessage: model.errorMessage) { index in
+                #if canImport(UIKit)
+                if let recorder {
+                    NoteVoiceRecordButton(recorder: recorder, fieldIndex: index) { url in
+                        model.attachAudio(url, toField: index)
+                    }
+                    .disabled(model.isSaving)
+                }
+                #endif
+            } clips: { index in
+                #if canImport(UIKit)
+                if let recorder, model.fieldAudio.indices.contains(index) {
+                    ForEach(Array(model.fieldAudio[index].enumerated()), id: \.element) { clipIndex, url in
+                        NoteVoiceClipRow(
+                            title: L("Recording \(clipIndex + 1)"),
+                            isPlaying: recorder.playingURL == url,
+                            onPlay: { recorder.togglePlayback(url) },
+                            onDelete: {
+                                if recorder.playingURL == url { recorder.stopPlayback() }
+                                model.removeAudio(url, fromField: index)
                             }
-                            #endif
-                        }
-                        RichNoteFieldEditor(htmlText: $model[fieldAt: index])
-                        #if canImport(UIKit)
-                        if let recorder, model.fieldAudio.indices.contains(index) {
-                            ForEach(Array(model.fieldAudio[index].enumerated()), id: \.element) { clipIndex, url in
-                                NoteVoiceClipRow(
-                                    title: L("Recording \(clipIndex + 1)"),
-                                    isPlaying: recorder.playingURL == url,
-                                    onPlay: { recorder.togglePlayback(url) },
-                                    onDelete: {
-                                        if recorder.playingURL == url { recorder.stopPlayback() }
-                                        model.removeAudio(url, fromField: index)
-                                    }
-                                )
-                                .disabled(model.isSaving || recorder.isRecording || recorder.isStarting)
-                            }
-                        }
-                        #endif
+                        )
+                        .disabled(model.isSaving || recorder.isRecording || recorder.isStarting)
                     }
                 }
-            }
-
-            Section(L("Tags")) {
-                TextField(L("Tags (space-separated)"), text: $model.tags)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-            }
-
-            if let errorMessage = model.errorMessage {
-                Section {
-                    Text(errorMessage)
-                        .foregroundStyle(palette.danger)
-                        .amgiFont(.caption)
-                }
+                #endif
             }
         }
         .amgiScreenBackground()
@@ -269,8 +220,7 @@ struct AddNoteContent: View {
     model.notetypeNames = [(NotetypeID(1), "Basic"), (NotetypeID(2), "Cloze")]
     model.selectedNotetypeId = NotetypeID(1)
     model.fieldNames = ["Front", "Back"]
-    model.fieldValues = ["안녕하세요", "Hello"]
-    model.tags = "vocab korean"
+    model.draft = NoteDraft(fields: ["안녕하세요", "Hello"], tags: "vocab korean")
     return NavigationStack {
         AddNoteContent(model: model)
             .navigationTitle("Add Note")

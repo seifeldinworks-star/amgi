@@ -8,38 +8,18 @@
 package import SwiftUI
 import Theme
 import AnkiClients
-package import AnkiKit
 import Dependencies
 import SwiftUINavigation
 
-/// View for managing tags in the collection.
-/// When `targetNoteIDs` is non-empty the view acts as a "apply / remove tag"
-/// picker for the selected notes.  When empty it is a collection-level tag
-/// manager.
+/// The tags of the collection: create, rename, delete and clean up.
 @MainActor
 package struct TagsView: View {
-    let targetNoteIDs: [NoteID]
-    /// Controls behaviour when `targetNoteIDs` is non-empty.
-    /// `.addToNotes` — tapping a tag immediately adds it to all selected notes.
-    /// `.removeFromNotes` — tapping a tag immediately removes it from all selected notes.
-    /// `.manage` (default) — tapping a tag shows a confirmation dialog.
-    let noteMode: NoteMode
-
-    package enum NoteMode { case manage, addToNotes, removeFromNotes }
-
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
 
     @State private var model = TagsModel()
     @State private var destination: TagsDestination?
 
-    package init(targetNoteIDs: [NoteID] = [], noteMode: NoteMode = .manage) {
-        self.targetNoteIDs = targetNoteIDs
-        self.noteMode = noteMode
-    }
-
-    // Whether this view is in "apply tags to notes" mode
-    private var isNoteMode: Bool { !targetNoteIDs.isEmpty }
+    package init() {}
 
     package var body: some View {
         presenting(chrome)
@@ -51,22 +31,20 @@ package struct TagsView: View {
     private var chrome: some View {
         stateContent
             .background(palette.background)
-            .navigationTitle(navigationTitle)
+            .navigationTitle(L("Tags"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button(L("Add Tag"), systemImage: "plus") { destination = .addTag("") }
                 }
-                if !isNoteMode {
-                    ToolbarItem(placement: .primaryAction) {
-                        Menu {
-                            Button(L("Clear Unused Tags"), systemImage: "sparkles") {
-                                Task { await model.clearUnusedTags() }
-                            }
-                            .disabled(model.isDeleting)
-                        } label: {
-                            Label(L("More"), systemImage: "ellipsis")
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button(L("Clear Unused Tags"), systemImage: "sparkles") {
+                            Task { await model.clearUnusedTags() }
                         }
+                        .disabled(model.isDeleting)
+                    } label: {
+                        Label(L("More"), systemImage: "ellipsis")
                     }
                 }
             }
@@ -95,22 +73,10 @@ package struct TagsView: View {
             ContentUnavailableView(
                 L("No Tags"),
                 systemImage: "tag.slash",
-                description: Text(isNoteMode
-                    ? "These notes don't have any tags."
-                    : "Your collection has no tags yet.", bundle: .module)
+                description: Text("Your collection has no tags yet.", bundle: .module)
             )
         } else {
             tagListContent
-        }
-    }
-
-    // MARK: - Computed
-
-    private var navigationTitle: String {
-        switch noteMode {
-        case .addToNotes: return L("Add Tag")
-        case .removeFromNotes: return L("Remove Tag")
-        case .manage: return isNoteMode ? L("Tags on Notes") : L("Tags")
         }
     }
 
@@ -118,15 +84,7 @@ package struct TagsView: View {
 
     private var tagListContent: some View {
         List {
-            if isNoteMode {
-                Section {
-                    Label(L("Tap a tag to act on \(targetNoteIDs.count) selected notes"), systemImage: "doc.text")
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                }
-            }
-
-            Section(isNoteMode ? L("Available Tags") : L("All Tags")) {
+            Section(L("All Tags")) {
                 ForEach(model.allTags, id: \.self) { tag in
                     tagRow(tag)
                 }
@@ -179,20 +137,6 @@ package struct TagsView: View {
             } message: {
                 Text(model.errorMessage ?? L("An unknown error occurred."))
             }
-            .confirmationDialog(
-                pendingNoteActionTag ?? "",
-                isPresented: Binding($destination.noteAction),
-                titleVisibility: .visible,
-                presenting: pendingNoteActionTag
-            ) { tag in
-                Button(L("Apply to \(targetNoteIDs.count) notes")) {
-                    Task { await applyTag(tag) }
-                }
-                Button(L("Remove from \(targetNoteIDs.count) notes"), role: .destructive) {
-                    Task { await removeTagFromSelectedNotes(tag) }
-                }
-                Button(L("Cancel"), role: .cancel) {}
-            }
     }
 
     private var pendingDeleteTag: String? {
@@ -202,11 +146,6 @@ package struct TagsView: View {
 
     private var pendingRename: TagRename? {
         if case .renameTag(let rename) = destination { return rename }
-        return nil
-    }
-
-    private var pendingNoteActionTag: String? {
-        if case .noteAction(let tag) = destination { return tag }
         return nil
     }
 
@@ -233,20 +172,13 @@ package struct TagsView: View {
     private var addTagSheet: some View {
         NavigationStack {
             Form {
-                if isNoteMode {
-                    Section(L("Selected Notes")) {
-                        Text("The new tag will be applied to \(targetNoteIDs.count) selected notes.", bundle: .module)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
-                    }
-                }
                 Section(L("Tag Name")) {
                     TextField(L("e.g. anatomy::heart"), text: newTagNameBinding)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                 }
                 Section {
-                    Button(isNoteMode ? L("Create & Apply") : L("Create Tag")) {
+                    Button(L("Create Tag")) {
                         Task { await createTag() }
                     }
                 }
@@ -262,70 +194,43 @@ package struct TagsView: View {
             }
         }
     }
-
-    // MARK: - Actions
 }
 
 private extension TagsView {
     @ViewBuilder
     func tagRow(_ tag: String) -> some View {
-        Button {
-            if isNoteMode {
-                switch noteMode {
-                case .addToNotes:
-                    Task { await applyTag(tag) }
-                case .removeFromNotes:
-                    Task { await removeTagFromSelectedNotes(tag) }
-                case .manage:
-                    destination = .noteAction(tag)
-                }
+        Menu {
+            Button(L("Rename"), systemImage: "pencil") {
+                destination = .renameTag(TagRename(original: tag))
+            }
+            Button(L("Delete"), systemImage: "trash", role: .destructive) {
+                destination = .deleteTag(tag)
             }
         } label: {
             HStack {
                 Label(tag, systemImage: "tag.fill")
                     .foregroundStyle(palette.accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if model.isApplying && pendingNoteActionTag == tag {
-                    ProgressView()
-                        .scaleEffect(0.8)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textTertiary)
-                }
+                Image(systemName: "ellipsis")
+                    .amgiFont(.caption)
+                    .foregroundStyle(palette.textTertiary)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressScale)
         .swipeActions(edge: .trailing) {
-            if isNoteMode {
-                Button {
-                    Task { await removeTagFromSelectedNotes(tag) }
-                } label: {
-                    Label(L("Remove"), systemImage: "tag.slash")
-                }
-                .tint(palette.warning)
-
-                Button {
-                    Task { await applyTag(tag) }
-                } label: {
-                    Label(L("Apply"), systemImage: "tag")
-                }
-                .tint(palette.accent)
-            } else {
-                Button(role: .destructive) {
-                    destination = .deleteTag(tag)
-                } label: {
-                    Label(L("Delete"), systemImage: "trash")
-                }
-
-                Button {
-                    destination = .renameTag(TagRename(original: tag))
-                } label: {
-                    Label(L("Rename"), systemImage: "pencil")
-                }
-                .tint(palette.accent)
+            Button(role: .destructive) {
+                destination = .deleteTag(tag)
+            } label: {
+                Label(L("Delete"), systemImage: "trash")
             }
+
+            Button {
+                destination = .renameTag(TagRename(original: tag))
+            } label: {
+                Label(L("Rename"), systemImage: "pencil")
+            }
+            .tint(palette.accent)
         }
     }
 
@@ -339,19 +244,9 @@ private extension TagsView {
     func createTag() async {
         let name = newTagNameBinding.wrappedValue.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { return }
-        if await model.createTag(name: name, targetNoteIDs: targetNoteIDs) {
+        if await model.createTag(name: name) {
             destination = nil
         }
-    }
-
-    func applyTag(_ tag: String) async {
-        await model.applyTag(tag, targetNoteIDs: targetNoteIDs)
-        destination = nil
-    }
-
-    func removeTagFromSelectedNotes(_ tag: String) async {
-        await model.removeTagFromNotes(tag, targetNoteIDs: targetNoteIDs)
-        destination = nil
     }
 
     func deleteTag(_ tag: String) async {
@@ -378,14 +273,4 @@ private extension TagsView {
     .preferredColorScheme(.dark)
 }
 
-#Preview("Note mode") {
-    let _ = prepareDependencies {
-        $0.tagClient.getAllTags = { ["anatomy", "grammar", "n5", "vocab"] }
-    }
-    return NavigationStack {
-        TagsView(targetNoteIDs: [NoteID(1), NoteID(2), NoteID(3)])
-    }
-    .environment(\.palette, .vividDark)
-    .preferredColorScheme(.dark)
-}
 #endif

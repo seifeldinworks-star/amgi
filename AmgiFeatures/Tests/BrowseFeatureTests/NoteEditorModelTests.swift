@@ -38,7 +38,7 @@ struct NoteEditorModelTests {
     func unsavedChanges() async {
         let model = await model { _ in throw CocoaError(.fileWriteOutOfSpace) }
         #expect(!model.hasUnsavedChanges)
-        model.tags = "heart vessels"
+        model.draft.tags = "heart vessels"
         #expect(model.hasUnsavedChanges)
         #expect(await model.save() == false)
         #expect(model.saveError != nil)

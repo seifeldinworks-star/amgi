@@ -26,7 +26,6 @@ enum DeckConfigAlert {
 
 /// What the user was doing that would lose the unsaved changes.
 enum DiscardingStep {
-    case close
     case selectPreset(DeckConfig)
     case addPreset
 }

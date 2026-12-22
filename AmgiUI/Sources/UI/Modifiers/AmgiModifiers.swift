@@ -64,13 +64,6 @@ public enum AmgiStatusTone {
         case .neutral:  return palette.textSecondary
         }
     }
-
-    fileprivate func toolbarForegroundColor(_ palette: Palette) -> Color {
-        switch self {
-        case .neutral: return palette.textPrimary
-        default:       return foregroundColor(palette)
-        }
-    }
 }
 
 // MARK: - Status Message (centered Label + caption, used for empty states)
@@ -115,10 +108,6 @@ extension View {
         modifier(AmgiToolbarIconButtonModifier(size: size))
     }
 
-    public func amgiToolbarTextButton(tone: AmgiStatusTone = .accent) -> some View {
-        modifier(AmgiToolbarTextButtonModifier(tone: tone))
-    }
-
     public func amgiCapsuleControl(horizontalPadding: CGFloat = AmgiSpacing.sm, verticalPadding: CGFloat = AmgiSpacing.sm) -> some View {
         modifier(AmgiCapsuleControlModifier(horizontalPadding: horizontalPadding, verticalPadding: verticalPadding))
     }
@@ -141,16 +130,6 @@ private struct AmgiToolbarIconButtonModifier: ViewModifier {
                     .stroke(palette.border.opacity(0.28), lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
-    }
-}
-
-private struct AmgiToolbarTextButtonModifier: ViewModifier {
-    @Environment(\.palette) private var palette
-    let tone: AmgiStatusTone
-    func body(content: Content) -> some View {
-        content
-            .tint(tone.toolbarForegroundColor(palette))
-            .foregroundStyle(tone.toolbarForegroundColor(palette))
     }
 }
 
