@@ -30,6 +30,7 @@ private extension NoteSortOrder {
 /// Rendering is delegated to `BrowseContent`; the model owns all I/O so the
 /// View is thin presentation wiring with no direct engine access.
 package struct BrowseView: View {
+    @Environment(\.palette) private var palette
     @State private var model: BrowseModel
     @State private var selectionState = BrowseSelectionState()
     @State private var destination: BrowseDestination?
@@ -190,6 +191,7 @@ package struct BrowseView: View {
                 } label: {
                     Label(L("Add"), systemImage: "plus")
                 }
+                .tint(palette.textPrimary)
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -223,6 +225,7 @@ package struct BrowseView: View {
                 } label: {
                     Label(L("More"), systemImage: "ellipsis")
                 }
+                .tint(palette.textPrimary)
             }
         }
     }

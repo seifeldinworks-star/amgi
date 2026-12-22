@@ -20,6 +20,7 @@ package struct DeckListView: View {
     private let onSwitchProfile: (AmgiAccount) async -> Void
     private let onSync: () -> Void
     private let onImport: () -> Void
+    @Environment(\.palette) private var palette
     @Dependency(\.collectionStore) private var store
     @State private var model: DeckListModel
     @State private var showCreateSheet = false
@@ -99,12 +100,14 @@ package struct DeckListView: View {
         ToolbarItem(placement: .primaryAction) {
             Button(L("Sync"), systemImage: "arrow.triangle.2.circlepath", action: onSync)
                 .keyboardShortcut("r", modifiers: .command)
+                .tint(palette.textPrimary)
         }
         ToolbarItem(placement: .primaryAction) {
             Button(L("New Deck"), systemImage: "plus") {
                 showCreateSheet = true
             }
             .keyboardShortcut("n", modifiers: .command)
+            .tint(palette.textPrimary)
         }
         ToolbarItem(placement: .primaryAction) {
             Menu {
@@ -121,6 +124,7 @@ package struct DeckListView: View {
             } label: {
                 Label(L("More"), systemImage: "ellipsis")
             }
+            .tint(palette.textPrimary)
         }
     }
 

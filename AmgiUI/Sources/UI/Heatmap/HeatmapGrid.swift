@@ -102,6 +102,11 @@ public struct HeatmapGrid: Equatable, Sendable {
 
             let month = cal.component(.month, from: first.date)
             let label = month == lastMonth ? nil : monthFormatter.string(from: first.date)
+            // The first column can be the tail of a month: its label would sit
+            // under the next one.
+            if label != nil, weeks.count < 3, let first = weeks.first {
+                weeks[0] = HeatmapWeek(days: first.days, monthLabel: nil)
+            }
             lastMonth = month
             weeks.append(HeatmapWeek(days: days, monthLabel: label))
 

@@ -96,6 +96,25 @@ import Testing
         #expect(decks.topLevelCounts == .zero)
     }
 
+    // MARK: - decksWithOwnCardsDue
+
+    @Test func decksWithOwnCardsDue_lists_each_card_once() {
+        func due(_ count: Int) -> DeckCounts { DeckCounts(newCount: 0, learnCount: 0, reviewCount: count) }
+        let leafA = makeNode(id: 3, name: "MSK", fullName: "Top::Step 2::MSK", counts: due(20))
+        let leafB = makeNode(id: 4, name: "Cardio", fullName: "Top::Step 2::Cardio", counts: due(5))
+        let done = makeNode(id: 5, name: "Neuro", fullName: "Top::Step 2::Neuro")
+        let mid = makeNode(id: 2, name: "Step 2", fullName: "Top::Step 2", counts: due(25), children: [leafA, leafB, done])
+        let ownCards = makeNode(id: 1, name: "Top", counts: due(30), children: [mid])
+        let limited = makeNode(
+            id: 6, name: "Limited",
+            children: [makeNode(id: 7, name: "Child", fullName: "Limited::Child", counts: due(9))]
+        )
+
+        let listed = [ownCards, limited].decksWithOwnCardsDue()
+
+        #expect(listed.map(\.name) == ["Top", "Top::Step 2::MSK", "Top::Step 2::Cardio"])
+    }
+
     // MARK: - sortedByName
 
     @Test func array_sortedByName_returns_DeckInfo_sorted() {

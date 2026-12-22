@@ -28,11 +28,4 @@ struct AmgiCardTests {
             Text("hello")
         }
     }
-
-    @MainActor
-    @Test func cardWithGradientBackgroundBuilds() {
-        _ = AmgiCard(background: .gradient(start: .blue, end: .purple)) {
-            Text("hello")
-        }
-    }
 }

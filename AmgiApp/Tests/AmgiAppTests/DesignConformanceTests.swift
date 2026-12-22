@@ -55,7 +55,6 @@ struct DesignConformanceTests {
         "UI/Library/DeckListRowView.swift": ("Deck badge and preview", [.role: 1, .fixedText: 1]),
         "UI/Modifiers/AmgiModifiers.swift": ("Shared shadow implementation", [.shadow: 1]),
         "UI/Study/StudyDeckRow.swift": ("Deck badge", [.fixedText: 1]),
-        "UI/Study/StudyDueRing.swift": ("Preview background", [.color: 1]),
     ]
 
     private static func relativePath(_ file: URL, under root: URL) throws -> String {

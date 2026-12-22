@@ -81,11 +81,10 @@ struct SettingsToggleRow: View {
 
     let title: String
     let systemImage: String
-    let tone: SettingsTone
     @Binding var isOn: Bool
 
     var body: some View {
-        SettingsRowLayout(title: title, systemImage: systemImage, tone: tone) {
+        SettingsRowLayout(title: title, systemImage: systemImage) {
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
                 .tint(palette.positive)
@@ -100,7 +99,6 @@ struct SettingsPickerRow<Value: Hashable, Options: View>: View {
 
     let title: String
     let systemImage: String
-    let tone: SettingsTone
     @Binding var selection: Value
     @ViewBuilder let options: () -> Options
 
@@ -111,7 +109,7 @@ struct SettingsPickerRow<Value: Hashable, Options: View>: View {
                 .pickerStyle(.inline)
         } label: {
             SettingsRowLayout(
-                title: title, systemImage: systemImage, tone: tone, flexibleAccessory: true
+                title: title, systemImage: systemImage, flexibleAccessory: true
             ) {
                 HStack(spacing: AmgiSpacing.sm) {
                     Group(subviews: options()) { choices in
@@ -134,9 +132,8 @@ struct SettingsPickerRow<Value: Hashable, Options: View>: View {
     }
 }
 
-/// A row that performs an action rather than navigating. `tone` tints the
-/// tile; `isDestructive` also tints the title, so the warning doesn't rest
-/// on colour in the icon alone.
+/// A row that performs an action rather than navigating. `isDestructive`
+/// tints the symbol and the title.
 struct SettingsButtonRow: View {
     @Environment(\.palette) private var palette
     // Explicit foreground colours mean a disabled Button no longer greys
@@ -145,7 +142,6 @@ struct SettingsButtonRow: View {
 
     let title: String
     let systemImage: String
-    let tone: SettingsTone
     var isDestructive: Bool = false
     var isBusy: Bool = false
     let action: () -> Void
@@ -153,7 +149,7 @@ struct SettingsButtonRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: AmgiSpacing.md) {
-                SettingsIconTile(systemImage: systemImage, tone: tone)
+                SettingsIcon(systemImage: systemImage, isDestructive: isDestructive)
                 Text(title)
                     .amgiFont(.body)
                     .foregroundStyle(isDestructive ? palette.danger : palette.textPrimary)
@@ -177,14 +173,13 @@ struct SettingsStepperRow<Value: Strideable>: View {
 
     let title: String
     let systemImage: String
-    let tone: SettingsTone
     @Binding var value: Value
     let range: ClosedRange<Value>
     let step: Value.Stride
     let format: (Value) -> String
 
     var body: some View {
-        SettingsRowLayout(title: title, systemImage: systemImage, tone: tone) {
+        SettingsRowLayout(title: title, systemImage: systemImage) {
             HStack(spacing: AmgiSpacing.sm) {
                 // `fixedSize` is load-bearing: without it the value loses the
                 // width fight with the stepper and wraps mid-word ("17p / t").
@@ -211,13 +206,12 @@ struct SettingsValueRow: View {
     let title: String
     let value: String
     let systemImage: String
-    let tone: SettingsTone
     /// URLs and paths read better clipped in the middle than at the tail.
     var truncation: Text.TruncationMode = .tail
     var isMuted: Bool = false
 
     var body: some View {
-        SettingsRowLayout(title: title, systemImage: systemImage, tone: tone) {
+        SettingsRowLayout(title: title, systemImage: systemImage) {
             Text(value)
                 .amgiFont(.body)
                 .foregroundStyle(isMuted ? palette.textTertiary : palette.textSecondary)
@@ -231,7 +225,7 @@ struct SettingsValueRow: View {
 
 // MARK: - Shared layout
 
-/// Tile, title, trailing accessory — the row geometry every non-navigating
+/// Symbol, title, trailing accessory — the row geometry every non-navigating
 /// row shares with `SettingsRowLink` (44pt minimum, 16pt gutters, 12pt
 /// icon column).
 private struct SettingsRowLayout<Accessory: View>: View {
@@ -239,13 +233,12 @@ private struct SettingsRowLayout<Accessory: View>: View {
 
     let title: String
     let systemImage: String
-    let tone: SettingsTone
     var flexibleAccessory = false
     @ViewBuilder let accessory: () -> Accessory
 
     var body: some View {
         HStack(spacing: AmgiSpacing.md) {
-            SettingsIconTile(systemImage: systemImage, tone: tone)
+            SettingsIcon(systemImage: systemImage)
             Text(title)
                 .amgiFont(.body)
                 .foregroundStyle(palette.textPrimary)

@@ -17,13 +17,11 @@ public enum AmgiCardBackground: Sendable {
     case surface
     case surfaceElevated
     case solid(Color)
-    case gradient(start: Color, end: Color, angle: Angle = .degrees(135))
 }
 
 /// Atomic rounded panel used by every "card" surface in Amgi.
 /// Owns background fill, corner radius, hairline edge, and content insets.
-/// Higher-level shapes (`AmgiHeroSummary`, future tile / streak cards)
-/// compose this primitive — they don't reimplement the chrome.
+/// Higher-level cards compose this primitive — they don't reimplement the chrome.
 public struct AmgiCard<Content: View>: View {
     public let background: AmgiCardBackground
     public let cornerRadius: CGFloat
@@ -67,30 +65,6 @@ public struct AmgiCard<Content: View>: View {
             palette.surfaceElevated
         case .solid(let color):
             color
-        case .gradient(let start, let end, let angle):
-            LinearGradient(
-                colors: [start, end],
-                startPoint: gradientStart(angle: angle),
-                endPoint: gradientEnd(angle: angle)
-            )
         }
-    }
-
-    // Trigonometric convention (NOT CSS):
-    // - 0°   → gradient runs leftward (start at right, end at left)
-    // - 90°  → gradient runs upward (start at bottom, end at top)
-    // - 135° → gradient runs top-right → bottom-left (Amgi default)
-    // - 180° → gradient runs rightward (start at left, end at right)
-    // This differs from CSS `linear-gradient(135deg, …)` which goes
-    // top-left → bottom-right. If you're translating a CSS value, flip
-    // the sign or rotate by 180°.
-    private func gradientStart(angle: Angle) -> UnitPoint {
-        let r = angle.radians
-        return UnitPoint(x: 0.5 - 0.5 * cos(r), y: 0.5 - 0.5 * sin(r))
-    }
-
-    private func gradientEnd(angle: Angle) -> UnitPoint {
-        let r = angle.radians
-        return UnitPoint(x: 0.5 + 0.5 * cos(r), y: 0.5 + 0.5 * sin(r))
     }
 }

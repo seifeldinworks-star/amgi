@@ -27,7 +27,10 @@ public struct StreakCard: View {
             contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         ) {
             HStack(spacing: AmgiSpacing.lg) {
-                flameDisc
+                Image(systemName: "flame")
+                    .amgiFont(.displayHero)
+                    .foregroundStyle(palette.textSecondary)
+                    .opacity(streak > 0 ? 1 : 0.4)
                 VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                     Text("Streak", bundle: .module)
                         .amgiFont(.captionBold)
@@ -48,25 +51,6 @@ public struct StreakCard: View {
             .accessibilityLabel(L("Review streak"))
             .accessibilityValue(accessibilityValue)
         }
-    }
-
-    private var flameDisc: some View {
-        Circle()
-            .fill(
-                LinearGradient(
-                    colors: [palette.cardStateRelearn, palette.cardStateLearning],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .frame(width: 64, height: 64)
-            .overlay {
-                Image(systemName: streak > 0 ? "flame.fill" : "flame")
-                    .amgiFont(.sectionHeading)
-                    .foregroundStyle(palette.surfaceElevated)
-            }
-            .opacity(streak > 0 ? 1 : 0.4)
-            .accessibilityHidden(true)
     }
 
     private var streakLabel: String {

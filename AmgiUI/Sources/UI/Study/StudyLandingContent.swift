@@ -77,7 +77,7 @@ public struct StudyLandingContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 inlineHeader(summary: summary)
-                ringHero(summary: summary)
+                dueCount(summary: summary)
                 beginButton(totalDue: summary.totalDue)
                     .padding(.top, 20)
                 upNextSection(decks: decks)
@@ -105,11 +105,29 @@ public struct StudyLandingContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Ring (scrolls with page)
+    // MARK: - Due count
 
-    private func ringHero(summary: StudySummaryData) -> some View {
-        StudyDueRing(summary: summary)
-            .frame(maxWidth: .infinity)
+    @ViewBuilder
+    private func dueCount(summary: StudySummaryData) -> some View {
+        if summary.totalDue > 0 {
+            VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+                Text(summary.totalDue, format: .number)
+                    .amgiFont(size: 64, weight: .bold, tracking: -1.2, relativeTo: .largeTitle)
+                    .foregroundStyle(palette.textPrimary)
+                    .contentTransition(.numericText())
+                    .animation(AmgiMotion.standard, value: summary.totalDue)
+                HStack(spacing: AmgiSpacing.sm) {
+                    Text("Due now", bundle: .module)
+                        .amgiFont(.body)
+                        .foregroundStyle(palette.textSecondary)
+                    DeckCountBadges(
+                        newCount: summary.newCount,
+                        learnCount: summary.learnCount,
+                        reviewCount: summary.reviewCount
+                    )
+                }
+            }
+        }
     }
 
     // MARK: - Begin button
@@ -119,11 +137,11 @@ public struct StudyLandingContent: View {
             HStack(spacing: 8) {
                 Image(systemName: "play.fill")
                     .font(.system(size: 14, weight: .bold))
-                Text(totalDue > 0 ? "Begin session · \(totalDue) cards" : "Nothing due", bundle: .module)
+                Text(totalDue > 0 ? "Begin session" : "Nothing due", bundle: .module)
                     .amgiFont(.body)
                     .bold()
             }
-            .foregroundStyle(totalDue > 0 ? .white : palette.textSecondary)
+            .foregroundStyle(totalDue > 0 ? palette.onAccent : palette.textSecondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(
@@ -185,16 +203,15 @@ private let busySummary = StudySummaryData(
     learnCount: 17,
     reviewCount: 13,
     todayLabel: "Today",
-    subtitleLabel: "Wednesday · 3 decks due",
-    deckCount: 3
+    subtitleLabel: "Wednesday · 3 decks due"
 )
 
 private let busyDecks: [StudyDeckRowData] = [
-    StudyDeckRowData(id: 1, name: "한국어 · Vocab Typing", totalDue: 25,
+    StudyDeckRowData(id: 1, name: "한국어 · Vocab Typing",
                      newCount: 10, learnCount: 8, reviewCount: 7, isFiltered: false),
-    StudyDeckRowData(id: 2, name: "ComputerScience", totalDue: 17,
+    StudyDeckRowData(id: 2, name: "ComputerScience",
                      newCount: 8, learnCount: 5, reviewCount: 4, isFiltered: false),
-    StudyDeckRowData(id: 3, name: "Français", totalDue: 13,
+    StudyDeckRowData(id: 3, name: "Français",
                      newCount: 7, learnCount: 4, reviewCount: 2, isFiltered: false),
 ]
 
@@ -216,7 +233,7 @@ private let busyDecks: [StudyDeckRowData] = [
             state: .loaded(
                 summary: StudySummaryData(
                     totalDue: 0, newCount: 0, learnCount: 0, reviewCount: 0,
-                    todayLabel: "Today", subtitleLabel: "Wednesday", deckCount: 0
+                    todayLabel: "Today", subtitleLabel: "Wednesday"
                 ),
                 decks: []
             ),

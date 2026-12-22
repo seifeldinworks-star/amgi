@@ -99,6 +99,33 @@ struct RichNoteFieldEditor: UIViewRepresentable {
             isEditing = false
         }
 
+        /// A newline in a field's HTML shows as a space on the card, so Return
+        /// and pasted plain text get the `<br>` Anki stores for a line break.
+        func textView(
+            _ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String
+        ) -> Bool {
+            let source = (textView.text ?? "") as NSString
+            guard let html = Self.lineBreaksAsHTML(text, after: source.substring(to: range.location)),
+                  let target = textView.textRange(for: range)
+            else { return true }
+            textView.replace(target, withText: html)
+            commit(textView.text ?? "")
+            return false
+        }
+
+        /// Nil when the text can go in as it is: no line breaks, already HTML,
+        /// or typed inside a tag or a `<pre>` block, where newlines count.
+        static func lineBreaksAsHTML(_ text: String, after preceding: String) -> String? {
+            // "pH < 7.35" is text; "<b" starts a tag.
+            let tag = "<[a-z/!]", ignoringCase: String.CompareOptions = [.regularExpression, .caseInsensitive]
+            guard text.contains(where: \.isNewline), text.range(of: tag, options: ignoringCase) == nil,
+                  preceding.range(of: tag + "[^>]*$", options: ignoringCase) == nil,
+                  preceding.range(of: "(?s)<pre\\b(?!.*</pre)", options: ignoringCase) == nil
+            else { return nil }
+            return text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+                .joined(separator: "<br>\n")
+        }
+
         func textViewDidChange(_ textView: UITextView) {
             commit(textView.text ?? "")
         }
@@ -317,7 +344,7 @@ private extension RichNoteFieldEditor {
         let button = UIButton(type: .system)
         button.translatesAutoresizingMaskIntoConstraints = false
         button.setImage(UIImage(systemName: systemName), for: .normal)
-        button.tintColor = .systemBlue
+        button.tintColor = .label
         button.backgroundColor = .tertiarySystemFill
         button.layer.cornerRadius = 8
         button.accessibilityLabel = title
@@ -353,6 +380,15 @@ private extension RichNoteFieldEditor {
         button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         button.addAction(UIAction { _ in action() }, for: .touchUpInside)
         return button
+    }
+}
+
+private extension UITextView {
+    func textRange(for range: NSRange) -> UITextRange? {
+        guard let start = position(from: beginningOfDocument, offset: range.location),
+              let end = position(from: start, offset: range.length)
+        else { return nil }
+        return textRange(from: start, to: end)
     }
 }
 

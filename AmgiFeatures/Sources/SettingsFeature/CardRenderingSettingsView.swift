@@ -33,7 +33,6 @@ struct CardRenderingSettingsView: View {
                 SettingsPickerRow(
                     title: L("Engine"),
                     systemImage: "cpu",
-                    tone: .accent,
                     selection: engineBinding
                 ) {
                     ForEach(CardRenderEngine.allCases, id: \.self) { engine in
@@ -49,7 +48,6 @@ struct CardRenderingSettingsView: View {
                 SettingsRowLink(
                     title: L("Per-template overrides"),
                     systemImage: "arrow.turn.down.right",
-                    tone: .neutral,
                     detail: L("\(overrideCount) set")
                 ) {
                     TemplateOverridesView()

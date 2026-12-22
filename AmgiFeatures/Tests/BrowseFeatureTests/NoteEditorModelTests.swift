@@ -63,6 +63,21 @@ struct NoteEditorModelTests {
         #expect(stored == Self.front + "!")
     }
 
+    @Test("Return and pasted text become line breaks the card shows")
+    func lineBreaks() {
+        typealias Editor = RichNoteFieldEditor.Coordinator
+        #expect(Editor.lineBreaksAsHTML("\n", after: "<b>one</b>") == "<br>\n")
+        #expect(Editor.lineBreaksAsHTML("a\r\nb\n\nc", after: "") == "a<br>\nb<br>\n<br>\nc")
+        #expect(Editor.lineBreaksAsHTML("plain", after: "") == nil)
+        #expect(Editor.lineBreaksAsHTML("<ul>\n<li>a</li>", after: "") == nil)
+        #expect(Editor.lineBreaksAsHTML("\n", after: "<PRE>code") == nil)
+        #expect(Editor.lineBreaksAsHTML("\n", after: "<pre>code</pre>") == "<br>\n")
+        #expect(Editor.lineBreaksAsHTML("\n", after: "<img ") == nil)
+        #expect(Editor.lineBreaksAsHTML("\n", after: "pH < 7.35") == "<br>\n")
+        #expect(Editor.lineBreaksAsHTML("pH < 7.35\nHCO3 < 22", after: "") == "pH < 7.35<br>\nHCO3 < 22")
+        #expect(Editor.lineBreaksAsHTML("\n", after: "<pre>a</pre> <pre>\nb") == nil)
+    }
+
     @Test("changing the note type keeps what was typed")
     func carryOver() {
         #expect(AddNoteModel.carryOver(["q", "a"], from: ["Front", "Back"], to: ["Text", "Back"]) == ["q", "a"])

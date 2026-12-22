@@ -23,7 +23,6 @@ struct MaintenanceView: View {
                 SettingsButtonRow(
                     title: L("Check Database"),
                     systemImage: "stethoscope",
-                    tone: .info,
                     isBusy: model.isChecking
                 ) {
                     Task { await model.checkDatabase() }
@@ -37,7 +36,6 @@ struct MaintenanceView: View {
                 SettingsButtonRow(
                     title: L("Reset Everything…"),
                     systemImage: "trash",
-                    tone: .danger,
                     isDestructive: true
                 ) {
                     resetProfileID = AccountStore.shared.selectedID

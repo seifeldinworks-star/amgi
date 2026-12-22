@@ -9,7 +9,7 @@ public import SwiftUI
 import Theme
 
 /// A single row in the Study "Up Next" list. Shows a deck tile glyph,
-/// the deck name, and a trailing card count.
+/// the deck name over its parents, and the trailing new/learning/review counts.
 public struct StudyDeckRow: View {
     public let data: StudyDeckRowData
     public let onTap: () -> Void
@@ -31,6 +31,13 @@ public struct StudyDeckRow: View {
                         .bold()
                         .foregroundStyle(palette.textPrimary)
                         .lineLimit(1)
+                    if let parentPath = data.parentPath {
+                        Text(parentPath)
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    }
                     if data.isFiltered {
                         Label(L("Filtered"), systemImage: "bolt.fill")
                             .amgiFont(.caption)
@@ -38,9 +45,11 @@ public struct StudyDeckRow: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text("\(data.totalDue) cards", bundle: .module)
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textSecondary)
+                DeckCountBadges(
+                    newCount: data.newCount,
+                    learnCount: data.learnCount,
+                    reviewCount: data.reviewCount
+                )
             }
             .padding(.vertical, 10)
             .frame(minHeight: 56)
@@ -105,7 +114,6 @@ private struct StudyDeckTile: View {
         data: StudyDeckRowData(
             id: 1,
             name: "한국어 · Vocab Typing",
-            totalDue: 25,
             newCount: 10,
             learnCount: 8,
             reviewCount: 7,
@@ -122,7 +130,6 @@ private struct StudyDeckTile: View {
         data: StudyDeckRowData(
             id: 2,
             name: "Hard cards only",
-            totalDue: 24,
             newCount: 0,
             learnCount: 0,
             reviewCount: 24,
