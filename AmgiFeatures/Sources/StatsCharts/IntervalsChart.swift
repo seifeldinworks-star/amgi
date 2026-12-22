@@ -59,7 +59,7 @@ public struct IntervalsChart: View {
                         x: .value(L("Interval"), bucket.label),
                         y: .value(L("Cards"), bucket.count)
                     )
-                    .foregroundStyle(palette.accent.gradient)
+                    .foregroundStyle(palette.cardStateMature.gradient)
                     .accessibilityLabel(bucket.label)
                     .accessibilityValue(ChartSpeech.count(bucket.count, .card))
                 }

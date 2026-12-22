@@ -5,6 +5,8 @@
 //  Created by Vladimir Gusev on 31.03.2026.
 //
 
+import Dependencies
+import Foundation
 public import Sharing
 public import Theme
 
@@ -110,6 +112,11 @@ extension SharedReaderKey where Self == AppStorageKey<String>.Default {
 
 extension SharedReaderKey where Self == AppStorageKey<AppFont>.Default {
     public static var appFont: Self {
-        Self[.appStorage("appFont"), default: .system]
+        // Reading a setting saves its default, so everyone who opened an older
+        // version has "system" under "appFont" whether they chose it or not.
+        // Only a serif saved there was a choice.
+        @Dependency(\.defaultAppStorage) var saved
+        let font: AppFont = saved.string(forKey: "appFont") == AppFont.serif.rawValue ? .serif : .rounded
+        return Self[.appStorage("app_font"), default: font]
     }
 }

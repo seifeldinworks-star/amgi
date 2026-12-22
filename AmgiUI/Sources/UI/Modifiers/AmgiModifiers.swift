@@ -10,22 +10,6 @@ public import Theme
 
 // MARK: - Button Styles
 
-public struct AmgiPrimaryButtonStyle: ButtonStyle {
-    @Environment(\.palette) private var palette
-
-    public init() {}
-
-    public func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .amgiFont(.body)
-            .foregroundStyle(.white)
-            .padding(.vertical, AmgiSpacing.sm)
-            .padding(.horizontal, 20)
-            .background(palette.accent, in: Capsule())
-            .amgiPressFeedback(configuration.isPressed)
-    }
-}
-
 public struct AmgiSecondaryButtonStyle: ButtonStyle {
     @Environment(\.palette) private var palette
 

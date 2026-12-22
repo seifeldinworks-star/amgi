@@ -24,6 +24,7 @@ public struct StudyDeckRow: View {
     public var body: some View {
         Button(action: onTap) {
             HStack(spacing: 12) {
+                DeckColorStrip(index: data.colorIndex)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(data.name)
                         .amgiFont(.body)
@@ -48,6 +49,7 @@ public struct StudyDeckRow: View {
                     reviewCount: data.reviewCount
                 )
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 10)
             .frame(minHeight: 56)
             .contentShape(Rectangle())

@@ -27,7 +27,7 @@ public struct LibraryListContent: View {
     let onRenameDeck: (DeckRowViewData) -> Void
     let onCreateDeck: () -> Void
 
-    @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .list
+    @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .grid
 
     public init(
         state: State,
@@ -60,7 +60,7 @@ public struct LibraryListContent: View {
                 Text("Sync with your server, or create a deck to get started.", bundle: .module)
             } actions: {
                 Button(L("Create Deck"), action: onCreateDeck)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(AmgiPrimaryButtonStyle())
             }
         case .failed(let message):
             ContentUnavailableView {
@@ -69,7 +69,7 @@ public struct LibraryListContent: View {
                 Text(message)
             } actions: {
                 Button(L("Try Again")) { Task { await onRefresh() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(AmgiPrimaryButtonStyle())
             }
         case .loaded(let rows, let hero, let heatmap):
             loadedList(rows: rows, hero: hero, heatmap: heatmap)

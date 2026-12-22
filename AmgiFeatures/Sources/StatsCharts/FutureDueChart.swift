@@ -45,7 +45,7 @@ public struct FutureDueChart: View {
                         x: .value(L("Day"), item.day),
                         y: .value(L("Cards"), item.count)
                     )
-                    .foregroundStyle(item.day < 0 ? palette.danger.gradient : palette.accent.gradient)
+                    .foregroundStyle(item.day < 0 ? palette.danger.gradient : palette.info.gradient)
                     .accessibilityLabel(
                         item.day < 0
                             ? L("\(ChartSpeech.day(item.day)), overdue")

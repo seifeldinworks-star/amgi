@@ -26,7 +26,9 @@ import SettingsFeature
 /// review cover); and the root chrome (`.themedRoot()`, the app font, the
 /// profile re-id, the deep link, the scene-phase widget refresh).
 public struct RootView: View {
-    public init() {}
+    public init() {
+        appFont.applyToNavigationBars()
+    }
 
     @Shared(.onboardingCompleted) private var onboardingCompleted
     @Environment(\.scenePhase) private var scenePhase
@@ -104,6 +106,7 @@ public struct RootView: View {
             .sheet(item: $wordSheet) { spotlightSheet($0) }
             .themedRoot()
             .environment(\.appFont, appFont)
+            .onChange(of: appFont) { appFont.applyToNavigationBars() }
     }
 
     private func spotlightSheet(_ destination: WordSpotlightSheet) -> some View {

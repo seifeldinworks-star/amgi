@@ -44,7 +44,8 @@ final class StudyLandingModel {
                     newCount: deck.counts.newCount,
                     learnCount: deck.counts.learnCount,
                     reviewCount: deck.counts.reviewCount,
-                    isFiltered: deck.isFiltered
+                    isFiltered: deck.isFiltered,
+                    colorIndex: tree.colorIndex(of: deck.id)
                 )
             }
 

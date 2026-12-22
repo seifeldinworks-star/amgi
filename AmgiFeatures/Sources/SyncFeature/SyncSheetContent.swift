@@ -138,7 +138,7 @@ struct SyncSheetContent: View {
                 .amgiFont(.body)
                 .foregroundStyle(palette.textSecondary)
             Button(L("Sync Now")) { onStartSync() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AmgiPrimaryButtonStyle())
         }
     }
 
@@ -174,7 +174,7 @@ struct SyncSheetContent: View {
                 .foregroundStyle(palette.textSecondary)
                 .multilineTextAlignment(.center)
             Button(L("Set Up Sync")) { onChangeServer() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AmgiPrimaryButtonStyle())
         }
     }
 
@@ -234,7 +234,7 @@ struct SyncSheetContent: View {
 
             if requirement == .serverEmpty {
                 Button(L("Upload Collection")) { onFullSync(.upload) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(AmgiPrimaryButtonStyle())
             } else {
                 reconcileChoices
             }
@@ -267,10 +267,9 @@ struct SyncSheetContent: View {
                         .frame(maxWidth: .infinity)
                     Text("Keeps cards and reviews from both sides", bundle: .module)
                         .amgiFont(.micro)
-                        .foregroundStyle(.white.opacity(0.85))
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(AmgiPrimaryButtonStyle())
 
             Button(role: .destructive) {
                 pendingDestructiveChoice = .download
@@ -339,7 +338,7 @@ struct SyncSheetContent: View {
                 .foregroundStyle(palette.textSecondary)
                 .multilineTextAlignment(.center)
             Button(L("Retry")) { onStartSync() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AmgiPrimaryButtonStyle())
         }
     }
 

@@ -77,6 +77,24 @@ struct PaletteContrastTests {
         }
     }
 
+    @Test("Labels clear WCAG AA on the banner, every deck colour and every solid button", arguments: Self.themes)
+    func labelsOnFillsClearAA(theme: PaletteData) {
+        for (label, scheme) in [("light", theme.light), ("dark", theme.dark)] {
+            let fills = [scheme.bannerHex].compactMap(\.self) + (scheme.deckColorsHex ?? [])
+                + [scheme.dangerHex, scheme.warningHex, scheme.positiveHex, scheme.infoHex, scheme.cardStateMatureHex]
+            for fill in fills {
+                let palette = scheme.toPalette().filled(with: .fromHex(fill))
+                let color = palette.textPrimary.resolve(in: EnvironmentValues())
+                let ratio = contrastRatio(
+                    (Double(color.red), Double(color.green), Double(color.blue), Double(color.opacity)),
+                    on: fill
+                )
+                #expect(ratio >= 4.5, "\(theme.id).\(label) label on \(fill) is \(ratio):1")
+                #expect(palette.onAccent == .fromHex(fill), "a button on a fill is labelled in the fill's colour")
+            }
+        }
+    }
+
     @Test("Custom-study badge glyph clears WCAG AA on its own fill", arguments: Self.themes)
     func badgeGlyphClearsAA(theme: PaletteData) {
         for (label, scheme) in [("light", theme.light), ("dark", theme.dark)] {

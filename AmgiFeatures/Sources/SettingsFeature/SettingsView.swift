@@ -89,6 +89,7 @@ package struct SettingsView: View {
                 }
             }
         }
+        .environment(\.settingsTint, \.info)
     }
 
     private var studySection: some View {
@@ -139,6 +140,7 @@ package struct SettingsView: View {
                 }
             }
         }
+        .environment(\.settingsTint, \.accent)
     }
 
     private var dictionarySection: some View {
@@ -162,6 +164,7 @@ package struct SettingsView: View {
                 }
             }
         }
+        .environment(\.settingsTint, \.cardStateMature)
     }
 
     private var maintenanceSection: some View {
@@ -204,6 +207,7 @@ package struct SettingsView: View {
                 }
             }
         }
+        .environment(\.settingsTint, \.warning)
     }
 
     private var aboutSection: some View {
@@ -219,6 +223,7 @@ package struct SettingsView: View {
                 }
             }
         }
+        .environment(\.settingsTint, \.info)
     }
 
     private var footer: some View {

@@ -46,23 +46,20 @@ public struct DeckGridCardView: View {
     public var body: some View {
         Button(action: onTap) {
             AmgiCard(
-                background: isSelected ? .solid(palette.accentSoft) : .surface,
+                background: background,
                 cornerRadius: AmgiRadius.hero,
                 contentInsets: EdgeInsets(
                     top: AmgiSpacing.md, leading: AmgiSpacing.md,
                     bottom: AmgiSpacing.md, trailing: AmgiSpacing.md
                 )
             ) {
-                VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-                    header
-                    Spacer(minLength: 0)
-                    CountSplitBar(
-                        newCount: data.newCount,
-                        learnCount: data.learnCount,
-                        reviewCount: data.reviewCount
-                    )
+                DeckGridCardContent(data: data, pagePalette: palette)
+            }
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: AmgiRadius.hero, style: .continuous)
+                        .strokeBorder(palette.textPrimary, lineWidth: 3)
                 }
-                .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
             }
             .contentShape(Rectangle())
         }
@@ -85,45 +82,8 @@ public struct DeckGridCardView: View {
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .top, spacing: AmgiSpacing.sm) {
-            naming
-            if data.totalCount == 0 {
-                Image(systemName: "checkmark")
-                    .amgiFont(.bodyEmphasis)
-                    .foregroundStyle(palette.cardStateReview)
-            } else {
-                Text("\(data.totalCount)")
-                    .amgiFont(size: 22, weight: .bold, relativeTo: .title3)
-                    .monospacedDigit()
-                    .foregroundStyle(palette.textPrimary)
-                    .contentTransition(.numericText())
-                    .animation(AmgiMotion.quick, value: data.totalCount)
-            }
-        }
-    }
-
-    private var naming: some View {
-        VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
-            Text(data.name)
-                .amgiFont(.bodyEmphasis)
-                .foregroundStyle(palette.textPrimary)
-                .lineLimit(2)
-            Text(metaLine)
-                .amgiFont(.micro)
-                .foregroundStyle(palette.textSecondary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var metaLine: String {
-        if data.isFiltered { return L("Filtered deck") }
-        if data.totalCount == 0 { return L("Up to date") }
-        if data.subdeckCount > 0 {
-            return L("\(data.subdeckCount) subdecks")
-        }
-        return data.totalCount == 1 ? L("card due") : L("cards due")
+    private var background: AmgiCardBackground {
+        palette.deckColor(data.colorIndex).map(AmgiCardBackground.filled) ?? .surface
     }
 
     private var accessibilityCounts: String {
@@ -136,49 +96,52 @@ public struct DeckGridCardView: View {
     }
 }
 
-// MARK: - Count split bar
-
-private struct CountSplitBar: View {
-    let newCount: Int
-    let learnCount: Int
-    let reviewCount: Int
+private struct DeckGridCardContent: View {
+    let data: DeckRowViewData
+    /// The palette outside the card, for the pill that sits on it.
+    let pagePalette: Palette
 
     @Environment(\.palette) private var palette
 
-    private static let gap: CGFloat = 2
-    private static let height: CGFloat = 4
-
     var body: some View {
-        let segments = segments
-        if !segments.isEmpty {
-            GeometryReader { geo in
-                let available = geo.size.width - Self.gap * CGFloat(segments.count - 1)
-                let total = CGFloat(segments.reduce(0) { $0 + $1.value })
-                HStack(spacing: Self.gap) {
-                    ForEach(segments, id: \.id) { segment in
-                        Capsule()
-                            .fill(segment.color)
-                            .frame(width: max(Self.height, available * CGFloat(segment.value) / total))
-                    }
-                }
+        VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
+            VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                Text(data.name)
+                    .amgiFont(.bodyEmphasis)
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(2)
+                Text(metaLine)
+                    .amgiFont(.micro)
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(1)
             }
-            .frame(height: Self.height)
-            .accessibilityHidden(true)
+            Spacer(minLength: 0)
+            if data.totalCount == 0 {
+                Image(systemName: "checkmark.circle.fill")
+                    .amgiFont(.cardTitle)
+                    .foregroundStyle(palette.textPrimary)
+            } else {
+                DeckCountBadges(
+                    newCount: data.newCount,
+                    learnCount: data.learnCount,
+                    reviewCount: data.reviewCount
+                )
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, AmgiSpacing.md)
+                .padding(.vertical, AmgiSpacing.xs)
+                .background(pagePalette.surface, in: Capsule())
+                .environment(\.palette, pagePalette)
+            }
         }
+        .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
     }
 
-    private struct Segment {
-        let id: String
-        let value: Int
-        let color: Color
-    }
-
-    private var segments: [Segment] {
-        [
-            Segment(id: "new", value: newCount, color: palette.cardStateNew),
-            Segment(id: "learn", value: learnCount, color: palette.cardStateLearning),
-            Segment(id: "review", value: reviewCount, color: palette.cardStateReview)
-        ].filter { $0.value > 0 }
+    private var metaLine: String {
+        if data.isFiltered { return L("Filtered deck") }
+        if data.totalCount == 0 { return L("Up to date") }
+        if data.subdeckCount > 0 { return L("\(data.subdeckCount) subdecks") }
+        return data.totalCount == 1 ? L("card due") : L("cards due")
     }
 }
 

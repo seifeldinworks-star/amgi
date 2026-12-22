@@ -68,7 +68,7 @@ public struct HourlyChart: View {
                         x: .value(L("Hour"), entry.hour),
                         y: .value(L("Reviews"), entry.total)
                     )
-                    .foregroundStyle(palette.accent.gradient)
+                    .foregroundStyle(palette.info.gradient)
                     .accessibilityLabel(formatHour(entry.hour))
                     .accessibilityValue(ChartSpeech.count(entry.total, .review))
                 }

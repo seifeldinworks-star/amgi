@@ -16,7 +16,8 @@ import Darwin
 public enum AmgiCardBackground: Sendable {
     case surface
     case surfaceElevated
-    case solid(Color)
+    /// A coloured card. Its content gets a palette that reads on the colour.
+    case filled(Color)
 }
 
 /// Atomic rounded panel used by every "card" surface in Amgi.
@@ -46,25 +47,18 @@ public struct AmgiCard<Content: View>: View {
     }
 
     public var body: some View {
+        let (fill, edge, inner) = chrome
         content()
+            .environment(\.palette, inner)
             .padding(contentInsets)
-            .background { backgroundView }
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(palette.separator, lineWidth: 1)
-            }
+            .amgiCardChrome(fill: fill, edge: edge, cornerRadius: cornerRadius)
     }
 
-    @ViewBuilder
-    private var backgroundView: some View {
+    private var chrome: (fill: Color, edge: Color?, inner: Palette) {
         switch background {
-        case .surface:
-            palette.surface
-        case .surfaceElevated:
-            palette.surfaceElevated
-        case .solid(let color):
-            color
+        case .surface: (palette.surface, palette.separator, palette)
+        case .surfaceElevated: (palette.surfaceElevated, palette.separator, palette)
+        case .filled(let color): (color, nil, palette.filled(with: color))
         }
     }
 }

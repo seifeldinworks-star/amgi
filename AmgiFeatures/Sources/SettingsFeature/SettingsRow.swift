@@ -19,13 +19,20 @@ struct SettingsIcon: View {
     let systemImage: String
     var isDestructive = false
 
+    @Environment(\.settingsTint) private var tint
+
     var body: some View {
         Image(systemName: systemImage)
             .font(.system(size: 17, weight: .regular))
-            .foregroundStyle(isDestructive ? palette.danger : palette.textSecondary)
+            .foregroundStyle(isDestructive ? palette.danger : palette[keyPath: tint])
             .frame(width: 30, height: 30)
             .accessibilityHidden(true)
     }
+}
+
+extension EnvironmentValues {
+    /// The colour of the symbols in a group of rows.
+    @Entry var settingsTint: KeyPath<Palette, Color> & Sendable = \.textSecondary
 }
 
 // MARK: - Row

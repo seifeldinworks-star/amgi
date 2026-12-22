@@ -48,6 +48,8 @@ public struct StudyDeckRowData: Identifiable, Equatable, Sendable {
     public let learnCount: Int
     public let reviewCount: Int
     public let isFiltered: Bool
+    /// Which of the theme's deck colours this deck wears.
+    public let colorIndex: Int
 
     public init(
         id: Int64,
@@ -56,7 +58,8 @@ public struct StudyDeckRowData: Identifiable, Equatable, Sendable {
         newCount: Int,
         learnCount: Int,
         reviewCount: Int,
-        isFiltered: Bool
+        isFiltered: Bool,
+        colorIndex: Int = 0
     ) {
         self.id = id
         self.name = name
@@ -65,5 +68,6 @@ public struct StudyDeckRowData: Identifiable, Equatable, Sendable {
         self.learnCount = learnCount
         self.reviewCount = reviewCount
         self.isFiltered = isFiltered
+        self.colorIndex = colorIndex
     }
 }

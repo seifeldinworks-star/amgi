@@ -17,10 +17,10 @@ struct AppFontTests {
     }
 
     @Test func allCases() {
-        #expect(AppFont.allCases == [.system, .serif])
+        #expect(AppFont.allCases == [.rounded, .system, .serif])
     }
 
     @Test func environmentDefault() {
-        #expect(EnvironmentValues().appFont == .system)
+        #expect(EnvironmentValues().appFont == .rounded)
     }
 }

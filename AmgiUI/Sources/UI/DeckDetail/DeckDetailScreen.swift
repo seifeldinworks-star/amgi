@@ -13,9 +13,8 @@ import Theme
 /// performs the data fetches and pipes a `DeckDetailViewData` in.
 ///
 /// Composition top→bottom (matches `design/deck.jsx`):
-///   • Hero — large title + subtitle (+ Custom Study chip)
+///   • Hero — large title, subtitle (+ Custom Study chip) and StudyButton
 ///   • DeckDetailTile — NEW / LEARNING / REVIEW counts
-///   • StudyButton
 ///   • DeckCustomStudyCard — filtered decks only (Rebuild / Empty)
 ///   • DeckSubdecksCard — if children
 ///   • heatmapSlot — Container-injected (R03)
@@ -55,7 +54,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                     Text(message)
                 } actions: {
                     Button(L("Try Again")) { onAction(.retry) }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(AmgiPrimaryButtonStyle())
                 }
             } else {
                 ScrollView {
@@ -63,7 +62,6 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                         heroSection
                             .onScrollVisibilityChange(threshold: 0.2) { isHeroVisible = $0 }
                         statsSection
-                        ctaSection
                         customStudySection
                         subdecksSection
                         heatmapSection
@@ -80,7 +78,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
         .toolbar {
             // The page already opens with the deck's name in large type.
             ToolbarItem(placement: .principal) {
-                Text(loadedTitle)
+                Text(loadedData?.title ?? "")
                     .amgiFont(.bodyEmphasis)
                     .foregroundStyle(palette.textPrimary)
                     .lineLimit(1)
@@ -92,25 +90,28 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
         #endif
     }
 
-    private var loadedTitle: String {
-        guard case .loaded(let data) = state else { return "" }
-        return data.title
+    private var loadedData: DeckDetailViewData? {
+        guard case .loaded(let data) = state else { return nil }
+        return data
     }
 
     // MARK: - Sections
 
-    @ViewBuilder
+    /// The deck's name and its study button, on the deck's own colour.
     private var heroSection: some View {
-        switch state {
-        case .loading, .failed:
-            DeckHero(title: L("Deck name"), subtitle: L("Last studied recently"), isFiltered: false)
-                .redacted(reason: .placeholder)
-        case .loaded(let data):
-            DeckHero(
-                title: data.title,
-                subtitle: data.subtitle,
-                isFiltered: data.isFiltered
-            )
+        let data = loadedData
+        let color = data.flatMap { palette.deckColor($0.colorIndex) }
+        return AmgiCard(background: color.map(AmgiCardBackground.filled) ?? .surface) {
+            VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
+                DeckHero(
+                    title: data?.title ?? L("Deck name"),
+                    subtitle: data?.subtitle ?? L("Last studied recently"),
+                    isFiltered: data?.isFiltered ?? false
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .redacted(reason: data == nil ? .placeholder : [])
+                StudyButton(title: L("Study Now"), isDisabled: data?.isEmpty ?? true) { onAction(.studyNow) }
+            }
         }
     }
 
@@ -122,16 +123,6 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                 .redacted(reason: .placeholder)
         case .loaded(let data):
             DeckDetailTile(data: data.tileCounts)
-        }
-    }
-
-    @ViewBuilder
-    private var ctaSection: some View {
-        switch state {
-        case .loading, .failed:
-            StudyButton(title: L("Study Now"), isDisabled: true, onTap: {})
-        case .loaded(let data):
-            StudyButton(title: L("Study Now"), isDisabled: data.isEmpty) { onAction(.studyNow) }
         }
     }
 

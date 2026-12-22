@@ -25,11 +25,7 @@ public enum AmgiFont: Sendable {
     /// `size` here pins the text at the design size and opts that text out of
     /// Dynamic Type.
     public func font(for appFont: AppFont, size: CGFloat, variant: AmgiFontVariant = .standard) -> Font {
-        let design: Font.Design = switch (variant, appFont) {
-        case (.monospaced, _): .monospaced
-        case (_, .serif): .serif
-        default: .default
-        }
+        let design = variant == .monospaced ? .monospaced : appFont.design
         let font = Font.system(size: size, weight: weight, design: design)
         return variant == .monospacedDigits ? font.monospacedDigit() : font
     }
@@ -180,7 +176,7 @@ private struct AmgiCustomFontModifier: ViewModifier {
             .font(.system(
                 size: scaled.size,
                 weight: weight,
-                design: appFont == .serif ? .serif : .default
+                design: appFont.design
             ))
             .tracking(scaled.tracking)
     }

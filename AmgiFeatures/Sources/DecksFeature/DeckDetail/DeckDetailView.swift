@@ -67,7 +67,8 @@ struct DeckDetailView: View {
             isEmpty: isEmpty,
             subdecks: model.childDecks.map(Self.subdeckRow(from:)),
             insights: insights,
-            isActionInFlight: model.actionInFlight
+            isActionInFlight: model.actionInFlight,
+            colorIndex: model.colorIndex
         ))
     }
 
@@ -167,8 +168,8 @@ struct DeckDetailView: View {
 
 private extension DeckDetailView {
     func load() async {
-        await model.loadCounts()
         await model.loadChildren()
+        await model.loadCounts()
         model.loadStats()
     }
 

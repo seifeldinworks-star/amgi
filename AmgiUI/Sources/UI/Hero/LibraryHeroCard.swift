@@ -37,39 +37,59 @@ public struct LibraryHeroCard: View {
     }
 
     public var body: some View {
-        AmgiCard {
-            VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Due today", bundle: .module)
-                            .amgiFont(.captionBold)
-                            .foregroundStyle(palette.textSecondary)
-                        Text(data.totalDue, format: .number)
-                            .amgiFont(size: 56, weight: .bold, tracking: -1.2, relativeTo: .largeTitle)
-                            .foregroundStyle(palette.textPrimary)
-                            .contentTransition(.numericText())
-                            .animation(AmgiMotion.standard, value: data.totalDue)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                        Text("cards across \(data.deckCount) decks", bundle: .module)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
-                    }
-                    Spacer(minLength: AmgiSpacing.md)
-                    StreakBadge(days: data.streak)
-                        .redacted(reason: activityPending ? .placeholder : [])
+        AmgiCard(background: palette.banner.map(AmgiCardBackground.filled) ?? .surface) {
+            LibraryHeroContent(
+                data: data,
+                activityPending: activityPending,
+                onStartReview: onStartReview,
+                pagePalette: palette
+            )
+        }
+    }
+}
+
+private struct LibraryHeroContent: View {
+    let data: HeroData
+    let activityPending: Bool
+    let onStartReview: () -> Void
+    /// The palette outside this card, for the pill that sits on it.
+    let pagePalette: Palette
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Due today", bundle: .module)
+                        .amgiFont(.captionBold)
+                        .foregroundStyle(palette.textSecondary)
+                    Text(data.totalDue, format: .number)
+                        .amgiFont(size: 56, weight: .bold, tracking: -1.2, relativeTo: .largeTitle)
+                        .foregroundStyle(palette.textPrimary)
+                        .contentTransition(.numericText())
+                        .animation(AmgiMotion.standard, value: data.totalDue)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    Text("cards across \(data.deckCount) decks", bundle: .module)
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textSecondary)
                 }
-
-                SparklineBars(values: data.last14Days)
-                    .frame(height: 28)
+                Spacer(minLength: AmgiSpacing.md)
+                StreakBadge(days: data.streak)
+                    .environment(\.palette, pagePalette)
                     .redacted(reason: activityPending ? .placeholder : [])
-
-                StudyButton(
-                    title: L("Start today's review"),
-                    isDisabled: data.totalDue == 0,
-                    onTap: onStartReview
-                )
             }
+
+            SparklineBars(values: data.last14Days)
+                .frame(height: 28)
+                .redacted(reason: activityPending ? .placeholder : [])
+
+            StudyButton(
+                title: L("Start today's review"),
+                isDisabled: data.totalDue == 0,
+                onTap: onStartReview
+            )
         }
     }
 }
@@ -84,13 +104,16 @@ private struct StreakBadge: View {
     var body: some View {
         if days > 0 {
             HStack(spacing: AmgiSpacing.xs) {
-                Image(systemName: "flame")
+                Image(systemName: "flame.fill")
                     .amgiFont(size: 13, weight: .semibold, relativeTo: .footnote)
                 Text(days, format: .number)
                     .amgiFont(size: 14, weight: .semibold, relativeTo: .footnote)
                     .monospacedDigit()
             }
-            .foregroundStyle(palette.textSecondary)
+            .foregroundStyle(palette.warning)
+            .padding(.horizontal, AmgiSpacing.md)
+            .padding(.vertical, AmgiSpacing.xs + 2)
+            .background(palette.surface, in: Capsule())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Streak: \(days)", bundle: .module))
         }

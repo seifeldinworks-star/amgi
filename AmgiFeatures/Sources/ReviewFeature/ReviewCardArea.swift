@@ -119,7 +119,7 @@ struct ReviewCardArea: View {
                         .frame(maxWidth: .infinity)
                         .padding()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AmgiFilledButtonStyle())
                 .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
                 .padding()
             }

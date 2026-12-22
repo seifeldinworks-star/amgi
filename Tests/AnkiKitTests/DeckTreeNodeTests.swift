@@ -157,4 +157,18 @@ import Testing
         #expect([a, b].find(DeckID(2))?.id == DeckID(2))
         #expect([a, b].find(DeckID(3)) == nil)
     }
+
+    // MARK: - colorIndex
+
+    @Test func a_deck_keeps_its_colour_when_decks_are_sorted_or_added() {
+        let leaf = makeNode(id: 300, name: "Vocab", fullName: "Korean::Vocab")
+        let korean = makeNode(id: 20, name: "Korean", children: [leaf])
+        let cardio = makeNode(id: 10, name: "Cardio")
+        let newer = makeNode(id: 30, name: "Anatomy")
+
+        #expect([cardio, korean].colorIndex(of: korean.id) == 1)
+        #expect([newer, korean, cardio].colorIndex(of: korean.id) == 1)
+        #expect([newer, korean, cardio].colorIndex(of: leaf.id) == 1, "a subdeck wears its parent's colour")
+        #expect([newer, korean, cardio].colorIndex(of: newer.id) == 2)
+    }
 }

@@ -27,10 +27,9 @@ public struct StreakCard: View {
             contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         ) {
             HStack(spacing: AmgiSpacing.lg) {
-                Image(systemName: "flame")
+                Image(systemName: "flame.fill")
                     .amgiFont(.displayHero)
-                    .foregroundStyle(palette.textSecondary)
-                    .opacity(streak > 0 ? 1 : 0.4)
+                    .foregroundStyle(streak > 0 ? palette.warning : palette.textTertiary)
                 VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                     Text("Streak", bundle: .module)
                         .amgiFont(.captionBold)

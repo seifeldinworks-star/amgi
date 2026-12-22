@@ -54,7 +54,7 @@ public struct StudyLandingContent: View {
                 Text(message)
             } actions: {
                 Button(L("Try Again")) { Task { await onRefresh() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(AmgiPrimaryButtonStyle())
             }
         case let .loaded(summary, decks):
             loadedScrollView(summary: summary, decks: decks)
@@ -87,13 +87,9 @@ public struct StudyLandingContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 inlineHeader(summary: summary)
-                dueCount(summary: summary)
-                StudyButton(
-                    title: summary.totalDue > 0 ? L("Begin session") : L("Nothing due"),
-                    isDisabled: summary.totalDue == 0,
-                    onTap: onBeginSession
-                )
-                    .padding(.top, 20)
+                AmgiCard(background: palette.banner.map(AmgiCardBackground.filled) ?? .surface) {
+                    StudyDueContent(summary: summary, pagePalette: palette, onBegin: onBeginSession)
+                }
                 upNextSection(decks: decks)
                     .padding(.top, 8)
             }
@@ -118,31 +114,6 @@ public struct StudyLandingContent: View {
         .padding(.top, 20)
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    // MARK: - Due count
-
-    @ViewBuilder
-    private func dueCount(summary: StudySummaryData) -> some View {
-        if summary.totalDue > 0 {
-            VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
-                Text(summary.totalDue, format: .number)
-                    .amgiFont(size: 64, weight: .bold, tracking: -1.2, relativeTo: .largeTitle)
-                    .foregroundStyle(palette.textPrimary)
-                    .contentTransition(.numericText())
-                    .animation(AmgiMotion.standard, value: summary.totalDue)
-                HStack(spacing: AmgiSpacing.sm) {
-                    Text("Due now", bundle: .module)
-                        .amgiFont(.body)
-                        .foregroundStyle(palette.textSecondary)
-                    DeckCountBadges(
-                        newCount: summary.newCount,
-                        learnCount: summary.learnCount,
-                        reviewCount: summary.reviewCount
-                    )
-                }
-            }
-        }
     }
 
     // MARK: - Up Next
@@ -181,6 +152,48 @@ public struct StudyLandingContent: View {
             .amgiFont(.sectionHeading)
             .foregroundStyle(palette.textPrimary)
             .padding(.bottom, 8)
+    }
+}
+
+private struct StudyDueContent: View {
+    let summary: StudySummaryData
+    /// The palette outside the card, for the pill that sits on it.
+    let pagePalette: Palette
+    let onBegin: () -> Void
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
+            if summary.totalDue > 0 {
+                VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+                    Text(summary.totalDue, format: .number)
+                        .amgiFont(size: 64, weight: .bold, tracking: -1.2, relativeTo: .largeTitle)
+                        .foregroundStyle(palette.textPrimary)
+                        .contentTransition(.numericText())
+                        .animation(AmgiMotion.standard, value: summary.totalDue)
+                    HStack(spacing: AmgiSpacing.sm) {
+                        Text("Due now", bundle: .module)
+                            .amgiFont(.body)
+                            .foregroundStyle(palette.textSecondary)
+                        DeckCountBadges(
+                            newCount: summary.newCount,
+                            learnCount: summary.learnCount,
+                            reviewCount: summary.reviewCount
+                        )
+                        .padding(.horizontal, AmgiSpacing.md)
+                        .padding(.vertical, AmgiSpacing.xs)
+                        .background(pagePalette.surface, in: Capsule())
+                        .environment(\.palette, pagePalette)
+                    }
+                }
+            }
+            StudyButton(
+                title: summary.totalDue > 0 ? L("Begin session") : L("Nothing due"),
+                isDisabled: summary.totalDue == 0,
+                onTap: onBegin
+            )
+        }
     }
 }
 
