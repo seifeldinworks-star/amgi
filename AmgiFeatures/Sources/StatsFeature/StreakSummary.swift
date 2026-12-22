@@ -7,6 +7,7 @@
 
 import AppCore
 import AnkiKit
+import Foundation
 import StatsCharts
 
 struct StreakSummary: Equatable {
@@ -21,14 +22,14 @@ struct StreakSummary: Equatable {
         self.week = week
     }
 
-    init(reviews: [Int: ReviewCountsAndTimes.Reviews], freezes: Bool? = nil) {
+    init(reviews: [Int: ReviewCountsAndTimes.Reviews], today: Date = .now, freezes: Bool? = nil) {
         let streak = StreakCalculator.read(reviews: reviews, freezes: freezes)
         days = streak.days
         comparison = StreakCalculator.activeDays(reviews: reviews, in: -29...0)
             - StreakCalculator.activeDays(reviews: reviews, in: -59...(-30))
         week = (-6...0).map { offset in
             StreakDay(
-                offset: offset,
+                offset: offset, today: today,
                 state: (reviews[offset]?.total ?? 0) > 0 ? .studied : streak.frozen.contains(offset) ? .frozen : .missed
             )
         }

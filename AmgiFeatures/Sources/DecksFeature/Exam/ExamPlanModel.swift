@@ -15,6 +15,8 @@ import Theme
 /// The new cards of a deck, and how fast they come up now.
 struct ExamDeck: Equatable, Sendable {
     var newCards = 0
+    var startedToday = 0
+    var rolloverHour = 4
     /// New, but suspended, so they never come up.
     var suspended = 0
     var cards = 0
@@ -28,11 +30,12 @@ extension ExamDeck {
     static func read(_ deck: DeckInfo) async throws -> ExamDeck {
         @Dependency(\.cardClient) var cardClient
         @Dependency(\.deckClient) var deckClient
+        @Dependency(\.collectionStore) var store
         let term = DeckSearch.term(deck.name)
         var read = ExamDeck()
         read.newCards = try await cardClient.search("\(term) is:new -is:suspended").count
-        read.suspended = try await cardClient.search("\(term) is:new is:suspended").count
-        read.cards = try await cardClient.search("\(term) -is:suspended").count
+        read.startedToday = try await cardClient.search("\(term) introduced:1 -is:new").count
+        if let year = try? await store.reviewYear() { read.rolloverHour = year.rolloverHour }
         let context = try await deckClient.fetchDeckConfigContext(deck.id)
         read.newCardsIgnoreReviewLimit = context.newCardsIgnoreReviewLimit
         if let current = context.currentDeck {
@@ -41,6 +44,10 @@ extension ExamDeck {
             read.reviewLimit = current.limits?.review ?? preset?.reviewsPerDay ?? 0
         }
         return read
+    }
+
+    func pace(for plan: ExamPlan) -> ExamPace {
+        ExamPace(plan, newCards: newCards, startedToday: startedToday, rolloverHour: rolloverHour)
     }
 }
 
@@ -60,6 +67,7 @@ final class ExamPlanModel {
     private(set) var pace: StudyPace?
     var errorMessage: String?
 
+    @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.collectionStore) private var store
 
@@ -72,7 +80,7 @@ final class ExamPlanModel {
 
     var examPace: ExamPace? {
         guard let plan, let deck else { return nil }
-        return ExamPace(plan, newCards: deck.newCards)
+        return deck.pace(for: plan)
     }
 
     func load() async {
@@ -98,7 +106,10 @@ final class ExamPlanModel {
         guard let chosen = decks.first(where: { $0.id == deckID }) else { return }
         deck = nil
         do {
-            let read = try await ExamDeck.read(chosen)
+            let term = DeckSearch.term(chosen.name)
+            var read = try await ExamDeck.read(chosen)
+            read.suspended = try await cardClient.search("\(term) is:new is:suspended").count
+            read.cards = try await cardClient.search("\(term) -is:suspended").count
             guard !Task.isCancelled else { return }
             deck = read
         } catch is CancellationError {

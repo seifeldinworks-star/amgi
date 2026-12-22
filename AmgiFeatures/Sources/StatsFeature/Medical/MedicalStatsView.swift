@@ -204,7 +204,7 @@ struct OverviewCard: View {
         VStack(spacing: AmgiSpacing.xs) {
             ProgressRing(
                 fraction: value ?? 0,
-                color: isGrade ? PercentLabel.Scale.cards.fill(value ?? 0, in: palette) : palette.fill(.info),
+                color: isGrade ? palette.gradeFill(value ?? 0) : palette.fill(.info),
                 lineWidth: 8
             ) {
                 PercentLabel(value: value, scale: isGrade ? .cards : nil, font: .bodyEmphasis)

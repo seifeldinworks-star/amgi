@@ -47,17 +47,26 @@ final class StatsDashboardModel {
         // A cancelled fetch fails too: the next one is already on its way.
         guard !Task.isCancelled else { return }
         year = graphs
-        streak = graphs.map { StreakSummary(reviews: $0.reviews.count) }
-        heatmap = graphs.map { HeatmapCardData(dailyTotals: $0.reviews.count.mapValues(\.total)) }
+        // Studying at 1 am still belongs to the day before.
+        streak = graphs.map {
+            StreakSummary(reviews: $0.reviews.count, today: AnkiDay.start(of: .now, rolloverHour: $0.rolloverHour))
+        }
+        heatmap = graphs.map {
+            HeatmapCardData(
+                dailyTotals: $0.reviews.count.mapValues(\.total),
+                today: AnkiDay.start(of: .now, rolloverHour: $0.rolloverHour)
+            )
+        }
     }
 
     /// - Parameter deck: nil for the whole collection, which has a target only
     ///   when all of its presets share one.
     func loadTarget(deck: DeckID?) async {
-        let asked = deck ?? topLevelDecks.first?.id
-        guard let asked, let context = try? await deckClient.fetchDeckConfigContext(asked) else { return }
+        // A filtered deck has no preset, and asking for it fails.
+        let asked = deck ?? topLevelDecks.first { !$0.isFiltered }?.id
+        let context = if let asked { try? await deckClient.fetchDeckConfigContext(asked) } else { DeckConfigsForUpdate?.none }
         guard !Task.isCancelled else { return }
-        target = Self.target(in: context, ofOneDeck: deck != nil)
+        target = context.flatMap { Self.target(in: $0, ofOneDeck: deck != nil) }
     }
 
     static func target(in context: DeckConfigsForUpdate, ofOneDeck: Bool) -> Double? {

@@ -77,10 +77,14 @@ extension DeckClient: DependencyKey {
                     guard let deck = try backend.invoke(.deckTree()).find(deckId) else {
                         throw BackendError(kind: .notFoundError, message: "Deck \(deckId.rawValue) is gone")
                     }
-                    try writeNewLimit(limit, of: deckId, onlyRaising: false, backend)
-                    for child in deck.flattened() where !child.isFiltered {
+                    // The engine saves one deck at a time. The deck itself comes
+                    // last: until then it holds back the ones below it, so an
+                    // error on the way changes nothing for its daily cards.
+                    defer { backend.onCardsChanged?() }
+                    for child in deck.flattened() where !child.isFiltered && child.id != deckId {
                         try writeNewLimit(limit, of: child.id, onlyRaising: true, backend)
                     }
+                    try writeNewLimit(limit, of: deckId, onlyRaising: false, backend)
                 }
             },
             extendLimits: { deckId, newDelta, reviewDelta in
@@ -152,7 +156,8 @@ private func saveFilteredDeck(_ name: String, _ cards: FilteredSearch, _ backend
     return try backend.invoke(.saveFilteredDeck(deck, name: name, cards))
 }
 
-/// Leaves the preset alone: other decks may use it too.
+/// Leaves the preset alone: other decks may use it too. The caller reports the
+/// change, once for all decks.
 private func writeNewLimit(_ limit: Int, of deckId: DeckID, onlyRaising: Bool, _ backend: AnkiBackend) throws {
     let context = try backend.invoke(.deckConfigsForUpdate(deckId: deckId))
     guard let deck = context.currentDeck,
@@ -161,7 +166,9 @@ private func writeNewLimit(_ limit: Int, of deckId: DeckID, onlyRaising: Bool, _
     let current = limits.new ?? preset.config.newPerDay
     guard onlyRaising ? current < limit : current != limit else { return }
     limits.new = limit
-    try backend.invoke(.updateDeckConfigs(context.saving([preset], limits: limits, for: deckId)))
+    var request = Request.updateDeckConfigs(context.saving([preset], limits: limits, for: deckId))
+    request.changesCards = false
+    try backend.invoke(request)
 }
 
 private func currentConfig(of deckId: DeckID, _ backend: AnkiBackend) throws -> DeckConfig {

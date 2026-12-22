@@ -54,6 +54,20 @@ struct StudyPlanModelTests {
         }
     }
 
+    @Test func onlyWhatChangedIsCountedAgain() async {
+        let searches = LockIsolated(0)
+        await withDependencies { $0.cardClient.search = { _ in searches.withValue { $0 += 1 }; return [CardID(1)] } } operation: {
+            let model = CustomStudyModel(deck: nil)
+            await model.count()
+            let first = searches.value
+            model.aheadDays += 1
+            #expect(model.count(of: .ahead) == nil)
+            await model.count()
+            #expect(searches.value == first + 1)
+            #expect(model.count(of: .ahead) == 1)
+        }
+    }
+
     @Test func aFailureIsShown() async {
         struct Failure: Error {}
         await withDependencies { $0.deckClient.buildFilteredDeck = { _, _ in throw Failure() } } operation: {
@@ -64,9 +78,10 @@ struct StudyPlanModelTests {
     }
 
     @Test func theLibrarySaysWhenTheLimitIsTooLow() {
-        let date = Calendar.current.date(byAdding: .day, value: 17, to: .now) ?? .now
+        let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: .now) ?? .now
+        let date = Calendar.current.date(byAdding: .day, value: 17, to: noon) ?? noon
         let plan = ExamPlan(name: "Step 1", date: date, deckID: DeckID(1), reviewDays: 7)
-        let pace = ExamPace(plan, newCards: 400)
+        let pace = ExamPace(plan, newCards: 400, today: noon)
         #expect(pace.perDay == 40)
         #expect(DeckListModel.badge(plan, pace, newLimit: 20).isBehind)
         #expect(!DeckListModel.badge(plan, pace, newLimit: 40).isBehind)

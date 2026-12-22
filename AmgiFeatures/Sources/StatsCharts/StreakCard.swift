@@ -5,7 +5,7 @@
 //  Created by Vladimir Gusev on 18.09.2026.
 //
 
-import Foundation
+public import Foundation
 public import SwiftUI
 import Theme
 import UI
@@ -17,8 +17,11 @@ public struct StreakDay: Equatable, Sendable {
     /// 0 is today, -1 yesterday.
     public let offset: Int
     public let state: State
+    let date: Date
 
-    public init(offset: Int, state: State) {
+    /// - Parameter today: a moment of the day that offset 0 stands for.
+    public init(offset: Int, today: Date = .now, state: State) {
+        date = Calendar.current.date(byAdding: .day, value: offset, to: today) ?? today
         self.offset = offset
         self.state = state
     }
@@ -97,7 +100,7 @@ public struct StreakCard: View {
             .overlay {
                 if day.offset == 0 { Circle().stroke(palette.fill(.accent), lineWidth: 2).padding(-3) }
             }
-            Text(Self.weekday(day.offset))
+            Text(day.date.formatted(.dateTime.weekday(.abbreviated)))
                 .amgiFont(.micro)
                 .foregroundStyle(palette.textSecondary)
                 .lineLimit(1)
@@ -115,11 +118,6 @@ public struct StreakCard: View {
         case .frozen: L("Saved by a freeze")
         case .missed: L("Not studied")
         }
-    }
-
-    private static func weekday(_ offset: Int) -> String {
-        let day = Calendar.current.date(byAdding: .day, value: offset, to: .now) ?? .now
-        return day.formatted(.dateTime.weekday(.abbreviated))
     }
 
     private var streakLabel: String {

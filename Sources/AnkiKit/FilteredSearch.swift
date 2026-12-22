@@ -27,7 +27,8 @@ public struct FilteredSearch: Equatable, Sendable {
 public enum CustomStudy: Hashable, Sendable {
     /// Cards answered Again in the last days.
     case forgotten(days: Int)
-    /// Cards that come due within the next days.
+    /// Cards that come due within the next days, without the ones due already.
+    /// Anki takes those too, but it has no limit that a backlog could use up.
     case ahead(days: Int)
     /// New cards added in the last days, looked at without starting them.
     case preview(days: Int)
@@ -44,7 +45,7 @@ public enum CustomStudy: Hashable, Sendable {
     public func search(in deck: String?) -> String {
         let term: String = switch self {
         case .forgotten(let days): "rated:\(days):1"
-        case .ahead(let days): "prop:due<=\(days)"
+        case .ahead(let days): "prop:due>0 prop:due<=\(days)"
         case .preview(let days): "is:new added:\(days)"
         case .leeches: "tag:leech"
         case .tag(let tag, .due): "is:due \(DeckSearch.tagTerm(tag))"

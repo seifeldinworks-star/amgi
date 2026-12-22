@@ -104,7 +104,7 @@ final class DeckListModel {
             return
         }
         guard !Task.isCancelled else { return }
-        exam = Self.badge(plan, ExamPace(plan, newCards: read.newCards), newLimit: read.newLimit)
+        exam = Self.badge(plan, read.pace(for: plan), newLimit: read.newLimit)
     }
 
     static func badge(_ plan: ExamPlan, _ pace: ExamPace, newLimit: Int) -> ExamBadgeData {
@@ -194,6 +194,9 @@ private extension DeckListModel {
             last14Days: StreakCalculator.lastNDaysTotals(reviews: reviewCounts, days: 14),
             minutes: StudyPace(graphs.reviews)?.minutes(for: tree.flattened().topLevelCounts)
         )
-        return (hero, HeatmapCardData(dailyTotals: reviewCounts.mapValues(\.total)))
+        return (hero, HeatmapCardData(
+            dailyTotals: reviewCounts.mapValues(\.total),
+            today: AnkiDay.start(of: .now, rolloverHour: graphs.rolloverHour)
+        ))
     }
 }

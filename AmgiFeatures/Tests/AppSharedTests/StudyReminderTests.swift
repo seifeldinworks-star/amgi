@@ -3,9 +3,17 @@
 //  AppSharedTests
 //
 
+import AnkiClients
+import AnkiKit
+import AppCore
 @testable import AppShared
+import ConcurrencyExtras
+import Dependencies
 import Foundation
+import Sharing
 import Testing
+import Theme
+import UserNotifications
 
 @MainActor
 @Suite("Study reminder")
@@ -40,5 +48,40 @@ struct StudyReminderTests {
         let planned = try reminders(at: 20 * 60, .init(due: 30, goal: 50, streak: 12))
         #expect(planned.first?.text.contains("12") == true)
         #expect(planned.dropFirst().allSatisfy { !$0.text.contains("12") })
+    }
+
+    @Test func reachingTheGoalTakesTodaysReminderAway() async {
+        let answered = LockIsolated(0), pending = LockIsolated<Set<String>>([])
+        await withDependencies {
+            $0.defaultAppStorage = .inMemory
+            $0.statsClient.fetchGraphs = { _, _ in
+                GraphsSnapshot(reviews: .init(count: [0: .init(learn: answered.value)]))
+            }
+            $0.deckClient.fetchTree = { [DeckTreeNode(id: DeckID(1), name: "Heart", fullName: "Heart", counts: .init(newCount: 0, learnCount: 0, reviewCount: 9))] }
+            $0.wordSpotlightNotificationClient.authorizationStatus = { .authorized }
+            $0.wordSpotlightNotificationClient.removePendingRequests = { ids in pending.withValue { $0.subtract(ids) } }
+            $0.wordSpotlightNotificationClient.addRequest = { request in
+                let identifier = request.identifier
+                pending.withValue { _ = $0.insert(identifier) }
+            }
+        } operation: {
+            @Shared(.studyReminder) var isOn
+            @Shared(.studyReminderMinute) var minute
+            @Shared(.dailyGoal) var goal
+            $isOn.withLock { $0 = true }
+            // Late, so that today's time is still ahead.
+            $minute.withLock { $0 = 23 * 60 + 59 }
+            $goal.withLock { $0 = 10 }
+            @Dependency(\.collectionStore) var store
+            let reminder = StudyReminder()
+            await reminder.refresh()
+            #expect(pending.value.contains("study-reminder.0"))
+
+            answered.setValue(10)
+            store.invalidateAll()
+            await reminder.refresh()
+            #expect(!pending.value.contains("study-reminder.0"))
+            #expect(pending.value.contains("study-reminder.1"))
+        }
     }
 }

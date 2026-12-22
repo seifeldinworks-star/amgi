@@ -49,7 +49,7 @@ package struct StatsDashboardView: View {
         .navigationTitle(L("Statistics"))
         .navigationDestination(isPresented: $showsMedical) { MedicalStatsView(model: medical) }
         .task(id: streakQuery) {
-            if model.decks.isEmpty || selectedDeck == nil { await model.loadDecks() }
+            await model.loadDecks()
             await model.loadTarget(deck: selectedDeck?.id)
         }
         .task(id: medical.query(at: store.generation)) {

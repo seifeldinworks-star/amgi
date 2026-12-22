@@ -81,7 +81,7 @@ struct StudyPaceTests {
 struct CustomStudyTests {
     @Test func eachKindHasItsSearch() {
         #expect(CustomStudy.forgotten(days: 2).search(in: nil) == "rated:2:1")
-        #expect(CustomStudy.ahead(days: 3).search(in: nil) == "prop:due<=3")
+        #expect(CustomStudy.ahead(days: 3).search(in: nil) == "prop:due>0 prop:due<=3")
         #expect(CustomStudy.preview(days: 7).search(in: nil) == "is:new added:7")
         #expect(CustomStudy.cram.search(in: "Heart") == "-is:new \(DeckSearch.term("Heart"))")
     }

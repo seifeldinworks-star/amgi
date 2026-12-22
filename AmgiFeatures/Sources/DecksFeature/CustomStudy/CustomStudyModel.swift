@@ -40,8 +40,8 @@ final class CustomStudyModel {
     var bringsBackLeeches = false
 
     private(set) var tags: [String] = []
-    private(set) var counts: [Mode: Int] = [:]
-    private(set) var suspendedLeeches = 0
+    private var counts: [CustomStudy: Int] = [:]
+    private(set) var suspendedLeeches: Int?
     private(set) var isStarting = false
     var errorMessage: String?
 
@@ -68,9 +68,12 @@ final class CustomStudyModel {
     /// Everything the numbers of cards depend on.
     var asked: [CustomStudy?] { Mode.allCases.map(study) }
 
+    /// Nil until they are counted.
+    func count(of mode: Mode) -> Int? { study(mode).flatMap { counts[$0] } }
+
     /// How many cards the session would have.
     var sessionSize: Int {
-        let found = (counts[mode] ?? 0) + (mode == .leeches && bringsBackLeeches ? suspendedLeeches : 0)
+        let found = (count(of: mode) ?? 0) + (mode == .leeches && bringsBackLeeches ? suspendedLeeches ?? 0 : 0)
         return min(limit, found)
     }
 
@@ -78,18 +81,16 @@ final class CustomStudyModel {
         tags = (try? await tagClient.getAllTags())?.sorted { $0.localizedStandardCompare($1) == .orderedAscending } ?? []
     }
 
+    /// Counts what was not counted yet.
     func count() async {
-        var changed: [Mode: Int] = [:]
-        for mode in Mode.allCases {
-            guard let study = study(mode) else { continue }
+        for study in asked.compactMap(\.self) where counts[study] == nil {
             guard let found = try? await cardClient.search(Self.available(study.search(in: deck?.name))) else { continue }
             guard !Task.isCancelled else { return }
-            changed[mode] = found.count
+            counts[study] = found.count
         }
-        let leeches = try? await cardClient.search(suspendedLeechSearch)
-        guard !Task.isCancelled else { return }
-        counts = changed
-        suspendedLeeches = leeches?.count ?? 0
+        if suspendedLeeches == nil {
+            suspendedLeeches = try? await cardClient.search(suspendedLeechSearch).count
+        }
     }
 
     private var suspendedLeechSearch: String { CustomStudy.leeches.search(in: deck?.name) + " is:suspended" }

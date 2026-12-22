@@ -27,7 +27,7 @@ struct ExamPlanSheet: View {
             AmgiForm {
                 Section {
                     TextField(L("Name, such as Step 1"), text: $model.name)
-                    DatePicker(L("Exam date"), selection: $model.date, in: Date.now..., displayedComponents: .date)
+                    DatePicker(L("Exam date"), selection: $model.date, in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date)
                     Picker(L("Deck"), selection: $model.deckID) {
                         ForEach(model.decks) { Text($0.name).tag(Optional($0.id)) }
                     }
@@ -99,7 +99,7 @@ struct ExamPlanSheet: View {
                 }
                 .frame(width: 92, height: 92)
                 VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
-                    Text("\(pace.daysLeft) days left", bundle: .module).amgiFont(.bodyEmphasis)
+                    Text(pace.daysLeft < 0 ? L("Exam is over") : L("\(pace.daysLeft) days left")).amgiFont(.bodyEmphasis)
                     Text("\(deck.newCards) new cards to see", bundle: .module)
                     if deck.newCards > 0, let perDay = pace.perDay {
                         Text("\(perDay) new cards a day", bundle: .module)
@@ -111,7 +111,7 @@ struct ExamPlanSheet: View {
                 .amgiFont(.body)
             }
             .padding(.vertical, AmgiSpacing.xs)
-            advice(pace, deck)
+            if pace.daysLeft >= 0 { advice(pace, deck) }
         } else {
             ProgressView().frame(maxWidth: .infinity)
         }

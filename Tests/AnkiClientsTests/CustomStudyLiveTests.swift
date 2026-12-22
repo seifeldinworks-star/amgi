@@ -7,6 +7,7 @@ import AnkiBackend
 import AnkiClients
 import AnkiKit
 import AnkiProtoBridge
+import ConcurrencyExtras
 import Dependencies
 import Testing
 
@@ -56,7 +57,10 @@ import Testing
                 }
                 let preset = try await decks.getDeckConfig(parent).config.newPerDay
 
+                let reports = LockIsolated(0)
+                backend.onCardsChanged = { reports.withValue { $0 += 1 } }
                 try await decks.setNewLimit(parent, preset + 20)
+                #expect(reports.value == 1)
                 #expect(try await limit(parent) == preset + 20)
                 #expect(try await limit(child) == preset + 20)
                 #expect(try await limit(other) == nil)

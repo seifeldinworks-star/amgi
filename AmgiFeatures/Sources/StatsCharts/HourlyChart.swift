@@ -61,9 +61,9 @@ public struct HourlyChart: View {
                     .frame(maxWidth: 280)
                     .frame(maxWidth: .infinity)
                 ChartLegend(items: [
-                    (palette.gradeFill(1), L("85% right or more"), nil),
-                    (palette.gradeFill(0.8), L("75% to 84%"), nil),
-                    (palette.gradeFill(0), L("Below 75%"), nil),
+                    (palette.gradeFill(1), L("90% right or more"), nil),
+                    (palette.gradeFill(0.8), L("80% to 89%"), nil),
+                    (palette.gradeFill(0), L("Below 80%"), nil),
                 ])
                 Text("The longer a ray, the more you studied in that hour.", bundle: .module)
                     .amgiFont(.caption)

@@ -82,7 +82,7 @@ struct CustomStudySheet: View {
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
-                    if let count = model.counts[mode] {
+                    if let count = model.count(of: mode) {
                         Text(count, format: .number)
                             .amgiFont(.bodyEmphasis, .monospacedDigits)
                             .foregroundStyle(count > 0 ? palette.textPrimary : palette.textTertiary)
@@ -109,8 +109,8 @@ struct CustomStudySheet: View {
             case .ahead: daysStepper(L("In the next \(model.aheadDays) days"), $model.aheadDays)
             case .preview: daysStepper(L("In the last \(model.previewDays) days"), $model.previewDays)
             case .leeches:
-                if model.suspendedLeeches > 0 {
-                    Toggle(L("Bring back \(model.suspendedLeeches) suspended leeches"), isOn: $model.bringsBackLeeches)
+                if let leeches = model.suspendedLeeches, leeches > 0 {
+                    Toggle(L("Bring back \(leeches) suspended leeches"), isOn: $model.bringsBackLeeches)
                 }
             case .tag:
                 NavigationLink(value: TagChoice()) {

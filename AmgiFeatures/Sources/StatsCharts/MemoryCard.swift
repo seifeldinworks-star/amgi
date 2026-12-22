@@ -4,7 +4,7 @@
 //
 
 public import SwiftUI
-import Theme
+public import Theme
 import UI
 
 /// The first thing to know: how much of what comes back is remembered.
@@ -119,9 +119,15 @@ public struct MemoryCard: View {
 }
 
 extension Palette {
-    /// The colour for a share of right answers.
-    func gradeFill(_ share: Double) -> Color {
-        fill(share >= 0.85 ? .positive : share >= 0.75 ? .warning : .danger)
+    /// From where on a share of remembered cards is good or fair: a card comes
+    /// back when 90% should still know it.
+    public static let cardSteps = (good: 0.9, fair: 0.8)
+
+    /// The colour for a share of remembered cards.
+    public func gradeFill(_ share: Double) -> Color {
+        // As shown, so that equal numbers have equal colours.
+        let share = (share * 100).rounded() / 100
+        return fill(share >= Self.cardSteps.good ? .positive : share >= Self.cardSteps.fair ? .warning : .danger)
     }
 }
 

@@ -8,8 +8,10 @@ public import SwiftUI
 /// The app's own pictures, in full colour. They read on light and dark
 /// surfaces alike, so they are never tinted.
 public enum AmgiIcon: String, CaseIterable, Sendable {
-    case library, study, stats, settings
-    case flame, freeze, star, target, exam, bell, clock
+    /// Only pictures of the tab bar.
+    case library, settings
+    case study, stats
+    case flame, freeze, star, target, exam, clock
     case brain, curve, shield, forecast, reviews, cards, interval, difficulty, buttons, added
     case preview, ahead, forgotten, leech, tag, bolt
 
@@ -41,7 +43,7 @@ public struct AmgiIconView: View {
 #if DEBUG
 #Preview {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 60))]) {
-        ForEach(AmgiIcon.allCases, id: \.self) { AmgiIconView($0, size: 48) }
+        ForEach(AmgiIcon.allCases.filter { $0 != .library && $0 != .settings }, id: \.self) { AmgiIconView($0, size: 48) }
     }
     .padding()
 }

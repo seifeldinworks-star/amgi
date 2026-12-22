@@ -3,7 +3,10 @@
 //  StatsFeatureTests
 //
 
+import AnkiClients
 import AnkiKit
+import ConcurrencyExtras
+import Dependencies
 @testable import StatsFeature
 import Testing
 
@@ -33,5 +36,29 @@ struct RetentionTargetTests {
         #expect(StatsDashboardModel.target(in: context, ofOneDeck: false) == 0.9)
         context.fsrs = false
         #expect(StatsDashboardModel.target(in: context, ofOneDeck: false) == nil)
+    }
+
+    @Test func aFilteredDeckIsNotAskedAndAFailureClearsTheTarget() async {
+        struct Failure: Error {}
+        let context = DeckConfigsForUpdate(allConfig: [preset(1, 0.9)], fsrs: true)
+        let fails = LockIsolated(false)
+        await withDependencies {
+            $0.deckClient.fetchAll = { [
+                DeckTreeNode(id: DeckID(1), name: "Custom", fullName: "Custom", isFiltered: true),
+                DeckTreeNode(id: DeckID(2), name: "Heart", fullName: "Heart"),
+            ].flattened() }
+            $0.deckClient.fetchDeckConfigContext = { deck in
+                guard deck == DeckID(2), !fails.value else { throw Failure() }
+                return context
+            }
+        } operation: {
+            let model = StatsDashboardModel()
+            await model.loadDecks()
+            await model.loadTarget(deck: nil)
+            #expect(model.target == 0.9)
+            fails.setValue(true)
+            await model.loadTarget(deck: nil)
+            #expect(model.target == nil)
+        }
     }
 }

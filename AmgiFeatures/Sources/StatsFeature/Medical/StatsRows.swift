@@ -5,6 +5,7 @@
 
 import AnkiKit
 import AppShared
+import StatsCharts
 import SwiftUI
 import Theme
 import UI
@@ -163,12 +164,7 @@ struct PercentLabel: View {
     enum Scale {
         case cards, questions
 
-        fileprivate var steps: (good: Double, fair: Double) { self == .cards ? (0.9, 0.8) : (0.7, 0.55) }
-
-        func fill(_ value: Double, in palette: Palette) -> Color {
-            let value = (value * 100).rounded() / 100
-            return palette.fill(value >= steps.good ? .positive : value >= steps.fair ? .warning : .danger)
-        }
+        fileprivate var steps: (good: Double, fair: Double) { self == .cards ? Palette.cardSteps : (0.7, 0.55) }
     }
 
     let value: Double?
