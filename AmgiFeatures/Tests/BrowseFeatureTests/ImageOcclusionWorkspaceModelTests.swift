@@ -211,6 +211,26 @@ struct ImageOcclusionWorkspaceModelTests {
         }
     }
 
+    /// The canvas draws a turned mask around its corner, so its edge on the
+    /// left is not its `left` value.
+    @Test("align puts the visible edge of a turned mask on the image edge")
+    func alignCountsRotation() {
+        let turned = IOMask.rect(left: 0.5, top: 0.3, width: 0.2, height: 0.1, extras: ["angle": "90"])
+        let model = model([turned])
+        model.selectedMaskIndices = [0]
+        model.alignSelection(.left)
+
+        let bounds = model.masks[0].bounds(in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        #expect(abs(bounds.minX) < 0.0001)
+        #expect(abs(bounds.width - 0.1) < 0.0001)
+        guard case .rect(let left, let top, _, _, _) = model.masks[0] else {
+            Issue.record("expected a rect")
+            return
+        }
+        #expect(abs(left - 0.1) < 0.0001)
+        #expect(abs(top - 0.3) < 0.0001)
+    }
+
     @Test("occlusion mode is written through to every mask")
     func occlusionModeWritesThrough() {
         let model = model([rect(0.1), rect(0.4)])

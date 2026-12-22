@@ -76,12 +76,11 @@ package struct TemplateEditorView: View {
                 .background(palette.background)
                 .navigationTitle(mode.title)
                 .navigationBarTitleDisplayMode(.inline)
-                .interactiveDismissDisabled(model.hasUnsavedChanges)
+                .confirmsDiscardingChanges(model.hasUnsavedChanges, inSheet: true, isBusy: model.isSaving)
                 .toolbar { toolbarContent }
                 .modifier(TemplateEditorPresentations(
                     destination: $destination,
                     errorMessage: model.saveError,
-                    onDiscard: { dismiss() },
                     preview: { previewSheet }
                 ))
                 .task { await model.loadNotetype(notetypeId: notetypeId, preferred: initialTemplateIndex) }
@@ -106,10 +105,6 @@ package struct TemplateEditorView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button(L("Cancel")) { attemptDismiss() }
-                .amgiToolbarTextButton(tone: .neutral)
-        }
         ToolbarItem(placement: .confirmationAction) {
             if model.isSaving {
                 ProgressView()
@@ -123,7 +118,6 @@ package struct TemplateEditorView: View {
                         }
                     }
                 }
-                .amgiToolbarTextButton()
                 .disabled(!canSaveTemplate)
             }
         }
@@ -254,20 +248,9 @@ package struct TemplateEditorView: View {
 
 }
 
-private extension TemplateEditorView {
-    func attemptDismiss() {
-        if model.hasUnsavedChanges {
-            destination = .discardChanges
-        } else {
-            dismiss()
-        }
-    }
-}
-
 struct TemplateEditorPresentations<Preview: View>: ViewModifier {
     @Binding var destination: TemplateEditorDestination?
     let errorMessage: String?
-    let onDiscard: () -> Void
     @ViewBuilder let preview: () -> Preview
 
     func body(content: Content) -> some View {
@@ -276,16 +259,6 @@ struct TemplateEditorPresentations<Preview: View>: ViewModifier {
                 Button(L("OK"), role: .cancel) {}
             } message: {
                 Text(errorMessage ?? L("An unknown error occurred."))
-            }
-            .confirmationDialog(
-                L("Unsaved changes"),
-                isPresented: $destination.discardChanges,
-                titleVisibility: .visible
-            ) {
-                Button(L("Discard"), role: .destructive) { onDiscard() }
-                Button(L("Cancel"), role: .cancel) {}
-            } message: {
-                Text("You have unsaved changes. Discard them?", bundle: .module)
             }
             .sheet(isPresented: $destination.preview) { preview() }
     }

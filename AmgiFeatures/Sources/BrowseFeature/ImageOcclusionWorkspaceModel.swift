@@ -97,6 +97,8 @@ final class ImageOcclusionWorkspaceModel {
 
     // MARK: Derived state
 
+    private var imageRect: CGRect { CGRect(origin: .zero, size: image.size) }
+
     var activeSelectionIndices: [Int] {
         let filtered = selectedMaskIndices.filter { masks.indices.contains($0) }
         if !filtered.isEmpty {
@@ -270,7 +272,8 @@ final class ImageOcclusionWorkspaceModel {
         var ordinalMapping = [Int: Int](minimumCapacity: indices.count)
 
         for index in indices {
-            var duplicate = offset(mask: masks[index], dx: 0.03, dy: 0.03).applyingSerializationOrdinal(nil)
+            let shift = CGPoint(x: imageRect.width * 0.03, y: imageRect.height * 0.03)
+            var duplicate = (masks[index].moved(by: shift, in: imageRect) ?? masks[index]).applyingSerializationOrdinal(nil)
             if let ordinal = masks[index].serializationOrdinal {
                 let mappedOrdinal = ordinalMapping[ordinal] ?? nextAvailableOrdinal(in: updatedMasks, reserved: Set(ordinalMapping.values))
                 ordinalMapping[ordinal] = mappedOrdinal
@@ -371,26 +374,25 @@ final class ImageOcclusionWorkspaceModel {
         let indices = activeSelectionIndices
         guard !indices.isEmpty else { return }
 
-        let canvasBounds = CGRect(x: 0, y: 0, width: 1, height: 1)
         var updatedMasks = masks
         for index in indices {
-            let maskBounds = normalizedBounds(for: updatedMasks[index])
+            let maskBounds = updatedMasks[index].bounds(in: imageRect)
             let delta: CGPoint
             switch mode {
             case .left:
-                delta = CGPoint(x: canvasBounds.minX - maskBounds.minX, y: 0)
+                delta = CGPoint(x: imageRect.minX - maskBounds.minX, y: 0)
             case .horizontalCenter:
-                delta = CGPoint(x: canvasBounds.midX - maskBounds.midX, y: 0)
+                delta = CGPoint(x: imageRect.midX - maskBounds.midX, y: 0)
             case .right:
-                delta = CGPoint(x: canvasBounds.maxX - maskBounds.maxX, y: 0)
+                delta = CGPoint(x: imageRect.maxX - maskBounds.maxX, y: 0)
             case .top:
-                delta = CGPoint(x: 0, y: canvasBounds.minY - maskBounds.minY)
+                delta = CGPoint(x: 0, y: imageRect.minY - maskBounds.minY)
             case .verticalCenter:
-                delta = CGPoint(x: 0, y: canvasBounds.midY - maskBounds.midY)
+                delta = CGPoint(x: 0, y: imageRect.midY - maskBounds.midY)
             case .bottom:
-                delta = CGPoint(x: 0, y: canvasBounds.maxY - maskBounds.maxY)
+                delta = CGPoint(x: 0, y: imageRect.maxY - maskBounds.maxY)
             }
-            updatedMasks[index] = offset(mask: updatedMasks[index], dx: delta.x, dy: delta.y)
+            updatedMasks[index] = updatedMasks[index].moved(by: delta, in: imageRect) ?? updatedMasks[index]
         }
 
         commitSnapshot(

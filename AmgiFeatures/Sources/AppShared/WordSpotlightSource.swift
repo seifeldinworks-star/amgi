@@ -51,7 +51,7 @@ enum WordSpotlightSource {
         from note: NoteRecord, fields: [String], preferences: WordSpotlightPreferences
     ) -> SpotlightWord? {
         guard !note.isImageOcclusionNote else { return nil }
-        let values = note.flds.components(separatedBy: "\u{1f}")
+        let values = note.fields
         func text(_ name: String) -> String {
             guard let index = fields.firstIndex(of: name), values.indices.contains(index) else { return "" }
             // Preserve separation between HTML blocks before using the shared Anki text parser.

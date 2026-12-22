@@ -10,7 +10,7 @@ struct AddNoteAudioTests {
     private func model() -> AddNoteModel {
         let model = AddNoteModel()
         model.fieldNames = ["Front", "Back"]
-        model.fieldValues = ["", ""]
+        model.draft.fields = ["", ""]
         model.fieldAudio = [[], []]
         return model
     }
@@ -109,7 +109,7 @@ struct AddNoteAudioTests {
         } operation: {
             let model = model()
             defer { model.discardAudio() }
-            model.fieldValues = ["hello", "world"]
+            model.draft.fields = ["hello", "world"]
             model.attachAudio(url, toField: 1)
             let first = try await model.fieldsWithAudio()
             let retry = try await model.fieldsWithAudio()

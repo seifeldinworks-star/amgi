@@ -10,7 +10,7 @@ import Testing
 @MainActor
 @Suite(.serialized) struct WordSpotlightContentTests {
     private func note(_ fields: String) -> NoteRecord {
-        NoteRecord(id: NoteID(42), guid: "", mid: NotetypeID(1), mod: 0, flds: fields, sfld: "", csum: 0)
+        NoteRecord(id: NoteID(42), guid: "", mid: NotetypeID(1), mod: 0, fields: fields.components(separatedBy: "\u{1f}"))
     }
 
     private var preferences: WordSpotlightPreferences {
@@ -52,7 +52,7 @@ import Testing
             $0.notesService.searchNoteIds = { _ in (1...600).reversed().map { NoteID(Int64($0)) } }
             $0.notesService.getNote = { id in
                 fetched.withValue { $0.append(id.rawValue) }
-                return NoteRecord(id: id, guid: "", mid: NotetypeID(1), mod: 0, flds: "猫\u{1f}ねこ\u{1f}A cat", sfld: "", csum: 0)
+                return NoteRecord(id: id, guid: "", mid: NotetypeID(1), mod: 0, fields: ["猫", "ねこ", "A cat"])
             }
         } operation: {
             let words = try await WordSpotlightController().preview(preferences, profileID: AccountStore.shared.selectedID)

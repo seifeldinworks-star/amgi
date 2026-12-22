@@ -27,7 +27,7 @@ struct NoteEditorModelTests {
         } operation: {
             NoteEditorModel(note: NoteRecord(
                 id: NoteID(1), guid: "g", mid: NotetypeID(1), mod: 0, tags: " heart ",
-                flds: "\(Self.front)\u{1f}back", sfld: "", csum: 0
+                fields: ["\(Self.front)", "back"]
             ))
         }
         await model.loadNote()
@@ -38,7 +38,7 @@ struct NoteEditorModelTests {
     func unsavedChanges() async {
         let model = await model { _ in throw CocoaError(.fileWriteOutOfSpace) }
         #expect(!model.hasUnsavedChanges)
-        model.tags = "heart vessels"
+        model.draft.tags = "heart vessels"
         #expect(model.hasUnsavedChanges)
         #expect(await model.save() == false)
         #expect(model.saveError != nil)

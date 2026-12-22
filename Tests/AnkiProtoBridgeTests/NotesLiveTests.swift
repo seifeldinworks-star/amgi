@@ -12,7 +12,6 @@ import AnkiKit
 @testable import AnkiBackend
 
 @Suite struct NotesLiveTests {
-    private static let separator = "\u{1f}"
 
     private func addBasicNote(
         _ backend: AnkiBackend, front: String, back: String
@@ -34,8 +33,8 @@ import AnkiKit
 
             let note = try backend.invoke(.getNote(id: id))
             #expect(note.id == id)
-            #expect(note.flds == "sōkō\(Self.separator)走行")
-            #expect(note.sfld == "sōkō")
+            #expect(note.fields == ["sōkō", "走行"])
+            #expect(note.firstField == "sōkō")
             #expect(note.tags.isEmpty)
         }
     }
@@ -50,7 +49,7 @@ import AnkiKit
             #expect(first.guid != second.guid, "two notes must not share a guid")
 
             var edited = first
-            edited.flds = "alpha\(Self.separator)edited"
+            edited.fields = ["alpha", "edited"]
             try backend.invoke(.updateNote(edited))
             #expect(try backend.invoke(.getNote(id: first.id)).guid == first.guid)
         }
@@ -105,11 +104,11 @@ import AnkiKit
                 regex: false, matchCase: false, fieldName: "Front"
             ))
             #expect(selected == 1)
-            #expect(try backend.invoke(.getNote(id: a)).flds == "dog sat\(Self.separator)cat")
-            #expect(try backend.invoke(.getNote(id: b)).flds == "cat ran\(Self.separator)cat")
+            #expect(try backend.invoke(.getNote(id: a)).fields == ["dog sat", "cat"])
+            #expect(try backend.invoke(.getNote(id: b)).fields == ["cat ran", "cat"])
 
             _ = try backend.invoke(.undoLastAction)
-            #expect(try backend.invoke(.getNote(id: a)).flds == "cat sat\(Self.separator)cat")
+            #expect(try backend.invoke(.getNote(id: a)).fields == ["cat sat", "cat"])
 
             let whole = try backend.invoke(.findAndReplace(
                 noteIds: [], search: "CAT", replacement: "dog",
@@ -122,7 +121,7 @@ import AnkiKit
                 regex: true, matchCase: false, fieldName: ""
             ))
             #expect(regex == 2)
-            #expect(try backend.invoke(.getNote(id: b)).flds == "dog ran\(Self.separator)dog")
+            #expect(try backend.invoke(.getNote(id: b)).fields == ["dog ran", "dog"])
         }
     }
 
@@ -133,7 +132,7 @@ import AnkiKit
                 noteIds: [id], search: "price", replacement: "$5",
                 regex: false, matchCase: false, fieldName: "Front"
             ))
-            #expect(try backend.invoke(.getNote(id: id)).flds == "$5\(Self.separator)x")
+            #expect(try backend.invoke(.getNote(id: id)).fields == ["$5", "x"])
         }
     }
 
@@ -155,13 +154,13 @@ import AnkiKit
             let id = try addBasicNote(backend, front: "before", back: "back")
 
             var note = try backend.invoke(.getNote(id: id))
-            note.flds = "after\(Self.separator)back"
+            note.fields = ["after", "back"]
             note.tags = "probed"
             try backend.invoke(.updateNote(note))
 
             let reloaded = try backend.invoke(.getNote(id: id))
-            #expect(reloaded.flds == "after\(Self.separator)back")
-            #expect(reloaded.sfld == "after", "the backend recomputes sfld from field 0")
+            #expect(reloaded.fields == ["after", "back"])
+            #expect(reloaded.firstField == "after")
             #expect(reloaded.tags.contains("probed"))
             #expect(try backend.invoke(.searchNoteIds(query: "after")).count == 1)
 

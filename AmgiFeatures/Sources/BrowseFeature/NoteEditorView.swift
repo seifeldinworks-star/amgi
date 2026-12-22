@@ -81,34 +81,11 @@ package struct NoteEditorView: View {
 /// `NoteEditorModel`; owns no I/O, so it renders in a `#Preview` from a
 /// seeded model.
 struct NoteEditorContent: View {
-    @Environment(\.palette) private var palette
     @Bindable var model: NoteEditorModel
 
     var body: some View {
         Form {
-            Section(L("Fields")) {
-                ForEach(Array(model.fieldNames.enumerated()), id: \.element) { index, name in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(name)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
-                        RichNoteFieldEditor(htmlText: $model[fieldAt: index])
-                    }
-                }
-            }
-
-            Section(L("Tags")) {
-                TextField(L("Tags (space-separated)"), text: $model.tags)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-            }
-
-            if let saveError = model.saveError {
-                Section {
-                    Text(saveError)
-                        .amgiStatusText(.danger, font: .caption)
-                }
-            }
+            NoteDraftSections(fieldNames: model.fieldNames, draft: $model.draft, errorMessage: model.saveError)
         }
         .amgiScreenBackground()
     }
@@ -119,11 +96,10 @@ struct NoteEditorContent: View {
 #if DEBUG
 #Preview {
     let model = NoteEditorModel(note: NoteRecord(
-        id: NoteID(1), guid: "g1", mid: NotetypeID(1), mod: 0, flds: "", sfld: "", csum: 0
+        id: NoteID(1), guid: "g1", mid: NotetypeID(1), mod: 0, fields: []
     ))
     model.fieldNames = ["Front", "Back"]
-    model.fieldValues = ["안녕하세요", "Hello"]
-    model.tags = "vocab korean"
+    model.draft = NoteDraft(fields: ["안녕하세요", "Hello"], tags: "vocab korean")
     return NavigationStack {
         NoteEditorContent(model: model)
             .navigationTitle("Edit Note")

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Theme
+import UI
 import AnkiKit
 import AnkiClients
 import Dependencies
@@ -40,7 +41,7 @@ struct DeckConfigView: View {
             .navigationTitle(L("Deck Options"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
-            .interactiveDismissDisabled(model.hasUnsavedChanges)
+            .confirmsDiscardingChanges(model.hasUnsavedChanges, inSheet: true, isBusy: model.isSaving)
             .modifier(DeckConfigPresentations(
                 destination: $model.destination,
                 currentAlert: model.currentAlert,
@@ -62,9 +63,6 @@ struct DeckConfigView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button(L("Cancel")) { askOrDiscard(before: .close) }
-        }
         ToolbarItem(placement: .confirmationAction) {
             Button(L("Save")) { Task { if await model.saveConfig() { onDismiss() } } }
                 .disabled(!model.hasLoadedConfig || model.isSaving)
@@ -198,8 +196,6 @@ struct DeckConfigView: View {
 
     private func discard(before step: DiscardingStep) {
         switch step {
-        case .close:
-            onDismiss()
         case .selectPreset(let target):
             Task { await model.selectPreset(target) }
         case .addPreset:

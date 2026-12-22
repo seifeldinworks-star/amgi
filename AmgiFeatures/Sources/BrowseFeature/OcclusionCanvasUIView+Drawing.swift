@@ -16,7 +16,7 @@ extension OcclusionCanvasUIView {
     func drawMask(ctx: CGContext, mask: IOMask, imgRect: CGRect) {
         switch mask {
         case .rect:
-            guard let box = boxTransform(for: mask, imgRect: imgRect) else { return }
+            guard let box = mask.box(in: imgRect) else { return }
             ctx.saveGState()
             ctx.translateBy(x: box.origin.x, y: box.origin.y)
             if box.angle != 0 { ctx.rotate(by: box.angle) }
@@ -24,7 +24,7 @@ extension OcclusionCanvasUIView {
             ctx.drawPath(using: .fillStroke)
             ctx.restoreGState()
         case .ellipse:
-            guard let box = boxTransform(for: mask, imgRect: imgRect) else { return }
+            guard let box = mask.box(in: imgRect) else { return }
             ctx.saveGState()
             ctx.translateBy(x: box.origin.x, y: box.origin.y)
             if box.angle != 0 { ctx.rotate(by: box.angle) }
@@ -41,26 +41,18 @@ extension OcclusionCanvasUIView {
             for pt in pts.dropFirst() { ctx.addLine(to: abs(pt)) }
             ctx.closePath()
             ctx.drawPath(using: .fillStroke)
-        case .text(let left, let top, let text, let scale, let fontSize, _):
-            let frame = textFrame(
-                for: text,
-                left: left,
-                top: top,
-                scale: scale,
-                fontSize: fontSize,
-                imgRect: imgRect
-            )
-            let angle = angleRadians(for: mask)
+        case .text(_, _, let text, let scale, let fontSize, _):
+            guard let box = mask.box(in: imgRect) else { return }
             let attrs: [NSAttributedString.Key: Any] = [
-                .font: textFont(scale: scale, fontSize: fontSize, imgRect: imgRect),
+                .font: IOMask.textFont(scale: scale, fontSize: fontSize, imgRect: imgRect),
                 .foregroundColor: UIColor(amgiHex: mask.extras["fill"] ?? "") ?? UIColor.label
             ]
 
             ctx.saveGState()
-            ctx.translateBy(x: frame.origin.x, y: frame.origin.y)
-            if angle != 0 { ctx.rotate(by: angle) }
+            ctx.translateBy(x: box.origin.x, y: box.origin.y)
+            if box.angle != 0 { ctx.rotate(by: box.angle) }
 
-            let localFrame = CGRect(origin: .zero, size: frame.size)
+            let localFrame = CGRect(origin: .zero, size: box.size)
             let backgroundPath = UIBezierPath(roundedRect: localFrame, cornerRadius: 8)
             ctx.addPath(backgroundPath.cgPath)
             ctx.setFillColor(UIColor(white: 1, alpha: 0.88).cgColor)
@@ -76,7 +68,7 @@ extension OcclusionCanvasUIView {
     func drawOrdinal(ctx: CGContext, ordinal: Int, mask: IOMask, imgRect: CGRect) {
         // 0 is a label that is always shown, not a card.
         guard ordinal > 0 else { return }
-        let center = maskCenter(for: mask, imgRect: imgRect)
+        let center = mask.center(in: imgRect)
         let label = "\(ordinal)" as NSString
         let attrs: [NSAttributedString.Key: Any] = [
             .font: UIFont.boldSystemFont(ofSize: 10),

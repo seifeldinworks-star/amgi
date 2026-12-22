@@ -45,8 +45,8 @@ private import SwiftProtobuf
         #expect(record.mid == NotetypeID(5))
         #expect(record.mod == 999)
         #expect(record.tags == "k-vocab ch1")
-        #expect(record.flds == "front\u{1f}back\u{1f}extra")
-        #expect(record.sfld == "front")
+        #expect(record.fields == ["front", "back", "extra"])
+        #expect(record.firstField == "front")
     }
 
     // MARK: - newNote
@@ -86,12 +86,11 @@ private import SwiftProtobuf
 
     // MARK: - updateNote
 
-    @Test func updateNote_dispatches_and_splits_flds_back_into_fields() throws {
+    @Test func updateNote_dispatches_every_field() throws {
         let record = NoteRecord(
             id: NoteID(7), guid: "g", mid: NotetypeID(2), mod: 0, usn: -1,
             tags: "alpha beta",
-            flds: "front\u{1f}back\u{1f}extra",
-            sfld: "front", csum: 0
+            fields: ["front", "back", "extra"]
         )
         let envelope: Request<Void> = .updateNote(record)
         #expect(envelope.serviceId == ServiceID.notes)
@@ -107,8 +106,7 @@ private import SwiftProtobuf
     @Test func updateNote_preserves_empty_fields() throws {
         let record = NoteRecord(
             id: NoteID(1), guid: "g", mid: NotetypeID(1), mod: 0,
-            tags: "", flds: "front\u{1f}\u{1f}extra",
-            sfld: "front", csum: 0
+            tags: "", fields: ["front", "", "extra"]
         )
         let envelope: Request<Void> = .updateNote(record)
         let proto = try Anki_Notes_UpdateNotesRequest(serializedBytes: envelope.body)

@@ -15,9 +15,6 @@ import DependenciesMacros
 public struct NotetypesService: Sendable {
     public var getNotetypeNames: @Sendable () throws -> [(id: NotetypeID, name: String)]
     public var getNotetype: @Sendable (_ id: NotetypeID) throws -> NotetypeInfo
-    /// Returns full per-field info (name, ordinal, font, size) for a notetype.
-    /// Used by typed-answer rendering in ReviewSession.
-    public var getNotetypeFields: @Sendable (_ id: NotetypeID) throws -> [NotetypeFieldInfo]
 }
 
 extension NotetypesService: DependencyKey {
@@ -34,17 +31,6 @@ extension NotetypesService: DependencyKey {
                     name: notetype.name,
                     fieldNames: notetype.fields.map(\.name)
                 )
-            },
-            getNotetypeFields: { id in
-                let notetype = try backend.invoke(.notetype(for: id))
-                return notetype.fields.map { field in
-                    NotetypeFieldInfo(
-                        name: field.name,
-                        ordinal: field.ord ?? 0,
-                        fontName: field.config.fontName.isEmpty ? "-apple-system" : field.config.fontName,
-                        fontSize: field.config.fontSize == 0 ? 18 : field.config.fontSize
-                    )
-                }
             }
         )
     }()

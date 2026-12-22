@@ -546,7 +546,7 @@ struct NoteRowView: View {
     let note: NoteRecord
     let notetypeName: String?
 
-    private var title: String { CardText.title(note.sfld) }
+    private var title: String { CardText.title(note.firstField) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -575,9 +575,9 @@ struct NoteRowView: View {
         $0.noteClient.fetchAll = { _ in
             [
                 NoteRecord(id: NoteID(1), guid: "g1", mid: NotetypeID(1), mod: 0,
-                           tags: "cardio::murmurs", flds: "", sfld: "{{c1::Aortic stenosis}} radiates to the carotids", csum: 0),
+                           tags: "cardio::murmurs", fields: ["{{c1::Aortic stenosis}} radiates to the carotids"]),
                 NoteRecord(id: NoteID(2), guid: "g2", mid: NotetypeID(1), mod: 0,
-                           tags: "marked", flds: "", sfld: "Bonjour<br>le monde", csum: 0),
+                           tags: "marked", fields: ["Bonjour<br>le monde"]),
             ]
         }
         $0.deckClient.fetchAll = { [] }

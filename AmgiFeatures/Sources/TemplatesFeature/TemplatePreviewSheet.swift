@@ -97,7 +97,6 @@ struct TemplatePreviewSheet: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .confirmationAction) {
             Button(L("Done")) { dismiss() }
-                .amgiToolbarTextButton()
         }
     }
 

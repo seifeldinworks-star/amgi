@@ -23,7 +23,7 @@ import Foundation
 struct BrowseSearchTests {
 
     private nonisolated static func note(_ id: NoteID) -> NoteRecord {
-        NoteRecord(id: id, guid: "", mid: NotetypeID(1), mod: 0, tags: "", flds: "", sfld: "note \(id)", csum: 0)
+        NoteRecord(id: id, guid: "", mid: NotetypeID(1), mod: 0, tags: "", fields: ["note \(id)"])
     }
 
     private nonisolated static func ids(_ range: ClosedRange<Int64>) -> [NoteID] { range.map { NoteID($0) } }

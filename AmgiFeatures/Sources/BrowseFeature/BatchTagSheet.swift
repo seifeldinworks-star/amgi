@@ -9,100 +9,120 @@ import SwiftUI
 import AnkiClients
 import AnkiKit
 import Dependencies
+import SwiftUINavigation
 import Theme
 
 struct BatchTagSheet: View {
-    let noteIDs: Set<NoteID>
     let onApplied: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
 
-    @State private var model = BatchTagModel()
-    @State private var checkedTags: Set<String> = []
-    @State private var newTagName: String = ""
-    @State private var search = ""
+    @State private var model: BatchTagModel
+    @State private var newTagName = ""
 
-    private var shownTags: [String] {
-        search.isEmpty ? model.allTags : model.allTags.filter { $0.localizedStandardContains(search) }
+    init(noteIDs: Set<NoteID>, onApplied: @escaping () -> Void) {
+        _model = State(initialValue: BatchTagModel(noteIDs: noteIDs))
+        self.onApplied = onApplied
+    }
+
+    private var isNewTagBlank: Bool {
+        newTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         NavigationStack {
-            Form {
+            form
+                .amgiScreenBackground()
+                .searchable(text: $model.search, prompt: L("Search tags"))
+                .navigationTitle(L("\(model.noteCount) notes"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(L("Cancel")) { dismiss() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(L("Apply")) { apply() }
+                            .disabled(model.checkedTags.isEmpty || model.isApplying)
+                    }
+                }
+                .task { await model.loadTags() }
+                .alert(L("Couldn't update tags"), isPresented: Binding($model.errorMessage)) {
+                    Button(L("OK"), role: .cancel) {}
+                } message: {
+                    Text(model.errorMessage ?? "")
+                }
+        }
+    }
+
+    private var form: some View {
+        Form {
+            Section {
+                Picker(L("Tags"), selection: $model.mode) {
+                    Text("Add", bundle: .module).tag(BatchTagModel.Mode.add)
+                    Text("Remove", bundle: .module).tag(BatchTagModel.Mode.remove)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+
+            if model.mode == .add {
                 Section(L("New tag")) {
                     HStack {
                         TextField(L("Add new tag"), text: $newTagName)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
                         Button(L("Add")) {
-                            let trimmed = newTagName.trimmingCharacters(in: .whitespacesAndNewlines)
-                            guard !trimmed.isEmpty else { return }
-                            checkedTags.insert(trimmed)
-                            if !model.allTags.contains(trimmed) {
-                                model.allTags.append(trimmed)
-                                model.allTags.sort()
-                            }
+                            model.addNewTag(newTagName)
                             newTagName = ""
                         }
-                        .disabled(newTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(isNewTagBlank)
                     }
                 }
+            }
 
-                Section(L("Existing tags")) {
-                    if model.allTags.isEmpty {
-                        Text("No tags yet", bundle: .module).foregroundStyle(palette.textSecondary)
-                    } else {
-                        ForEach(shownTags, id: \.self) { tag in
-                            Button {
-                                if checkedTags.contains(tag) {
-                                    checkedTags.remove(tag)
-                                } else {
-                                    checkedTags.insert(tag)
-                                }
-                            } label: {
-                                HStack {
-                                    Image(systemName: checkedTags.contains(tag) ? "checkmark.square.fill" : "square")
-                                        .foregroundStyle(checkedTags.contains(tag) ? palette.accent : palette.textSecondary)
-                                    Text(tag).foregroundStyle(palette.textPrimary)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                            }
-                        }
-                    }
+            Section {
+                if model.isLoading {
+                    ProgressView()
+                } else if model.tags.isEmpty {
+                    Text(
+                        model.mode == .add ? "No tags yet" : "These notes don't have any tags.",
+                        bundle: .module
+                    )
+                    .foregroundStyle(palette.textSecondary)
+                } else {
+                    ForEach(model.shownTags, id: \.self, content: tagRow)
                 }
-            }
-            .amgiScreenBackground()
-            .searchable(text: $search, prompt: L("Search tags"))
-            .navigationTitle(L("Add tags to \(noteIDs.count) notes"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L("Cancel")) { dismiss() }
+            } header: {
+                Text(model.mode == .add ? "Existing tags" : "Tags on Notes", bundle: .module)
+            } footer: {
+                if model.mode == .remove, !model.tags.isEmpty {
+                    Text("Removing a tag also removes the tags inside it.", bundle: .module)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Apply")) { apply() }
-                        .disabled(checkedTags.isEmpty || model.isApplying)
-                }
-            }
-            .task { await model.loadTags() }
-            .alert(
-                L("Couldn't add the tags"),
-                isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
-            ) {
-                Button(L("OK"), role: .cancel) {}
-            } message: {
-                Text(model.errorMessage ?? "")
             }
         }
     }
 
-}
+    private func tagRow(_ tag: String) -> some View {
+        let isChecked = model.checkedTags.contains(tag)
+        return Button {
+            model.toggle(tag)
+        } label: {
+            HStack {
+                Image(systemName: isChecked ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(isChecked ? palette.accent : palette.textSecondary)
+                Text(tag).foregroundStyle(palette.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityAddTraits(isChecked ? .isSelected : [])
+    }
 
-private extension BatchTagSheet {
-    func apply() {
+    private func apply() {
         Task {
-            guard await model.apply(noteIDs: noteIDs, tags: checkedTags) else { return }
+            guard await model.apply() else { return }
             onApplied()
             dismiss()
         }
@@ -115,6 +135,7 @@ private extension BatchTagSheet {
 #Preview {
     let _ = prepareDependencies {
         $0.tagClient.getAllTags = { ["grammar", "vocab", "n5", "verb", "adjective"] }
+        $0.noteClient.fetchAll = { _ in [] }
     }
     return BatchTagSheet(noteIDs: [NoteID(1), NoteID(2)], onApplied: {})
 }

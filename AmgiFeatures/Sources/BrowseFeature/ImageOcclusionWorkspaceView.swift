@@ -82,7 +82,8 @@ struct ImageOcclusionWorkspaceView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { workspaceToolbar }
         .safeAreaInset(edge: .bottom) { bottomToolbars }
-        .modifier(WorkspacePresentations(destination: $destination, model: model, onDiscard: { dismiss() }))
+        .modifier(WorkspacePresentations(destination: $destination, model: model))
+        .confirmsDiscardingChanges(model.hasUnsavedChanges, inSheet: true)
         // The environment UndoManager isn't available at init, so hand it to
         // the model once the view is on screen.
         .onAppear { model.undoManager = undoManager }
@@ -119,13 +120,8 @@ struct ImageOcclusionWorkspaceView: View {
 
     @ToolbarContentBuilder
     private var workspaceToolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button(L("Cancel")) { requestDismiss() }
-                .amgiToolbarTextButton(tone: .neutral)
-        }
         ToolbarItem(placement: .confirmationAction) {
             Button(L("Save")) { saveWorkspace() }
-                .amgiToolbarTextButton()
         }
     }
 
@@ -173,20 +169,9 @@ struct ImageOcclusionWorkspaceView: View {
 private struct WorkspacePresentations: ViewModifier {
     @Binding var destination: ImageOcclusionDestination?
     let model: ImageOcclusionWorkspaceModel
-    let onDiscard: () -> Void
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog(
-                L("Discard changes?"),
-                isPresented: $destination.discardConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button(L("Discard"), role: .destructive) { onDiscard() }
-                Button(L("Cancel"), role: .cancel) {}
-            } message: {
-                Text("Unsaved changes will be lost.", bundle: .module)
-            }
             .sheet(item: $destination.textEditor) { $draft in
                 IOTextEditorSheet(draft: $draft) { submitted in
                     model.apply(submitted)
@@ -239,11 +224,9 @@ private struct IOTextEditorSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L("Cancel")) { onCancel() }
-                        .amgiToolbarTextButton(tone: .neutral)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Save")) { onSave(draft) }
-                        .amgiToolbarTextButton()
                         .disabled(!draft.isSubmittable)
                 }
             }
@@ -272,15 +255,12 @@ private struct IOFillEditorSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L("Cancel")) { onCancel() }
-                        .amgiToolbarTextButton(tone: .neutral)
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button(L("Default")) { onDefault() }
-                        .amgiToolbarTextButton(tone: .neutral)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Save")) { onSave(draft.color) }
-                        .amgiToolbarTextButton()
                 }
             }
         }
@@ -290,14 +270,6 @@ private struct IOFillEditorSheet: View {
 // MARK: - Chrome
 
 private extension ImageOcclusionWorkspaceView {
-    func requestDismiss() {
-        if model.hasUnsavedChanges {
-            destination = .discardConfirmation
-        } else {
-            dismiss()
-        }
-    }
-
     func saveWorkspace() {
         onSave(model.masks)
         dismiss()

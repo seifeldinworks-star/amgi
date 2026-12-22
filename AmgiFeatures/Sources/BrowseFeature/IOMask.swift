@@ -46,44 +46,6 @@ enum IOMask: Equatable {
     /// left/top = top-left anchor; scale/fs match upstream image-occlusion text props.
     case text(left: CGFloat, top: CGFloat, text: String, scale: CGFloat, fontSize: CGFloat, extras: [String: String])
 
-    func occlusionText(ordinal n: Int) -> String {
-        switch self {
-        case .rect(let l, let t, let w, let h, let extras):
-            return clozeText(
-                index: n,
-                shape: "rect",
-                properties: [("left", f(l)), ("top", f(t)), ("width", f(w)), ("height", f(h))],
-                extras: extras,
-                reservedKeys: ["left", "top", "width", "height"]
-            )
-        case .ellipse(let l, let t, let rx, let ry, let extras):
-            return clozeText(
-                index: n,
-                shape: "ellipse",
-                properties: [("left", f(l)), ("top", f(t)), ("rx", f(rx)), ("ry", f(ry))],
-                extras: extras,
-                reservedKeys: ["left", "top", "rx", "ry"]
-            )
-        case .polygon(let pts, let extras):
-            let ptsStr = pts.map { "\(f($0.x)),\(f($0.y))" }.joined(separator: " ")
-            return clozeText(
-                index: n,
-                shape: "polygon",
-                properties: [("points", ptsStr)],
-                extras: extras,
-                reservedKeys: ["points"]
-            )
-        case .text(let l, let t, let text, let scale, let fontSize, let extras):
-            return clozeText(
-                index: n,
-                shape: "text",
-                properties: [("left", f(l)), ("top", f(t)), ("text", text), ("scale", f(scale)), ("fs", f(fontSize))],
-                extras: extras,
-                reservedKeys: ["left", "top", "text", "scale", "fs"]
-            )
-        }
-    }
-
     var extras: [String: String] {
         switch self {
         case .rect(_, _, _, _, let extras),
@@ -124,12 +86,6 @@ enum IOMask: Equatable {
             defer { next += 1 }
             return next
         }
-    }
-
-    static func occlusionText(for masks: [IOMask]) -> String {
-        zip(masks, ordinals(for: masks))
-            .map { $0.occlusionText(ordinal: $1) }
-            .joined(separator: "\n")
     }
 
     /// Whether saving would produce at least one card.
@@ -180,7 +136,7 @@ enum IOMask: Equatable {
         }
     }
 
-    private static let internalKeyPrefix = "_amgi_"
+    static let internalKeyPrefix = "_amgi_"
     private static let internalOrdinalKey = "_amgi_ordinal"
 }
 
@@ -199,53 +155,14 @@ private extension IOMask {
             return .text(left: left, top: top, text: text, scale: scale, fontSize: fontSize, extras: transform(extras))
         }
     }
-
-    func clozeText(
-        index: Int,
-        shape: String,
-        properties: [(String, String)],
-        extras: [String: String],
-        reservedKeys: Set<String>
-    ) -> String {
-        let extraTokens = extras.keys.sorted().compactMap { key -> String? in
-            guard !reservedKeys.contains(key), let value = extras[key], !value.isEmpty else {
-                return nil
-            }
-            guard !key.hasPrefix(Self.internalKeyPrefix) else {
-                return nil
-            }
-            return "\(key)=\(Self.escaped(value))"
-        }
-        let allTokens = properties.map { "\($0)=\(Self.escaped($1))" } + extraTokens
-        return "{{c\(index)::image-occlusion:\(shape):\(allTokens.joined(separator: ":"))}}"
-    }
-
-    /// Anki ends a value at the first unescaped colon.
-    static func escaped(_ value: String) -> String {
-        value.replacingOccurrences(of: ":", with: "\\:")
-    }
-
-    func f(_ v: CGFloat) -> String { String(format: "%.3g", v) }
 }
 
 extension IOMask {
     func applyingFill(_ hex: String?) -> IOMask {
-        var updatedExtras = extras
-        if let hex {
-            updatedExtras["fill"] = hex
-        } else {
-            updatedExtras.removeValue(forKey: "fill")
-        }
-
-        switch self {
-        case .rect(let left, let top, let width, let height, _):
-            return .rect(left: left, top: top, width: width, height: height, extras: updatedExtras)
-        case .ellipse(let left, let top, let rx, let ry, _):
-            return .ellipse(left: left, top: top, rx: rx, ry: ry, extras: updatedExtras)
-        case .polygon(let points, _):
-            return .polygon(points: points, extras: updatedExtras)
-        case .text(let left, let top, let text, let scale, let fontSize, _):
-            return .text(left: left, top: top, text: text, scale: scale, fontSize: fontSize, extras: updatedExtras)
+        updatingExtras {
+            var updated = $0
+            updated["fill"] = hex
+            return updated
         }
     }
 }
