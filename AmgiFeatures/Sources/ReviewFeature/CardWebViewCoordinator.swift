@@ -33,13 +33,17 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
 
     // MARK: State tracked across updates
 
-    var lastPageSignature: String?
+    var pageIsDark: Bool?
     var lastContentSignature: String?
     var lastReplayRequestID: Int = 0
     var lastStopAudioRequestID: Int = 0
     var lastLookupHighlightGeneration: Int = 0
-    var isPageLoaded = false
-    var pendingUpdateScript: String?
+    private(set) var isPageLoaded = false
+    private var page = ""
+    private var cardScript: String?
+    private var isCardPending = false
+    /// The web view of a coordinator that no view has taken yet.
+    var preparedWebView: WKWebView?
     var bodyPaddingBottom = 16
     var paddingScript: String { "amgiSetBodyPaddingBottom(\(bodyPaddingBottom));" }
     var openLinksExternally: Bool = true
@@ -220,13 +224,42 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         isPageLoaded = true
+        if isCardPending { showCard(in: webView) }
+    }
 
-        guard let pendingUpdateScript else { return }
-        self.pendingUpdateScript = nil
-        webView.evaluateJavaScript(paddingScript + pendingUpdateScript) { _, error in
-            if let error {
-                Log.review.error("evaluateJavaScript error: \(error)")
-            }
+    /// iOS may end the page's process to free memory, which leaves it blank.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard cardScript != nil else {
+            // Nothing on screen: the page loads again when a card needs it.
+            pageIsDark = nil
+            return
+        }
+        load(page, in: webView)
+        isCardPending = true
+    }
+
+    func load(_ page: String, in webView: WKWebView) {
+        self.page = page
+        isPageLoaded = false
+        // The base URL is what MathJax, fonts and other resources load from.
+        // CardAssetScheme answers for it.
+        webView.loadHTMLString(page, baseURL: CardAssetPath.cardBaseURL)
+    }
+
+    /// Shows a card now, or as soon as the page has loaded.
+    func show(_ script: String, in webView: WKWebView) {
+        cardScript = script
+        isCardPending = true
+        if isPageLoaded { showCard(in: webView) }
+    }
+
+    private func showCard(in webView: WKWebView) {
+        guard let cardScript else { return }
+        isCardPending = false
+        webView.evaluateJavaScript(paddingScript + cardScript) { _, error in
+            AppSignpost.event("CardShown")
+            // An exception in the page shows a blank card.
+            if let error { Log.review.error("showCard script failed: \(error)") }
         }
     }
 

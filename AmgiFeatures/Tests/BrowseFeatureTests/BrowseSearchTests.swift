@@ -152,6 +152,24 @@ struct BrowseSearchTests {
         }
     }
 
+    @Test("only typing waits: opening the screen or picking a deck searches at once")
+    func onlyTypingWaits() async {
+        let log = CallLog()
+        await withDependencies {
+            $0.noteClient.fetchAll = { $0.map(Self.note) }
+            $0.noteClient.search = { query, _ in
+                log.record(query)
+                return []
+            }
+        } operation: {
+            let model = BrowseModel()
+            await model.performSearch(debounce: .seconds(3600))
+            model.activeDeck = "AnKing"
+            await model.performSearch(debounce: .seconds(3600))
+            #expect(log.all == ["", #"deck:"AnKing""#])
+        }
+    }
+
     // MARK: Stale results
 
     @Test("a search cancelled mid-flight does not write its results")

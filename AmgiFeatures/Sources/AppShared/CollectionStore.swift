@@ -46,14 +46,7 @@ public final class CollectionStore {
     public func tree() async throws -> [DeckTreeNode] {
         let revision = Revision(profile: profileID(), generation: generation)
         if let cached, cached.revision == revision { return cached.tree }
-        let task: Task<[DeckTreeNode], any Error>
-        if let inFlight, inFlight.revision == revision {
-            task = inFlight.task
-        } else {
-            let client = deckClient
-            task = Task { try await client.fetchTree() }
-            inFlight = (revision, task)
-        }
+        let task = fetch(revision)
         defer {
             if inFlight?.task == task { inFlight = nil }
         }
@@ -63,6 +56,19 @@ public final class CollectionStore {
         }
         cached = (revision, tree)
         return tree
+    }
+
+    /// Starts reading the tree without waiting for it. At launch the main
+    /// thread is busy with the first frame, and the engine works meanwhile.
+    package func prefetchTree() {
+        _ = fetch(Revision(profile: profileID(), generation: generation))
+    }
+
+    private func fetch(_ revision: Revision) -> Task<[DeckTreeNode], any Error> {
+        if let inFlight, inFlight.revision == revision { return inFlight.task }
+        let task = Task.detached(priority: .userInitiated) { [deckClient] in try await deckClient.fetchTree() }
+        inFlight = (revision, task)
+        return task
     }
 
     public func invalidateAll() {

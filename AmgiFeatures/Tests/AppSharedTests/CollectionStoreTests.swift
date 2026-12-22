@@ -42,6 +42,7 @@ struct CollectionStoreTests {
             }
         } operation: {
             let store = CollectionStore()
+            store.prefetchTree()
             async let a = store.tree()
             async let b = store.tree()
             let (treeA, treeB) = try await (a, b)

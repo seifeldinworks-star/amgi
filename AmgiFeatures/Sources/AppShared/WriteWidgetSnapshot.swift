@@ -89,40 +89,26 @@ func writeWidgetSnapshot(
                 futureDue: graphs.futureDue.futureDue
             )
         )
-        try store.write(allDecksSnapshot, owner: owner)
 
-        // Write per-deck snapshots. Each deck needs its own future-due
-        // histogram for the forecast; a failed per-deck fetch degrades to a
-        // forecast-less snapshot rather than failing the whole write.
-        //
-        // The engine's graphs RPC takes one search string, so there is no
-        // batch form without a new proto method — but a forecast is a
-        // projection over whole Anki days, so recomputing it mid-day is
-        // wasted work. Counts below come from the already-fetched deck list
-        // and still update on every foreground; only the forecast is reused
-        // when the stored one was written in the current Anki day. That
-        // turns N RPCs per foreground into N once a day.
-        for deck in decks {
+        // Each deck needs its own future-due histogram, and the engine gives
+        // one deck per call, so they are read once per Anki day. A deck whose
+        // histogram could not be read has no forecast.
+        var futureDue = await storedFutureDue(
+            of: decks, in: store, rolloverHour: rolloverHour, dayZero: dayZero
+        )
+        for deck in decks where futureDue[deck.id] == nil {
+            futureDue[deck.id] = (try? await statsClient.fetchGraphs(deckSearch(deck.name), 1))?
+                .futureDue.futureDue
+            guard lifecycle.current == token else { return }
+        }
+
+        let snapshots = decks.map { deck in
             let base = WidgetSnapshot.DayCounts(
                 newCount: deck.counts.newCount,
                 learnCount: deck.counts.learnCount,
                 reviewCount: deck.counts.reviewCount
             )
-            let storedForecast = store.read(deckId: deck.id.rawValue)?.forecast
-            let forecastIsCurrent = storedForecast.map {
-                $0.rolloverHour == rolloverHour && $0.dayZero == dayZero
-            } ?? false
-            let deckFutureDue: [Int: Int]?
-            if forecastIsCurrent, let reusable = storedForecast?.futureDue {
-                // Same Anki day: re-project the stored histogram against the
-                // deck's current counts rather than re-fetching it.
-                deckFutureDue = reusable
-            } else {
-                deckFutureDue = (try? await statsClient.fetchGraphs(deckSearch(deck.name), 1))?
-                    .futureDue.futureDue
-                guard lifecycle.current == token else { return }
-            }
-            let snapshot = WidgetSnapshot(
+            return WidgetSnapshot(
                 deckId: deck.id.rawValue,
                 deckName: deck.name,
                 newCount: base.newCount,
@@ -132,20 +118,39 @@ func writeWidgetSnapshot(
                 streak: streak,
                 lastSevenDays: lastSevenDays,
                 snapshotDate: now,
-                forecast: deckFutureDue.map { futureDue in
+                forecast: futureDue[deck.id].map {
                     WidgetSnapshot.Forecast(
                         rolloverHour: rolloverHour,
                         dayZero: dayZero,
-                        days: forecastDays(base: base, futureDue: futureDue),
-                        futureDue: futureDue
+                        days: forecastDays(base: base, futureDue: $0),
+                        futureDue: $0
                     )
                 }
             )
-            try store.write(snapshot, owner: owner)
         }
+        try await write([allDecksSnapshot] + snapshots, to: store, owner: owner)
     } catch {
         Log.widget.error("Failed: \(error)")
     }
+}
+
+/// The histograms written earlier in the same Anki day.
+@concurrent
+private func storedFutureDue(
+    of decks: [DeckInfo], in store: WidgetSnapshotStore, rolloverHour: Int, dayZero: Date
+) async -> [DeckID: [Int: Int]] {
+    decks.reduce(into: [:]) { found, deck in
+        guard let forecast = store.read(deckId: deck.id.rawValue)?.forecast,
+              forecast.rolloverHour == rolloverHour, forecast.dayZero == dayZero else { return }
+        found[deck.id] = forecast.futureDue
+    }
+}
+
+/// One file per deck, which is too much for the main thread. A profile switch
+/// takes the ownership away and waits for this to end.
+@concurrent
+private func write(_ snapshots: [WidgetSnapshot], to store: WidgetSnapshotStore, owner: UUID) async throws {
+    for snapshot in snapshots { try store.write(snapshot, owner: owner) }
 }
 
 /// Due counts for the write day plus the next `horizon` Anki-days, assuming

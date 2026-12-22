@@ -9,7 +9,7 @@ import AppCore
 import AppShared
 import OSLog
 import Reader
-import SwiftUI
+package import SwiftUI
 import Theme
 import WebKit
 import UIKit
@@ -84,11 +84,31 @@ struct CardWebView {
         self.onEvent = onEvent
     }
 
+    /// A loaded, empty card page for the next card view. iOS needs up to a
+    /// second to start the process behind a web view, and that is most of the
+    /// wait for the first card of a review.
+    private static var spare: CardWebViewCoordinator?
+
+    static func prepareSpare(isDarkMode: Bool) {
+        guard spare == nil else { return }
+        let coordinator = CardWebViewCoordinator()
+        let webView = newWebView(coordinator: coordinator)
+        coordinator.preparedWebView = webView
+        loadPage(in: webView, coordinator: coordinator, isDarkMode: isDarkMode)
+        spare = coordinator
+    }
+
     func makeCoordinator() -> CardWebViewCoordinator {
-        CardWebViewCoordinator()
+        defer { Self.spare = nil }
+        return Self.spare ?? CardWebViewCoordinator()
     }
 
     func makeWebView(coordinator: CardWebViewCoordinator) -> WKWebView {
+        defer { coordinator.preparedWebView = nil }
+        return coordinator.preparedWebView ?? Self.newWebView(coordinator: coordinator)
+    }
+
+    private static func newWebView(coordinator: CardWebViewCoordinator) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.setURLSchemeHandler(CardAssetScheme(), forURLScheme: CardAssetPath.scheme)
@@ -142,7 +162,6 @@ struct CardWebView {
         // audio-state flip, an undo, or a flag tap each used to run all three.
         // `html` and `isDarkMode` are its only inputs, so they discriminate
         // exactly as well.
-        let pageSignature = "\(isDarkMode)"
         let contentSignature = "\(autoplayEnabled)|\(isAnswerSide)|\(lookupPopupEnabled)|\(dictionaryScanLength)|\(replayMode.rawValue)|\(answerRepeatsFront)|\(cardOrdinal)|\(alignTop)|\(cardCSS.hashValue)|\(html.hashValue)"
 
         // Bookkeeping that has to track every render, expensive or not.
@@ -151,7 +170,7 @@ struct CardWebView {
         coordinator.currentWebView = webView
         webView.overrideUserInterfaceStyle = isDarkMode ? .dark : .light
 
-        let pageChanged = coordinator.lastPageSignature != pageSignature
+        let pageChanged = coordinator.pageIsDark != isDarkMode
         let contentChanged = coordinator.lastContentSignature != contentSignature
 
         let bodyPaddingBottom = 16 + Int(bottomContentInset)
@@ -195,40 +214,9 @@ struct CardWebView {
             // still playing.
             coordinator.stopTTS()
 
-            if pageChanged {
-                coordinator.lastPageSignature = pageSignature
-                coordinator.lastContentSignature = contentSignature
-                coordinator.isPageLoaded = false
-                let htmlClass = Self.htmlClasses(isDarkMode: isDarkMode)
-                let playIconHTML = Self.audioButtonIconHTML(systemName: "play.circle", alt: L("Play"), isDarkMode: isDarkMode)
-                let pauseIconHTML = Self.audioButtonIconHTML(systemName: "pause.circle", alt: L("Pause"), isDarkMode: isDarkMode)
-                let baseTag = CardAssetPath.mediaBaseTag()
-                // Stash the show-card call so we can run it once the page finishes loading.
-                coordinator.pendingUpdateScript = showCardScript
-
-                let styledHTML = Self.buildFrameHTML(
-                    htmlClass: htmlClass,
-                    isDarkMode: isDarkMode,
-                    playIconHTML: playIconHTML,
-                    pauseIconHTML: pauseIconHTML,
-                    baseTag: baseTag
-                )
-
-                // Use cardBaseURL so that MathJax, fonts, and other resources load correctly.
-                // The CardAssetScheme handler processes amgi-asset:// URLs.
-                webView.loadHTMLString(styledHTML, baseURL: CardAssetPath.cardBaseURL)
-            } else {
-                coordinator.lastContentSignature = contentSignature
-                if coordinator.isPageLoaded {
-                    webView.evaluateJavaScript(showCardScript) { _, error in
-                        // A JS exception in _showQuestion/_showAnswer renders
-                        // a blank card; dropping the error left no diagnostic.
-                        if let error { Log.review.error("showCard script failed: \(error)") }
-                    }
-                } else {
-                    coordinator.pendingUpdateScript = showCardScript
-                }
-            }
+            coordinator.lastContentSignature = contentSignature
+            if pageChanged { Self.loadPage(in: webView, coordinator: coordinator, isDarkMode: isDarkMode) }
+            coordinator.show(showCardScript, in: webView)
         }
         if replayRequestID != coordinator.lastReplayRequestID {
             coordinator.lastReplayRequestID = replayRequestID
@@ -255,6 +243,17 @@ struct CardWebView {
     }
 
     // MARK: - Helpers
+
+    private static func loadPage(in webView: WKWebView, coordinator: CardWebViewCoordinator, isDarkMode: Bool) {
+        coordinator.pageIsDark = isDarkMode
+        coordinator.load(buildFrameHTML(
+            htmlClass: htmlClasses(isDarkMode: isDarkMode),
+            isDarkMode: isDarkMode,
+            playIconHTML: audioButtonIconHTML(systemName: "play.circle", alt: L("Play"), isDarkMode: isDarkMode),
+            pauseIconHTML: audioButtonIconHTML(systemName: "pause.circle", alt: L("Pause"), isDarkMode: isDarkMode),
+            baseTag: CardAssetPath.mediaBaseTag()
+        ), in: webView)
+    }
 
     /// Loads the frame HTML template from the bundled CardWebViewBridge.js resource.
     /// Despite the .js extension, this file is the complete HTML frame document
@@ -286,5 +285,26 @@ extension CardWebView: UIViewRepresentable {
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: CardWebViewCoordinator) {
         dismantleWebView(webView, coordinator: coordinator)
+        prepareSpare(isDarkMode: coordinator.pageIsDark ?? false)
     }
+}
+
+// MARK: - First card
+
+private struct FirstCardPreparation: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.task {
+            // The screen that is opening goes first.
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            CardWebView.prepareSpare(isDarkMode: colorScheme == .dark)
+        }
+    }
+}
+
+extension View {
+    /// Has a card page ready, so that a review shows its first card at once.
+    package func preparesFirstCard() -> some View { modifier(FirstCardPreparation()) }
 }
