@@ -40,11 +40,6 @@ final class FindReplaceModel {
         self.noteIDs = noteIDs
     }
 
-    // The engine expands $1 / ${name} in the replacement even when regex is off.
-    private var literalSafeReplacement: String {
-        useRegex ? replacement : replacement.replacing("$", with: "$$")
-    }
-
     private struct Inputs: Equatable {
         let find, replacement, fieldName: String
         let useRegex, matchCase: Bool
@@ -74,7 +69,7 @@ final class FindReplaceModel {
         let applied = inputs
         do {
             let count = try await noteClient.findAndReplace(
-                noteIDs, find, literalSafeReplacement, useRegex, matchCase, fieldName
+                noteIDs, find, replacement, useRegex, matchCase, fieldName
             )
             outcome = .updated(count)
             if count > 0 { canUndo = true }

@@ -172,10 +172,12 @@ import AnkiKit
 
             let file = try closeOther()
             // Everything here happens within milliseconds, which are the ids of
-            // the reviews; spread it out.
+            // the reviews; spread it out. Beta's review stays within its second,
+            // because the database check compares it with the card's last review.
             try change("""
                 update cards set mod = mod + iif(id = \(theirs.id.rawValue), 5, -100);
-                update revlog set id = id - 1000
+                update revlog set id = iif(
+                    cid = \(theirs.id.rawValue), id / 1000 * 1000 + (id + 500) % 1000, id - 1000)
                 """, in: file)
             try here.invoke(.mergeReviews(from: file.path))
 
