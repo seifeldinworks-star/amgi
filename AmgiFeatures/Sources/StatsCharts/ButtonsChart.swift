@@ -79,9 +79,9 @@ public struct ButtonsChart: View {
                     .accessibilityValue(ChartSpeech.count(entry.count, .press))
                 }
                 .chartForegroundStyleScale([
-                    L("Learning"): palette.cardStateNew,
-                    L("Young"): palette.cardStateReview,
-                    L("Mature"): palette.cardStateMature,
+                    L("Learning"): palette.fill(.info),
+                    L("Young"): palette.fill(.positive),
+                    L("Mature"): palette.fill(.mature),
                 ])
                 .frame(height: ChartSize.height)
             }

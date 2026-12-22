@@ -15,7 +15,7 @@ public extension View {
 
 enum Ledge {
     static func depth(_ palette: Palette) -> CGFloat { palette.elevation == .ledge ? 4 : 0 }
-    static func edge(of fill: Color) -> Color { fill.mix(with: .black, by: 0.25) }
+    static func edge(of fill: Color) -> Color { fill.mix(with: .black, by: 0.2) }
 }
 
 private struct CardChrome: ViewModifier {
@@ -78,10 +78,10 @@ private struct FilledButtonChrome: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous)
         let depth = Ledge.depth(palette)
-        let fill = isEnabled ? color ?? palette.accent : palette.border
+        let fill = isEnabled ? color ?? palette.fill(.accent) : palette.border
         content
             .foregroundStyle(
-                !isEnabled ? palette.textSecondary : color.map(Palette.label(on:)) ?? palette.onAccent
+                !isEnabled ? palette.textSecondary : color.map(palette.label(on:)) ?? palette.onAccent
             )
             .background(fill, in: shape)
             .offset(y: isPressed ? depth : 0)

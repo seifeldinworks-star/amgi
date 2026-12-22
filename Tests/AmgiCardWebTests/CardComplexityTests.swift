@@ -55,6 +55,19 @@ import Testing
         #expect(!isSimple(front: "<iframe src=\"x\"></iframe>"))
     }
 
+    /// Written as plain text, 10 to the 5th reads 105.
+    @Test func raisedAndLoweredTextIsComplex() {
+        #expect(!isSimple(front: "over 10<sup>5</sup> CFU"))
+        #expect(!isSimple(front: "CO<sub>2</sub>"))
+    }
+
+    @Test func onlyColouredTextIsComplex() {
+        #expect(!isSimple(front: #"<span style="color: rgb(255, 0, 0);">HY</span>"#))
+        #expect(!isSimple(front: #"<b style='background-color:#ffff00'>HY</b>"#))
+        #expect(isSimple(front: #"<span style="color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">HY</span>"#))
+        #expect(isSimple(front: #"<span style="background-color: transparent; color: #000;">HY</span>"#))
+    }
+
     @Test func complexBackForcesWebView() {
         #expect(!isSimple(front: "fine", back: "<video src=\"x.mp4\"></video>"))
     }

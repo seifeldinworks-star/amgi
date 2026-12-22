@@ -13,8 +13,10 @@ import DependenciesMacros
 public struct CardClient: Sendable {
     public var fetchByNote: @Sendable (_ noteId: NoteID) async throws -> [CardRecord]
     public var idsOfNotes: @Sendable (_ noteIds: [NoteID]) async throws -> [CardID]
+    public var search: @Sendable (_ query: String) async throws -> [CardID]
     // Each of these is one step to undo, however many cards it covers.
     public var suspend: @Sendable (_ cardIds: [CardID]) async throws -> Void
+    public var unsuspend: @Sendable (_ cardIds: [CardID]) async throws -> Void
     public var bury: @Sendable (_ cardIds: [CardID]) async throws -> Void
     public var flag: @Sendable (_ cardIds: [CardID], _ value: UInt32) async throws -> Void
     public var resetToNew: @Sendable (_ cardId: CardID) async throws -> Void

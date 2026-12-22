@@ -41,6 +41,13 @@ package struct BrowseView: View {
         _model = State(initialValue: BrowseModel())
     }
 
+    /// The notes with `tag`.
+    package init(tag: String) {
+        let model = BrowseModel()
+        model.activeTag = tag
+        _model = State(initialValue: model)
+    }
+
     /// Seeded init for previews and tests — `BrowseModel` stays package-internal
     /// so the target's public surface is the four entry views, nothing more.
     init(model: BrowseModel) {
@@ -67,7 +74,7 @@ package struct BrowseView: View {
 
     private var decoratedContent: some View {
         dialogContent
-            .navigationTitle(L("Browse"))
+            .navigationTitle(selectionState.isSelectMode ? L("\(selectionState.count) selected") : L("Browse"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .toolbarVisibility(selectionState.isSelectMode ? .hidden : .automatic, for: .tabBar)
@@ -162,6 +169,10 @@ package struct BrowseView: View {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         if selectionState.isSelectMode {
+            ToolbarItem(placement: .primaryAction) {
+                Button(L("Select All")) { selectionState.selectedNoteIDs = Set(model.noteIDs) }
+                    .disabled(selectionState.count == model.noteIDs.count)
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button(L("Done")) {
                     selectionState.exitSelectMode()
@@ -223,10 +234,11 @@ package struct BrowseView: View {
     @ToolbarContentBuilder
     private var selectionToolbar: some ToolbarContent {
         ToolbarItem(placement: .bottomBar) {
-            Button {
-                suspendSelected()
+            Menu {
+                Button(L("Unsuspend"), systemImage: "play.circle") { changeSelected(model.unsuspend) }
+                Button(L("Suspend"), systemImage: "pause.circle") { changeSelected(model.suspend) }
             } label: {
-                Label(L("Suspend"), systemImage: "pause.circle")
+                Label(L("Suspend"), systemImage: "playpause.circle")
             }
             .disabled(selectionState.isEmpty)
         }
@@ -280,10 +292,10 @@ package struct BrowseView: View {
 
     /// Capture the current selection, drop out of select mode for snappy
     /// feedback, then run the batch mutation on the model.
-    private func suspendSelected() {
+    private func changeSelected(_ change: @escaping (Set<NoteID>) async -> Void) {
         let ids = selectionState.selectedNoteIDs
         selectionState.exitSelectMode()
-        Task { await model.suspend(ids) }
+        Task { await change(ids) }
     }
 
     private func applyFlag(_ value: UInt32) {
@@ -472,7 +484,7 @@ struct BrowseContent: View {
                 .foregroundStyle(name == nil ? palette.textPrimary : palette.onAccent)
                 .padding(.horizontal, AmgiSpacing.md)
                 .padding(.vertical, AmgiSpacing.sm)
-                .background(name == nil ? palette.surface : palette.accent, in: Capsule())
+                .background(name == nil ? palette.surface : palette.fill(.accent), in: Capsule())
         }
         .buttonStyle(.pressScale)
         .accessibilityLabel(name ?? all)

@@ -96,6 +96,21 @@ extension Request where Response == Void {
         buryOrSuspend(cardIds: cardIds, mode: .suspend)
     }
 
+    /// Puts suspended or buried cards back where they were in study.
+    public static func restoreCards(cardIds: [CardID]) -> Self {
+        Self(
+            serviceId: ServiceID.scheduler,
+            methodId: SchedulerMethod.restoreBuriedAndSuspendedCards,
+            changesCards: true,
+            encode: {
+                var proto = Anki_Cards_CardIds()
+                proto.cids = cardIds.map(\.rawValue)
+                return try proto.serializedData()
+            },
+            decode: { _ in () }
+        )
+    }
+
     /// Buries the given cards — hidden until the next day rolls over.
     /// Uses the user-initiated mode, not the scheduler's sibling burying.
     public static func buryCards(cardIds: [CardID]) -> Self {

@@ -5,7 +5,7 @@
 
 #if canImport(UIKit)
 import AVFoundation
-import Foundation
+package import Foundation
 import Observation
 import OSLog
 
@@ -16,19 +16,19 @@ import OSLog
 /// note leaves no orphaned media behind. One recording or playback at a time.
 @Observable
 @MainActor
-final class VoiceRecorder {
-    enum Failure: Equatable {
+package final class VoiceRecorder {
+    package enum Failure: Equatable {
         case permissionDenied
         case couldNotStart
         case endedEarly
     }
 
     /// Field index currently being recorded into, if any.
-    private(set) var recordingFieldIndex: Int?
-    private(set) var recordingStartedAt: Date?
-    private(set) var playingURL: URL?
-    var failure: Failure?
-    @ObservationIgnored var onEndedEarly: ((fieldIndex: Int, url: URL)) -> Void = { _ in }
+    package private(set) var recordingFieldIndex: Int?
+    package private(set) var recordingStartedAt: Date?
+    package private(set) var playingURL: URL?
+    package var failure: Failure?
+    @ObservationIgnored package var onEndedEarly: ((fieldIndex: Int, url: URL)) -> Void = { _ in }
 
     @ObservationIgnored private var recorder: AVAudioRecorder?
     @ObservationIgnored private var player: AVAudioPlayer?
@@ -40,14 +40,16 @@ final class VoiceRecorder {
 
     private var startRequest: UUID?
 
-    var isStarting: Bool { startRequest != nil }
+    package init() {}
+
+    package var isStarting: Bool { startRequest != nil }
 
     private static let log = Logger(subsystem: "com.amgiapp.AmgiApp", category: "VoiceRecorder")
 
-    var isRecording: Bool { recordingFieldIndex != nil }
+    package var isRecording: Bool { recordingFieldIndex != nil }
 
     /// Starts recording for `fieldIndex`. Asks for microphone access the first time.
-    func start(fieldIndex: Int) async {
+    package func start(fieldIndex: Int) async {
         guard !isRecording, !isStarting else { return }
         let request = UUID()
         startRequest = request
@@ -101,7 +103,7 @@ final class VoiceRecorder {
 
     /// Stops the current recording and returns the clip, or nil if it was too
     /// short to be intentional (an accidental tap).
-    func stop() -> (fieldIndex: Int, url: URL)? {
+    package func stop() -> (fieldIndex: Int, url: URL)? {
         guard let recorder, let fieldIndex = recordingFieldIndex else { return nil }
         // currentTime reads 0 once the system has stopped the recorder (duration cap, encode error).
         let duration = recordingStartedAt.map { Date.now.timeIntervalSince($0) } ?? 0
@@ -128,7 +130,7 @@ final class VoiceRecorder {
     }
 
     /// Abandons an in-flight recording without keeping it.
-    func cancel() {
+    package func cancel() {
         startRequest = nil
         if let url = stop()?.url {
             try? FileManager.default.removeItem(at: url)
@@ -136,7 +138,7 @@ final class VoiceRecorder {
         stopPlayback()
     }
 
-    func togglePlayback(_ url: URL) {
+    package func togglePlayback(_ url: URL) {
         if playingURL == url {
             stopPlayback()
             return
@@ -165,7 +167,7 @@ final class VoiceRecorder {
         }
     }
 
-    func stopPlayback() {
+    package func stopPlayback() {
         playbackEndTask?.cancel()
         playbackEndTask = nil
         player?.stop()

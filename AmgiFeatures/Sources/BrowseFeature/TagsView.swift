@@ -9,6 +9,7 @@ package import SwiftUI
 import Theme
 import UI
 import AnkiClients
+import AnkiKit
 import Dependencies
 import SwiftUINavigation
 
@@ -19,6 +20,9 @@ package struct TagsView: View {
 
     @State private var model = TagsModel()
     @State private var destination: TagsDestination?
+    @State private var search = ""
+    @State private var level: String?
+    @State private var browsedTag: String?
 
     package init() {}
 
@@ -70,7 +74,7 @@ package struct TagsView: View {
         if model.isLoading {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if model.allTags.isEmpty {
+        } else if model.tags.all.isEmpty {
             ContentUnavailableView(
                 L("No Tags"),
                 systemImage: "tag.slash",
@@ -85,12 +89,10 @@ package struct TagsView: View {
 
     private var tagListContent: some View {
         List {
-            Section(L("All Tags")) {
-                ForEach(model.allTags, id: \.self) { tag in
-                    tagRow(tag)
-                }
-            }
+            NameHierarchyRows(hierarchy: model.tags, search: search, level: $level) { tagRow($0) }
         }
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+        .navigationDestination(item: $browsedTag) { BrowseView(tag: $0) }
         .scrollContentBackground(.hidden)
         .background(palette.background)
         .listStyle(.insetGrouped)
@@ -133,12 +135,46 @@ package struct TagsView: View {
             } message: { rename in
                 Text("Enter a new name for \"\(rename.original)\". It will be updated on all notes that use it.", bundle: .module)
             }
+            .confirmationDialog(
+                studyQuestion,
+                isPresented: Binding($destination.changeStudy),
+                titleVisibility: .visible,
+                presenting: pendingStudyChange
+            ) { change in
+                if !change.cards.isEmpty {
+                    Button(change.suspending ? L("Suspend") : L("Unsuspend")) {
+                        Task { await model.apply(change) }
+                    }
+                }
+                Button(change.cards.isEmpty ? L("OK") : L("Cancel"), role: .cancel) {}
+            } message: { change in
+                Text(change.tag.replacingOccurrences(of: DeckName.separator, with: " › "))
+            }
             .messageAlert(L("Couldn't update tags"), message: $model.errorMessage)
     }
 
     private var pendingDeleteTag: String? {
         if case .deleteTag(let tag) = destination { return tag }
         return nil
+    }
+
+    private var pendingStudyChange: TagStudyChange? {
+        if case .changeStudy(let change) = destination { return change }
+        return nil
+    }
+
+    private var studyQuestion: String {
+        guard let change = pendingStudyChange else { return "" }
+        return switch (change.cards.isEmpty, change.suspending) {
+        case (true, true): L("All its cards are already suspended")
+        case (true, false): L("None of its cards are suspended")
+        case (false, true): L("Suspend \(change.cards.count) cards?")
+        case (false, false): L("Unsuspend \(change.cards.count) cards?")
+        }
+    }
+
+    private func askToChangeStudy(of tag: String, suspending: Bool) {
+        Task { destination = await model.studyChange(of: tag, suspending: suspending).map(TagsDestination.changeStudy) }
     }
 
     private var pendingRename: TagRename? {
@@ -197,6 +233,15 @@ private extension TagsView {
     @ViewBuilder
     func tagRow(_ tag: String) -> some View {
         Menu {
+            Button(L("Show Notes"), systemImage: "magnifyingglass") { browsedTag = tag }
+            Section {
+                Button(L("Unsuspend Cards"), systemImage: "play.circle") {
+                    askToChangeStudy(of: tag, suspending: false)
+                }
+                Button(L("Suspend Cards"), systemImage: "pause.circle") {
+                    askToChangeStudy(of: tag, suspending: true)
+                }
+            }
             Button(L("Rename"), systemImage: "pencil") {
                 destination = .renameTag(TagRename(original: tag))
             }
@@ -205,12 +250,19 @@ private extension TagsView {
             }
         } label: {
             HStack {
-                Label(tag, systemImage: "tag.fill")
-                    .foregroundStyle(palette.accent)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "ellipsis")
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textTertiary)
+                Image(systemName: "tag.fill").foregroundStyle(palette.accent)
+                VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                    Text(DeckName.last(tag)).foregroundStyle(palette.textPrimary)
+                    if !search.isEmpty, let parents = DeckName.parentPath(tag) {
+                        Text(parents)
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .contentShape(Rectangle())
         }

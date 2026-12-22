@@ -171,6 +171,10 @@ final class BrowseModel {
         await change(.suspend, noteIDs) { try await cardClient.suspend(cardClient.idsOfNotes($0)) }
     }
 
+    func unsuspend(_ noteIDs: Set<NoteID>) async {
+        await change(.unsuspend, noteIDs) { try await cardClient.unsuspend(cardClient.idsOfNotes($0)) }
+    }
+
     func flag(_ noteIDs: Set<NoteID>, value: UInt32) async {
         await change(.flag, noteIDs) { try await cardClient.flag(cardClient.idsOfNotes($0), value) }
     }
@@ -205,7 +209,7 @@ final class BrowseModel {
 // MARK: - Batch failure messages
 
 enum BatchVerb: String {
-    case delete, suspend, flag
+    case delete, suspend, unsuspend, flag
 }
 
 extension BrowseModel {
@@ -213,6 +217,7 @@ extension BrowseModel {
         switch verb {
         case .delete: L("Couldn't delete \(failures) items: \(reason)")
         case .suspend: L("Couldn't suspend \(failures) items: \(reason)")
+        case .unsuspend: L("Couldn't unsuspend \(failures) items: \(reason)")
         case .flag: L("Couldn't flag \(failures) items: \(reason)")
         }
     }

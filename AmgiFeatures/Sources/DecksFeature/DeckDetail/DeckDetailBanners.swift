@@ -22,7 +22,7 @@ struct FeedbackToast: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(palette.accent, in: Capsule())
+                    .background(palette.fill(.accent), in: Capsule())
             }
             .buttonStyle(.pressScale)
             .accessibilityHint(L("Dismisses this message"))

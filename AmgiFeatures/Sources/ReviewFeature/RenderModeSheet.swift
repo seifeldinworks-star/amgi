@@ -49,6 +49,8 @@ struct RenderModeSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section(L("Text size")) { CardTextSizeSlider() }
+
                 Section {
                     ForEach(CardRenderEngine.allCases, id: \.self) { engine in
                         engineRow(engine)
@@ -72,7 +74,7 @@ struct RenderModeSheet: View {
                 }
             }
             .amgiScreenBackground()
-            .navigationTitle(L("Card Rendering"))
+            .navigationTitle(L("Text Size & Rendering"))
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: globalEngine) { _, _ in onChanged() }
             .onChange(of: overridesRaw) { _, _ in onChanged() }

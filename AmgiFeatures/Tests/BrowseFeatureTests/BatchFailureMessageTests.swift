@@ -21,6 +21,7 @@ struct BatchFailureMessageTests {
         (BatchVerb.delete, 1, "Couldn't delete that item: boom"),
         (.delete, 3, "Couldn't delete those 3 items: boom"),
         (.suspend, 2, "Couldn't suspend those 2 items: boom"),
+        (.unsuspend, 1, "Couldn't unsuspend that item: boom"),
         (.flag, 1, "Couldn't flag that item: boom"),
     ])
     func allFailed(verb: BatchVerb, failures: Int, expected: String) {

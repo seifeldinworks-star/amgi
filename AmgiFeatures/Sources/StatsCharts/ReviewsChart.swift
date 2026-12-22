@@ -76,10 +76,10 @@ public struct ReviewsChart: View {
                     .accessibilityValue(ChartSpeech.count(entry.count, .review))
                 }
                 .chartForegroundStyleScale([
-                    L("Learn"): palette.cardStateNew,
-                    L("Relearn"): palette.cardStateRelearn,
-                    L("Young"): palette.cardStateReview,
-                    L("Mature"): palette.cardStateMature,
+                    L("Learn"): palette.fill(.info),
+                    L("Relearn"): palette.fill(.danger),
+                    L("Young"): palette.fill(.positive),
+                    L("Mature"): palette.fill(.mature),
                     L("Filtered"): palette.textTertiary,
                 ])
                 .chartXScale(domain: days.dayChartDomain)

@@ -14,7 +14,7 @@ import Foundation
 public enum CardComplexity {
     /// Tags the native renderer understands. Anything else fails the check.
     private static let allowedTags: Set<String> = [
-        "b", "i", "u", "em", "strong", "sub", "sup", "span",
+        "b", "i", "u", "em", "strong", "span",
         "div", "p", "br", "hr", "img", "center",
     ]
 
@@ -27,6 +27,12 @@ public enum CardComplexity {
         "<anki-mathjax",
         "[anki:tts",
     ]
+
+    /// Text in a colour of its own, or on one: a highlighted word. Black, white
+    /// and see-through are what pasted text brings along, and mean nothing.
+    private static let colouredTextRegex = try! NSRegularExpression(
+        pattern: #"style\s*=\s*["'][^"']*color:\s*+(?!black|white|inherit|initial|transparent|windowtext|rgba?\(0, ?0, ?0|rgb\(255, ?255, ?255\)|#0{3,6}\b|#f{3,6}\b)"#
+    )
 
     /// CSS features that can change *content* (hide/show/inject/reposition),
     /// which the native renderer would silently ignore.
@@ -50,6 +56,9 @@ public enum CardComplexity {
         }
 
         let ns = html as NSString
+        if colouredTextRegex.firstMatch(in: html, range: NSRange(location: 0, length: ns.length)) != nil {
+            return "coloured text in rendered HTML"
+        }
         let matches = tagRegex.matches(in: html, range: NSRange(location: 0, length: ns.length))
         for match in matches {
             let tag = ns.substring(with: match.range(at: 1))

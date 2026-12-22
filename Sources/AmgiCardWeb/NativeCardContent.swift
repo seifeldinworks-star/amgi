@@ -72,7 +72,7 @@ public struct NativeCardContent: Sendable, Equatable {
 
     /// Block boundaries: standalone blocks (`<hr>`, `<img>`) and separators.
     private static let boundaryRegex = try! NSRegularExpression(
-        pattern: #"<hr\s*/?>|<img\b[^>]*>|<br\s*/?>|</div>|</p>|</center>"#,
+        pattern: #"<hr\b[^>]*>|<img\b[^>]*>|<br\s*/?>|</div>|</p>|</center>"#,
         options: [.caseInsensitive]
     )
 
@@ -110,7 +110,10 @@ public struct NativeCardContent: Sendable, Equatable {
         var cursor = 0
 
         func appendRun(_ raw: String) {
-            let text = decodeEntities(strippingTags(raw))
+            // A line break in the source is a space on the card.
+            let text = decodeEntities(strippingTags(raw).replacingOccurrences(
+                of: #"\s*[\n\r]\s*"#, with: " ", options: .regularExpression
+            ))
             guard !text.isEmpty else { return }
             var run = AttributedString(text)
             var intent: InlinePresentationIntent = []
@@ -159,7 +162,7 @@ public struct NativeCardContent: Sendable, Equatable {
         var result = text
         let entities: [(String, String)] = [
             ("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"),
-            ("&quot;", "\""), ("&#39;", "'"), ("&amp;", "&"),
+            ("&quot;", "\""), ("&#39;", "'"), ("&#x27;", "'"), ("&amp;", "&"),
         ]
         for (entity, replacement) in entities {
             result = result.replacingOccurrences(of: entity, with: replacement)

@@ -34,7 +34,7 @@ public struct AddedChart: View {
                         x: .value(L("Day"), item.day),
                         y: .value(L("Cards"), item.count)
                     )
-                    .foregroundStyle(palette.accent.gradient)
+                    .foregroundStyle(palette.fill(.accent).gradient)
                     .accessibilityLabel(ChartSpeech.day(item.day))
                     .accessibilityValue(ChartSpeech.count(item.count, .card))
                 }

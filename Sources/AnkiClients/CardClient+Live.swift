@@ -31,8 +31,14 @@ extension CardClient: DependencyKey {
             idsOfNotes: { noteIds in
                 try await backendOffload { try noteIds.flatMap { try backend.invoke(.cardIDsOfNote(id: $0)) } }
             },
+            search: { query in
+                try await backend.invoke(.searchCardIds(query: query))
+            },
             suspend: { cardIds in
                 try await backend.invoke(.suspendCards(cardIds: cardIds))
+            },
+            unsuspend: { cardIds in
+                try await backend.invoke(.restoreCards(cardIds: cardIds))
             },
             bury: { cardIds in
                 try await backend.invoke(.buryCards(cardIds: cardIds))

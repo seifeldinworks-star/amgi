@@ -268,7 +268,7 @@ private struct ProfileMonogram: View {
             .fontWeight(.semibold)
             .foregroundStyle(.white)
             .frame(width: 30, height: 30)
-            .background(palette.accent, in: Circle())
+            .background(palette.fill(.accent), in: Circle())
     }
 }
 

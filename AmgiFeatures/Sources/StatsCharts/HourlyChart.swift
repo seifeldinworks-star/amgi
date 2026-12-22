@@ -68,7 +68,7 @@ public struct HourlyChart: View {
                         x: .value(L("Hour"), entry.hour),
                         y: .value(L("Reviews"), entry.total)
                     )
-                    .foregroundStyle(palette.info.gradient)
+                    .foregroundStyle(palette.fill(.info).gradient)
                     .accessibilityLabel(formatHour(entry.hour))
                     .accessibilityValue(ChartSpeech.count(entry.total, .review))
                 }
@@ -90,7 +90,7 @@ public struct HourlyChart: View {
                         x: .value(L("Hour"), entry.hour),
                         y: .value(L("Correct %"), entry.correctPct)
                     )
-                    .foregroundStyle(palette.positive.gradient)
+                    .foregroundStyle(palette.fill(.positive).gradient)
                     .accessibilityLabel(formatHour(entry.hour))
                     .accessibilityValue(L("\(ChartSpeech.percent(entry.correctPct)) correct"))
                 }

@@ -23,6 +23,8 @@ enum CardWebEvent {
     case background(Color, isDark: Bool)
     /// A tap on a word, with the sentence it stands in.
     case lookup(String, sentence: String?)
+    /// A tap on a picture.
+    case image(URL)
     /// The template asked for the answer itself, with `pycmd('ans')`.
     case showAnswer
 }
@@ -46,6 +48,8 @@ struct CardWebView {
     let lookupHighlight: LookupHighlight
     let contentAlignment: CardWebViewContentAlignment
     let bottomContentInset: CGFloat
+    let textScale: Double
+    let plainCardsOnAppBackground: Bool
     let onEvent: (CardWebEvent) -> Void
 
     init(
@@ -64,6 +68,8 @@ struct CardWebView {
         lookupHighlight: LookupHighlight = LookupHighlight(),
         contentAlignment: CardWebViewContentAlignment = .center,
         bottomContentInset: CGFloat = 0,
+        textScale: Double = 1,
+        plainCardsOnAppBackground: Bool = false,
         onEvent: @escaping (CardWebEvent) -> Void = { _ in }
     ) {
         self.html = html
@@ -81,6 +87,8 @@ struct CardWebView {
         self.lookupHighlight = lookupHighlight
         self.contentAlignment = contentAlignment
         self.bottomContentInset = bottomContentInset
+        self.textScale = textScale
+        self.plainCardsOnAppBackground = plainCardsOnAppBackground
         self.onEvent = onEvent
     }
 
@@ -179,6 +187,16 @@ struct CardWebView {
             if coordinator.isPageLoaded && !pageChanged {
                 webView.evaluateJavaScript(coordinator.paddingScript) { _, error in
                     if let error { Log.review.error("Card padding update failed: \(error)") }
+                }
+            }
+        }
+
+        let displayScript = "amgiSetDisplay(\(Int((textScale * 100).rounded())), \(plainCardsOnAppBackground));"
+        if coordinator.displayScript != displayScript {
+            coordinator.displayScript = displayScript
+            if coordinator.isPageLoaded && !pageChanged {
+                webView.evaluateJavaScript(displayScript) { _, error in
+                    if let error { Log.review.error("Card display update failed: \(error)") }
                 }
             }
         }

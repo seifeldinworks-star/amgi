@@ -2,7 +2,7 @@
 <html class="__AMGI_HTML_CLASS__" data-bs-theme="__AMGI_COLOR_SCHEME__">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 __AMGI_BASE_TAG__
 <style>
     :root {
@@ -13,8 +13,8 @@ __AMGI_BASE_TAG__
     html, body {
         background: transparent;
         overflow-x: hidden;
-        -webkit-text-size-adjust: 100%;
-        text-size-adjust: 100%;
+        -webkit-text-size-adjust: var(--amgi-text-size, 100%);
+        text-size-adjust: var(--amgi-text-size, 100%);
     }
     body {
         font-family: -apple-system, system-ui;
@@ -160,6 +160,49 @@ function amgiSetBodyPaddingBottom(minimum) {
     });
 }
 
+// The reader's own choices: text size, and whether a card on plain grey, white
+// or black shows on the app's background.
+function amgiSetDisplay(textSize, plainOnApp) {
+    amgiQueueAction(function() {
+        var state = amgiCardState();
+        state.plainOnApp = plainOnApp;
+        document.documentElement.style.setProperty('--amgi-text-size', textSize + '%');
+        if (state.renderedAt) { amgiFitCard(); amgiReportCardTheme(); }
+    });
+}
+
+// Makes a card written for a desktop window fit a phone.
+function amgiFitCard() {
+    var body = document.body;
+    body.style.removeProperty('background-color');
+    if (amgiCardState().plainOnApp && amgiIsPlainBackground(getComputedStyle(body))) {
+        body.style.setProperty('background-color', 'transparent', 'important');
+    }
+    ['left', 'right'].forEach(function(side) {
+        body.style.removeProperty('padding-' + side);
+        var style = getComputedStyle(body);
+        var space = parseFloat(style['margin-' + side]) + parseFloat(style['padding-' + side]);
+        if (space < 14) {
+            body.style.setProperty('padding-' + side, (parseFloat(style['padding-' + side]) + 14 - space) + 'px', 'important');
+        }
+    });
+    // Tables sized to the window's width end up at 7 px on a phone.
+    document.querySelectorAll('#qa table, #qa table *').forEach(function(cell) {
+        if (parseFloat(getComputedStyle(cell).fontSize) < 12 && !cell.closest('sub, sup, mjx-container')) {
+            cell.style.setProperty('font-size', '12px', 'important');
+        }
+    });
+}
+
+// Grey, white or black, on the same side as the app's theme.
+function amgiIsPlainBackground(style) {
+    var color = amgiParseCssColor(style.backgroundColor);
+    if (!color || color.a !== 1 || style.backgroundImage !== 'none') return false;
+    var high = Math.max(color.r, color.g, color.b), low = Math.min(color.r, color.g, color.b);
+    var isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    return high - low <= 12 && (isDark ? high <= 80 : low >= 180);
+}
+
 function amgiEnsureBodyPadding() {
     var minimum = amgiCardState().bodyPaddingBottom || 16;
     if (parseFloat(getComputedStyle(document.body).paddingBottom) < minimum) {
@@ -175,6 +218,14 @@ function amgiApplyCardState(state) {
     document.body.style.removeProperty('padding-bottom');
     document.body.classList.toggle('amgi-centered', !s.alignTop);
 }
+
+// ===== Pictures (tap → amgiShowImage) =====
+window.addEventListener('click', function(event) {
+    var image = event.target;
+    if (event.defaultPrevented || !image || image.tagName !== 'IMG' || !image.closest('#qa')) return;
+    if (image.naturalWidth < 80 || image.closest('a, button, [onclick]') || image.onclick) return;
+    try { window.webkit.messageHandlers.amgiShowImage.postMessage(image.currentSrc || image.src); } catch(e) {}
+});
 
 // ===== Lookup (tap → amgiLookupText) =====
 // Extraction itself is window.amgiLookup from LookupExtraction.js,
@@ -1139,6 +1190,7 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
         current.authorPaddingBottom = document.body.style.paddingBottom;
         current.authorPaddingPriority = document.body.style.getPropertyPriority('padding-bottom');
         amgiEnsureBodyPadding();
+        amgiFitCard();
 
         await amgiRunHooks(window.onUpdateHook);
 
