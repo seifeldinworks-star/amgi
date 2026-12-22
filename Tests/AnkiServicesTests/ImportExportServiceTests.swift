@@ -32,6 +32,34 @@ import Testing
         }
     }
 
+    @Test func takingProgressFromADeckFileKeepsACopyOfTheCardsBefore() async throws {
+        try await withScratchCollection("take-progress") { backend, dir in
+            let safety = dir.appendingPathComponent("Backups")
+            let deck = dir.appendingPathComponent("studied.apkg").path
+            let unstudied = dir.appendingPathComponent("before.colpkg").path
+            try FileManager.default.createDirectory(
+                at: dir.appendingPathComponent("media"), withIntermediateDirectories: true
+            )
+            try await addNote("alpha", to: backend)
+            try use(backend) { try $0.exportCollectionPackage(unstudied, false) }
+            try withDependencies { $0.ankiBackend = backend } operation: {
+                let head = try #require(try SchedulerService.liveValue.getQueuedCards(1).cards.first)
+                try SchedulerService.liveValue.answerReviewCard(head.card.id, .easy, 500, head.states)
+            }
+            try use(backend) { try $0.exportApkgForMerge(deck) }
+            try use(backend) { try $0.restoreCollection(unstudied, safety) }
+            try #require(try await count("-is:new", in: backend) == 0)
+
+            #expect(try use(backend) { try $0.deckFileProgress(deck) } == 1)
+            try use(backend) { try $0.takeDeckFileProgress(deck, safety) }
+            #expect(try await count("-is:new", in: backend) == 1)
+
+            let copy = try #require(try contents(of: safety).first { $0.lastPathComponent.hasSuffix("before import.colpkg") })
+            try use(backend) { try $0.restoreCollection(copy.path, safety) }
+            #expect(try await count("-is:new", in: backend) == 0)
+        }
+    }
+
     @Test func restoreReplacesTheCollectionAndKeepsACopyOfTheOldOne() async throws {
         try await withScratchCollection("restore") { backend, dir in
             let backup = dir.appendingPathComponent("backup.colpkg").path

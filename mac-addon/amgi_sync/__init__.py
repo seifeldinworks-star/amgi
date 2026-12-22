@@ -1,4 +1,4 @@
-"""Amgi Sync: exchanges study progress with Amgi on the same network."""
+"""Amgi Sync: exchanges study progress with Amgi on the same network, or in deck files."""
 
 import ctypes
 import shutil
@@ -8,9 +8,12 @@ from functools import partial
 from pathlib import Path
 
 from aqt import gui_hooks, mw
+from aqt.import_export.importing import ApkgImporter
+from aqt.operations import QueryOp
 from aqt.qt import QAction, QDialog, QMainWindow, QMenu, QMessageBox, Qt, qconnect
 from aqt.utils import askUser, chooseList, showInfo, showWarning, tooltip
 
+from .deckfile import deck_file_progress
 from .merge import MergeRefused, mark_copy, merge_phone
 from .server import Phones, Refused, Server
 
@@ -136,6 +139,34 @@ def _remove_phone():
         phones.remove(id)
 
 
+def _import_deck(import_deck, mw, path):
+    """Asks about progress for cards that are here already, then goes on with
+    Anki's own import."""
+
+    def ask(count):
+        if count and askUser(
+            f"This deck file has other study progress for {count} of the cards you already have.\n\n"
+            "Use the newest progress of both? Choose No if the deck comes from someone else.",
+            title="Import Study Progress",
+        ):
+            QueryOp(parent=mw, op=take, success=taken).with_progress("Importing progress...").run_in_background()
+        else:
+            import_deck(mw, path)
+
+    def take(col):
+        mw.create_backup_now()
+        deck_file_progress(col, path, True)
+
+    def taken(_):
+        mw.reset()
+        import_deck(mw, path)
+
+    # Anki's import says what is wrong with a file that cannot be read.
+    QueryOp(parent=mw, op=lambda col: deck_file_progress(col, path, False), success=ask).failure(
+        lambda _: import_deck(mw, path)
+    ).with_progress("Reading the deck file...").run_in_background()
+
+
 def _add_menu():
     menu = QMenu("Amgi Sync", mw)
     for label, action in (("Add a Phone...", _add_phone), ("Remove a Phone...", _remove_phone)):
@@ -146,5 +177,6 @@ def _add_menu():
 
 
 _add_menu()
+ApkgImporter.do_import = staticmethod(partial(_import_deck, ApkgImporter.do_import))
 gui_hooks.profile_did_open.append(_open)
 gui_hooks.profile_will_close.append(_close)

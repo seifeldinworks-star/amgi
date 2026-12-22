@@ -17,7 +17,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Deck detail** — per-deck counts, retention, average cards/day, mature card count, and subdeck breakdown.
 - **Per-deck study options** — FSRS weights editor with optimizer and simulator, preset CRUD, Easy Days, bury rules, review timer, auto-advance.
 - **Custom study and filtered decks** — extend today's new-card and review limits per deck, and rebuild or empty a filtered deck to return its cards to their home decks.
-- **Import** — `.apkg` and `.colpkg` import, including from the iOS share sheet, with progress and a way to stop. The learning progress inside a package is an option. Big files are read in place instead of copied first.
+- **Import** — `.apkg` and `.colpkg` import, including from Files, AirDrop and share sheets, with progress and a way to stop. The learning progress inside a package is an option; if it has other progress for cards you already have, Amgi asks whether to use the newest of both. Big files are read in place instead of copied first.
 
 ## Notes
 

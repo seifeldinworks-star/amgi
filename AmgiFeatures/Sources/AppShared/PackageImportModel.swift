@@ -15,6 +15,8 @@ import UIKit
 final class PackageImportModel {
     enum Phase: Equatable {
         case ready
+        /// The file has other progress for this many cards that are already here.
+        case asking(cards: Int)
         case running(detail: String?)
         case finished(summary: String)
         case failed(String)
@@ -57,22 +59,23 @@ final class PackageImportModel {
         return free
     }
 
-    func run() async {
+    /// `takesProgress` is the answer to `.asking`.
+    func run(takesProgress: Bool? = nil) async {
         guard !isRunning else { return }
         phase = .running(detail: nil)
         ranOutOfBackgroundTime = false
         let release = keepAwake()
         let progress = Task { await reportProgress() }
-        let result: Result<String, any Error>
-        do { result = .success(try await importPackage()) } catch { result = .failure(error) }
+        let result: Result<Phase, any Error>
+        do { result = .success(try await importPackage(takesProgress)) } catch { result = .failure(error) }
         progress.cancel()
         release()
         isCancelling = false
         await writeWidgetSnapshot()
 
         switch result {
-        case .success(let summary):
-            phase = .finished(summary: summary)
+        case .success(let next):
+            phase = next
         case .failure where ranOutOfBackgroundTime:
             phase = .failed(L("Amgi was in the background for too long, so the import stopped. Import the file again and keep Amgi open. Pictures that were already copied are skipped."))
         case .failure(let error as BackendError) where error.kind == .interrupted:
@@ -88,7 +91,7 @@ final class PackageImportModel {
         try? service.abort()
     }
 
-    private func importPackage() async throws -> String {
+    private func importPackage(_ takesProgress: Bool?) async throws -> Phase {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
 
@@ -96,8 +99,19 @@ final class PackageImportModel {
         // of the deck a second time.
         let (service, url, scheduling, options) = (service, url, keepsProgress, keepsDeckOptions)
         let isMergeCopy = BackupLibrary.interruptedMerges.contains(url)
+        let safetyFolder = BackupLibrary.backups(profileName: AccountStore.shared.current.displayName).folder
         switch kind {
         case .deck:
+            if takesProgress == true {
+                try await backendOffload {
+                    try readInPlace(url) { try service.takeDeckFileProgress($0.path, safetyFolder) }
+                }
+            } else if takesProgress == nil, scheduling, !isMergeCopy {
+                let cards = try await backendOffload {
+                    try readInPlace(url) { try service.deckFileProgress($0.path) }
+                }
+                if cards > 0 { return .asking(cards: cards) }
+            }
             let log = try await backendOffload {
                 try readInPlace(url) {
                     isMergeCopy
@@ -105,15 +119,14 @@ final class PackageImportModel {
                         : try service.importAnkiPackage($0.path, scheduling, options)
                 }
             }
-            return L("\(log.newCount) added, \(log.updatedCount) updated, \(log.duplicateCount) already here")
+            return .finished(summary: L("\(log.newCount) added, \(log.updatedCount) updated, \(log.duplicateCount) already here"))
         case .collection:
-            let safetyFolder = BackupLibrary.backups(profileName: AccountStore.shared.current.displayName).folder
             try await CollectionTransition.replaceCollection {
                 try await backendOffload {
                     try readInPlace(url) { try service.restoreCollection($0.path, safetyFolder) }
                 }
             }
-            return L("Your cards were restored.")
+            return .finished(summary: L("Your cards were restored."))
         }
     }
 

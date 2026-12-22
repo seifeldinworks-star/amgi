@@ -62,6 +62,9 @@ struct PackageImportSheet: View {
         switch model.phase {
         case .ready:
             options
+        case .asking(let cards):
+            Text("This file has other study progress for \(cards) of the cards you already have. Use the newest progress of both? Keep yours if the deck comes from someone else.", bundle: .module)
+                .amgiFont(.body)
         case .running(let detail):
             VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
                 HStack(spacing: AmgiSpacing.sm) {
@@ -114,6 +117,18 @@ struct PackageImportSheet: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+        case .asking:
+            VStack(spacing: AmgiSpacing.sm) {
+                Button { Task { await run(takesProgress: true) } } label: {
+                    Text("Use the Newest", bundle: .module).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                Button { Task { await run(takesProgress: false) } } label: {
+                    Text("Keep Mine", bundle: .module).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+            }
+            .controlSize(.large)
         case .running:
             EmptyView()
         case .finished:
@@ -130,8 +145,8 @@ struct PackageImportSheet: View {
         return model.kind == .deck ? L("Import") : L("Replace My Cards")
     }
 
-    private func run() async {
-        await model.run()
+    private func run(takesProgress: Bool? = nil) async {
+        await model.run(takesProgress: takesProgress)
         if model.isFinished { onImported() }
     }
 }

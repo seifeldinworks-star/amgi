@@ -19,6 +19,13 @@ public struct ImportExportService: Sendable {
         _ path: String, _ withScheduling: Bool, _ withDeckConfigs: Bool
     ) throws -> ImportLogSummary
 
+    /// Returns how many cards here the .apkg at `path` has other progress for,
+    /// which `importAnkiPackage` leaves alone.
+    public var deckFileProgress: @Sendable (_ path: String) throws -> Int
+    /// Gives those cards the newest progress of both. The current cards are
+    /// first kept in `safetyFolder` as a .colpkg.
+    public var takeDeckFileProgress: @Sendable (_ path: String, _ safetyFolder: URL) throws -> Void
+
     /// Replaces the open collection with the .colpkg at `path`, then opens the
     /// result. The current cards are first kept in `safetyFolder`: as a .colpkg
     /// when the collection is open, as a plain file copy when it is damaged.
@@ -76,12 +83,26 @@ extension ImportExportService: DependencyKey {
                     path: path, withScheduling: withScheduling, withDeckConfigs: withDeckConfigs
                 ))
             },
+            deckFileProgress: { path in
+                try backend.invoke(.deckFileProgress(path: path, take: false))
+            },
+            takeDeckFileProgress: { path, safetyFolder in
+                guard let paths = backend.collectionPaths else {
+                    throw BackendError(kind: .invalidInput, message: "No collection is open")
+                }
+                try backend.exclusively {
+                    let kept = Result { try keepCurrentCollection(backend, paths, in: safetyFolder, before: "import") }
+                    try backend.reopenCollection()
+                    try kept.get()
+                }
+                _ = try backend.invoke(.deckFileProgress(path: path, take: true))
+            },
             restoreCollection: { path, safetyFolder in
                 guard let paths = backend.collectionPaths else {
                     throw BackendError(kind: .invalidInput, message: "No collection to replace")
                 }
                 let restored = Result {
-                    try keepCurrentCollection(backend, paths, in: safetyFolder)
+                    try keepCurrentCollection(backend, paths, in: safetyFolder, before: "restore")
                     try backend.invoke(.importCollectionPackage(path: path, into: paths))
                     // A damaged collection can leave its journal behind, and
                     // SQLite would replay it into the restored file.
@@ -200,7 +221,7 @@ private func collectionVersion(_ file: URL) throws -> Int64 {
 
 /// Leaves the collection closed, which the restore needs.
 private func keepCurrentCollection(
-    _ backend: AnkiBackend, _ paths: AnkiBackend.CollectionPaths, in folder: URL
+    _ backend: AnkiBackend, _ paths: AnkiBackend.CollectionPaths, in folder: URL, before step: String
 ) throws {
     let fileManager = FileManager.default
     try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -209,7 +230,7 @@ private func keepCurrentCollection(
         "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)_\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))-\(minute: .twoDigits)-\(second: .twoDigits)-\(secondFraction: .fractional(3))",
         locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: Calendar(identifier: .gregorian)
     ))
-    let copy = folder.appendingPathComponent("\(stamp) before restore")
+    let copy = folder.appendingPathComponent("\(stamp) before \(step)")
     if (try? backend.invoke(.hasUndoableAction)) != nil {
         try backend.invoke(.exportCollectionPackage(
             outPath: copy.appendingPathExtension("colpkg").path, includeMedia: false

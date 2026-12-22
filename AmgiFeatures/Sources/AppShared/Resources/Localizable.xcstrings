@@ -813,6 +813,34 @@
         }
       }
     },
+    "Keep Mine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留我的进度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留我的進度"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分の方を残す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 진행 상황 유지"
+          }
+        }
+      }
+    },
     "Keep learning progress" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1345,6 +1373,34 @@
         }
       }
     },
+    "This file has other study progress for %lld of the cards you already have. Use the newest progress of both? Keep yours if the deck comes from someone else." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件包含您已有的 %lld 张卡片的其他学习进度。要使用两者中最新的进度吗？如果牌组来自他人，请保留您自己的进度。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案包含您已有的 %lld 張卡片的其他學習進度。要使用兩者中最新的進度嗎？如果牌組來自他人，請保留您自己的進度。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルには、すでにあるカード %lld 枚の別の学習状況が含まれています。新しい方の学習状況を使いますか？他の人のデッキの場合は、自分の学習状況を残してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일에는 이미 가지고 있는 카드 %lld장의 다른 학습 진행 상황이 있습니다. 둘 중 최신 진행 상황을 사용할까요? 다른 사람이 만든 덱이라면 내 진행 상황을 유지하세요."
+          }
+        }
+      }
+    },
     "This replaces every deck and card in this profile. The cards you have now are saved in Settings > Backups first." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1565,6 +1621,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不支援的檔案型別。請選擇 .apkg 或 .colpkg 檔案。"
+          }
+        }
+      }
+    },
+    "Use the Newest" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用最新进度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用最新進度"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい方を使う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 진행 상황 사용"
           }
         }
       }

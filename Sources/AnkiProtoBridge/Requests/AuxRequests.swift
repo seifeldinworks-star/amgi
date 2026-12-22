@@ -54,7 +54,7 @@ private struct MergeReviewsRequest: Encodable {
 }
 
 extension Request where Response == Void {
-    /// Adds the reviews and newer card scheduling of the closed collection file
+    /// Adds the reviews and newer card schedules of the closed collection file
     /// at `path` to the open collection, for the cards both of them have.
     public static func mergeReviews(from path: String) -> Self {
         Self(
@@ -62,6 +62,26 @@ extension Request where Response == Void {
             methodId: AuxMethod.mergeReviews,
             encode: { try JSONEncoder().encode(MergeReviewsRequest(path: path)) },
             decode: { _ in () }
+        )
+    }
+}
+
+// MARK: - deckFileProgress
+
+private struct DeckFileProgressRequest: Encodable {
+    let path: String
+    let take: Bool
+}
+
+extension Request where Response == Int {
+    /// Returns how many cards here the .apkg at `path` has other progress for.
+    /// With `take` it moves into the open collection.
+    public static func deckFileProgress(path: String, take: Bool) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.deckFileProgress,
+            encode: { try JSONEncoder().encode(DeckFileProgressRequest(path: path, take: take)) },
+            decode: { try JSONDecoder().decode(Int.self, from: $0) }
         )
     }
 }

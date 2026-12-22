@@ -18,6 +18,7 @@ import Testing
                 call.withLock { $0 = (path, scheduling, options) }
                 return ImportLogSummary(newCount: 3, updatedCount: 2, duplicateCount: 1)
             }
+            $0.importExportService.deckFileProgress = { _ in 0 }
             $0.importExportService.progress = { nil }
         } operation: { PackageImportModel(url: file, kind: .deck) }
         model.keepsDeckOptions = false
@@ -30,6 +31,46 @@ import Testing
         guard case .finished = model.phase else { Issue.record("\(model.phase)"); return }
     }
 
+    @Test(arguments: [true, false])
+    func progressForCardsThatAreHereMovesOnlyAfterAYes(answer: Bool) async throws {
+        let calls = Mutex<[String]>([])
+        let model = withDependencies {
+            $0.importExportService.deckFileProgress = { _ in
+                calls.withLock { $0.append("count") }
+                return 7
+            }
+            $0.importExportService.takeDeckFileProgress = { _, _ in calls.withLock { $0.append("take") } }
+            $0.importExportService.importAnkiPackage = { _, _, _ in
+                calls.withLock { $0.append("import") }
+                return ImportLogSummary(newCount: 0, updatedCount: 0, duplicateCount: 7)
+            }
+            $0.importExportService.progress = { nil }
+        } operation: { PackageImportModel(url: file, kind: .deck) }
+        await model.run()
+        #expect(model.phase == .asking(cards: 7))
+        #expect(calls.withLock { $0 } == ["count"])
+
+        await model.run(takesProgress: answer)
+        #expect(model.isFinished)
+        #expect(calls.withLock { $0 } == (answer ? ["count", "take", "import"] : ["count", "import"]))
+    }
+
+    @Test func importingWithoutProgressDoesNotLookForAny() async throws {
+        let model = withDependencies {
+            $0.importExportService.deckFileProgress = { _ in
+                Issue.record("the switch is off")
+                return 7
+            }
+            $0.importExportService.importAnkiPackage = { _, _, _ in
+                ImportLogSummary(newCount: 0, updatedCount: 0, duplicateCount: 7)
+            }
+            $0.importExportService.progress = { nil }
+        } operation: { PackageImportModel(url: file, kind: .deck) }
+        model.keepsProgress = false
+        await model.run()
+        #expect(model.isFinished)
+    }
+
     @Test func cancellingReturnsToTheStartWithoutAnError() async throws {
         let aborted = Mutex(false)
         let model = withDependencies {
@@ -38,6 +79,7 @@ import Testing
                 throw BackendError(kind: .interrupted, message: "")
             }
             $0.importExportService.abort = { aborted.withLock { $0 = true } }
+            $0.importExportService.deckFileProgress = { _ in 0 }
             $0.importExportService.progress = { nil }
         } operation: { PackageImportModel(url: file, kind: .deck) }
         let run = Task { await model.run() }
@@ -53,6 +95,7 @@ import Testing
             $0.importExportService.importAnkiPackage = { _, _, _ in
                 throw BackendError(kind: .importError, message: "The file is damaged")
             }
+            $0.importExportService.deckFileProgress = { _ in 0 }
             $0.importExportService.progress = { nil }
         } operation: { PackageImportModel(url: file, kind: .deck) }
         await model.run()
