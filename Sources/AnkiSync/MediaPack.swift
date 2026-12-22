@@ -23,14 +23,7 @@ public enum MediaPack {
     public static func unpack(_ pack: URL, to folder: URL) throws -> [MacConnection.MediaFile] {
         let input = try FileHandle(forReadingFrom: pack)
         defer { try? input.close() }
-        var line = Data()
-        while line.firstIndex(of: 0x0A) == nil {
-            guard let data = try input.read(upToCount: chunk), !data.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
-            line += data
-        }
-        let end = line.firstIndex(of: 0x0A) ?? line.endIndex
-        try input.seek(toOffset: UInt64(end + 1))
-        let files = try JSONDecoder().decode([MacConnection.MediaFile].self, from: line[..<end])
+        let files = try JSONDecoder().decode([MacConnection.MediaFile].self, from: readLine(input))
         let draft = pack.appendingPathExtension("file")
         defer { try? FileManager.default.removeItem(at: draft) }
         for file in files {
@@ -50,6 +43,18 @@ public enum MediaPack {
             }
         }
         return files
+    }
+
+    /// Reads the first line and leaves `input` right after it.
+    static func readLine(_ input: FileHandle) throws -> Data {
+        var line = Data()
+        while true {
+            guard let data = try input.read(upToCount: chunk), !data.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+            line += data
+            guard let end = line.firstIndex(of: 0x0A) else { continue }
+            try input.seek(toOffset: UInt64(end + 1))
+            return line[..<end]
+        }
     }
 
     /// The files in `folder` that take part, by name.

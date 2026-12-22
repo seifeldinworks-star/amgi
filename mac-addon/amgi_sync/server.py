@@ -21,6 +21,7 @@ import subprocess
 import threading
 import time
 import unicodedata
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -28,6 +29,7 @@ CODE_LIFETIME = 600
 CODE_TRIES = 5
 MAX_SIZE = 4 * 1024**3
 CHUNK = 1024 * 1024
+BLOCK = 16 * 1024
 WAIT = 40  # Longer than a connection that the phone lost stays open here.
 
 
@@ -174,6 +176,61 @@ def read_mark(path, id):
     return mark if isinstance(mark, str) and re.fullmatch("[0-9a-f]{32}", mark) else ""
 
 
+class Changes:
+    """The blocks in which a file differs from another one, so that a sync need
+    not send a whole collection twice.
+
+    They travel as one line of JSON, {"size", "sha256", "blocks": [index, ...]},
+    and then those blocks one after another.
+    """
+
+    @staticmethod
+    def hashes(path):
+        """The SHA-256 of every block, one after another."""
+        with open(path, "rb") as file:
+            return b"".join(hashlib.sha256(block).digest() for block in iter(partial(file.read, BLOCK), b""))
+
+    def __init__(self, path, known):
+        self.path = path
+        size = path.stat().st_size
+        hashes = self.hashes(path)
+        self.blocks = [i // 32 for i in range(0, len(hashes), 32) if hashes[i:i + 32] != known[i:i + 32]]
+        with path.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        self.line = json.dumps({"size": size, "sha256": digest, "blocks": self.blocks}).encode() + b"\n"
+        self.size = len(self.line) + sum(min(BLOCK, size - i * BLOCK) for i in self.blocks)
+
+    def __iter__(self):
+        yield self.line
+        with self.path.open("rb") as file:
+            for i in self.blocks:
+                file.seek(i * BLOCK)
+                yield file.read(BLOCK)
+
+    @staticmethod
+    def apply(path, line, read):
+        """Changes the file at `path`. `read(size)` returns that many bytes."""
+        try:
+            change = json.loads(line)
+            size, digest, blocks = change["size"], change["sha256"], change["blocks"]
+            if not all(type(number) is int and number >= 0 for number in (size, *blocks)) or size > MAX_SIZE:
+                raise ValueError
+        except (ValueError, TypeError, KeyError):
+            raise Refused("bad_request", "The upload is not valid.", 400) from None
+        if shutil.disk_usage(path.parent).free < 3 * size + 500 * CHUNK:
+            raise Refused("disk_full", "This Mac is almost out of space.")
+        with path.open("r+b") as file:
+            for i in blocks:
+                if i * BLOCK >= size:
+                    raise Refused("bad_request", "The upload is not valid.", 400)
+                file.seek(i * BLOCK)
+                file.write(read(min(BLOCK, size - i * BLOCK)))
+            file.truncate(size)
+            file.seek(0)
+            if hashlib.file_digest(file, "sha256").hexdigest() != digest:
+                raise Refused("damaged", "The phone's collection arrived damaged. Nothing was changed.", 400)
+
+
 class Media:
     """The Mac's folder of pictures and sounds. Files are only added or replaced
     by a newer version, never deleted.
@@ -272,7 +329,7 @@ class Server:
         try:
             if request.path == "/v1/pair":
                 self._send_json(request, 200, self._pair(request))
-            elif request.path in ("/v1/sync", "/v1/media/list", "/v1/media/hash", "/v1/media/get", "/v1/media/put"):
+            elif request.path in ("/v1/sync", "/v1/sync/blocks", "/v1/media/list", "/v1/media/hash", "/v1/media/get", "/v1/media/put"):
                 self._answer_paired(request)
             else:
                 raise Refused("unknown", "This add-on is older than the app.", 404)
@@ -336,7 +393,10 @@ class Server:
             folder = self.phones.copies(id)
             if shutil.disk_usage(folder).free < 3 * size + 500 * CHUNK:
                 raise Refused("disk_full", "This Mac is almost out of space.")
-            if request.path == "/v1/sync":
+            if request.path == "/v1/sync/blocks":
+                copy = self._last_copy(folder)
+                self._send(request, [Changes.hashes(copy) if copy else b""])
+            elif request.path == "/v1/sync":
                 self._sync(request, id, folder)
             elif request.path == "/v1/media/list":
                 self._send_json(request, 200, self.media.list())
@@ -358,8 +418,13 @@ class Server:
         answer is lost, the phone comes back with the older one."""
         phone, draft = folder / "phone.tmp", folder / "new.tmp"
         try:
-            self._receive(request, phone, request.unread)
+            if copy := self._last_copy(folder):
+                shutil.copyfile(copy, phone)
+            else:
+                phone.touch()
+            Changes.apply(phone, self._read_line(request), partial(self._read_all, request))
             check_collection(phone)
+            sent = Changes.hashes(phone)  # The merge may change the file.
             base = folder / f"{read_mark(phone, id)}.anki2"
             for file in folder.iterdir():
                 if file not in (base, phone):
@@ -370,9 +435,29 @@ class Server:
         finally:
             for file in folder.glob("*.tmp*"):
                 file.unlink()
-        self._send_file_headers(request, new.stat().st_size)
-        with new.open("rb") as file:
-            shutil.copyfileobj(file, request.wfile, CHUNK)
+        changes = Changes(new, sent)
+        self._send(request, changes, changes.size)
+
+    def _last_copy(self, folder):
+        return max(folder.glob("*.anki2"), key=lambda file: file.stat().st_mtime_ns, default=None)
+
+    def _send(self, request, parts, size=None):
+        self._send_file_headers(request, sum(map(len, parts)) if size is None else size)
+        for part in parts:
+            request.wfile.write(part)
+
+    def _read_line(self, request):
+        line = request.rfile.readline(min(request.unread, 64 * CHUNK))
+        request.unread -= len(line)
+        return line
+
+    def _read_all(self, request, size):
+        data = b""
+        while len(data) < size:
+            if not request.unread:
+                raise Refused("bad_request", "The upload is shorter than it says.", 400)
+            data += self._read(request, size - len(data))
+        return data
 
     def _receive(self, request, path, size):
         with path.open("wb") as file:
@@ -409,8 +494,7 @@ class Server:
             raise ConnectionError("A media file changed while it was sent.") from None
 
     def _receive_media(self, request, folder):
-        line = request.rfile.readline(min(request.unread, 64 * CHUNK))
-        request.unread -= len(line)
+        line = self._read_line(request)
         try:
             listing = [(self.media.path(name).name, int(size), int(changed)) for name, size, changed in json.loads(line)]
             if any(size < 0 for _, size, _ in listing):

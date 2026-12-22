@@ -23,6 +23,7 @@ final class MacSync: Sendable {
         @Dependency(\.importExportService) var importExport
 
         await stopMedia()
+        Self.removeTemporaryFiles()
         guard let paths = backend.collectionPaths else { throw SyncError(message: "No collection is open.") }
         var pairing = saved
         if let address = await MacBrowser.address(of: saved.name) {
@@ -49,14 +50,28 @@ final class MacSync: Sendable {
         for _ in 0..<3 {
             try Task.checkCancellation()
             let copy = FileManager.default.temporaryDirectory.appendingPathComponent("mac-sync-\(UUID().uuidString).anki2")
-            defer { try? FileManager.default.removeItem(at: copy) }
+            defer { Self.removeTemporaryFiles() }
             let version = try await backendOffload { try service.copyCollection(copy) }
-            let merged = try await connection.exchange(collection: copy)
-            defer { try? FileManager.default.removeItem(at: merged) }
+            try await connection.exchange(collection: copy)
             try Task.checkCancellation()
-            if try await backendOffload({ try service.replaceCollection(merged, version) }) { return }
+            if try await backendOffload({ try service.replaceCollection(copy, version) }) { return }
         }
         throw SyncError(message: "The cards kept changing during the sync. Try again.")
+    }
+
+    /// SQLite leaves files next to a copy, and a sync that iOS killed leaves all of its own.
+    private static func removeTemporaryFiles() {
+        let folder = FileManager.default.temporaryDirectory
+        let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])
+        for file in files ?? [] {
+            let name = file.lastPathComponent
+            // The system names downloads. A recent one may belong to something else that still runs.
+            let changed = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            let isOldDownload = name.hasPrefix("CFNetworkDownload_") && changed.map { $0.timeIntervalSinceNow < -86400 } == true
+            if name.hasPrefix("mac-sync-") || name.hasPrefix("mac-media-") || isOldDownload {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
     }
 
     // MARK: - Media

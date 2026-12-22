@@ -33,11 +33,15 @@ save what it showed before the sync.
 | Request | Body | Answer |
 |---|---|---|
 | `POST /v1/pair` | `{"name", "proof"}` | `{"id", "token", "proof"}` |
-| `POST /v1/sync` | The closed collection file | The merged collection |
+| `POST /v1/sync/blocks` | | The SHA-256 of every 16 KB block of the copy the phone was last sent, one after another |
+| `POST /v1/sync` | How the closed collection file differs from that copy | How the merged collection differs from the phone's file |
 | `POST /v1/media/list` | | `[[name, size, time changed], ...]` |
 | `POST /v1/media/hash` | `[name, ...]` | `{name: SHA-1}` |
 | `POST /v1/media/get` | `[name, ...]` | A list as above on one line, then the contents of the files |
 | `POST /v1/media/put` | The same | `{}` |
+
+Differences are `{"size", "sha256", "blocks": [index, ...]}` on one line, then
+the contents of those blocks. Size and hash are those of the whole file.
 
 All but the first take `Authorization: Bearer <token>`. Errors are
 `{"reason", "message"}`.
