@@ -54,6 +54,7 @@ struct LookupNoteTemplateView: View {
                 }
             }
         }
+        .amgiScreenBackground()
         .navigationTitle(L("Notes from lookups"))
         .navigationBarTitleDisplayMode(.inline)
         .task {

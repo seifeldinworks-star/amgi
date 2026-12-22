@@ -88,7 +88,7 @@ public struct ButtonsChart: View {
                     }
                     .chartForegroundStyleScale([
                         L("Learning"): palette.cardStateNew,
-                        L("Young"): palette.cardStateLearning,
+                        L("Young"): palette.cardStateReview,
                         L("Mature"): palette.cardStateMature,
                     ])
                     .frame(height: 180)

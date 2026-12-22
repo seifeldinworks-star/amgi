@@ -27,7 +27,7 @@ let icons: [AlternateIcon] = [
     .init(id: "Persimmon", mark: .pen("기", size: 92), ground: "#E8743B", ink: "#FFF4E6"),
 ]
 
-let iconsDir = URL(fileURLWithPath: "AmgiApp/Resources/AppIcons")
+let iconsDir = URL(fileURLWithPath: "scripts/icons")
 let previewsDir = URL(fileURLWithPath: "AmgiFeatures/Sources/SettingsFeature/Resources/AppIconPreviews.xcassets")
 // Nanum Pen Script (SIL OFL 1.1), fetched rather than vendored.
 let fontSource = URL(string: "https://github.com/google/fonts/raw/main/ofl/nanumpenscript/NanumPenScript-Regular.ttf")!

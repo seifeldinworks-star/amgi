@@ -39,6 +39,7 @@ struct FindReplaceSheet: View {
                 optionsSection
                 outcomeSection
             }
+            .amgiScreenBackground()
             .navigationTitle(L("Find & Replace"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

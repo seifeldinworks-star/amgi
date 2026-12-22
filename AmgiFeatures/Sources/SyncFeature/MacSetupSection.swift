@@ -22,7 +22,7 @@ struct MacSetupSection: View {
             }
             if macs.isEmpty {
                 if isBlocked {
-                    Text("Amgi can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Amgi in the Settings app.", bundle: .module)
+                    Text("Anki Premium can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Anki Premium in the Settings app.", bundle: .module)
                         .amgiStatusText(.warning, font: .caption)
                 } else {
                     HStack {
@@ -35,7 +35,7 @@ struct MacSetupSection: View {
         } header: {
             Text("Anki on Your Mac", bundle: .module)
         } footer: {
-            Text("Your cards, progress, images and sounds stay the same on both. Open Anki with the Amgi add-on on your Mac, on the same Wi-Fi.", bundle: .module)
+            Text("Your cards, progress, images and sounds stay the same on both. Open Anki with the Amgi Sync add-on on your Mac, on the same Wi-Fi.", bundle: .module)
         }
         .task {
             for await names in MacBrowser.names() {
@@ -89,6 +89,7 @@ private struct MacCodeForm: View {
                 Text("The first sync combines the cards on both. Nothing is deleted.", bundle: .module)
             }
         }
+        .amgiScreenBackground()
         .navigationTitle(mac)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: isConnecting) { if isConnecting { await pair() } }

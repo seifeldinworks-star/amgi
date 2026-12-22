@@ -80,6 +80,7 @@ struct FsrsSimulatorView: View {
                 errorMessage: model.errorMessage
             )
         }
+        .amgiScreenBackground()
     }
 
 }

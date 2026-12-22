@@ -40,14 +40,14 @@ private extension WelcomeFlowView {
         [
             WelcomeStep(
                 eyebrow: "Welcome to",
-                title: "Amgi",
-                subtitle: "Remember everything you learn — with cards that schedule themselves."
+                title: "Anki Premium",
+                subtitle: "Remember everything you learn, with cards that schedule themselves."
             ),
             WelcomeStep(
                 eyebrow: "How it works",
                 title: "Spaced repetition,\nbeautifully tuned.",
                 subtitle: """
-                    Amgi shows each card exactly when you're about to forget. \
+                    Anki Premium shows each card exactly when you're about to forget. \
                     The longer you remember, the rarer it returns.
                     """
             ),
@@ -144,7 +144,7 @@ private extension WelcomeFlowView {
     @ViewBuilder
     func stepVisual(_ index: Int) -> some View {
         switch index {
-        case 0: StackedCardsVisual()
+        case 0: AppIconVisual()
         case 1: IntervalVisual()
         default: ReadyVisual()
         }
@@ -204,53 +204,20 @@ private extension WelcomeFlowView {
     }
 }
 
-// MARK: - Step 1 · stacked cards
+// MARK: - Step 1 · app icon
 
-private struct StackedCardsVisual: View {
-    @Environment(\.palette) private var palette
-
-    private static let cardSize = CGSize(width: 160, height: 220)
+private struct AppIconVisual: View {
+    private static let size: CGFloat = 176
 
     var body: some View {
-        ZStack {
-            card(depth: 2)
-            card(depth: 1)
-            card(depth: 0)
-        }
-        .frame(width: 220, height: 260)
-    }
-
-    @ViewBuilder
-    private func card(depth: Int) -> some View {
-        let shape = RoundedRectangle(cornerRadius: AmgiRadius.card, style: .continuous)
-        shape
-            .fill(fill(depth: depth))
-            .frame(width: Self.cardSize.width, height: Self.cardSize.height)
-            .overlay {
-                if depth == 0 {
-                    Text(verbatim: "A")
-                        .amgiFont(size: 92, weight: .bold, tracking: 0.22, relativeTo: .largeTitle)
-                        .foregroundStyle(.white)
-                }
-            }
-            .amgiChromeShadow(shape, radius: 15, y: 12, opacity: 0.10)
-            .rotationEffect(.degrees(Double(2 - depth) * 4))
-            .offset(x: CGFloat(depth) * -14, y: CGFloat(depth) * -10)
-    }
-
-    private func fill(depth: Int) -> AnyShapeStyle {
-        switch depth {
-        case 0:
-            AnyShapeStyle(LinearGradient(
-                colors: [palette.accent, palette.cardStateMature],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ))
-        case 1:
-            AnyShapeStyle(palette.surface)
-        default:
-            AnyShapeStyle(palette.border)
-        }
+        // The home screen's icon corner, as a share of its side.
+        let shape = RoundedRectangle(cornerRadius: Self.size * 0.2237, style: .continuous)
+        Image("WelcomeIcon", bundle: .module)
+            .resizable()
+            .scaledToFit()
+            .frame(width: Self.size, height: Self.size)
+            .clipShape(shape)
+            .amgiChromeShadow(shape, radius: 20, y: 12, opacity: 0.18)
     }
 }
 

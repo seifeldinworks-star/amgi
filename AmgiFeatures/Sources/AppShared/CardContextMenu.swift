@@ -222,6 +222,7 @@ public struct CardContextMenu: View {
     var onSuccess: (() -> Void)?
     var onActionSuccess: ((_ shouldAdvance: Bool) -> Void)?
 
+    @Environment(\.palette) private var palette
     @State private var model = CardContextMenuModel()
     @State private var confirmDeleteNote = false
 
@@ -258,8 +259,11 @@ public struct CardContextMenu: View {
                 .disabled(!model.canUndo || model.isUndoing)
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
                 .amgiFont(.bodyEmphasis)
+                .foregroundStyle(palette.textSecondary)
+                .frame(width: 32, height: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(L("Card actions"))
         .cardActionPresentations(

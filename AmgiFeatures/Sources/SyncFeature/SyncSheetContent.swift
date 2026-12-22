@@ -158,7 +158,7 @@ struct SyncSheetContent: View {
             }
             // The sync is not tied to this sheet's lifetime, and users who
             // think it is sit and watch it.
-            Text("You can close this \u{2014} syncing continues.", bundle: .module)
+            Text("You can close this. Syncing continues.", bundle: .module)
                 .amgiFont(.micro)
                 .foregroundStyle(palette.textTertiary)
                 .multilineTextAlignment(.center)

@@ -10,7 +10,7 @@ SRC="$ROOT/scripts/icons"
 CAT="$ROOT/AmgiApp/Resources/Assets.xcassets"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
-for name in ${@:-DeepTeal Midnight Celadon Persimmon}; do
+for name in ${@:-Dojang DeepTeal Midnight Celadon Persimmon}; do
   hex=$(jq -r '.fill.solid' "$SRC/$name.icon/icon.json" | sed 's/srgb://' \
     | awk -F, '{printf "#%02X%02X%02X", $1*255+.5, $2*255+.5, $3*255+.5}')
   out="$CAT/$name.appiconset"; mkdir -p "$out"

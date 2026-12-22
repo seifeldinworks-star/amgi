@@ -10,11 +10,8 @@ import AnkiKit
 @testable import AmgiApp
 @testable import DecksFeature
 
-/// Guards R29 Task 2: `DeckDetailView` must pass a leaf-only deck name to
-/// `DeckTileGlyph.resolve` (via `shortTitle` → `deckName:`), not the full
-/// "Parent::Child" path. `DeckDetailView.leafName(from:)` is the extracted
-/// logic `shortTitle` calls — this test fails if that call is reverted to
-/// using `deck.name` directly (see DeckDetailView.swift, commit 34b63a6).
+/// The deck page titles a deck by its last segment, not the full
+/// "Parent::Child" path.
 @Suite struct DeckDetailViewTests {
     @Test func topLevelDeckNameIsUnchanged() {
         #expect(DeckDetailView.leafName(from: "Books") == "Books")
@@ -25,8 +22,6 @@ import AnkiKit
     }
 
     @Test func subdeckLeafWithEmojiIsPreserved() {
-        // The resolver needs the emoji as the first character of the leaf
-        // (not the full path) to detect `.emoji` mode.
         #expect(DeckDetailView.leafName(from: "Languages::📚 Vocab") == "📚 Vocab")
     }
 

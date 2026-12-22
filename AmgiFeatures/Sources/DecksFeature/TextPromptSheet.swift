@@ -36,6 +36,7 @@ struct TextPromptSheet: View {
                     if let footer { Text(footer) }
                 }
             }
+            .amgiScreenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }

@@ -2,7 +2,6 @@
   "id": "minimal",
   "displayName": "Minimal",
   "elevation": "ring",
-  "deckGlyph": "monogram",
   "light": {
     "background": "#FBFAF8",
     "surface": "#FFFFFF",

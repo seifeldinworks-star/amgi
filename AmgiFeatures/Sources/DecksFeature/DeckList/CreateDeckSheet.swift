@@ -33,6 +33,7 @@ struct CreateDeckSheet: View {
                         .autocorrectionDisabled()
                 }
             }
+            .amgiScreenBackground()
             .navigationTitle(L("New Deck"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

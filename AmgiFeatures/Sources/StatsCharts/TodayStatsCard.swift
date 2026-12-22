@@ -104,7 +104,7 @@ public struct PeriodStatsCard: View {
                 HStack(spacing: AmgiSpacing.sm) {
                     statBadge(L("New"), count: today.learnCount, color: palette.cardStateNew)
                     statBadge(L("Relearn"), count: today.relearnCount, color: palette.cardStateRelearn)
-                    statBadge(L("Review"), count: today.reviewCount, color: palette.cardStateLearning)
+                    statBadge(L("Review"), count: today.reviewCount, color: palette.cardStateReview)
                     statBadge(L("Again"), count: today.answerCount - today.correctCount, color: palette.danger)
                 }
             } else {
@@ -112,14 +112,12 @@ public struct PeriodStatsCard: View {
                 HStack(spacing: AmgiSpacing.sm) {
                     statItem(title: L("Reviewed"), value: agg.total.formatted(), color: palette.textPrimary)
                     statItem(title: L("Time"), value: formatMillis(agg.timeMillis), color: palette.textPrimary)
-                    statItem(title: L("Young"), value: agg.young.formatted(), color: palette.cardStateLearning)
-                    statItem(title: L("Mature"), value: agg.mature.formatted(), color: palette.cardStateMature)
                 }
                 Divider()
                 HStack(spacing: AmgiSpacing.sm) {
                     statBadge(L("New"), count: agg.learn, color: palette.cardStateNew)
                     statBadge(L("Relearn"), count: agg.relearn, color: palette.cardStateRelearn)
-                    statBadge(L("Young"), count: agg.young, color: palette.cardStateLearning)
+                    statBadge(L("Young"), count: agg.young, color: palette.cardStateReview)
                     statBadge(L("Mature"), count: agg.mature, color: palette.cardStateMature)
                 }
             }

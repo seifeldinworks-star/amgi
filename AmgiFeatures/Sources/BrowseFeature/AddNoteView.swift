@@ -252,6 +252,7 @@ struct AddNoteContent: View {
                 }
             }
         }
+        .amgiScreenBackground()
         .disabled(model.isSaving || model.isLoadingFields)
     }
 }

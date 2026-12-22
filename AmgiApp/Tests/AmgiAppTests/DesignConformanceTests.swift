@@ -46,15 +46,11 @@ struct DesignConformanceTests {
         "UI/DeckDetail/DeckDetailScreen.swift": ("Preview heatmap stub", [.role: 1, .font: 1]),
         "UI/DeckDetail/DeckDetailTile.swift": ("Preview backgrounds", [.color: 4]),
         "UI/DeckDetail/DeckHero.swift": ("Hero caption", [.font: 1]),
-        "UI/DeckDetail/DeckHeroTile.swift": ("Tile border and elevation", [.color: 2, .shadow: 1]),
-        "UI/DeckDetail/DeckStudyButton.swift": ("Button label and elevation", [.font: 1, .shadow: 1]),
-        "UI/DeckDetail/DeckSubdeckRow.swift": ("Icon tile", [.radius: 1]),
         "UI/DeckDetail/InsightsCard.swift": ("Preview background", [.color: 1]),
         "UI/Heatmap/ActivityHeatmapCard.swift": ("Grid cells, labels and previews", [.color: 5, .radius: 2, .fixedText: 2]),
         "UI/Hero/LibraryHeroCard.swift": ("Chart geometry and previews", [.color: 3, .radius: 1]),
-        "UI/Library/DeckListRowView.swift": ("Deck badge and preview", [.role: 1, .fixedText: 1]),
+        "UI/Library/DeckListRowView.swift": ("Preview", [.role: 1]),
         "UI/Modifiers/AmgiModifiers.swift": ("Shared shadow implementation", [.shadow: 1]),
-        "UI/Study/StudyDeckRow.swift": ("Deck badge", [.fixedText: 1]),
     ]
 
     private static func relativePath(_ file: URL, under root: URL) throws -> String {

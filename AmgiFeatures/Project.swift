@@ -249,6 +249,7 @@ let project = AmgiModule.project(
             ],
             resources: [
                 .glob(pattern: .relativeToManifest("Sources/SyncFeature/Resources/Localizable.xcstrings")),
+                .glob(pattern: .relativeToManifest("Sources/SyncFeature/Resources/Images.xcassets")),
             ]
         ),
         AmgiModule.target(

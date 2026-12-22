@@ -66,8 +66,6 @@ struct DeckDetailView: View {
         return .loaded(DeckDetailViewData(
             title: shortTitle,
             subtitle: subtitle,
-            tone: DeckTonePalette.tone(for: deck.name),
-            deckName: shortTitle,
             tileCounts: DeckDetailTileData(
                 newCount: model.counts.newCount,
                 learnCount: model.counts.learnCount,

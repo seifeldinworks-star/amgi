@@ -76,7 +76,7 @@ final class PackageImportModel {
         case .success(let next):
             phase = next
         case .failure where ranOutOfBackgroundTime:
-            phase = .failed(L("Amgi was in the background for too long, so the import stopped. Import the file again and keep Amgi open. Pictures that were already copied are skipped."))
+            phase = .failed(L("Anki Premium was in the background for too long, so the import stopped. Import the file again and keep Anki Premium open. Pictures that were already copied are skipped."))
         case .failure(let error as BackendError) where error.kind == .interrupted:
             phase = .ready
         case .failure(let error):

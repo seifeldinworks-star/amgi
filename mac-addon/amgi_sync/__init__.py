@@ -71,10 +71,10 @@ def _start(phones, id, phone, base, out, result):
             result.set_exception(error)
         else:
             result.set_result(None)
-            tooltip("Synced with Amgi")
+            tooltip("Synced with Anki Premium")
 
     gui_hooks.collection_will_temporarily_close(mw.col)
-    mw.taskman.with_progress(work, done, label="Syncing with Amgi...")
+    mw.taskman.with_progress(work, done, label="Syncing with Anki Premium...")
 
 
 def _announce(port):
@@ -123,7 +123,7 @@ def _add_phone():
         window.setObjectName(CODE_WINDOW)
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         window.setText(
-            f"In Amgi, choose this Mac and enter:\n\n{_running[0].new_code()}\n\nThe code works once, for 10 minutes."
+            f"In Anki Premium, choose this Mac and enter:\n\n{_running[0].new_code()}\n\nThe code works once, for 10 minutes."
         )
         window.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         window.show()  # Does not wait, so the phone can sync while the code is still showing.

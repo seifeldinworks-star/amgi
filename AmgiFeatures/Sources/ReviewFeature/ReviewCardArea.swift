@@ -22,12 +22,12 @@ import SwiftUINavigation
 
 // MARK: - Card Area
 
-/// The card region of the reviewer: render-mode chip, the flip surface, and
+/// The card region of the reviewer: the flip surface, and
 /// the reveal/rating controls. Extracted from `ReviewContent` so that session
 /// mutations it doesn't read (audio-playing toggles, toast, deck counts) skip
 /// its body — otherwise every such change re-runs `CardWebView.updateUIView`
-/// and its regex HTML processing. Owns the render-mode sheet flag and the
-/// native audio player, which are only relevant here.
+/// and its regex HTML processing. Owns the native audio player, which is only
+/// relevant here.
 struct ReviewCardArea: View {
     let session: ReviewSession
     let openLinksExternally: Bool
@@ -75,19 +75,6 @@ struct ReviewCardArea: View {
 
     private var cardContent: some View {
         VStack(spacing: 0) {
-            HStack(spacing: AmgiSpacing.md) {
-                RenderModeChipRow(
-                    isNative: isNativeMode,
-                    isAuto: session.resolvedByAuto,
-                    templateName: session.templateName,
-                    onTap: { showRenderModeSheet = true }
-                )
-                if session.deckOptions.showTimer {
-                    ReviewTimer(session: session)
-                }
-            }
-            .padding(.horizontal)
-
             cardFlipRegion
             .onChange(of: session.stopAudioRequestID) { _, _ in
                 if isNativeMode { nativeAudioPlayer.stop() }
@@ -110,6 +97,7 @@ struct ReviewCardArea: View {
                         controlsHeight = height
                     }
                     .reviewStudyNotice(session.studyNotice)
+                    .background { controlsBackdrop }
             }
         }
         .animation(AmgiMotion.quick, value: session.showAnswer)
@@ -137,6 +125,19 @@ struct ReviewCardArea: View {
                 .padding()
             }
         }
+    }
+
+    /// Ends the card cleanly above the buttons, in the card's own colour.
+    private var controlsBackdrop: some View {
+        let color = isNativeMode || session.cardChromeColor == .clear ? palette.background : session.cardChromeColor
+        return VStack(spacing: 0) {
+            LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom)
+                .frame(height: AmgiSpacing.lg)
+            color
+        }
+        .padding(.top, -AmgiSpacing.lg)
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
     }
 
     private var isNativeMode: Bool {
@@ -251,32 +252,6 @@ struct ReviewCardArea: View {
             shortcutsEnabled: keyboardActive,
             onRate: { rating in session.answer(rating: rating) }
         )
-    }
-}
-
-/// The time on this card, for decks that ask for it.
-private struct ReviewTimer: View {
-    let session: ReviewSession
-
-    @Environment(\.palette) private var palette
-    @Environment(\.reviewChromeForeground) private var chromeForeground
-
-    var body: some View {
-        // Counted from the card's own start, so each tick lands on a new second.
-        let start = Date.now - TimeInterval(session.timeOnCard.components.seconds)
-        TimelineView(.periodic(from: start, by: 1)) { _ in
-            let time = session.timeOnCard
-            Text(time, format: .time(pattern: .minuteSecond))
-                .amgiFont(.caption)
-                .monospacedDigit()
-                .foregroundStyle(
-                    session.isTimerRunning || session.showAnswer
-                        ? (chromeForeground ?? palette.textSecondary)
-                        : palette.danger
-                )
-                .accessibilityLabel(L("Time on this card"))
-                .accessibilityValue(Text(time, format: .units(width: .wide)))
-        }
     }
 }
 

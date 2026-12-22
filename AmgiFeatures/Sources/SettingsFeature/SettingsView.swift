@@ -211,7 +211,7 @@ package struct SettingsView: View {
             SettingsSectionHeader(title: L("About"))
             SettingsGroup {
                 SettingsRowLink(
-                    title: L("About Amgi"),
+                    title: L("About Anki Premium"),
                     systemImage: "info.circle",
                     detail: appVersion
                 ) {
@@ -222,7 +222,7 @@ package struct SettingsView: View {
     }
 
     private var footer: some View {
-        Text("Amgi · v\(appVersion) · Built with care", bundle: .module)
+        Text("Anki Premium · v\(appVersion) · Built with care", bundle: .module)
             .amgiFont(.micro)
             .foregroundStyle(palette.textTertiary)
             .frame(maxWidth: .infinity, alignment: .center)
@@ -240,11 +240,11 @@ package struct SettingsView: View {
         let id = ThemeManager.shared.themeID.rawValue
         return ThemeRegistry.shared.allThemes()
             .first { $0.id == id }?
-            .displayName ?? "—"
+            .displayName ?? "-"
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-"
     }
 }
 

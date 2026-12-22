@@ -72,6 +72,7 @@ struct BatchTagSheet: View {
                     }
                 }
             }
+            .amgiScreenBackground()
             .searchable(text: $search, prompt: L("Search tags"))
             .navigationTitle(L("Add tags to \(noteIDs.count) notes"))
             .navigationBarTitleDisplayMode(.inline)

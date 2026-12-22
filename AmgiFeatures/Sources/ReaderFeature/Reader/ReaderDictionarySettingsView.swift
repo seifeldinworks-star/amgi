@@ -135,6 +135,7 @@ package struct ReaderDictionarySettingsView: View {
                 }
             }
         }
+        .amgiScreenBackground()
         .navigationTitle(L("Dictionaries"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

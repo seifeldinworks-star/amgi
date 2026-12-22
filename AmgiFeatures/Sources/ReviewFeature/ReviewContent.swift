@@ -69,6 +69,32 @@ struct ReviewContent: View {
         return session.cardChromeColor != .clear
     }
 
+    private var chromeForeground: Color? {
+        matchesCard ? (session.cardChromeIsDark ? .white : .black) : nil
+    }
+
+    /// Progress through the session, and the time on this card for decks that
+    /// ask for it.
+    @ViewBuilder
+    private var statusRow: some View {
+        let showsTimer = session.deckOptions.showTimer && session.currentCardId != nil && !session.isFinished
+        if session.startError == nil, showRemainingDays || showsTimer {
+            HStack(spacing: AmgiSpacing.md) {
+                if showRemainingDays {
+                    ReviewProgressBar(session: session)
+                } else {
+                    Spacer()
+                }
+                if showsTimer {
+                    ReviewTimer(session: session)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, AmgiSpacing.xs)
+            .environment(\.reviewChromeForeground, chromeForeground)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -76,9 +102,7 @@ struct ReviewContent: View {
                 macChrome
                 #endif
 
-                if showRemainingDays && session.startError == nil {
-                    ReviewProgressBar(session: session)
-                }
+                statusRow
 
                 if let startError = session.startError {
                     ReviewStartFailureView(message: startError) { session.start() }
@@ -111,6 +135,7 @@ struct ReviewContent: View {
                         onDismiss()
                     } label: {
                         Image(systemName: "xmark")
+                            .foregroundStyle(chromeForeground ?? palette.textPrimary)
                     }
                     .accessibilityLabel(L("Close"))
                 }
@@ -131,6 +156,7 @@ struct ReviewContent: View {
                         cardActions: cardActions,
                         destination: $destination,
                         confirmDeleteNote: $confirmDeleteNote,
+                        showRenderModeSheet: $showRenderModeSheet,
                         isOpen: $isCardMenuOpen
                     )
                 }
@@ -144,7 +170,7 @@ struct ReviewContent: View {
                 onAction: { session.respondToCardAction($0) }
             )
             #if canImport(UIKit)
-            .cardChromeToolbar(session: session, enabled: matchesCard)
+            .cardChromeToolbar(session: session, foreground: chromeForeground)
             #endif
             .sheet(item: $destination.editNote) { note in
                 NoteEditingDestinationView(note: note, embedInNavigationStack: true) {
@@ -198,6 +224,7 @@ struct ReviewContent: View {
                 cardActions: cardActions,
                 destination: $destination,
                 confirmDeleteNote: $confirmDeleteNote,
+                showRenderModeSheet: $showRenderModeSheet,
                 isOpen: $isCardMenuOpen
             )
         }
@@ -219,10 +246,11 @@ extension EnvironmentValues {
 
 private struct CardChromeToolbar: ViewModifier {
     let session: ReviewSession
-    let enabled: Bool
+    /// Nil when the chrome keeps the app's own colours.
+    let foreground: Color?
 
     func body(content: Content) -> some View {
-        let foreground: Color? = enabled ? (session.cardChromeIsDark ? .white : .black) : nil
+        let enabled = foreground != nil
         content
             .environment(\.reviewChromeForeground, foreground)
             .toolbarBackground(
@@ -306,8 +334,8 @@ private struct ReviewStudyNotice: View {
 }
 
 private extension View {
-    func cardChromeToolbar(session: ReviewSession, enabled: Bool) -> some View {
-        modifier(CardChromeToolbar(session: session, enabled: enabled))
+    func cardChromeToolbar(session: ReviewSession, foreground: Color?) -> some View {
+        modifier(CardChromeToolbar(session: session, foreground: foreground))
     }
 
     func reviewHaptics(session: ReviewSession) -> some View {
@@ -376,6 +404,8 @@ private struct ReviewPositionCounter: View {
         Text("\(position)/\(total)")
             .amgiFont(.caption)
             .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(chromeForeground ?? palette.textSecondary)
             .contentTransition(.numericText())
             .animation(AmgiMotion.quick, value: position)
@@ -406,6 +436,7 @@ private struct CardActionsMenu: View {
     let cardActions: CardContextMenuModel
     @Binding var destination: ReviewDestination?
     @Binding var confirmDeleteNote: Bool
+    @Binding var showRenderModeSheet: Bool
     /// Its actions are for the card it was opened on, so no card may turn
     /// underneath it.
     @Binding var isOpen: Bool
@@ -448,6 +479,12 @@ private struct CardActionsMenu: View {
                 }
 
                 Button {
+                    showRenderModeSheet = true
+                } label: {
+                    Label(L("Card Rendering"), systemImage: "textformat")
+                }
+
+                Button {
                     if session.isAudioPlaying {
                         session.bumpStopAudioRequest()
                     } else {
@@ -479,10 +516,10 @@ private struct CardActionsMenu: View {
                 )
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
                 .foregroundStyle(
                     cardActions.currentFlag == 0
-                        ? (chromeForeground ?? palette.accent)
+                        ? (chromeForeground ?? palette.textPrimary)
                         : CardFlag.color(cardActions.currentFlag)
                 )
         }
@@ -517,14 +554,37 @@ private struct ReviewProgressBar: View {
         ZStack(alignment: .leading) {
             Capsule().fill(chromeForeground?.opacity(0.2) ?? palette.separator)
             Capsule()
-                .fill(chromeForeground ?? palette.accent)
+                .fill(chromeForeground ?? palette.textPrimary)
                 .scaleEffect(x: fraction, y: 1, anchor: .leading)
         }
         .frame(height: 3)
-        .padding(.horizontal)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
         .animation(AmgiMotion.standard, value: fraction)
+    }
+}
+
+/// The time on this card, for decks that ask for it.
+private struct ReviewTimer: View {
+    let session: ReviewSession
+
+    @Environment(\.palette) private var palette
+    @Environment(\.reviewChromeForeground) private var chromeForeground
+
+    var body: some View {
+        // Counted from the card's own start, so each tick lands on a new second.
+        let start = Date.now - TimeInterval(session.timeOnCard.components.seconds)
+        TimelineView(.periodic(from: start, by: 1)) { _ in
+            let time = session.timeOnCard
+            Text(time, format: .time(pattern: .minuteSecond))
+                .amgiFont(.caption)
+                .monospacedDigit()
+                .foregroundStyle(
+                    session.isTimerRunning || session.showAnswer
+                        ? (chromeForeground ?? palette.textSecondary)
+                        : palette.danger
+                )
+                .accessibilityLabel(L("Time on this card"))
+                .accessibilityValue(Text(time, format: .units(width: .wide)))
+        }
     }
 }
 

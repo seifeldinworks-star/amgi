@@ -29,6 +29,7 @@ struct FilterPicker: View {
                 if search.isEmpty { row(nil) }
                 ForEach(matches, id: \.self) { row($0) }
             }
+            .amgiScreenBackground()
             .overlay {
                 if !search.isEmpty, matches.isEmpty { ContentUnavailableView.search(text: search) }
             }

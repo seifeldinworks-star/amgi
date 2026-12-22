@@ -75,6 +75,7 @@ struct ServerSetupSheet: View {
                     .disabled(!canConnect)
                 }
             }
+            .amgiScreenBackground()
             .navigationTitle(L("Set Up Sync"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -39,7 +39,6 @@ extension CardWebView {
         let typeFocusBorder = isDarkMode ? "rgba(143,184,255,0.9)" : "rgba(0,122,255,0.9)"
         let typeFocusShadow = isDarkMode ? "rgba(143,184,255,0.18)" : "rgba(0,122,255,0.15)"
         let typeCodeBg = isDarkMode ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)"
-        let missingMediaColor = isDarkMode ? "rgba(255,100,100,0.9)" : "rgba(200,40,40,0.8)"
         let playIconLiteral = jsStringLiteral(playIconHTML)
         let pauseIconLiteral = jsStringLiteral(pauseIconHTML)
         let mathJaxConfigScriptURL = jsStringLiteral(CardAssetPath.mathJaxConfigScriptURLString)
@@ -56,7 +55,6 @@ extension CardWebView {
             .replacingOccurrences(of: "__AMGI_TYPE_FOCUS_BORDER__", with: typeFocusBorder)
             .replacingOccurrences(of: "__AMGI_TYPE_FOCUS_SHADOW__", with: typeFocusShadow)
             .replacingOccurrences(of: "__AMGI_TYPE_CODE_BG__", with: typeCodeBg)
-            .replacingOccurrences(of: "__AMGI_MISSING_MEDIA_COLOR__", with: missingMediaColor)
             .replacingOccurrences(of: "__AMGI_PLAY_ICON_LITERAL__", with: playIconLiteral)
             .replacingOccurrences(of: "__AMGI_PAUSE_ICON_LITERAL__", with: pauseIconLiteral)
             .replacingOccurrences(of: "__AMGI_MATHJAX_CONFIG_URL__", with: mathJaxConfigScriptURL)

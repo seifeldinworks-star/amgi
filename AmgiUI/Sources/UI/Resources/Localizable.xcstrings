@@ -698,34 +698,6 @@
         }
       }
     },
-    "Deck has no cards due" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このデッキに期日のカードはありません"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "덱에 만기 카드가 없습니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "牌组中没有到期的卡片"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "牌組中沒有到期的卡片"
-          }
-        }
-      }
-    },
     "Deck name" : {
       "localizations" : {
         "ja" : {
@@ -1622,34 +1594,6 @@
         }
       }
     },
-    "Start a review session" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "復習セッションを開始"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "복습 세션 시작"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始一次复习"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始一次複習"
-          }
-        }
-      }
-    },
     "Start today's review" : {
       "localizations" : {
         "ja" : {
@@ -1674,34 +1618,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始今天的複習"
-          }
-        }
-      }
-    },
-    "Study now" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "学習開始"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지금 공부"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始学习"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始學習"
           }
         }
       }

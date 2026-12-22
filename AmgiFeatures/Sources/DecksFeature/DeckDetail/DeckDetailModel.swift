@@ -125,7 +125,7 @@ final class DeckDetailModel {
         defer { actionInFlight = false }
         do {
             let count = try await deckClient.rebuildFilteredDeck(deck.id)
-            showFeedback(L("Rebuilt — \(count) cards"))
+            showFeedback(L("Rebuilt with \(count) cards"))
             return nil
         } catch {
             return error.localizedDescription

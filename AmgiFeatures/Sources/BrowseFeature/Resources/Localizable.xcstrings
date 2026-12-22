@@ -3469,7 +3469,7 @@
         }
       }
     },
-    "Notes are duplicates when their first fields match once formatting is ignored — the same rule Anki uses when it warns you while adding a note." : {
+    "Notes are duplicates when their first fields match once formatting is ignored. Anki uses the same rule when it warns you while adding a note." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -3486,13 +3486,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "忽略格式后首字段相同的笔记即视为重复——与 Anki 在添加笔记时发出警告的规则相同。"
+            "value" : "忽略格式后首字段相同的笔记即视为重复，与 Anki 在添加笔记时发出警告的规则相同。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "忽略格式後首欄位相同的筆記即視為重複——與 Anki 在新增筆記時發出警告的規則相同。"
+            "value" : "忽略格式後首欄位相同的筆記即視為重複，與 Anki 在新增筆記時發出警告的規則相同。"
           }
         }
       }
