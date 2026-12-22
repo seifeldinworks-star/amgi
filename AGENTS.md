@@ -24,7 +24,6 @@ Read `agents/code-style.md` before writing, moving or reviewing Swift.
 | `AmgiApp/` | Tuist project: app, widget and watch targets | `AmgiApp/AGENTS.md` |
 | `Tuist/` | Shared project settings and remote dependencies | `Tuist/ProjectDescriptionHelpers/` and `Tuist/Package.swift` |
 | `anki-bridge-rs/` | The Rust crate exposing the C ABI | `Sources/AGENTS.md` |
-| `Package.swift`, `AmgiReader/Package.swift` | External SwiftPM consumers. Apply target changes to both the Tuist and SwiftPM manifests. | `Sources/AGENTS.md` or `AmgiReader/AGENTS.md` |
 
 `Documentation/` carries the human-facing half: `ARCHITECTURE.md` (layers,
 package layout), `RUST_BRIDGE.md` (the C seam and its build pipeline),

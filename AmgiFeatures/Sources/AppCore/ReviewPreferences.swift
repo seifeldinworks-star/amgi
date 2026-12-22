@@ -11,18 +11,13 @@ public import Foundation
 public enum ReviewPreferences {
     public enum Keys {
         public static let playAudioInSilentMode = "review_pref_play_audio_in_silent_mode"
-        public static let showCorrectnessSymbols = "review_pref_show_correctness_symbols"
-        public static let showAnswerButtons = "review_pref_show_answer_buttons"
         public static let cardRenderEngine = "review_pref_card_render_engine"
         public static let templateRenderOverrides = "review_pref_template_render_overrides"
         public static let showRemainingDays = "review_pref_show_remaining_days"
         public static let showNextReviewTime = "review_pref_show_next_review_time"
         public static let openLinksExternally = "review_pref_open_links_externally"
         public static let lookupPopupEnabled = "review_pref_lookup_popup_enabled"
-        public static let lookupPopupFrontEnabled = "review_pref_lookup_popup_front_enabled"
-        public static let lookupPopupBackEnabled = "review_pref_lookup_popup_back_enabled"
         public static let cardContentAlignment = "review_pref_card_content_alignment"
-        public static let glassAnswerButtons = "review_pref_glass_answer_buttons"
         public static let autoMatchCardBackground = "review_pref_auto_match_card_background"
     }
 }

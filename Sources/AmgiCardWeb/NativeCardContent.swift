@@ -28,7 +28,7 @@ public struct NativeCardContent: Sendable, Equatable {
 
     public static func parse(html: String) -> NativeCardContent {
         var audioFiles: [String] = []
-        let withoutSound = CardHTMLRewriter.soundMarker.replacing(in: html) { match in
+        let withoutSound = soundMarkerRegex.replacing(in: html) { match in
             audioFiles.append(match)
             return ""
         }
@@ -66,6 +66,9 @@ public struct NativeCardContent: Sendable, Equatable {
 
     // MARK: - Regexes
 
+    private static let soundMarkerRegex = try! NSRegularExpression(
+        pattern: #"\[sound:([^\]]+)\]"#, options: .caseInsensitive
+    )
 
     /// Block boundaries: standalone blocks (`<hr>`, `<img>`) and separators.
     private static let boundaryRegex = try! NSRegularExpression(

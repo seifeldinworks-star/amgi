@@ -159,7 +159,6 @@ struct DispatchTableTests {
         Method(AnkiBackend.Service.collection, AnkiBackend.CollectionMethod.close, "close_collection"),
         Method(AnkiBackend.Service.config, AnkiBackend.ConfigMethod.getConfigJson, "get_config_json"),
         Method(AnkiBackend.Service.config, AnkiBackend.ConfigMethod.setConfigJsonNoUndo, "set_config_json_no_undo"),
-        Method(AnkiBackend.Service.config, AnkiBackend.ConfigMethod.removeConfig, "remove_config"),
     ]
 
     // MARK: - Ground truth

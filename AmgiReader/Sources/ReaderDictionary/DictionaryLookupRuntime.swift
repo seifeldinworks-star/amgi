@@ -652,18 +652,6 @@ actor DictionaryLookupRuntime {
         }
 
         let pitchesArray = Array(result.term.pitches)
-        let structuredPitches = pitchesArray.map { entry in
-            let positions = Array(entry.pitch_positions)
-                .map(Int.init)
-                .reduce(into: [Int]()) { out, p in
-                    if !out.contains(p) { out.append(p) }
-                }
-            return DictionaryLookupPitch(
-                dictionary: String(entry.dict_name),
-                positions: positions
-            )
-        }
-
         let frequency = frequenciesArray
             .compactMap { entry -> String? in
                 let values = Array(entry.frequencies)
@@ -711,7 +699,6 @@ actor DictionaryLookupRuntime {
             deinflectionTrace: trace,
             structuredGlossaries: structuredGlossaries,
             structuredFrequencies: structuredFrequencies,
-            structuredPitches: structuredPitches,
             glossaries: glossaries,
             frequency: frequency.nilIfEmpty,
             pitch: pitch.nilIfEmpty,

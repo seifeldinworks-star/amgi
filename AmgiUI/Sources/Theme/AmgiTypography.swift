@@ -16,7 +16,6 @@ public enum AmgiFont: Sendable {
     case caption           // 14pt regular, -0.2 tracking
     case captionBold       // 14pt semibold, -0.2 tracking
     case micro             // 12pt regular, -0.1 tracking
-    case serifTitle        // 22pt regular, design: .serif, -0.2 tracking
 
     /// Resolves to a SwiftUI `Font` for a given user `AppFont` choice at an
     /// explicit point size.
@@ -26,14 +25,10 @@ public enum AmgiFont: Sendable {
     /// `size` here pins the text at the design size and opts that text out of
     /// Dynamic Type.
     public func font(for appFont: AppFont, size: CGFloat, variant: AmgiFontVariant = .standard) -> Font {
-        let design: Font.Design
-        switch (self, variant) {
-        case (_, .monospaced):
-            design = .monospaced
-        case (.serifTitle, _):
-            design = .serif
-        default:
-            design = (appFont == .serif) ? .serif : .default
+        let design: Font.Design = switch (variant, appFont) {
+        case (.monospaced, _): .monospaced
+        case (_, .serif): .serif
+        default: .default
         }
         let font = Font.system(size: size, weight: weight, design: design)
         return variant == .monospacedDigits ? font.monospacedDigit() : font
@@ -44,7 +39,6 @@ public enum AmgiFont: Sendable {
         case .displayHero:    34
         case .sectionHeading: 24
         case .cardTitle:      20
-        case .serifTitle:     22
         case .body, .bodyEmphasis: 17
         case .caption, .captionBold: 14
         case .micro:          12
@@ -55,7 +49,7 @@ public enum AmgiFont: Sendable {
         switch self {
         case .displayHero, .sectionHeading: .semibold
         case .cardTitle:                    .bold
-        case .body, .caption, .micro, .serifTitle: .regular
+        case .body, .caption, .micro: .regular
         case .bodyEmphasis, .captionBold:   .semibold
         }
     }
@@ -65,7 +59,6 @@ public enum AmgiFont: Sendable {
         case .displayHero:                    -0.6
         case .sectionHeading:                 -0.3
         case .cardTitle:                       0.2
-        case .serifTitle:                     -0.2
         case .body, .bodyEmphasis:            -0.4
         case .caption, .captionBold:          -0.2
         case .micro:                          -0.1
@@ -82,7 +75,6 @@ public enum AmgiFont: Sendable {
         switch self {
         case .displayHero:                   .largeTitle   // 34
         case .sectionHeading:                .title2       // 22
-        case .serifTitle:                    .title2       // 22
         case .cardTitle:                     .title3       // 20
         case .body, .bodyEmphasis:           .body         // 17
         case .caption, .captionBold:         .footnote     // 13

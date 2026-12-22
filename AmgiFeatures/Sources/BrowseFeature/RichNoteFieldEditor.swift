@@ -19,10 +19,6 @@ import UIKit
 struct RichNoteFieldEditor: UIViewRepresentable {
     @Binding var htmlText: String
 
-    static func normalizedStoredHTML(_ text: String) -> String {
-        Coordinator.normalizedStoredHTML(from: text)
-    }
-
     private let doneButtonTitle = L("Done")
     private let boldTitle = L("Bold")
     private let italicTitle = L("Italic")

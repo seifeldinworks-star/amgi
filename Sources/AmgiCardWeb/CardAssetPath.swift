@@ -11,7 +11,6 @@ import UniformTypeIdentifiers
 public enum CardAssetPath {
     public static let scheme = "amgi-asset"
     public static let cardBaseURL = URL(string: "amgi-asset://card/")!
-    public static let mediaBaseURL = URL(string: "amgi-asset://media/")!
     public static let mathJaxConfigScriptURLString = "amgi-asset://assets/mathjax/mathjax.js"
     public static let mathJaxCoreScriptURLString = "amgi-asset://assets/mathjax/vendor/tex-chtml-full.js"
 

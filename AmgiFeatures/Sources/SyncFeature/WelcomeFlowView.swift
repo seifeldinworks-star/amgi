@@ -71,11 +71,6 @@ private extension WelcomeFlowView {
         withAnimation(AmgiMotion.standard) { step += 1 }
     }
 
-    func retreat() {
-        guard step > 0 else { return }
-        withAnimation(AmgiMotion.standard) { step -= 1 }
-    }
-
     func select(_ index: Int) {
         guard index != step else { return }
         withAnimation(AmgiMotion.standard) { step = index }
