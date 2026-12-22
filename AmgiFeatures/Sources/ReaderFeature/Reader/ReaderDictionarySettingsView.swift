@@ -203,8 +203,8 @@ private extension AppDictionaryKind {
     // lookup-behavior and audio rows fall back to their appStorage defaults.
     let _ = prepareDependencies {
         $0.dictionaryLookupClient.loadState = {
-            AppDictionaryLibraryState(
-                termDictionaries: [
+            AppDictionaryLibraryState([
+                .term: [
                     AppDictionaryInfo(
                         fileName: "jmdict.zip",
                         index: AppDictionaryIndex(title: "JMdict", revision: "2025-06-01"),
@@ -215,8 +215,8 @@ private extension AppDictionaryKind {
                         index: AppDictionaryIndex(title: "大辞林", revision: "3.0"),
                         isEnabled: false
                     ),
-                ]
-            )
+                ],
+            ])
         }
     }
     return NavigationStack {

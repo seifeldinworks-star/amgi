@@ -77,7 +77,7 @@ import Testing
         ])
         try await withRuntime(remote: config) { runtime, _, synced in
             let state = try await runtime.loadState()
-            #expect(state.termDictionaries.isEmpty)
+            #expect(state[.term].isEmpty)
             #expect(synced() == config)
         }
     }
@@ -96,6 +96,36 @@ import Testing
             _ = try await runtime.delete(kind: .term, dictionaryID: title)
             #expect(synced()?.termDictionaries.map(\.fileName) == ["Elsewhere"])
         }
+    }
+
+    @Test(arguments: AppDictionaryKind.allCases)
+    func eachKindIsImportedSwitchedAndDeletedAlone(kind: AppDictionaryKind) async throws {
+        var config = AppDictionaryConfig()
+        for other in AppDictionaryKind.allCases {
+            config[other] = [Entry(fileName: "Elsewhere-\(other)", isEnabled: true, order: 0)]
+        }
+        try await withRuntime(remote: config) { runtime, _, synced in
+            let title = try await runtime.importArchive(at: fixture, kind: kind, requiresSecurityScope: false)
+            let state = try await runtime.setEnabled(kind: kind, dictionaryID: title, enabled: false)
+            for other in AppDictionaryKind.allCases {
+                #expect(state[other].map(\.isEnabled) == (other == kind ? [false] : []))
+            }
+            let emptied = try await runtime.delete(kind: kind, dictionaryID: title)
+            #expect(emptied[kind].isEmpty)
+            #expect(synced() == config)
+        }
+    }
+
+    /// Phones and the synced collection hold configs in this format.
+    @Test func theSavedFormatIsUnchanged() throws {
+        let saved = """
+        {"termDictionaries":[{"fileName":"T","isEnabled":true,"order":0}],\
+        "frequencyDictionaries":[{"fileName":"F","isEnabled":false,"order":0}],\
+        "pitchDictionaries":[{"fileName":"P","isEnabled":true,"order":0}]}
+        """
+        let config = try JSONDecoder().decode(AppDictionaryConfig.self, from: Data(saved.utf8))
+        #expect(AppDictionaryKind.allCases.map { config[$0].map(\.fileName) } == [["T"], ["F"], ["P"]])
+        #expect(try JSONDecoder().decode(AppDictionaryConfig.self, from: JSONEncoder().encode(config)) == config)
     }
 
     @Test func reorderingMovesOnlyTheDictionariesOnThisDevice() {

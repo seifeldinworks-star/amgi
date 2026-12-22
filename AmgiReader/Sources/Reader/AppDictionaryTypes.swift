@@ -74,6 +74,8 @@ public struct AppDictionaryInfo: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
+/// The order and on/off choices, as they are saved and synced. The names of the
+/// three lists are part of the saved format.
 public struct AppDictionaryConfig: Codable, Hashable, Sendable {
     public struct Entry: Codable, Hashable, Sendable {
         public var fileName: String
@@ -100,26 +102,32 @@ public struct AppDictionaryConfig: Codable, Hashable, Sendable {
         self.frequencyDictionaries = frequencyDictionaries
         self.pitchDictionaries = pitchDictionaries
     }
+
+    public subscript(kind: AppDictionaryKind) -> [Entry] {
+        get { self[keyPath: Self.list(kind)] }
+        set { self[keyPath: Self.list(kind)] = newValue }
+    }
+
+    private static func list(_ kind: AppDictionaryKind) -> WritableKeyPath<Self, [Entry]> {
+        switch kind {
+        case .term: \.termDictionaries
+        case .frequency: \.frequencyDictionaries
+        case .pitch: \.pitchDictionaries
+        }
+    }
 }
 
-public struct AppDictionaryLibraryState: Codable, Hashable, Sendable {
-    public var termDictionaries: [AppDictionaryInfo]
-    public var frequencyDictionaries: [AppDictionaryInfo]
-    public var pitchDictionaries: [AppDictionaryInfo]
+/// The dictionaries on this device, by kind.
+public struct AppDictionaryLibraryState: Hashable, Sendable {
+    private var dictionaries: [AppDictionaryKind: [AppDictionaryInfo]]
 
-    public init(
-        termDictionaries: [AppDictionaryInfo] = [],
-        frequencyDictionaries: [AppDictionaryInfo] = [],
-        pitchDictionaries: [AppDictionaryInfo] = []
-    ) {
-        self.termDictionaries = termDictionaries
-        self.frequencyDictionaries = frequencyDictionaries
-        self.pitchDictionaries = pitchDictionaries
+    public init(_ dictionaries: [AppDictionaryKind: [AppDictionaryInfo]] = [:]) {
+        self.dictionaries = dictionaries
     }
 
     public static let empty = Self()
 
-    public var isEmpty: Bool {
-        termDictionaries.isEmpty && frequencyDictionaries.isEmpty && pitchDictionaries.isEmpty
+    public subscript(kind: AppDictionaryKind) -> [AppDictionaryInfo] {
+        dictionaries[kind, default: []]
     }
 }
