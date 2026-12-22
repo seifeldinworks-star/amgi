@@ -48,7 +48,7 @@ struct MacMediaExchange: Sendable {
 
     func run(progress: @escaping @Sendable (_ done: Int, _ total: Int) -> Void) async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let known = (try? JSONDecoder().decode([String: Set<String>].self, from: Data(contentsOf: record)))?[phoneID] ?? []
+        let known = Self.known(in: record, for: phoneID)
         let mine = try MediaPack.list(folder)
         let theirs = Dictionary(try await connection.mediaList().map { ($0.name, $0) }) { first, _ in first }
         var plan = Self.plan(mine: mine, theirs: theirs, known: known)
@@ -56,7 +56,7 @@ struct MacMediaExchange: Sendable {
         // Written even when the exchange stops halfway, with what both sides have by then.
         defer {
             let kept = known.filter { mine[$0] != nil || theirs[$0] != nil }
-            try? JSONEncoder().encode([phoneID: shared.union(kept)]).write(to: record, options: .atomic)
+            Self.remember(shared.union(kept), in: record, for: phoneID)
         }
 
         for names in Self.batches(plan.compare, size: { _ in 0 }) {
@@ -98,6 +98,14 @@ struct MacMediaExchange: Sendable {
             done += batch.count
             progress(done, total)
         }
+    }
+
+    static func known(in record: URL, for phoneID: String) -> Set<String> {
+        (try? JSONDecoder().decode([String: Set<String>].self, from: Data(contentsOf: record)))?[phoneID] ?? []
+    }
+
+    static func remember(_ names: Set<String>, in record: URL, for phoneID: String) {
+        try? JSONEncoder().encode([phoneID: names]).write(to: record, options: .atomic)
     }
 
     private func checkSpace(for files: [MacConnection.MediaFile]) throws {

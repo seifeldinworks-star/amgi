@@ -70,6 +70,21 @@ import Testing
         }
     }
 
+    @Test func callsDuringTheSwapWaitInsteadOfFailing() async throws {
+        try await withScratchCollection("replace-busy") { backend, dir in
+            try await addNote("alpha", to: backend)
+            let copies = Task.detached {
+                for index in 0..<20 {
+                    _ = try withDependencies { $0.ankiBackend = backend } operation: {
+                        try ImportExportService.liveValue.copyCollection(dir.appendingPathComponent("\(index).anki2"))
+                    }
+                }
+            }
+            for _ in 0..<500 { #expect(try await count("alpha", in: backend) == 1) }
+            try await copies.value
+        }
+    }
+
     @Test func fileThatDoesNotOpenLeavesTheOldCollection() async throws {
         try await withScratchCollection("replace-bad") { backend, dir in
             try await addNote("alpha", to: backend)

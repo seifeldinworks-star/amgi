@@ -78,7 +78,7 @@ public enum MediaPack {
     }
 
     static func isAllowed(_ name: String) -> Bool {
-        !name.isEmpty && !name.hasPrefix(".") && name.utf8.count <= 255
+        !name.isEmpty && !name.hasPrefix(".") && name.unicodeScalars.count <= 255
             && !name.unicodeScalars.contains { "/\\:\0\n".unicodeScalars.contains($0) }
     }
 

@@ -38,8 +38,10 @@ struct MacSetupSection: View {
             Text("Your cards, progress, images and sounds stay the same on both. Open Anki with the Amgi add-on on your Mac, on the same Wi-Fi.", bundle: .module)
         }
         .task {
-            for await names in MacBrowser.names() { macs = names }
-            if !Task.isCancelled { isBlocked = true }
+            for await names in MacBrowser.names() {
+                macs = names ?? []
+                isBlocked = names == nil
+            }
         }
     }
 }

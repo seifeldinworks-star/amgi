@@ -18,6 +18,7 @@ struct MediaPackTests {
         let pack = root.appendingPathComponent("pack")
         try MediaPack.pack(["big.jpg", "gone.jpg", "empty.txt", "صورة é.png"], from: from, to: pack)
         let names = try MediaPack.unpack(pack, to: to).map(\.name)
+        #expect(MediaPack.isAllowed(String(repeating: "ع", count: 255)))
 
         #expect(names == ["big.jpg", "empty.txt", "صورة é.png"])
         #expect(try Data(contentsOf: to.appendingPathComponent("big.jpg")) == big)

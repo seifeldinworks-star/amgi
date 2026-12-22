@@ -8,6 +8,7 @@ import socket
 import sqlite3
 import ssl
 import sys
+import threading
 from pathlib import Path
 
 import anki.lang
@@ -216,7 +217,8 @@ def test_reasons_and_failures_reach_the_phone(mac, phone, file):
     assert phone.post("/v1/pair", b"[]")[0] == 400
 
 
-def test_one_sync_at_a_time(mac, phone, file):
+def test_one_sync_at_a_time(mac, phone, file, monkeypatch):
+    monkeypatch.setattr("server.WAIT", 0.1)
     inner = []
 
     def refuse(*_):
@@ -226,6 +228,12 @@ def test_one_sync_at_a_time(mac, phone, file):
     mac.exchange = refuse
     assert phone.sync(file.read_bytes())[1]["reason"] == "done"
     assert inner[0][1]["reason"] == "busy"
+
+
+def test_waits_for_a_request_that_is_ending(mac, phone):
+    mac._busy.acquire()
+    threading.Timer(0.3, mac._busy.release).start()
+    assert phone.ask("/v1/media/list")[0] == 200
 
 
 def pack(*files):

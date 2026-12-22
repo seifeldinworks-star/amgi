@@ -14,7 +14,8 @@ private import os
 
 public final class AnkiBackend: Sendable {
     private let backendPtr: Int64
-    private let lock = NSLock()
+    /// Recursive, for `exclusively`.
+    private let lock = NSRecursiveLock()
 
     private static let perfLog = Logger(subsystem: "com.amgiapp.perf", category: "rpc")
 
@@ -162,6 +163,14 @@ public final class AnkiBackend: Sendable {
         var req = Anki_Collection_CloseCollectionRequest()
         req.downgradeToSchema11 = downgradeToSchema11
         try callVoid(service: Service.collection, method: CollectionMethod.close, request: req)
+    }
+
+    /// Makes calls from other threads wait until `work` is done, for steps that
+    /// close the collection in between.
+    public func exclusively<R>(_ work: () throws -> R) rethrows -> R {
+        lock.lock()
+        defer { lock.unlock() }
+        return try work()
     }
 
     // MARK: - Collection Config (typed JSON helpers)

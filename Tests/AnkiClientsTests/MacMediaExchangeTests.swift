@@ -1,5 +1,6 @@
 @testable import AnkiClients
 import AnkiSync
+import Foundation
 import Testing
 
 struct MacMediaExchangeTests {
@@ -21,6 +22,14 @@ struct MacMediaExchangeTests {
         #expect(batches.flatMap { $0 } == sizes)
         #expect(batches.allSatisfy { $0.count <= 200 && ($0.count == 1 || $0.reduce(0, +) <= 32_000_000) })
         #expect(batches.count == 6)
+    }
+
+    @Test func anotherMacStartsWithoutKnownFiles() {
+        let record = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: record) }
+        MacMediaExchange.remember(["a.jpg"], in: record, for: "one")
+        #expect(MacMediaExchange.known(in: record, for: "one") == ["a.jpg"])
+        #expect(MacMediaExchange.known(in: record, for: "two").isEmpty)
     }
 
     private func files(_ entries: (String, Int, Int)...) -> MacMediaExchange.Files {

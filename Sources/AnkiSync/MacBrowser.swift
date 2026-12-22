@@ -6,9 +6,10 @@ import Synchronization
 public enum MacBrowser {
     private static let type = "_amgi-sync._tcp"
 
-    /// The names of the Macs in reach, again after every change. Ends when the
-    /// system does not let the app look at the local network.
-    public static func names() -> AsyncStream<[String]> {
+    /// The names of the Macs in reach, again after every change. Nil while the
+    /// system does not let the app look, which includes the time it asks the
+    /// user for permission.
+    public static func names() -> AsyncStream<[String]?> {
         AsyncStream { continuation in
             let browser = NWBrowser(for: .bonjour(type: type, domain: nil), using: .tcp)
             browser.browseResultsChangedHandler = { results, _ in
@@ -18,7 +19,10 @@ public enum MacBrowser {
             }
             browser.stateUpdateHandler = { state in
                 switch state {
-                case .waiting, .failed: continuation.finish()
+                case .waiting: continuation.yield(nil)
+                case .failed:
+                    continuation.yield(nil)
+                    continuation.finish()
                 default: break
                 }
             }

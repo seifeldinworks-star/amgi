@@ -168,16 +168,19 @@ private func whileClosed<R>(
         throw BackendError(kind: .invalidInput, message: "No collection is open")
     }
     let collection = URL(fileURLWithPath: paths.collection)
-    try backend.closeCollection()
-    let result = Result { try work(collection) }
-    do {
-        try backend.reopenCollection()
-    } catch {
-        if case .success(let value) = result { try recover(collection, value) }
-        try backend.reopenCollection()
-        throw error
+    // An answer given meanwhile waits, instead of failing on a closed collection.
+    return try backend.exclusively {
+        try backend.closeCollection()
+        let result = Result { try work(collection) }
+        do {
+            try backend.reopenCollection()
+        } catch {
+            if case .success(let value) = result { try recover(collection, value) }
+            try backend.reopenCollection()
+            throw error
+        }
+        return try result.get()
     }
-    return try result.get()
 }
 
 /// Anki counts this up with every change.

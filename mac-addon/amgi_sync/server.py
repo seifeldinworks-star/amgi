@@ -27,6 +27,7 @@ CODE_LIFETIME = 600
 CODE_TRIES = 5
 MAX_SIZE = 4 * 1024**3
 CHUNK = 1024 * 1024
+WAIT = 40  # Longer than a connection that the phone lost stays open here.
 
 
 class Refused(Exception):
@@ -301,7 +302,7 @@ class Server:
     def _answer_paired(self, request):
         size = self._size(request, MAX_SIZE)
         id = self.phones.identify(request.headers.get("Authorization", "").removeprefix("Bearer "))
-        if not self._busy.acquire(blocking=False):
+        if not self._busy.acquire(timeout=WAIT):
             raise Refused("busy", "Another sync is running.")
         try:
             folder = self.phones.copies(id)
