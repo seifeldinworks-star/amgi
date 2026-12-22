@@ -41,6 +41,9 @@ struct ReviewCardArea: View {
 
     @Environment(\.palette) private var palette
     @Shared(.dictionaryScanLength) private var dictionaryScanLength
+    @Shared(.cardTextScale) private var cardTextScale
+    @Shared(.plainCardsOnAppBackground) private var plainCardsOnAppBackground
+    @Shared(.showVoiceBar) private var showVoiceBar
     @State private var nativeAudioPlayer = NativeCardAudioPlayer()
     @State private var controlsHeight: CGFloat = 0
 
@@ -104,6 +107,10 @@ struct ReviewCardArea: View {
 
     private var controls: some View {
         VStack(spacing: 0) {
+            if showVoiceBar {
+                VoiceBar(session: session) { $showVoiceBar.withLock { $0 = false } }
+            }
+
             if session.requiresTypedAnswerInput {
                 TypedAnswerField(session: session)
             }
@@ -194,7 +201,11 @@ struct ReviewCardArea: View {
             NativeCardView(
                 content: isBack ? back : front,
                 isAnswerSide: isBack,
-                mediaFolder: mediaFolder
+                mediaFolder: mediaFolder,
+                textScale: cardTextScale,
+                alignment: cardContentAlignment,
+                onImage: { handle(.image($0)) },
+                onReplay: (isBack ? back : front).audioFiles.isEmpty ? nil : { session.bumpReplayRequest() }
             )
         case .html:
             VStack(spacing: 0) {
@@ -214,6 +225,8 @@ struct ReviewCardArea: View {
                     lookupHighlight: lookupHighlight,
                     contentAlignment: cardContentAlignment,
                     bottomContentInset: controlsHeight,
+                    textScale: cardTextScale,
+                    plainCardsOnAppBackground: plainCardsOnAppBackground,
                     onEvent: handle
                 )
             }
@@ -229,6 +242,7 @@ struct ReviewCardArea: View {
         case .audioPlaying(let playing): session.updateAudioPlaying(playing)
         case .background(let color, let isDark): session.updateCardChrome(color: color, isDark: isDark)
         case .lookup(let word, let sentence): if canLookUp { destination = .lookup(word, sentence: sentence) }
+        case .image(let url): if let file = CardPicture.file(for: url, in: mediaFolder) { destination = .image(file) }
         case .showAnswer: session.revealAnswer()
         }
     }

@@ -38,10 +38,10 @@ struct RatingBar: View {
 
     private func color(for rating: Rating) -> Color {
         switch rating {
-        case .again: palette.danger
-        case .hard: palette.warning
-        case .good: palette.positive
-        case .easy: palette.info
+        case .again: palette.fill(.danger)
+        case .hard: palette.fill(.warning)
+        case .good: palette.fill(.positive)
+        case .easy: palette.fill(.info)
         }
     }
 
@@ -87,7 +87,7 @@ struct RatingBar: View {
             VStack(spacing: 4) {
                 if showIntervals {
                     Text(intervals[rating] ?? " ")
-                        .amgiFont(.caption)
+                        .amgiFont(.captionBold)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }

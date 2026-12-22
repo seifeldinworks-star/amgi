@@ -5,6 +5,7 @@
 //  Created by Vladimir Gusev on 27.03.2026.
 //
 
+import QuickLook
 import SwiftUI
 import AmgiCardWeb
 import Theme
@@ -172,6 +173,7 @@ struct ReviewContent: View {
             #if canImport(UIKit)
             .cardChromeToolbar(session: session, foreground: chromeForeground)
             #endif
+            .quickLookPreview($destination.image)
             .sheet(item: $destination.editNote) { note in
                 NoteEditingDestinationView(note: note, embedInNavigationStack: true) {
                     Task { await session.refreshAfterEdit() }
@@ -441,6 +443,7 @@ private struct CardActionsMenu: View {
     /// underneath it.
     @Binding var isOpen: Bool
 
+    @Shared(.showVoiceBar) private var showVoiceBar
     @Environment(\.palette) private var palette
     @Environment(\.reviewChromeForeground) private var chromeForeground
 
@@ -481,7 +484,7 @@ private struct CardActionsMenu: View {
                 Button {
                     showRenderModeSheet = true
                 } label: {
-                    Label(L("Card Rendering"), systemImage: "textformat")
+                    Label(L("Text Size & Rendering"), systemImage: "textformat.size")
                 }
 
                 Button {
@@ -497,6 +500,10 @@ private struct CardActionsMenu: View {
                     )
                 }
                 .disabled(session.currentNote == nil)
+
+                Toggle(isOn: Binding($showVoiceBar)) {
+                    Label(L("Record My Voice"), systemImage: "mic")
+                }
 
                 Toggle(isOn: Binding(
                     get: { session.isAutoAdvancing },
@@ -557,7 +564,7 @@ private struct ReviewProgressBar: View {
                 .fill(chromeForeground?.opacity(0.2) ?? palette.separator)
                 .overlay(alignment: .leading) {
                     Capsule()
-                        .fill(palette.accent)
+                        .fill(palette.fill(.accent))
                         .frame(width: fraction > 0 ? max(bar.size.height, bar.size.width * fraction) : 0)
                 }
         }
@@ -635,12 +642,12 @@ private struct ReviewFinishedView: View {
                 .foregroundStyle(palette.textSecondary)
             if stats.reviewed > 0 {
                 HStack(spacing: AmgiSpacing.md) {
-                    tile(L("Cards"), stats.reviewed.formatted(), palette.info)
-                    tile(L("Accuracy"), stats.accuracy.formatted(.percent.precision(.fractionLength(0))), palette.positive)
+                    tile(L("Cards"), stats.reviewed.formatted(), palette.fill(.info))
+                    tile(L("Accuracy"), stats.accuracy.formatted(.percent.precision(.fractionLength(0))), palette.fill(.positive))
                     tile(
                         L("Time"),
                         Duration.milliseconds(stats.totalTimeMs).formatted(.time(pattern: .minuteSecond)),
-                        palette.cardStateMature
+                        palette.fill(.mature)
                     )
                 }
                 .padding(.horizontal)
@@ -673,7 +680,7 @@ private struct ReviewFinishedView: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .foregroundStyle(Palette.label(on: color))
+            .foregroundStyle(palette.label(on: color))
             .frame(maxWidth: .infinity)
         }
         .accessibilityElement(children: .combine)

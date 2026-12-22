@@ -35,6 +35,12 @@ extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
     public static var popupCompactGlossaries: Self {
         Self[.appStorage("reader_pref_popup_compact_glossaries"), default: false]
     }
+    public static var plainCardsOnAppBackground: Self {
+        Self[.appStorage("review_pref_plain_cards_on_app_background"), default: true]
+    }
+    public static var showVoiceBar: Self {
+        Self[.appStorage("review_pref_show_voice_bar"), default: false]
+    }
     public static var openLinksExternally: Self {
         Self[.appStorage("review_pref_open_links_externally"), default: true]
     }
@@ -52,6 +58,13 @@ extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
     }
     public static var playAudioInSilentMode: Self {
         Self[.appStorage("review_pref_play_audio_in_silent_mode"), default: false]
+    }
+}
+
+extension SharedReaderKey where Self == AppStorageKey<Double>.Default {
+    /// The size of the text on cards, 1 being the size the card asks for.
+    public static var cardTextScale: Self {
+        Self[.appStorage("review_pref_card_text_scale"), default: 1]
     }
 }
 

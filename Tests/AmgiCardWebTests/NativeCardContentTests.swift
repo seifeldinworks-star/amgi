@@ -39,6 +39,18 @@ import Testing
         #expect(content.blocks[1] == .divider)
     }
 
+    /// Anki's own templates put this one before the answer.
+    @Test func answerLineBecomesDivider() {
+        let content = NativeCardContent.parse(html: "a\n\n<hr id=answer>\n\nb")
+        #expect(texts(content) == ["a", "b"])
+        #expect(content.blocks[1] == .divider)
+    }
+
+    @Test func sourceLineBreaksAreSpaces() {
+        let content = NativeCardContent.parse(html: "patient&#x27;s\n   heart<br>rate")
+        #expect(texts(content) == ["patient's heart", "rate"])
+    }
+
     @Test func imgBecomesImageBlock() {
         let content = NativeCardContent.parse(html: "<img src=\"cat.jpg\"><img src=\"cat &amp; dog.jpg\">")
         #expect(content.blocks == [.image(filename: "cat.jpg"), .image(filename: "cat & dog.jpg")])

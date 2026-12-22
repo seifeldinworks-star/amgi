@@ -11,7 +11,7 @@ import AnkiKit
 import ReviewCore
 
 /// Single source of truth for every modal axis on the review screen: the note
-/// editor, the template editor, and the dictionary lookup popup.
+/// editor, the template editor, the dictionary lookup popup and a picture.
 ///
 /// Replaces three independent optionals (`editingNote`, `editingTemplate`,
 /// `lookupQuery`) threaded down as three bindings, which between them could
@@ -24,4 +24,6 @@ enum ReviewDestination {
     case editNote(NoteRecord)
     case editTemplate(ReviewSession.TemplateTarget)
     case lookup(String, sentence: String? = nil)
+    /// A picture of the card, full screen.
+    case image(URL)
 }

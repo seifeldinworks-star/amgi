@@ -33,20 +33,44 @@ public struct Palette: Sendable, Equatable {
     /// Fill of the card that says what is due, in themes that colour it.
     public let banner: Color?
     public let deckColors: [Color]
+    /// Stronger versions of the theme's colours, for buttons, bars and tiles.
+    /// The plain ones have to stay readable as text.
+    private var fills: [Fill: Color]
     public let elevation: ElevationStyle
     public let shadows: ShadowSet
     /// Set where `accent` is not the theme's own; see `filled(with:)`.
     private var accentLabel: Color?
 
-    /// The label colour for a button or chip filled with `accent`.
-    public var onAccent: Color { accentLabel ?? Self.label(on: accent) }
+    public enum Fill: String, Sendable, CaseIterable {
+        case accent, positive, warning, danger, info, mature
+    }
+
+    public func fill(_ fill: Fill) -> Color {
+        fills[fill] ?? {
+            switch fill {
+            case .accent: accent
+            case .positive: positive
+            case .warning: warning
+            case .danger: danger
+            case .info: info
+            case .mature: cardStateMature
+            }
+        }()
+    }
+
+    /// The label colour for a button or chip filled with `fill(.accent)`.
+    public var onAccent: Color { accentLabel ?? label(on: fill(.accent)) }
+
+    /// The contrast white needs on a fill. The bright fills of a `.ledge` theme
+    /// carry bold labels, which are readable from 3 to 1.
+    var whiteLabelContrast: Double { elevation == .ledge ? 3 : 4.5 }
 
     /// White or black, whichever reads on `fill`.
-    public static func label(on fill: Color) -> Color {
+    public func label(on fill: Color) -> Color {
         let color = fill.resolve(in: EnvironmentValues())
         let luminance = 0.2126 * color.linearRed + 0.7152 * color.linearGreen + 0.0722 * color.linearBlue
         let whiteContrast = 1.05 / (luminance + 0.05)
-        return whiteContrast >= 4.5 ? .white : .black
+        return Double(whiteContrast) >= whiteLabelContrast ? .white : .black
     }
 
     /// The colour of the top-level deck with this number; nil in a theme that
@@ -58,7 +82,7 @@ public struct Palette: Sendable, Equatable {
     /// This palette for content that sits on a card filled with `color`: text
     /// and icons in the label colour, buttons in the reverse.
     public func filled(with color: Color) -> Palette {
-        let label = Self.label(on: color)
+        let label = label(on: color)
         var palette = self
         palette.background = color
         palette.surface = color
@@ -67,6 +91,7 @@ public struct Palette: Sendable, Equatable {
         palette.textTertiary = label
         palette.accent = label
         palette.accentLabel = color
+        palette.fills = [:]
         palette.separator = label.opacity(0.3)
         palette.border = label.opacity(0.3)
         palette.cardStateNew = label
@@ -100,6 +125,7 @@ public struct Palette: Sendable, Equatable {
         cardStateRelearn: Color,
         banner: Color? = nil,
         deckColors: [Color] = [],
+        fills: [Fill: Color] = [:],
         elevation: ElevationStyle = .shadow,
         shadows: ShadowSet
     ) {
@@ -127,6 +153,7 @@ public struct Palette: Sendable, Equatable {
         self.cardStateRelearn = cardStateRelearn
         self.banner = banner
         self.deckColors = deckColors
+        self.fills = fills
         self.elevation = elevation
         self.shadows = shadows
     }

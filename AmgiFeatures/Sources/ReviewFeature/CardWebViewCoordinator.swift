@@ -46,6 +46,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     var preparedWebView: WKWebView?
     var bodyPaddingBottom = 16
     var paddingScript: String { "amgiSetBodyPaddingBottom(\(bodyPaddingBottom));" }
+    var displayScript = ""
     var openLinksExternally: Bool = true
     weak var currentWebView: WKWebView?
     /// Tests speak without being heard.
@@ -60,6 +61,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
         case cardTheme = "amgiCardTheme"
         case lookupText = "amgiLookupText"
         case showAnswer = "amgiShowAnswer"
+        case showImage = "amgiShowImage"
 
         /// Links are only taken from our own script: a card may not open them by itself.
         @MainActor var world: WKContentWorld {
@@ -92,6 +94,8 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
         switch Message(rawValue: message.name) {
         case .showAnswer:
             onEvent(.showAnswer)
+        case .showImage:
+            if let source = message.body as? String, let url = URL(string: source) { onEvent(.image(url)) }
         case .audioState:
             if let isPlaying = message.body as? Bool { onEvent(.audioPlaying(isPlaying)) }
         case .stopTTS:
@@ -256,7 +260,9 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     private func showCard(in webView: WKWebView) {
         guard let cardScript else { return }
         isCardPending = false
-        webView.evaluateJavaScript(paddingScript + cardScript) { _, error in
+        // The last card may have been pinched larger.
+        webView.scrollView.setZoomScale(webView.scrollView.minimumZoomScale, animated: false)
+        webView.evaluateJavaScript(paddingScript + displayScript + cardScript) { _, error in
             AppSignpost.event("CardShown")
             // An exception in the page shows a blank card.
             if let error { Log.review.error("showCard script failed: \(error)") }

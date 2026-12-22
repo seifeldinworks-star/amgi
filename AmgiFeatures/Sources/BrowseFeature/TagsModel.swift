@@ -16,7 +16,7 @@ import Theme
 @Observable
 @MainActor
 final class TagsModel {
-    var allTags: [String] = []
+    private(set) var tags = NameHierarchy([])
     var isLoading = true
     /// Non-nil drives the error alert; there is no separate `showError`
     /// flag to keep in sync with it.
@@ -25,10 +25,35 @@ final class TagsModel {
     var lastCleanupCount: Int?
 
     @ObservationIgnored @Dependency(\.tagClient) private var tagClient
+    @ObservationIgnored @Dependency(\.cardClient) private var cardClient
+
+    /// The cards of a tag, and of the tags below it, that a change would reach.
+    func studyChange(of tag: String, suspending: Bool) async -> TagStudyChange? {
+        let query = "\(DeckSearch.tagTerm(tag)) \(suspending ? "-" : "")is:suspended"
+        do {
+            return TagStudyChange(tag: tag, suspending: suspending, cards: try await cardClient.search(query))
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// One step to undo, however many cards it covers.
+    func apply(_ change: TagStudyChange) async {
+        do {
+            if change.suspending {
+                try await cardClient.suspend(change.cards)
+            } else {
+                try await cardClient.unsuspend(change.cards)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
 
     func loadTags() async {
         do {
-            allTags = try await tagClient.getAllTags().sorted()
+            tags = NameHierarchy(try await tagClient.getAllTags().sorted())
             isLoading = false
         } catch {
             errorMessage = L("Failed to load tags: \(error.localizedDescription)")

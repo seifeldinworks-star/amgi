@@ -73,6 +73,12 @@ import AnkiKit
 
             try backend.invoke(.buryCards(cardIds: [cardIds[1]]))
             #expect(try backend.invoke(.getCard(id: cardIds[1])).queue == -3)
+
+            #expect(try backend.invoke(.searchCardIds(query: "is:suspended")) == [cardIds[0]])
+            try backend.invoke(.restoreCards(cardIds: cardIds))
+            #expect(try backend.invoke(.searchCardIds(query: "is:suspended")).isEmpty)
+            #expect(try backend.invoke(.getCard(id: cardIds[0])).queue == 0)
+            #expect(try backend.invoke(.getCard(id: cardIds[1])).queue == 0)
         }
     }
 

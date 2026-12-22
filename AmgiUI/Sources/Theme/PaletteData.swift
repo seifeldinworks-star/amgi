@@ -68,6 +68,9 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
     public let bannerHex: String?
     /// Fills handed out to top-level decks in turn. Left out: plain decks.
     public let deckColorsHex: [String]?
+    /// Stronger colours for buttons, bars and tiles, by `Palette.Fill` name.
+    /// Left out: the plain colours.
+    public let fillsHex: [String: String]?
     public let shadows: ShadowSet
 
     private enum CodingKeys: String, CodingKey {
@@ -95,6 +98,7 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
         case cardStateRelearnHex = "cardStateRelearn"
         case bannerHex = "banner"
         case deckColorsHex = "deckColors"
+        case fillsHex = "fills"
         case shadows
     }
 
@@ -123,6 +127,7 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
         cardStateRelearnHex: String,
         bannerHex: String? = nil,
         deckColorsHex: [String]? = nil,
+        fillsHex: [String: String]? = nil,
         shadows: ShadowSet
     ) {
         self.backgroundHex = backgroundHex
@@ -149,6 +154,7 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
         self.cardStateRelearnHex = cardStateRelearnHex
         self.bannerHex = bannerHex
         self.deckColorsHex = deckColorsHex
+        self.fillsHex = fillsHex
         self.shadows = shadows
     }
 
@@ -180,6 +186,9 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
             cardStateRelearn: .fromHex(cardStateRelearnHex),
             banner: bannerHex.map(Color.fromHex),
             deckColors: (deckColorsHex ?? []).map(Color.fromHex),
+            fills: Dictionary(uniqueKeysWithValues: (fillsHex ?? [:]).compactMap { name, hex in
+                Palette.Fill(rawValue: name).map { ($0, .fromHex(hex)) }
+            }),
             elevation: elevation,
             shadows: shadows
         )

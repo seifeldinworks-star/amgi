@@ -294,6 +294,53 @@ struct CardPlaybackTests {
         #expect(try await wait { darkBackground == nil })
     }
 
+    /// A deck made for a desktop window: grey page, no side space, tiny table.
+    @Test func aDesktopCardFitsThePhone() async throws {
+        var picture: URL?
+        @MainActor func card(_ background: String, scale: Double = 1, plain: Bool = true) -> CardWebView {
+            CardWebView(
+                html: "<p>\(background)</p><table style='font-size:7px'><tr><td>K</td></tr></table>",
+                cardCSS: "body { margin: 0 !important; padding: 0 !important } body.card { background: \(background) }",
+                textScale: scale, plainCardsOnAppBackground: plain,
+                onEvent: { if case .image(let url) = $0 { picture = url } }
+            )
+        }
+        let first = card("#D1CFCE")
+        let coordinator = first.makeCoordinator()
+        let web = first.makeWebView(coordinator: coordinator)
+        let window = try host(web)
+        defer { window.isHidden = true; CardWebView.dismantleWebView(web, coordinator: coordinator) }
+        @MainActor func shows(_ card: CardWebView, _ marker: String, background: String) async throws -> Bool {
+            card.updateWebView(web, coordinator: coordinator)
+            return try await wait {
+                try await web.evaluateJavaScript("""
+                document.querySelector('#qa')?.textContent.includes('\(marker)') === true
+                    && getComputedStyle(document.body).backgroundColor === '\(background)'
+                """) as? Bool == true
+            }
+        }
+
+        #expect(try await shows(first, "#D1CFCE", background: "rgba(0, 0, 0, 0)"))
+        #expect(try await web.evaluateJavaScript("getComputedStyle(document.body).paddingLeft") as? String == "14px")
+        let cell = try await web.evaluateJavaScript("parseFloat(getComputedStyle(document.querySelector('td')).fontSize)")
+        #expect(cell as? Double == 12)
+
+        #expect(try await shows(card("#D1CFCE", plain: false), "#D1CFCE", background: "rgb(209, 207, 206)"))
+        #expect(try await shows(card("#FFDDAA"), "#FFDDAA", background: "rgb(255, 221, 170)"), "a colour is the deck's own choice")
+
+        card("#FFDDAA", scale: 1.5).updateWebView(web, coordinator: coordinator)
+        #expect(try await wait {
+            try await web.evaluateJavaScript("getComputedStyle(document.body).webkitTextSizeAdjust") as? String == "150%"
+        })
+
+        _ = try await web.evaluateJavaScript("""
+        var made = document.createElement('canvas'); made.width = made.height = 120;
+        var image = new Image(); image.id = 'big'; image.src = made.toDataURL();
+        document.getElementById('qa').append(image); image.decode().then(function() { image.click(); }); 0
+        """)
+        #expect(try await wait { picture?.scheme == "data" })
+    }
+
     private func host(_ webView: WKWebView) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)

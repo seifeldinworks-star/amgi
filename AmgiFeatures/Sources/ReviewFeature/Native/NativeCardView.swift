@@ -11,62 +11,77 @@ import Theme
 import AmgiCardWeb
 
 /// Native SwiftUI renderer for allowlist-simple cards (R11). Renders the
-/// side's parsed blocks on a radius-24 `AmgiCard` surface: the first text
-/// block is the serif headword (large on the front, reduced on the back —
-/// Anki back HTML already contains `{{FrontSide}}` plus an `<hr>` divider),
-/// remaining text blocks are body copy, `<hr>` becomes a hairline.
+/// side's parsed blocks on an `AmgiCard` surface. The question's first line
+/// leads the front; on the back, where Anki repeats the question above an
+/// `<hr>`, the first line below it leads. A leading line gets smaller as it
+/// gets longer, so a whole sentence does not fill the screen.
 struct NativeCardView: View {
     let content: NativeCardContent
     let isAnswerSide: Bool
     let mediaFolder: URL?
+    var textScale: Double = 1
+    var alignment = CardWebViewContentAlignment.center
+    var onImage: (URL) -> Void = { _ in }
+    var onReplay: (() -> Void)?
 
     @Environment(\.palette) private var palette
-
-    @ScaledMetric(relativeTo: .largeTitle) private var headwordFront: CGFloat = 48
-    @ScaledMetric(relativeTo: .title) private var headwordBack: CGFloat = 34
-    @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 20
 
     var body: some View {
         ScrollView {
             AmgiCard(
                 background: .surface,
                 cornerRadius: AmgiRadius.card,
-                contentInsets: EdgeInsets(top: 40, leading: 24, bottom: 40, trailing: 24)
+                contentInsets: EdgeInsets(top: 32, leading: 20, bottom: 32, trailing: 20)
             ) {
                 VStack(spacing: AmgiSpacing.lg) {
                     ForEach(Array(content.blocks.enumerated()), id: \.offset) { index, block in
-                        blockView(block, isFirst: index == firstTextIndex)
+                        blockView(block, isLeading: index == leadingIndex)
+                    }
+                    if let onReplay {
+                        Button(action: onReplay) {
+                            Image(systemName: "speaker.wave.2.fill")
+                                .amgiFont(.cardTitle)
+                                .padding(AmgiSpacing.md)
+                        }
+                        .buttonStyle(AmgiFilledButtonStyle(palette.fill(.info)))
+                        .accessibilityLabel(L("Replay Audio"))
                     }
                 }
                 .frame(maxWidth: .infinity)
             }
             .padding(.horizontal)
-            .padding(.top, 8)
+            .padding(.vertical, AmgiSpacing.sm)
         }
+        .defaultScrollAnchor(alignment == .center ? .center : .top, for: .alignment)
     }
 
-    private var firstTextIndex: Int? {
-        content.blocks.firstIndex {
+    private var leadingIndex: Int? {
+        let start = isAnswerSide ? content.blocks.firstIndex(of: .divider) ?? 0 : 0
+        return content.blocks[start...].firstIndex {
             if case .text = $0 { return true }
             return false
         }
     }
 
+    static func leadingSize(characters: Int) -> CGFloat {
+        switch characters {
+        case ...20: 40
+        case ...60: 30
+        case ...140: 25
+        default: 21
+        }
+    }
+
     @ViewBuilder
-    private func blockView(_ block: NativeCardContent.Block, isFirst: Bool) -> some View {
+    private func blockView(_ block: NativeCardContent.Block, isLeading: Bool) -> some View {
         switch block {
         case .text(let attributed):
-            // One `Text` with ternary modifier arguments rather than an
-            // if/else over two `Text`s: the branches differed only in font and
-            // scale factor, and `_ConditionalContent` would give the same
-            // block two structural identities.
             Text(attributed)
-                .font(.system(
-                    size: isFirst ? (isAnswerSide ? headwordBack : headwordFront) : bodySize,
-                    weight: isFirst ? .semibold : .regular,
-                    design: .serif
-                ))
-                .minimumScaleFactor(isFirst ? 0.5 : 1)
+                .amgiFont(
+                    size: (isLeading ? Self.leadingSize(characters: attributed.characters.count) : 20) * textScale,
+                    weight: isLeading ? .semibold : .regular
+                )
+                .minimumScaleFactor(isLeading ? 0.5 : 1)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textPrimary)
         case .image(let filename):
@@ -80,6 +95,10 @@ struct NativeCardView: View {
                     .resizable()
                     .scaledToFit()
                     .clipShape(RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous))
+                    .onTapGesture {
+                        if let url = mediaFolder?.appendingPathComponent(filename) { onImage(url) }
+                    }
+                    .accessibilityAddTraits(.isButton)
             } placeholder: {
                 EmptyView()
             }

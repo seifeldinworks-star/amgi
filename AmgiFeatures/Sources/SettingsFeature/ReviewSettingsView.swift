@@ -19,6 +19,8 @@ struct ReviewSettingsView: View {
 
     @Shared(.autoMatchCardBackground) private var autoMatchCardBackground
 
+    @Shared(.plainCardsOnAppBackground) private var plainCardsOnAppBackground
+
     @Shared(.showRemainingDays) private var showRemainingDays
 
     @Shared(.showNextReviewTime) private var showNextReviewTime
@@ -39,6 +41,16 @@ struct ReviewSettingsView: View {
         Group {
             SettingsSectionHeader(title: L("Card Display"))
             SettingsGroup {
+                CardTextSizeSlider()
+                    .padding(.horizontal, AmgiSpacing.lg)
+                    .padding(.vertical, AmgiSpacing.md)
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: L("Plain cards on the app's background"),
+                    systemImage: "rectangle.on.rectangle.slash",
+                    isOn: Binding($plainCardsOnAppBackground)
+                )
+                SettingsSeparator()
                 SettingsToggleRow(
                     title: L("Match toolbar to card background"),
                     systemImage: "paintbrush",
