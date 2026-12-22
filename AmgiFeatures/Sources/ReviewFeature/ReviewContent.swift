@@ -552,13 +552,16 @@ private struct ReviewProgressBar: View {
 
     var body: some View {
         let fraction = min(max(session.progressFraction, 0), 1)
-        ZStack(alignment: .leading) {
-            Capsule().fill(chromeForeground?.opacity(0.2) ?? palette.separator)
+        GeometryReader { bar in
             Capsule()
-                .fill(chromeForeground ?? palette.textPrimary)
-                .scaleEffect(x: fraction, y: 1, anchor: .leading)
+                .fill(chromeForeground?.opacity(0.2) ?? palette.separator)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(palette.accent)
+                        .frame(width: fraction > 0 ? max(bar.size.height, bar.size.width * fraction) : 0)
+                }
         }
-        .frame(height: 3)
+        .frame(height: 12)
         .animation(AmgiMotion.standard, value: fraction)
     }
 }
@@ -612,32 +615,68 @@ private struct ReviewFinishedView: View {
     let onDone: () -> Void
 
     @Environment(\.palette) private var palette
-    @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 64
+    @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 96
+    @State private var celebrates = false
 
     var body: some View {
+        let stats = session.sessionStats
         VStack(spacing: AmgiSpacing.lg) {
             Spacer()
-            Image(systemName: "checkmark.circle.fill")
+            Image(systemName: stats.reviewed > 0 ? "trophy.fill" : "checkmark.circle.fill")
                 .font(.system(size: glyphSize))
-                .foregroundStyle(palette.positive)
+                .foregroundStyle(stats.reviewed > 0 ? palette.warning : palette.positive)
+                .symbolEffect(.bounce, value: celebrates)
                 .accessibilityHidden(true)   // "Congratulations!" below says it
             Text("Congratulations!", bundle: .module)
-                .amgiFont(.sectionHeading)
+                .amgiFont(.displayHero)
                 .foregroundStyle(palette.textPrimary)
-            Text("You've reviewed \(session.sessionStats.reviewed) cards", bundle: .module)
+            Text("You've reviewed \(stats.reviewed) cards", bundle: .module)
                 .amgiFont(.body)
                 .foregroundStyle(palette.textSecondary)
-            if session.sessionStats.reviewed > 0 {
-                Text("Accuracy: \(Int(session.sessionStats.accuracy * 100))%", bundle: .module)
-                    .amgiFont(.body)
-                    .foregroundStyle(palette.textSecondary)
+            if stats.reviewed > 0 {
+                HStack(spacing: AmgiSpacing.md) {
+                    tile(L("Cards"), stats.reviewed.formatted(), palette.info)
+                    tile(L("Accuracy"), stats.accuracy.formatted(.percent.precision(.fractionLength(0))), palette.positive)
+                    tile(
+                        L("Time"),
+                        Duration.milliseconds(stats.totalTimeMs).formatted(.time(pattern: .minuteSecond)),
+                        palette.cardStateMature
+                    )
+                }
+                .padding(.horizontal)
             }
             Spacer()
-            Button(L("Done"), action: onDone)
-                .buttonStyle(AmgiPrimaryButtonStyle())
-                .padding()
-                .reviewStudyNotice(session.studyNotice)
+            Button(action: onDone) {
+                Text("Done", bundle: .module).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(AmgiPrimaryButtonStyle())
+            .controlSize(.large)
+            .padding()
+            .reviewStudyNotice(session.studyNotice)
         }
+        .background {
+            if stats.reviewed > 0 { Confetti(colors: palette.deckColors) }
+        }
+        .onAppear { celebrates = true }
+    }
+
+    private func tile(_ label: String, _ value: String, _ color: Color) -> some View {
+        AmgiCard(
+            background: .filled(color),
+            contentInsets: EdgeInsets(
+                top: AmgiSpacing.md, leading: AmgiSpacing.xs, bottom: AmgiSpacing.md, trailing: AmgiSpacing.xs
+            )
+        ) {
+            VStack(spacing: AmgiSpacing.xxs) {
+                Text(value).amgiFont(.cardTitle, .monospacedDigits)
+                Text(label).amgiFont(.captionBold)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .foregroundStyle(Palette.label(on: color))
+            .frame(maxWidth: .infinity)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

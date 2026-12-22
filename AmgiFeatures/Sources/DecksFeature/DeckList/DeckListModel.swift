@@ -61,7 +61,7 @@ final class DeckListModel {
                 return
             }
             self.tree = tree
-            let rows = tree.map(DeckRowViewData.init(node:))
+            let rows = tree.map { DeckRowViewData(node: $0, colorIndex: tree.colorIndex(of: $0.id)) }
 
             state = .loaded(
                 rows: rows,
@@ -131,7 +131,7 @@ final class DeckListModel {
 }
 
 private extension DeckRowViewData {
-    init(node: DeckTreeNode) {
+    init(node: DeckTreeNode, colorIndex: Int) {
         self.init(
             id: node.id.rawValue,
             name: node.name,
@@ -140,7 +140,8 @@ private extension DeckRowViewData {
             learnCount: node.counts.learnCount,
             reviewCount: node.counts.reviewCount,
             isFiltered: node.isFiltered,
-            subdeckCount: node.children.count
+            subdeckCount: node.children.count,
+            colorIndex: colorIndex
         )
     }
 }

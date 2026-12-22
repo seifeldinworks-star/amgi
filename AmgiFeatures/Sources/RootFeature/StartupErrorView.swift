@@ -64,7 +64,7 @@ struct StartupErrorView: View {
                     }
                     Button(L("Choose a File…"), systemImage: "folder") { showFilePicker = true }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AmgiPrimaryButtonStyle())
                 .disabled(isResetting)
 
                 Text("If you sync, your cards are safe on the server and will come back after a reset.", bundle: .module)

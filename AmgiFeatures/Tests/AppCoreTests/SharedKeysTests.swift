@@ -49,4 +49,18 @@ struct SharedKeysTests {
             #expect(appFont == .serif)
         }
     }
+
+    /// Older versions saved "system" for everyone, chosen or not.
+    @Test func theOldDefaultFontGivesWayToTheNewOne() throws {
+        let suite = "settings-" + UUID().uuidString
+        let saved = try #require(UserDefaults(suiteName: suite))
+        defer { saved.removePersistentDomain(forName: suite) }
+        saved.set("system", forKey: "appFont")
+        withDependencies {
+            $0.defaultAppStorage = saved
+        } operation: {
+            @Shared(.appFont) var appFont
+            #expect(appFont == .rounded)
+        }
+    }
 }

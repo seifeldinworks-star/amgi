@@ -51,7 +51,7 @@ public struct EaseChart: View {
                         x: .value(isDifficulty ? L("Difficulty") : L("Ease"), item.start),
                         y: .value(L("Cards"), item.count)
                     )
-                    .foregroundStyle(palette.accent.gradient)
+                    .foregroundStyle(palette.warning.gradient)
                     .accessibilityLabel(isDifficulty ? L("\(item.start)% difficulty") : L("\(item.start)% ease"))
                     .accessibilityValue(ChartSpeech.count(item.count, .card))
                 }

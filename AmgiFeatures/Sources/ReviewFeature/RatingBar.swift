@@ -9,8 +9,8 @@ import SwiftUI
 import Theme
 import AnkiKit
 
-/// R11 rating row: four elevated cards — surface background, hairline ring,
-/// 3px colored top border, next-interval caption above the label.
+/// The four answer buttons, each in its own colour, with the next interval
+/// above the label.
 struct RatingBar: View {
     let intervals: [Rating: String]
     let showIntervals: Bool
@@ -88,28 +88,18 @@ struct RatingBar: View {
                 if showIntervals {
                     Text(intervals[rating] ?? " ")
                         .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
                 Text(label)
                     .amgiFont(.bodyEmphasis)
-                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(palette.surface)
-            .overlay(alignment: .top) {
-                color
-                    .frame(height: 3)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous)
-                    .strokeBorder(palette.separator, lineWidth: 1)
-            }
         }
-        .buttonStyle(.pressScale)
+        .buttonStyle(AmgiFilledButtonStyle(color))
         .disabled(isDisabled)
         .accessibilityLabel("\(label)\(showIntervals ? L(", next in \(intervals[rating] ?? "")") : "")")
     }

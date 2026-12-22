@@ -115,14 +115,14 @@ struct PackageImportSheet: View {
             } label: {
                 Text(startTitle).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(AmgiPrimaryButtonStyle())
             .controlSize(.large)
         case .asking:
             VStack(spacing: AmgiSpacing.sm) {
                 Button { Task { await run(takesProgress: true) } } label: {
                     Text("Use the Newest", bundle: .module).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AmgiPrimaryButtonStyle())
                 Button { Task { await run(takesProgress: false) } } label: {
                     Text("Keep Mine", bundle: .module).frame(maxWidth: .infinity)
                 }
@@ -135,7 +135,7 @@ struct PackageImportSheet: View {
             Button { dismiss() } label: {
                 Text("Done", bundle: .module).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(AmgiPrimaryButtonStyle())
             .controlSize(.large)
         }
     }

@@ -32,6 +32,7 @@ final class DeckDetailModel {
     private(set) var loadError: String?
     var counts: DeckCounts = .zero
     var childDecks: [DeckTreeNode] = []
+    private(set) var colorIndex = 0
     var statsSnapshot: DeckDetailStats.Snapshot?
 
     private(set) var cardTotal: Int?
@@ -78,7 +79,8 @@ final class DeckDetailModel {
     func loadChildren() async {
         do {
             let tree = try await store.tree()
-            childDecks = Self.findChildren(in: tree, parentId: deck.id)
+            childDecks = tree.find(deck.id)?.children ?? []
+            colorIndex = tree.colorIndex(of: deck.id)
         } catch is CancellationError {
             return
         } catch {
@@ -183,16 +185,4 @@ final class DeckDetailModel {
             return error.localizedDescription
         }
     }
-}
-
-private extension DeckDetailModel {
-    static func findChildren(in nodes: [DeckTreeNode], parentId: DeckID) -> [DeckTreeNode] {
-        for node in nodes {
-            if node.id == parentId { return node.children }
-            let found = findChildren(in: node.children, parentId: parentId)
-            if !found.isEmpty { return found }
-        }
-        return []
-    }
-
 }

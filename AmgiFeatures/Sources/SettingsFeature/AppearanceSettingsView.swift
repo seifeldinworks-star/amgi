@@ -43,6 +43,7 @@ struct AppearanceSettingsView: View {
                     systemImage: "textformat",
                     selection: Binding($appFont)
                 ) {
+                    Text("Rounded", bundle: .module).tag(AppFont.rounded)
                     Text("System", bundle: .module).tag(AppFont.system)
                     Text("Serif", bundle: .module).tag(AppFont.serif)
                 }

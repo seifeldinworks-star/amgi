@@ -314,7 +314,7 @@ private struct LookupPane<Results: View>: View {
                 Text("Import a dictionary or turn one on to look up words.", bundle: .module)
             } actions: {
                 NavigationLink(L("Dictionaries")) { ReaderDictionarySettingsView() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(AmgiPrimaryButtonStyle())
             }
         } else {
             ContentUnavailableView.search(text: query)

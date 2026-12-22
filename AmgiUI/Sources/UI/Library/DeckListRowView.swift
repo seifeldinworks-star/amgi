@@ -35,6 +35,7 @@ public struct DeckListRowView: View {
     public var body: some View {
         Button(action: onTap) {
             HStack(spacing: 12) {
+                DeckColorStrip(index: data.colorIndex)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(data.name)
                         .amgiFont(.body)
@@ -54,6 +55,7 @@ public struct DeckListRowView: View {
                     .foregroundStyle(palette.textTertiary)
                     .accessibilityHidden(true)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 14)
             .contentShape(Rectangle())
         }

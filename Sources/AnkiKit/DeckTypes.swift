@@ -117,6 +117,14 @@ extension Array where Element == DeckTreeNode {
         flatMap { $0.decksWithOwnCardsDue() }
     }
 
+    /// A number for the colour of the deck with this id: its top-level deck's
+    /// place among them by age, so sorting, renaming and new decks leave the
+    /// colours alone.
+    public func colorIndex(of id: DeckID) -> Int {
+        guard let top = first(where: { $0.find(id) != nil }) else { return 0 }
+        return count { $0.id.rawValue < top.id.rawValue }
+    }
+
     public var sortedByName: [DeckInfo] {
         flattened().sorted { $0.name < $1.name }
     }

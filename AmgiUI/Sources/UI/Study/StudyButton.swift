@@ -12,8 +12,6 @@ struct StudyButton: View {
     let isDisabled: Bool
     let onTap: () -> Void
 
-    @Environment(\.palette) private var palette
-
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: AmgiSpacing.sm) {
@@ -21,12 +19,9 @@ struct StudyButton: View {
                     .accessibilityHidden(true)
                 Text(title)
             }
-            .amgiFont(size: 16, weight: .semibold, relativeTo: .body)
-            .foregroundStyle(isDisabled ? palette.textSecondary : palette.onAccent)
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
+        .buttonStyle(AmgiPrimaryButtonStyle())
         .controlSize(.large)
         .disabled(isDisabled)
     }

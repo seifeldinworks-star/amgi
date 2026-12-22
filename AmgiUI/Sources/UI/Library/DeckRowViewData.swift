@@ -19,6 +19,8 @@ public struct DeckRowViewData: Identifiable, Equatable, Hashable, Sendable {
     public let reviewCount: Int
     public let isFiltered: Bool
     public let subdeckCount: Int
+    /// Which of the theme's deck colours this deck wears.
+    public let colorIndex: Int
 
     public init(
         id: Int64,
@@ -28,7 +30,8 @@ public struct DeckRowViewData: Identifiable, Equatable, Hashable, Sendable {
         learnCount: Int,
         reviewCount: Int,
         isFiltered: Bool,
-        subdeckCount: Int
+        subdeckCount: Int,
+        colorIndex: Int = 0
     ) {
         self.id = id
         self.name = name
@@ -38,6 +41,7 @@ public struct DeckRowViewData: Identifiable, Equatable, Hashable, Sendable {
         self.reviewCount = reviewCount
         self.isFiltered = isFiltered
         self.subdeckCount = subdeckCount
+        self.colorIndex = colorIndex
     }
 
     public var totalCount: Int { newCount + learnCount + reviewCount }

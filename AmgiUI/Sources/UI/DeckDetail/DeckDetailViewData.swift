@@ -16,6 +16,8 @@ public struct DeckDetailViewData: Equatable, Sendable {
     public let subdecks: [DeckSubdeckRowData]
     public let insights: InsightsCardData
     public let isActionInFlight: Bool
+    /// Which of the theme's deck colours this deck wears.
+    public let colorIndex: Int
 
     public init(
         title: String,
@@ -25,7 +27,8 @@ public struct DeckDetailViewData: Equatable, Sendable {
         isEmpty: Bool,
         subdecks: [DeckSubdeckRowData],
         insights: InsightsCardData,
-        isActionInFlight: Bool
+        isActionInFlight: Bool,
+        colorIndex: Int = 0
     ) {
         self.title = title
         self.subtitle = subtitle
@@ -35,6 +38,7 @@ public struct DeckDetailViewData: Equatable, Sendable {
         self.subdecks = subdecks
         self.insights = insights
         self.isActionInFlight = isActionInFlight
+        self.colorIndex = colorIndex
     }
 }
 

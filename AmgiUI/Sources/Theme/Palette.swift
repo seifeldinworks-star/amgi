@@ -8,14 +8,14 @@
 public import SwiftUI
 
 public struct Palette: Sendable, Equatable {
-    public let background: Color
-    public let surface: Color
+    public private(set) var background: Color
+    public private(set) var surface: Color
     public let surfaceElevated: Color
-    public let border: Color
-    public let textPrimary: Color
-    public let textSecondary: Color
-    public let textTertiary: Color
-    public let accent: Color
+    public private(set) var border: Color
+    public private(set) var textPrimary: Color
+    public private(set) var textSecondary: Color
+    public private(set) var textTertiary: Color
+    public private(set) var accent: Color
     public let link: Color
     public let positive: Color
     public let warning: Color
@@ -23,21 +23,56 @@ public struct Palette: Sendable, Equatable {
     public let info: Color
     public let customStudyBadge: Color
     public let accentSoft: Color
-    public let separator: Color
-    public let cardStateNew: Color
-    public let cardStateLearning: Color
-    public let cardStateReview: Color
+    public private(set) var separator: Color
+    public private(set) var cardStateNew: Color
+    public private(set) var cardStateLearning: Color
+    public private(set) var cardStateReview: Color
     public let cardStateMature: Color
     public let cardStateSuspended: Color
     public let cardStateRelearn: Color
+    /// Fill of the card that says what is due, in themes that colour it.
+    public let banner: Color?
+    public let deckColors: [Color]
     public let elevation: ElevationStyle
     public let shadows: ShadowSet
+    /// Set where `accent` is not the theme's own; see `filled(with:)`.
+    private var accentLabel: Color?
 
-    public var onAccent: Color {
-        let color = accent.resolve(in: EnvironmentValues())
+    /// The label colour for a button or chip filled with `accent`.
+    public var onAccent: Color { accentLabel ?? Self.label(on: accent) }
+
+    /// White or black, whichever reads on `fill`.
+    public static func label(on fill: Color) -> Color {
+        let color = fill.resolve(in: EnvironmentValues())
         let luminance = 0.2126 * color.linearRed + 0.7152 * color.linearGreen + 0.0722 * color.linearBlue
         let whiteContrast = 1.05 / (luminance + 0.05)
         return whiteContrast >= 4.5 ? .white : .black
+    }
+
+    /// The colour of the top-level deck with this number; nil in a theme that
+    /// leaves decks plain.
+    public func deckColor(_ index: Int) -> Color? {
+        deckColors.isEmpty ? nil : deckColors[index % deckColors.count]
+    }
+
+    /// This palette for content that sits on a card filled with `color`: text
+    /// and icons in the label colour, buttons in the reverse.
+    public func filled(with color: Color) -> Palette {
+        let label = Self.label(on: color)
+        var palette = self
+        palette.background = color
+        palette.surface = color
+        palette.textPrimary = label
+        palette.textSecondary = label
+        palette.textTertiary = label
+        palette.accent = label
+        palette.accentLabel = color
+        palette.separator = label.opacity(0.3)
+        palette.border = label.opacity(0.3)
+        palette.cardStateNew = label
+        palette.cardStateLearning = label
+        palette.cardStateReview = label
+        return palette
     }
 
     public init(
@@ -63,6 +98,8 @@ public struct Palette: Sendable, Equatable {
         cardStateMature: Color,
         cardStateSuspended: Color,
         cardStateRelearn: Color,
+        banner: Color? = nil,
+        deckColors: [Color] = [],
         elevation: ElevationStyle = .shadow,
         shadows: ShadowSet
     ) {
@@ -88,6 +125,8 @@ public struct Palette: Sendable, Equatable {
         self.cardStateMature = cardStateMature
         self.cardStateSuspended = cardStateSuspended
         self.cardStateRelearn = cardStateRelearn
+        self.banner = banner
+        self.deckColors = deckColors
         self.elevation = elevation
         self.shadows = shadows
     }

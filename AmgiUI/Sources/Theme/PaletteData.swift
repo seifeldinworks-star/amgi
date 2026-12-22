@@ -39,8 +39,8 @@ public struct PaletteData: Codable, Sendable, Equatable {
     }
 }
 
-/// One half of a theme (light or dark). Every slot must be present
-/// — decoding fails otherwise.
+/// One half of a theme (light or dark). Every slot but the last two colour
+/// ones must be present — decoding fails otherwise.
 public struct PaletteScheme: Codable, Sendable, Equatable {
     public let backgroundHex: String
     public let surfaceHex: String
@@ -64,6 +64,10 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
     public let cardStateMatureHex: String
     public let cardStateSuspendedHex: String
     public let cardStateRelearnHex: String
+    /// Fill of the card that says what is due. Left out: a plain card.
+    public let bannerHex: String?
+    /// Fills handed out to top-level decks in turn. Left out: plain decks.
+    public let deckColorsHex: [String]?
     public let shadows: ShadowSet
 
     private enum CodingKeys: String, CodingKey {
@@ -89,6 +93,8 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
         case cardStateMatureHex = "cardStateMature"
         case cardStateSuspendedHex = "cardStateSuspended"
         case cardStateRelearnHex = "cardStateRelearn"
+        case bannerHex = "banner"
+        case deckColorsHex = "deckColors"
         case shadows
     }
 
@@ -115,6 +121,8 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
         cardStateMatureHex: String,
         cardStateSuspendedHex: String,
         cardStateRelearnHex: String,
+        bannerHex: String? = nil,
+        deckColorsHex: [String]? = nil,
         shadows: ShadowSet
     ) {
         self.backgroundHex = backgroundHex
@@ -139,6 +147,8 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
         self.cardStateMatureHex = cardStateMatureHex
         self.cardStateSuspendedHex = cardStateSuspendedHex
         self.cardStateRelearnHex = cardStateRelearnHex
+        self.bannerHex = bannerHex
+        self.deckColorsHex = deckColorsHex
         self.shadows = shadows
     }
 
@@ -168,6 +178,8 @@ public struct PaletteScheme: Codable, Sendable, Equatable {
             cardStateMature: .fromHex(cardStateMatureHex),
             cardStateSuspended: .fromHex(cardStateSuspendedHex),
             cardStateRelearn: .fromHex(cardStateRelearnHex),
+            banner: bannerHex.map(Color.fromHex),
+            deckColors: (deckColorsHex ?? []).map(Color.fromHex),
             elevation: elevation,
             shadows: shadows
         )
