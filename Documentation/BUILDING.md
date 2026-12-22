@@ -137,9 +137,9 @@ a new test target there.
 
 `.github/workflows/build-ipa.yml` runs only when started by hand or on a `v*` tag.
 It installs the pinned Tuist, builds the xcframework, generates the project,
-does a Debug simulator build, archives an unsigned Release build and uploads it
-as an `.ipa` with a build summary. On a tag it also publishes a GitHub Release.
-It runs no tests and does not build the watch app.
+does a Debug simulator build, runs all tests, archives an unsigned Release build
+and uploads it as an `.ipa` with a build summary. On a tag it also publishes a GitHub Release.
+It does not build the watch app.
 
 ## The watch app builds separately
 
