@@ -61,9 +61,7 @@ final class NoteEditorModel {
             Log.browse.error("Error loading notetype: \(error)")
         }
 
-        fieldValues = note.flds
-            .split(separator: "\u{1f}", omittingEmptySubsequences: false)
-            .map(String.init)
+        fieldValues = note.fields
         while fieldValues.count < fieldNames.count { fieldValues.append("") }
         tags = note.tags.trimmingCharacters(in: .whitespaces)
         savedFieldValues = fieldValues
@@ -77,9 +75,8 @@ final class NoteEditorModel {
         saveError = nil
         defer { isSaving = false }
 
-        // The engine derives the sort field and checksum from the fields.
         var updatedNote = note
-        updatedNote.flds = fieldValues.joined(separator: "\u{1f}")
+        updatedNote.fields = fieldValues
         updatedNote.tags = " \(tags) "
         let submitted = (fieldValues, tags)
 

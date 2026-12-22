@@ -28,9 +28,7 @@ struct DuplicatesReloadTests {
             mid: NotetypeID(1),
             mod: 100,
             tags: "",
-            flds: "neko",
-            sfld: "neko",
-            csum: 0
+            fields: ["neko"]
         )
     }
 

@@ -73,11 +73,11 @@ final class TemplateEditorModel {
         return try await Task.detached(priority: .userInitiated) {
             if let previewNoteId,
                let currentNote = try await noteClient.fetch(previewNoteId) {
-                return buildSampleFields(from: currentNote)
+                return currentNote.fields
             }
             if let sampleID = try await noteClient.search("mid:\(notetypeId.rawValue)", .newest).first,
                let sampleNote = try await noteClient.fetch(sampleID) {
-                return buildSampleFields(from: sampleNote)
+                return sampleNote.fields
             }
             return makeEmptySampleFields(fieldCount: fieldCount)
         }.value

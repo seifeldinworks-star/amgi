@@ -205,7 +205,7 @@ import AnkiServices
         let callCounter = Counter()
         let stubNote = NoteRecord(
             id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0,
-            flds: "", sfld: "", csum: 0
+            fields: []
         )
         let stubCard = QueuedReviewCard.preview(cardId: CardID(1), noteId: NoteID(100), ord: 0)
         let stubResult = QueuedCardsResult(
@@ -240,7 +240,7 @@ import AnkiServices
     @Test func currentTemplateTargetDerivedFromCachedNoteAndCard() async throws {
         let stubNote = NoteRecord(
             id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0,
-            flds: "", sfld: "", csum: 0
+            fields: []
         )
         let stubCard = QueuedReviewCard.preview(cardId: CardID(1), noteId: NoteID(100), ord: 3)
         let stubResult = QueuedCardsResult(
@@ -272,7 +272,7 @@ import AnkiServices
         let stubResult = QueuedCardsResult(
             cards: [stubCard], newCount: 1, learningCount: 0, reviewCount: 0
         )
-        let stubNote = NoteRecord(id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0, flds: "", sfld: "", csum: 0)
+        let stubNote = NoteRecord(id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0, fields: [])
 
         try await withDependencies {
             $0.notesService.getNote = { _ in stubNote }
@@ -316,7 +316,7 @@ import AnkiServices
     @Test func refreshAfterEditRerendersCurrentCardWithoutAdvancing() async throws {
         final class State: @unchecked Sendable {
             var renderCallCount = 0
-            var noteFields = "old front\u{1f}old back"
+            var noteFields = ["old front", "old back"]
         }
         let state = State()
         let stubCard = QueuedReviewCard.preview(cardId: CardID(1), noteId: NoteID(100), ord: 0)
@@ -326,7 +326,7 @@ import AnkiServices
 
         try await withDependencies {
             $0.notesService.getNote = { _ in
-                NoteRecord(id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0, flds: state.noteFields, sfld: "", csum: 0)
+                NoteRecord(id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0, fields: state.noteFields)
             }
             $0.schedulerService.getQueuedCards = { _ in stubResult }
             $0.cardRenderingService.renderCard = { _ in
@@ -348,12 +348,53 @@ import AnkiServices
             #expect(session.frontHTML.contains("render-1"))
 
             // Simulate field edit
-            state.noteFields = "new front\u{1f}new back"
+            state.noteFields = ["new front", "new back"]
             await session.refreshAfterEdit()
 
             #expect(session.currentNote?.id == originalNoteId, "queue does not advance")
             #expect(state.renderCallCount == 2, "renderCard called again on refresh")
             #expect(session.frontHTML.contains("render-2"), "frontHTML reflects re-render")
+        }
+    }
+
+    /// The right answer comes from the card's own note, also after an edit.
+    @Test func typedAnswersCompareWithTheNotesOwnField() async throws {
+        final class State: @unchecked Sendable { var back = "cor"; var noteReads = 0 }
+        let state = State()
+        try await withDependencies {
+            stubReviewMetadata(&$0)
+            $0.schedulerService.getQueuedCards = { _ in
+                QueuedCardsResult(cards: [stubCard(1, note: 100)], newCount: 1, learningCount: 0, reviewCount: 0)
+            }
+            $0.notesService.getNote = { id in
+                state.noteReads += 1
+                return NoteRecord(id: id, guid: "g", mid: NotetypeID(200), mod: 0, fields: ["heart", state.back])
+            }
+            $0.notetypesClient.get = { _ in
+                Notetype(id: NotetypeID(200), fields: [
+                    .init(name: "Front"), .init(name: "Back", config: .init(fontName: "Georgia", fontSize: 31)),
+                ])
+            }
+            $0.cardRenderingService.renderCard = { _ in
+                RenderedCard(frontHTML: "heart [[type:Back]]", backHTML: "is [[type:Back]]", cardCSS: "")
+            }
+            $0.cardRenderingService.compareAnswer = { expected, typed, _ in "\(typed) for \(expected)" }
+        } operation: {
+            let s = ReviewSession(deckId: DeckID(1))
+            s.start()
+            try await pollUntil { !s.isAdvancing }
+            #expect(state.noteReads == 1)
+            #expect(s.requiresTypedAnswerInput)
+            #expect(s.frontHTML == "heart ")
+            s.typedAnswer = "kor"
+            s.revealAnswer()
+            try await pollUntil { s.backHTML.contains("for") }
+            #expect(s.backHTML.contains("kor for cor"))
+            #expect(s.backHTML.contains("Georgia") && s.backHTML.contains("31px"))
+
+            state.back = "cor, cordis"
+            await s.refreshAfterEdit()
+            #expect(s.backHTML.contains("kor for cor, cordis"))
         }
     }
 
@@ -364,8 +405,8 @@ import AnkiServices
     @Test func answerAdvancesToNextCardAndUpdatesStats() async throws {
         let card1 = QueuedReviewCard.preview(cardId: CardID(1), noteId: NoteID(100), ord: 0)
         let card2 = QueuedReviewCard.preview(cardId: CardID(2), noteId: NoteID(101), ord: 0)
-        let note1 = NoteRecord(id: NoteID(100), guid: "g1", mid: NotetypeID(200), mod: 0, flds: "", sfld: "", csum: 0)
-        let note2 = NoteRecord(id: NoteID(101), guid: "g2", mid: NotetypeID(200), mod: 0, flds: "", sfld: "", csum: 0)
+        let note1 = NoteRecord(id: NoteID(100), guid: "g1", mid: NotetypeID(200), mod: 0, fields: [])
+        let note2 = NoteRecord(id: NoteID(101), guid: "g2", mid: NotetypeID(200), mod: 0, fields: [])
 
         final class Box: @unchecked Sendable { var answered = false }
         let box = Box()
@@ -412,7 +453,7 @@ import AnkiServices
                 QueuedCardsResult(cards: [card], newCount: 1, learningCount: 0, reviewCount: 0)
             }
             $0.notesService.getNote = { _ in
-                NoteRecord(id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0, flds: "", sfld: "", csum: 0)
+                NoteRecord(id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0, fields: [])
             }
             $0.cardRenderingService.renderCard = { _ in
                 RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "")
@@ -947,7 +988,7 @@ import AnkiServices
                 QueuedCardsResult(cards: [card1, card2], newCount: 2, learningCount: 0, reviewCount: 0)
             }
             $0.notesService.getNote = { id in
-                NoteRecord(id: id, guid: "g", mid: NotetypeID(200), mod: 0, flds: "", sfld: "", csum: 0)
+                NoteRecord(id: id, guid: "g", mid: NotetypeID(200), mod: 0, fields: [])
             }
             $0.cardRenderingService.renderCard = { id in
                 rendered.record(id)
@@ -1006,7 +1047,7 @@ func stubReviewClients(
     values.notesService.getNote = { id in
         NoteRecord(
             id: id, guid: "g\(id.rawValue)", mid: NotetypeID(200), mod: 0,
-            flds: "f\u{1f}b", sfld: "f", csum: 0
+            fields: ["f", "b"]
         )
     }
     values.cardRenderingService.renderCard = { _ in

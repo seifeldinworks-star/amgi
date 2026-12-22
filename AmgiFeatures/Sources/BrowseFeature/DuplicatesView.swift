@@ -138,8 +138,7 @@ private struct DuplicateNoteRow: View {
     let note: NoteRecord
 
     private var remainder: String {
-        note.flds
-            .split(separator: "\u{1f}", omittingEmptySubsequences: false)
+        note.fields
             .dropFirst()
             .joined(separator: " · ")
             .trimmingCharacters(in: .whitespacesAndNewlines)

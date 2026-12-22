@@ -12,25 +12,23 @@ public struct NoteRecord: Sendable, Hashable, Identifiable {
     public var mod: Int64
     public var usn: Int32
     public var tags: String
-    public var flds: String
-    public var sfld: String
-    public var csum: Int64
-    public var flags: Int32
-    public var data: String
+    /// One value for each field of the note type, in its order.
+    public var fields: [String]
 
     public init(
         id: NoteID, guid: String, mid: NotetypeID, mod: Int64,
-        usn: Int32 = -1, tags: String = "", flds: String,
-        sfld: String, csum: Int64, flags: Int32 = 0, data: String = ""
+        usn: Int32 = -1, tags: String = "", fields: [String]
     ) {
         self.id = id; self.guid = guid; self.mid = mid; self.mod = mod
-        self.usn = usn; self.tags = tags; self.flds = flds
-        self.sfld = sfld; self.csum = csum; self.flags = flags; self.data = data
+        self.usn = usn; self.tags = tags; self.fields = fields
     }
 
-    /// Image-occlusion notes carry an `image-occlusion:` marker in their field
-    /// blob; they need the mask editor rather than the plain note editor.
+    /// What lists show for the note.
+    public var firstField: String { fields.first ?? "" }
+
+    /// Image-occlusion notes carry an `image-occlusion:` marker in a field;
+    /// they need the mask editor rather than the plain note editor.
     public var isImageOcclusionNote: Bool {
-        flds.contains("image-occlusion:")
+        fields.contains { $0.contains("image-occlusion:") }
     }
 }

@@ -55,7 +55,7 @@ import AnkiKit
 
             let id = try #require(try backend.invoke(.searchNoteIds(query: "front")).first)
             var note = try backend.invoke(.getNote(id: id))
-            note.flds = "\u{1f}back"
+            note.fields = ["", "back"]
             try backend.invoke(.updateNote(note))
 
             let report = try backend.invoke(.getEmptyCardsReport)

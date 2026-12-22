@@ -22,16 +22,14 @@ import AnkiProto
             mod: 1700000000,
             usn: 7,
             tags: "korean vocab ch1",
-            flds: "front\u{1f}back\u{1f}extra",
-            sfld: "front",
-            csum: 0
+            fields: ["front", "back", "extra"]
         )
         let roundTripped = NoteRecord(Anki_Notes_Note(original))
         #expect(roundTripped.id == original.id)
         #expect(roundTripped.mid == original.mid)
         #expect(roundTripped.tags == original.tags)
-        #expect(roundTripped.flds == original.flds)
-        #expect(roundTripped.sfld == "front")  // first field
+        #expect(roundTripped.fields == original.fields)
+        #expect(roundTripped.firstField == "front")  // first field
     }
 
     @Test func NoteRecord_field_separator_survives_empty_segments() {
@@ -39,18 +37,17 @@ import AnkiProto
             id: NoteID(1), guid: "", mid: NotetypeID(1), mod: 0,
             tags: "",
             // Middle field is empty.
-            flds: "a\u{1f}\u{1f}c",
-            sfld: "a", csum: 0
+            fields: ["a", "", "c"]
         )
         let roundTripped = NoteRecord(Anki_Notes_Note(original))
-        #expect(roundTripped.flds == "a\u{1f}\u{1f}c")
+        #expect(roundTripped.fields == ["a", "", "c"])
     }
 
     @Test func NoteRecord_tag_separator_splits_on_space() {
         let original = NoteRecord(
             id: NoteID(1), guid: "", mid: NotetypeID(1), mod: 0,
             tags: "alpha beta gamma",
-            flds: "x", sfld: "x", csum: 0
+            fields: ["x"]
         )
         let roundTripped = NoteRecord(Anki_Notes_Note(original))
         #expect(roundTripped.tags == "alpha beta gamma")

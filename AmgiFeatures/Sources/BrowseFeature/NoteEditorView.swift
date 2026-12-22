@@ -119,7 +119,7 @@ struct NoteEditorContent: View {
 #if DEBUG
 #Preview {
     let model = NoteEditorModel(note: NoteRecord(
-        id: NoteID(1), guid: "g1", mid: NotetypeID(1), mod: 0, flds: "", sfld: "", csum: 0
+        id: NoteID(1), guid: "g1", mid: NotetypeID(1), mod: 0, fields: []
     ))
     model.fieldNames = ["Front", "Back"]
     model.fieldValues = ["안녕하세요", "Hello"]

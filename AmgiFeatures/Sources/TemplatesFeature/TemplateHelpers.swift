@@ -27,14 +27,6 @@ func filterDeckTemplateEntries(
 
 // MARK: - Card preview helpers
 
-/// Splits a `NoteRecord.flds` blob (FF-separated by Anki convention) into
-/// the per-field strings consumed by the uncommitted-card renderer.
-func buildSampleFields(from note: NoteRecord) -> [String] {
-    note.flds
-        .split(separator: "\u{1f}", omittingEmptySubsequences: false)
-        .map(String.init)
-}
-
 /// Empty-fields placeholder for previewing an unsaved template before any
 /// real note exists.
 func makeEmptySampleFields(fieldCount: Int) -> [String] {

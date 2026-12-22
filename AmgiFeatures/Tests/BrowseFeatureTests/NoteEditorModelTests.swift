@@ -27,7 +27,7 @@ struct NoteEditorModelTests {
         } operation: {
             NoteEditorModel(note: NoteRecord(
                 id: NoteID(1), guid: "g", mid: NotetypeID(1), mod: 0, tags: " heart ",
-                flds: "\(Self.front)\u{1f}back", sfld: "", csum: 0
+                fields: ["\(Self.front)", "back"]
             ))
         }
         await model.loadNote()

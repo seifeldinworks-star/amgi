@@ -117,7 +117,7 @@ struct LongCardTests {
 
     @Test func editorCanChangeTheLastLine() async throws {
         let model = NoteEditorModel(note: NoteRecord(
-            id: NoteID(1), guid: "g", mid: NotetypeID(1), mod: 0, flds: "", sfld: "", csum: 0
+            id: NoteID(1), guid: "g", mid: NotetypeID(1), mod: 0, fields: []
         ))
         model.fieldNames = ["Front", "Back"]
         model.fieldValues = [String(repeating: "A long line in a note<br>", count: 100) + "Last line", ""]

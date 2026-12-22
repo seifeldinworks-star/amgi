@@ -12,7 +12,6 @@ import AnkiKit
 @testable import AnkiBackend
 
 @Suite struct ImportExportLiveTests {
-    private static let separator = "\u{1f}"
 
     @discardableResult
     private func addBasicNote(
@@ -93,10 +92,10 @@ import AnkiKit
                 Thread.sleep(forTimeInterval: 1.1)
 
                 var edited = try source.invoke(.getNote(id: noteID))
-                edited.flds = "alpha\(Self.separator)one edited"
+                edited.fields = ["alpha", "one edited"]
                 try source.invoke(.updateNote(edited))
                 #expect(
-                    try source.invoke(.getNote(id: noteID)).flds == "alpha\(Self.separator)one edited",
+                    try source.invoke(.getNote(id: noteID)).fields == ["alpha", "one edited"],
                     "precondition: the source note really changed"
                 )
 
@@ -110,7 +109,7 @@ import AnkiKit
                 let merged = try target.invoke(
                     .getNote(id: try #require(try target.invoke(.searchNoteIds(query: "alpha")).first))
                 )
-                #expect(merged.flds == "alpha\(Self.separator)one edited")
+                #expect(merged.fields == ["alpha", "one edited"])
                 #expect(try target.invoke(.searchNoteIds(query: "deck:*")).count == 2)
             }
         }

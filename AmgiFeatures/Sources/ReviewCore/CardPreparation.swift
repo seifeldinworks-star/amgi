@@ -17,31 +17,92 @@ public import AnkiKit
 import AnkiServices
 import Dependencies
 import Foundation
-// MARK: - Off-main card preparation
-//
-// These run inside `Task.detached`, so they are file-scope `nonisolated`
-// functions that take the Sendable service facades explicitly rather than
-// reaching through `self`. They produce a `Sendable PreparedCard` that
-// `advanceToNextCard` assigns to `@Observable` state on the main actor.
 
-/// Immutable, off-actor render result for one queued card.
+/// One card, ready to be shown.
 struct PreparedCard: Sendable {
-    let note: NoteRecord?
-    let renderedFrontHTML: String
-    let renderedBackHTML: String
-    let cardCSS: String
-    let typedAnswerState: TypedAnswerState?
-    let frontHTML: String
-    let resolvedMode: ResolvedRenderMode
-    let resolvedByAuto: Bool
-    let templateName: String?
+    var note: NoteRecord?
+    var renderedFrontHTML = ""
+    var renderedBackHTML = ""
+    var cardCSS = ""
+    var typedAnswerState: TypedAnswerState?
+    var frontHTML = ""
+    var resolvedMode = ResolvedRenderMode.html
+    var resolvedByAuto = false
+    var templateName: String?
     /// The back template shows the front through `{{FrontSide}}`, so the
     /// front's sounds are on the answer without being part of the answer.
-    let answerRepeatsFront: Bool
-    let deckOptions: DeckConfig.Config
-    /// Freshly fetched notetype for the session cache; nil on cache hit
-    /// or fetch failure.
-    let notetype: Notetype?
+    var answerRepeatsFront = true
+    var deckOptions = DeckConfig.Config()
+}
+
+/// Makes the cards of one session ready to be shown: a queued card goes in, a
+/// `PreparedCard` comes out. Remembers what cards share, and prepares the next
+/// card while the user reads. The engine work runs off the main thread.
+@MainActor
+final class CardPreparation {
+    @Dependency(\.notesService) private var notes
+    @Dependency(\.cardRenderingService) private var rendering
+    @Dependency(\.notetypesClient) private var notetypes
+    @Dependency(\.decksService) private var decks
+
+    private var knownNotetypes: [NotetypeID: Notetype] = [:]
+    private var knownDeckOptions: [DeckID: DeckConfig.Config] = [:]
+    private var next: (id: CardID, card: Task<PreparedCard, Never>)?
+
+    func card(for queued: QueuedReviewCard) async -> PreparedCard {
+        let prefetched = next
+        next = nil
+        if let prefetched {
+            if prefetched.id == queued.card.id { return await prefetched.card.value }
+            prefetched.card.cancel()
+        }
+        return remember(await prepare(queued), of: queued)
+    }
+
+    /// The same card after its note or template was edited.
+    func card(for queued: QueuedReviewCard, editedFrom old: PreparedCard) async -> PreparedCard {
+        dropPrefetched()
+        if let notetype = old.note?.mid { knownNotetypes[notetype] = nil }
+        return remember(await prepare(queued), of: queued)
+    }
+
+    /// Prepares the card that probably comes next. The queue is read again
+    /// after every answer, so another card can come first; that only costs
+    /// the work this would have saved.
+    func prefetch(_ queued: QueuedReviewCard?) {
+        dropPrefetched()
+        guard let queued else { return }
+        next = (queued.card.id, Task { remember(await prepare(queued), of: queued) })
+    }
+
+    func dropPrefetched() {
+        next?.card.cancel()
+        next = nil
+    }
+
+    /// The answer side with what the user typed compared to the right answer,
+    /// or nil when the card asks for no typing.
+    func answerHTML(of card: PreparedCard, typed: String) async -> String? {
+        guard let state = card.typedAnswerState else { return nil }
+        return await typedAnswerBackHTML(
+            state: state, typedAnswer: typed, renderedBackHTML: card.renderedBackHTML, cardRendering: rendering
+        )
+    }
+
+    private func prepare(_ queued: QueuedReviewCard) async -> (card: PreparedCard, notetype: Notetype?) {
+        await prepareCard(
+            for: queued, notes: notes, cardRendering: rendering, notetypesClient: notetypes, decks: decks,
+            knownNotetypes: knownNotetypes, knownDeckOptions: knownDeckOptions[queued.card.homeDeckID]
+        )
+    }
+
+    private func remember(_ prepared: (card: PreparedCard, notetype: Notetype?), of queued: QueuedReviewCard) -> PreparedCard {
+        // A dropped card may have been read before an edit.
+        guard !Task.isCancelled else { return prepared.card }
+        if let notetype = prepared.notetype { knownNotetypes[notetype.id] = notetype }
+        knownDeckOptions[queued.card.homeDeckID] = prepared.card.deckOptions
+        return prepared.card
+    }
 }
 
 /// Applies the R11 resolution order — template override → global preference
@@ -80,86 +141,76 @@ public func currentRenderEnginePreferences(mid: NotetypeID?, ord: Int) -> (globa
     return (global, override)
 }
 
-struct TypedAnswerPlaceholder {
-    let rawToken: String
-    let fieldName: String
-    let combining: Bool
-    let clozeOrdinal: UInt32?
-}
-
-func prepareCard(
+@concurrent
+private func prepareCard(
     for queued: QueuedReviewCard,
     notes: NotesService,
-    notetypes: NotetypesService,
     cardRendering: CardRenderingService,
     notetypesClient: NotetypesClient,
-    notetypeCache: [NotetypeID: Notetype],
     decks: DecksService,
-    deckOptionsCache: [DeckID: DeckConfig.Config]
-) async -> PreparedCard {
-    let note: NoteRecord?
+    knownNotetypes: [NotetypeID: Notetype],
+    knownDeckOptions: DeckConfig.Config?
+) async -> (card: PreparedCard, notetype: Notetype?) {
+    var card = PreparedCard()
     do {
-        note = try notes.getNote(queued.card.nid)
+        card.note = try notes.getNote(queued.card.nid)
     } catch {
         Log.review.error("getNote failed: \(error)")
-        note = nil
     }
 
-    // Template name comes from the full notetype (cached per session);
-    // fetch failure only costs the chip-row label.
-    var fetchedNotetype: Notetype?
-    var templateName: String?
-    var answerRepeatsFront = true
-    if let mid = note?.mid {
-        let notetype: Notetype?
-        if let cached = notetypeCache[mid] {
-            notetype = cached
+    // Without its note type a card has no name for its template and asks for
+    // no typing. It can still be studied.
+    var notetype: Notetype?
+    let ord = Int(queued.card.ord)
+    if let mid = card.note?.mid {
+        if let known = knownNotetypes[mid] {
+            notetype = known
         } else {
-            fetchedNotetype = try? await notetypesClient.get(mid)
-            notetype = fetchedNotetype
+            do { notetype = try await notetypesClient.get(mid) }
+            catch { Log.review.error("Reading the note type failed: \(error)") }
         }
-        let ord = Int(queued.card.ord)
         if let notetype {
             let ownTemplate = notetype.templates.indices.contains(ord) ? notetype.templates[ord] : nil
-            templateName = ownTemplate?.name
+            card.templateName = ownTemplate?.name
             // A cloze notetype has one template for every card number.
             if let template = ownTemplate ?? notetype.templates.first {
-                answerRepeatsFront = template.config.aFormat.contains(/\{\{\s*FrontSide\s*\}\}/)
+                card.answerRepeatsFront = template.config.aFormat.contains(/\{\{\s*FrontSide\s*\}\}/)
             }
         }
     }
 
-    let deckOptions: DeckConfig.Config
-    if let cached = deckOptionsCache[queued.card.homeDeckID] {
-        deckOptions = cached
+    if let knownDeckOptions {
+        card.deckOptions = knownDeckOptions
     } else {
         do {
-            deckOptions = try decks.getDeckConfig(queued.card.homeDeckID).config
+            card.deckOptions = try decks.getDeckConfig(queued.card.homeDeckID).config
         } catch {
             // The card is still worth studying without its preset.
             Log.review.error("getDeckConfig failed: \(error)")
-            deckOptions = DeckConfig.Config()
         }
     }
 
     do {
         let rendered = try cardRendering.renderCard(queued.card.id)
-        let typedState = resolveTypedAnswerState(
-            for: queued,
-            frontHTML: rendered.frontHTML,
-            notes: notes,
-            notetypes: notetypes,
-            cardRendering: cardRendering
-        )
-        let prefs = currentRenderEnginePreferences(mid: note?.mid, ord: Int(queued.card.ord))
-        let resolution = resolveRenderMode(
+        card.renderedFrontHTML = rendered.frontHTML
+        card.renderedBackHTML = rendered.backHTML
+        card.cardCSS = rendered.cardCSS
+        card.frontHTML = strippingTypedAnswerPlaceholders(from: rendered.frontHTML)
+        if let note = card.note, let notetype {
+            card.typedAnswerState = typedAnswerState(
+                frontHTML: rendered.frontHTML, note: note, notetype: notetype,
+                cardOrdinal: UInt32(max(0, queued.card.ord)), cardRendering: cardRendering
+            )
+        }
+        let prefs = currentRenderEnginePreferences(mid: card.note?.mid, ord: ord)
+        (card.resolvedMode, card.resolvedByAuto) = resolveRenderMode(
             renderedFront: rendered.frontHTML,
             renderedBack: rendered.backHTML,
             css: rendered.cardCSS,
             override: prefs.override,
             global: prefs.global
         )
-        if case .html = resolution.mode {
+        if case .html = card.resolvedMode {
             let issue = CardComplexity.complexityIssue(
                 renderedFront: rendered.frontHTML,
                 renderedBack: rendered.backHTML,
@@ -167,63 +218,11 @@ func prepareCard(
             ) ?? "engine preference (global: \(prefs.global.rawValue), override: \(prefs.override?.rawValue ?? "none"))"
             Log.review.debug("card \(queued.card.id.rawValue) → HTML: \(issue)")
         }
-        return PreparedCard(
-            note: note,
-            renderedFrontHTML: rendered.frontHTML,
-            renderedBackHTML: rendered.backHTML,
-            cardCSS: rendered.cardCSS,
-            typedAnswerState: typedState,
-            frontHTML: strippingTypedAnswerPlaceholders(from: rendered.frontHTML),
-            resolvedMode: resolution.mode,
-            resolvedByAuto: resolution.byAuto,
-            templateName: templateName,
-            answerRepeatsFront: answerRepeatsFront,
-            deckOptions: deckOptions,
-            notetype: fetchedNotetype
-        )
     } catch {
         Log.review.error("Render failed for card \(queued.card.id.rawValue): \(error)")
-        return PreparedCard(
-            note: note,
-            renderedFrontHTML: "<p>Error rendering card</p>",
-            renderedBackHTML: "<p>Error rendering card</p>",
-            cardCSS: "",
-            typedAnswerState: nil,
-            frontHTML: "<p>Error rendering card</p>",
-            resolvedMode: .html,
-            resolvedByAuto: false,
-            templateName: templateName,
-            answerRepeatsFront: answerRepeatsFront,
-            deckOptions: deckOptions,
-            notetype: fetchedNotetype
-        )
+        card.renderedFrontHTML = "<p>Error rendering card</p>"
+        card.renderedBackHTML = card.renderedFrontHTML
+        card.frontHTML = card.renderedFrontHTML
     }
-}
-
-// MARK: - Typed-answer diff (off-actor)
-
-/// Substitutes the `[[type:…]]` placeholder in a rendered back side with the
-/// engine's answer diff. Nonisolated so the `compareAnswer` FFI call can run
-/// off the main actor — it used to run inline in `revealAnswer()`, blocking
-/// the main thread at the moment of the tap.
-func typedAnswerBackHTML(
-    state: TypedAnswerState,
-    typedAnswer: String,
-    renderedBackHTML: String,
-    cardRendering: CardRenderingService
-) -> String {
-    guard renderedBackHTML.contains(state.placeholder) else {
-        return renderedBackHTML
-    }
-    if state.expected.isEmpty {
-        return renderedBackHTML.replacingOccurrences(of: state.placeholder, with: "")
-    }
-    do {
-        let diff = try cardRendering.compareAnswer(state.expected, typedAnswer, state.combining)
-        let wrapped = "<div style=\"font-family: '\(state.fontName)'; font-size: \(state.fontSize)px\">\(diff)</div>"
-        return renderedBackHTML.replacingOccurrences(of: state.placeholder, with: wrapped)
-    } catch {
-        Log.review.error("compareAnswer failed: \(error)")
-        return renderedBackHTML.replacingOccurrences(of: state.placeholder, with: "")
-    }
+    return (card, notetype)
 }

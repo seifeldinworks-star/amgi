@@ -19,63 +19,72 @@ import Dependencies
 import Foundation
 // MARK: - Typed-answer state resolution
 
-func resolveTypedAnswerState(
-    for queued: QueuedReviewCard,
+/// What the card asks the user to type, or nil when it asks for nothing.
+func typedAnswerState(
     frontHTML: String,
-    notes: NotesService,
-    notetypes: NotetypesService,
+    note: NoteRecord,
+    notetype: Notetype,
+    cardOrdinal: UInt32,
     cardRendering: CardRenderingService
 ) -> TypedAnswerState? {
-    guard let placeholder = firstTypedAnswerPlaceholder(
-        in: frontHTML,
-        cardOrdinal: UInt32(max(0, queued.card.ord))
-    ) else {
-        return nil
-    }
-
-    do {
-        let noteRecord = try notes.getNote(queued.card.nid)
-
-        // Fetch per-field font/size config via service (keeps backend access inside AnkiServices).
-        let fields = try notetypes.getNotetypeFields(noteRecord.mid)
-
-        guard let field = fields.first(where: { $0.name == placeholder.fieldName }) else {
-            // Field name not found — typed answer with empty expected
-            return TypedAnswerState(
-                placeholder: placeholder.rawToken,
-                expected: "",
-                combining: placeholder.combining,
-                fontName: "-apple-system",
-                fontSize: 18
-            )
-        }
-
-        let fieldValues = noteRecord.flds.components(separatedBy: "\u{1f}")
-        guard fieldValues.indices.contains(field.ordinal) else {
-            return nil
-        }
-
-        var expected = fieldValues[field.ordinal]
-
-        // Cloze typed-answer: extract the specific cloze ordinal's text
+    guard let placeholder = firstTypedAnswerPlaceholder(in: frontHTML, cardOrdinal: cardOrdinal) else { return nil }
+    let index = notetype.fields.firstIndex { $0.name == placeholder.fieldName }
+    var expected = ""
+    if let index {
+        guard note.fields.indices.contains(index) else { return nil }
+        expected = note.fields[index]
         if let clozeOrdinal = placeholder.clozeOrdinal {
-            expected = try cardRendering.extractClozeForTyping(expected, clozeOrdinal)
+            do {
+                expected = try cardRendering.extractClozeForTyping(expected, clozeOrdinal)
+            } catch {
+                Log.review.error("Reading the typed cloze failed: \(error)")
+                return nil
+            }
         }
+    }
+    let config = index.map { notetype.fields[$0].config } ?? Notetype.Field.Config()
+    return TypedAnswerState(
+        placeholder: placeholder.rawToken,
+        expected: expected,
+        combining: placeholder.combining,
+        fontName: config.fontName.isEmpty ? "-apple-system" : config.fontName,
+        fontSize: config.fontSize == 0 ? 18 : config.fontSize
+    )
+}
 
-        return TypedAnswerState(
-            placeholder: placeholder.rawToken,
-            expected: expected,
-            combining: placeholder.combining,
-            fontName: field.fontName,
-            fontSize: field.fontSize
-        )
+/// Substitutes the `[[type:…]]` placeholder in a rendered back side with the
+/// engine's answer diff. Off the main thread, which has the answer to show.
+@concurrent
+func typedAnswerBackHTML(
+    state: TypedAnswerState,
+    typedAnswer: String,
+    renderedBackHTML: String,
+    cardRendering: CardRenderingService
+) async -> String {
+    guard renderedBackHTML.contains(state.placeholder) else {
+        return renderedBackHTML
+    }
+    if state.expected.isEmpty {
+        return renderedBackHTML.replacingOccurrences(of: state.placeholder, with: "")
+    }
+    do {
+        let diff = try cardRendering.compareAnswer(state.expected, typedAnswer, state.combining)
+        let wrapped = "<div style=\"font-family: '\(state.fontName)'; font-size: \(state.fontSize)px\">\(diff)</div>"
+        return renderedBackHTML.replacingOccurrences(of: state.placeholder, with: wrapped)
     } catch {
-        Log.review.error("Typed answer resolution failed for card \(queued.card.id.rawValue): \(error)")
-        return nil
+        Log.review.error("compareAnswer failed: \(error)")
+        return renderedBackHTML.replacingOccurrences(of: state.placeholder, with: "")
     }
 }
 
 // MARK: - Placeholder parsing
+
+private struct TypedAnswerPlaceholder {
+    let rawToken: String
+    let fieldName: String
+    let combining: Bool
+    let clozeOrdinal: UInt32?
+}
 
 private func firstTypedAnswerPlaceholder(in html: String, cardOrdinal: UInt32) -> TypedAnswerPlaceholder? {
     guard let regex = try? NSRegularExpression(pattern: #"\[\[type:(.+?)\]\]"#) else {

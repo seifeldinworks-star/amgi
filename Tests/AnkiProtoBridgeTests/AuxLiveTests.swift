@@ -15,7 +15,6 @@ import AnkiProto
 @testable import AnkiBackend
 
 @Suite struct AuxLiveTests {
-    private static let separator = "\u{1f}"
 
     @discardableResult
     private func addNote(
@@ -81,12 +80,12 @@ import AnkiProto
         try withScratchCollection("aux-blank") { backend, _ in
             let id = try addNote(backend, front: "placeholder", back: "one")
             var note = try backend.invoke(.getNote(id: id))
-            note.flds = "\(Self.separator)one"
+            note.fields = ["", "one"]
             try backend.invoke(.updateNote(note))
 
             let other = try addNote(backend, front: "placeholder2", back: "two")
             var second = try backend.invoke(.getNote(id: other))
-            second.flds = "\(Self.separator)two"
+            second.fields = ["", "two"]
             try backend.invoke(.updateNote(second))
 
             #expect(try backend.invoke(.findDuplicates).isEmpty)
