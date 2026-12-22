@@ -40,8 +40,8 @@ import Testing
     }
 
     @Test func imgBecomesImageBlock() {
-        let content = NativeCardContent.parse(html: "<img src=\"cat.jpg\">")
-        #expect(content.blocks == [.image(filename: "cat.jpg")])
+        let content = NativeCardContent.parse(html: "<img src=\"cat.jpg\"><img src=\"cat &amp; dog.jpg\">")
+        #expect(content.blocks == [.image(filename: "cat.jpg"), .image(filename: "cat & dog.jpg")])
     }
 
     @Test func soundMarkerExtractedNotRendered() {

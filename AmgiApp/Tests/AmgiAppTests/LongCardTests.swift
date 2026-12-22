@@ -1,3 +1,4 @@
+import AmgiCardWeb
 import AnkiClients
 import AnkiKit
 import Dependencies
@@ -72,6 +73,45 @@ struct LongCardTests {
                 """, arguments: [:], in: nil, contentWorld: .page)
             let checks = try #require(result as? [String: Bool])
             for (name, passed) in checks { #expect(passed, "\(name)") }
+        }
+    }
+
+    @Test func nativeCardShowsItsPicture() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 300)).image {
+            UIColor.red.setFill()
+            $0.fill(CGRect(x: 0, y: 0, width: 300, height: 300))
+        }
+        try #require(picture.pngData()).write(to: folder.appendingPathComponent("a & b.png"))
+        let host = UIHostingController(rootView: NativeCardView(
+            content: .parse(html: #"<img src="a &amp; b.png">"#), isAnswerSide: false, mediaFolder: folder
+        ))
+        let window = try show(host)
+        defer { window.isHidden = true }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while !containsRed(window) {
+            try #require(ContinuousClock.now < deadline, "The picture never appeared")
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private func containsRed(_ window: UIWindow) -> Bool {
+        var pixels = [UInt8](repeating: 0, count: 40 * 80 * 4)
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        guard let source = image.cgImage else { return false }
+        pixels.withUnsafeMutableBytes { bytes in
+            let context = unsafe CGContext(
+                data: bytes.baseAddress, width: 40, height: 80, bitsPerComponent: 8, bytesPerRow: 160,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+            context?.draw(source, in: CGRect(x: 0, y: 0, width: 40, height: 80))
+        }
+        return stride(from: 0, to: pixels.count, by: 4).contains {
+            pixels[$0] > 200 && pixels[$0 + 1] < 90 && pixels[$0 + 2] < 90
         }
     }
 
