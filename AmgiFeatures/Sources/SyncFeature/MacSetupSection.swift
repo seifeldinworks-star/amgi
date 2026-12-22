@@ -22,7 +22,7 @@ struct MacSetupSection: View {
             }
             if macs.isEmpty {
                 if isBlocked {
-                    Text("Anki Premium can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Anki Premium in the Settings app.", bundle: .module)
+                    Text("Amgi can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Amgi in the Settings app.", bundle: .module)
                         .amgiStatusText(.warning, font: .caption)
                 } else {
                     HStack {

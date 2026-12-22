@@ -119,7 +119,7 @@
         }
       }
     },
-    "Anki Premium" : {
+    "Amgi" : {
       "shouldTranslate" : false
     },
     "cards due" : {
@@ -150,30 +150,30 @@
         }
       }
     },
-    "Choose a vocabulary deck in Anki Premium." : {
+    "Choose a vocabulary deck in Amgi." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium で単語デッキを選んでください。"
+            "value" : "Amgi で単語デッキを選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium에서 단어 덱을 고르세요."
+            "value" : "Amgi에서 단어 덱을 고르세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Anki Premium 中选择一个词汇牌组。"
+            "value" : "在 Amgi 中选择一个词汇牌组。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Anki Premium 中選擇一個詞彙牌組。"
+            "value" : "在 Amgi 中選擇一個詞彙牌組。"
           }
         }
       }
@@ -346,86 +346,86 @@
         }
       }
     },
-    "Open Anki Premium to choose your words." : {
+    "Open Amgi to choose your words." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium を開いて単語を選んでください。"
+            "value" : "Amgi を開いて単語を選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium을 열어 단어를 고르세요."
+            "value" : "Amgi를 열어 단어를 고르세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Anki Premium 选择你的单词。"
+            "value" : "打开 Amgi 选择你的单词。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Anki Premium 選擇你的單詞。"
+            "value" : "開啟 Amgi 選擇你的單詞。"
           }
         }
       }
     },
-    "Open Anki Premium to refresh." : {
+    "Open Amgi to refresh." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium を開いて更新してください。"
+            "value" : "Amgi を開いて更新してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium을 열어 새로 고치세요."
+            "value" : "Amgi를 열어 새로 고치세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Anki Premium 以刷新。"
+            "value" : "打开 Amgi 以刷新。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Anki Premium 以重新整理。"
+            "value" : "開啟 Amgi 以重新整理。"
           }
         }
       }
     },
-    "Open Anki Premium to refresh your words." : {
+    "Open Amgi to refresh your words." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium を開いて単語を更新してください。"
+            "value" : "Amgi を開いて単語を更新してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium을 열어 단어를 새로 고치세요."
+            "value" : "Amgi를 열어 단어를 새로 고치세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Anki Premium 刷新你的单词。"
+            "value" : "打开 Amgi 刷新你的单词。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Anki Premium 重新整理你的單詞。"
+            "value" : "開啟 Amgi 重新整理你的單詞。"
           }
         }
       }

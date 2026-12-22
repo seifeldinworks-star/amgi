@@ -29,58 +29,58 @@
         }
       }
     },
-    "Anki Premium" : {
+    "Amgi" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium"
+            "value" : "Amgi"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium"
+            "value" : "Amgi"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium"
+            "value" : "Amgi"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium"
+            "value" : "Amgi"
           }
         }
       }
     },
-    "Anki Premium shows each card exactly when you're about to forget. The longer you remember, the rarer it returns." : {
+    "Amgi shows each card exactly when you're about to forget. The longer you remember, the rarer it returns." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium は、忘れかけたちょうどそのときにカードを表示します。長く覚えているほど、出題の間隔は空いていきます。"
+            "value" : "Amgi は、忘れかけたちょうどそのときにカードを表示します。長く覚えているほど、出題の間隔は空いていきます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium은 잊어버리기 직전에 카드를 정확히 보여줍니다. 오래 기억할수록 덜 자주 나옵니다."
+            "value" : "Amgi는 잊어버리기 직전에 카드를 정확히 보여줍니다. 오래 기억할수록 덜 자주 나옵니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium 会在你快要忘记时准确地展示每张卡片。记得越久，它出现得越少。"
+            "value" : "Amgi 会在你快要忘记时准确地展示每张卡片。记得越久，它出现得越少。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium 會在你快要忘記時準確地展示每張卡片。記得越久，它出現得越少。"
+            "value" : "Amgi 會在你快要忘記時準確地展示每張卡片。記得越久，它出現得越少。"
           }
         }
       }
@@ -2577,30 +2577,30 @@
         }
       }
     },
-    "Anki Premium can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Anki Premium in the Settings app." : {
+    "Amgi can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Amgi in the Settings app." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac を探せません。Wi-Fi をオンにし、「設定」アプリで Anki Premium のローカルネットワークを許可してください。"
+            "value" : "Mac を探せません。Wi-Fi をオンにし、「設定」アプリで Amgi のローカルネットワークを許可してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac을 찾을 수 없습니다. Wi-Fi를 켜고 설정 앱에서 Anki Premium의 로컬 네트워크를 허용하세요."
+            "value" : "Mac을 찾을 수 없습니다. Wi-Fi를 켜고 설정 앱에서 Amgi의 로컬 네트워크를 허용하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium 无法查找你的 Mac。请打开 Wi-Fi，并在“设置”App 中允许 Anki Premium 使用本地网络。"
+            "value" : "Amgi 无法查找你的 Mac。请打开 Wi-Fi，并在“设置”App 中允许 Amgi 使用本地网络。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki Premium 無法尋找你的 Mac。請開啟 Wi-Fi，並在「設定」App 中允許 Anki Premium 使用本機網路。"
+            "value" : "Amgi 無法尋找你的 Mac。請開啟 Wi-Fi，並在「設定」App 中允許 Amgi 使用本機網路。"
           }
         }
       }
