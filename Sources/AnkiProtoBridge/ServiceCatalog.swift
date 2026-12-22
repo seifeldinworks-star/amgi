@@ -35,6 +35,7 @@ enum AuxMethod {
     static let mergeReviews: UInt32 = 1
     static let deckFileProgress: UInt32 = 2
     static let studyData: UInt32 = 3
+    static let memoryTrial: UInt32 = 4
 }
 
 enum CollectionOpsMethod {

@@ -46,6 +46,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Dashboard** — all-time and windowed summaries (reviewed, time, young, mature, new, relearn), future-due forecast with backlog toggle, stacked review history, and card count breakdown.
 - **What to improve** — the weakest medical systems and topics, learned cards that are fading, cards you keep forgetting, missed questions, and high-yield topics never seen. Each opens its numbers, its notes, and a study session of the cards that help most.
 - **Medical systems and question banks** — retention, recall and coverage for each system, for all of medicine or one exam, and how ready the cards make you for UWorld, AMBOSS and NBME questions. Read from AnKing tags, deck names, and the preset tags you give your own notes. A card counts in every system it serves.
+- **Weak system test** — checks on your past reviews whether FSRS would predict your memory better if every answer also taught the topic and the body system of its card. What counts as passing is shown before the result. It changes no card and no date.
 - **Review heatmap** — full-year contribution-style heatmap that auto-scrolls to today, with a streak counter.
 - **Streak card** — current streak against the same point last month, at the top of the dashboard.
 - **VoiceOver** — every chart is readable as an audio summary, not an unlabelled image.

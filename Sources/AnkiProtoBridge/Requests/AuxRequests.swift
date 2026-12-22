@@ -139,3 +139,65 @@ extension Request where Response == StudyData {
         )
     }
 }
+
+// MARK: - memoryTrial
+
+private struct MemoryTrialRequest: Encodable {
+    /// For each card: its id, its system and its topic.
+    let cards: [[Int64]]
+}
+
+/// `response` in `memory_trial.rs` has the order of the lists.
+private struct MemoryTrialResponse: Decodable {
+    let predictions: Int
+    let days: Int
+    let gain: [Double]
+    let gainFromGroups: [Double]
+    let weakest: MemoryTrial.Weakest
+    let checks: [Bool]
+    let verdict: MemoryTrial.Verdict
+    let systems: [MemoryTrial.Standing?]
+    let topics: [MemoryTrial.Standing?]
+
+    enum CodingKeys: String, CodingKey {
+        case predictions, days, gain, weakest, checks, verdict, systems, topics
+        case gainFromGroups = "gain_from_groups"
+    }
+}
+
+extension MemoryTrial {
+    fileprivate init(_ response: MemoryTrialResponse) {
+        self.init(
+            predictions: response.predictions, days: response.days,
+            gain: Gain(response.gain), gainFromGroups: Gain(response.gainFromGroups), weakest: response.weakest,
+            checks: Checks(
+                isEnough: response.checks[0], isBetter: response.checks[1],
+                isSteady: response.checks[2], isFromGroups: response.checks[3]
+            ),
+            verdict: response.verdict, systems: response.systems, topics: response.topics
+        )
+    }
+}
+
+extension MemoryTrial.Gain {
+    fileprivate init(_ numbers: [Double]) {
+        self.init(share: numbers[0], low: numbers[1], high: numbers[2])
+    }
+}
+
+extension Request where Response == MemoryTrial {
+    /// Tests on the past answers of these cards whether systems and topics
+    /// would help FSRS. Only reads.
+    public static func memoryTrial(of cards: [MemoryTrial.Card]) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.memoryTrial,
+            encode: {
+                try JSONEncoder().encode(MemoryTrialRequest(cards: cards.map {
+                    [$0.id.rawValue, Int64($0.system), Int64($0.topic)]
+                }))
+            },
+            decode: { MemoryTrial(try JSONDecoder().decode(MemoryTrialResponse.self, from: $0)) }
+        )
+    }
+}

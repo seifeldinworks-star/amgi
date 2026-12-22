@@ -143,6 +143,7 @@ private struct ImprovePage: View {
                 }
             }
         }
+        MemoryTrialLink(digest: report.digest)
         Explanation()
     }
 
