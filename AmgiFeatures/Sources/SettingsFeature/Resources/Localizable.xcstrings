@@ -7024,6 +7024,146 @@
           }
         }
       }
+    },
+    "Notifications are off for Amgi. Turn them on in the Settings app to be reminded." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amgi の通知がオフです。リマインダーを受け取るには、設定アプリでオンにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amgi 알림이 꺼져 있습니다. 알림을 받으려면 설정 앱에서 켜세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amgi 的通知已关闭。要接收提醒，请在“设置”App 中打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amgi 的通知已關閉。要接收提醒，請在「設定」App 中開啟。"
+          }
+        }
+      }
+    },
+    "A freeze keeps your streak when you miss one day in a week. The reminder stays quiet once your daily goal is reached." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フリーズは、週に 1 日休んでも連続記録を守ります。1 日の目標を達成すると、リマインダーは届きません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리즈는 일주일에 하루를 놓쳐도 연속 기록을 지켜 줍니다. 하루 목표를 달성하면 알림이 오지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周漏掉一天时，冻结会保住你的连续记录。达到每日目标后不再提醒。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每週漏掉一天時，凍結會保住你的連續記錄。達到每日目標後不再提醒。"
+          }
+        }
+      }
+    },
+    "Weekly streak freeze" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "週 1 回のフリーズ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주간 연속 기록 프리즈"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周连续记录冻结"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每週連續記錄凍結"
+          }
+        }
+      }
+    },
+    "Study reminder" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習リマインダー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습 알림"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学习提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學習提醒"
+          }
+        }
+      }
+    },
+    "Remind me at" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知する時刻"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 시간"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒時間"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

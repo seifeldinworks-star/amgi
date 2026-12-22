@@ -18,6 +18,8 @@ public struct DeckDetailViewData: Equatable, Sendable {
     public let isActionInFlight: Bool
     /// Which of the theme's deck colours this deck wears.
     public let colorIndex: Int
+    /// How long the due cards should take; nil while nobody knows.
+    public let minutes: Int?
 
     public init(
         title: String,
@@ -28,7 +30,8 @@ public struct DeckDetailViewData: Equatable, Sendable {
         subdecks: [DeckSubdeckRowData],
         insights: InsightsCardData,
         isActionInFlight: Bool,
-        colorIndex: Int = 0
+        colorIndex: Int = 0,
+        minutes: Int? = nil
     ) {
         self.title = title
         self.subtitle = subtitle
@@ -39,6 +42,7 @@ public struct DeckDetailViewData: Equatable, Sendable {
         self.insights = insights
         self.isActionInFlight = isActionInFlight
         self.colorIndex = colorIndex
+        self.minutes = minutes
     }
 }
 

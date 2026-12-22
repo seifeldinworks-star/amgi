@@ -25,6 +25,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
         case studyNow
         case rebuild
         case emptyDeck
+        case customStudy
         case subdeckSelected(DeckSubdeckRowData)
     }
 
@@ -110,6 +111,9 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .redacted(reason: data == nil ? .placeholder : [])
+                if let minutes = data?.minutes, minutes > 0 {
+                    StudyTimeLabel(minutes: minutes)
+                }
                 StudyButton(title: L("Study Now"), isDisabled: data?.isEmpty ?? true) { onAction(.studyNow) }
             }
         }
@@ -137,6 +141,27 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                     onEmpty: { onAction(.emptyDeck) }
                 )
             }
+        } else if case .loaded(let data) = state, !data.isEmpty {
+            Button { onAction(.customStudy) } label: {
+                AmgiCard(cornerRadius: AmgiRadius.inset) {
+                    HStack(spacing: AmgiSpacing.md) {
+                        AmgiIconView(.bolt, size: 36)
+                        VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                            Text("Custom Study", bundle: .module)
+                                .amgiFont(.bodyEmphasis).foregroundStyle(palette.textPrimary)
+                            Text("Forgotten cards, leeches, a tag, ahead or cram", bundle: .module)
+                                .amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .amgiFont(.captionBold)
+                            .foregroundStyle(palette.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .buttonStyle(.pressScale)
         }
     }
 

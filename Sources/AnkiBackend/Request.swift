@@ -24,7 +24,7 @@ public struct Request<Response: Sendable>: Sendable {
     package let decode: @Sendable (Data) throws -> Response
     /// Whether deck counts or statistics, also those by tag, can differ once
     /// this has run. The backend then reports it through `onCardsChanged`.
-    package let changesCards: Bool
+    package var changesCards: Bool
     package var bypassesLock = false
 
     package init(

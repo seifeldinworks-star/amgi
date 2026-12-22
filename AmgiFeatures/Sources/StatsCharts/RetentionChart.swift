@@ -7,15 +7,19 @@
 
 public import SwiftUI
 import Theme
+import UI
 public import AnkiKit
 
 public struct RetentionChart: View {
     let trueRetention: TrueRetentionStats
     let period: StatsPeriod
+    let target: Double?
 
     /// - Parameter period: The answers the numbers were counted from. Rows
     ///   reaching further back are left out, they would miss answers.
-    public init(trueRetention: TrueRetentionStats, period: StatsPeriod) {
+    /// - Parameter target: the share the scheduler aims for, where it is known.
+    public init(trueRetention: TrueRetentionStats, period: StatsPeriod, target: Double? = nil) {
+        self.target = target
         self.trueRetention = trueRetention
         self.period = period
     }
@@ -50,19 +54,14 @@ public struct RetentionChart: View {
     }
 
     public var body: some View {
-        ChartCard(title: L("True Retention")) {
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-                GridRow {
-                    Text("Period", bundle: .module).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
-                    Text("Young", bundle: .module).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
-                    Text("Mature", bundle: .module).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
-                }
-                Divider()
+        ChartCard(title: L("True Retention"), icon: .shield, subtitle: L("How often you remembered a card that came back after a day or more.")) {
+            Grid(alignment: .leading, horizontalSpacing: AmgiSpacing.sm, verticalSpacing: AmgiSpacing.md) {
                 ForEach(rows) { row in
                     GridRow {
                         Text(row.label).amgiFont(.caption)
-                        retentionBadge(row.youngRate)
-                        retentionBadge(row.matureRate)
+                        RetentionTrack(young: row.youngRate, mature: row.matureRate, target: target)
+                        number(row.youngRate, palette.positive)
+                        number(row.matureRate, palette.cardStateMature)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(row.label)
@@ -71,7 +70,55 @@ public struct RetentionChart: View {
                     )
                 }
             }
+            .padding(.vertical, AmgiSpacing.xs)
+            ChartLegend(items: [
+                (palette.fill(.positive), L("Young"), nil), (palette.fill(.mature), L("Mature"), nil),
+            ] + (target.map { [(palette.textPrimary, L("Your target"), ChartSpeech.percent($0 * 100))] } ?? []))
         }
+    }
+
+    private func number(_ rate: Double?, _ color: Color) -> some View {
+        Text(rate.map { ChartSpeech.percent($0 * 100) } ?? "---")
+            .amgiFont(.captionBold, .monospacedDigits)
+            .foregroundStyle(rate == nil ? palette.textSecondary : color)
+    }
+
+    private func retentionSpeech(_ rate: Double?) -> String {
+        rate.map { ChartSpeech.percent($0 * 100) } ?? L("no data")
+    }
+}
+
+/// Two dots on a line from half to everything remembered.
+private struct RetentionTrack: View {
+    let young: Double?
+    let mature: Double?
+    let target: Double?
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        GeometryReader { place in
+            let dot: CGFloat = 14
+            let x = { (rate: Double) in dot / 2 + (place.size.width - dot) * min(1, max(0, (rate - 0.5) / 0.5)) }
+            let y = place.size.height / 2
+            Capsule().fill(palette.separator).frame(height: 4).position(x: place.size.width / 2, y: y)
+            if let young, let mature {
+                Capsule().fill(palette.textTertiary)
+                    .frame(width: abs(x(young) - x(mature)), height: 4)
+                    .position(x: (x(young) + x(mature)) / 2, y: y)
+            }
+            if let target {
+                Capsule().fill(palette.textPrimary).frame(width: 2, height: 20).position(x: x(target), y: y)
+            }
+            if let young {
+                Circle().fill(palette.fill(.positive)).frame(width: dot, height: dot).position(x: x(young), y: y)
+            }
+            if let mature {
+                Circle().fill(palette.fill(.mature)).frame(width: dot, height: dot).position(x: x(mature), y: y)
+            }
+        }
+        .frame(height: 20)
+        .frame(minWidth: 60)
     }
 }
 
@@ -83,31 +130,11 @@ extension RetentionChart {
     }
 }
 
-private extension RetentionChart {
-    func retentionBadge(_ rate: Double?) -> some View {
-        Text(rate.map { ChartSpeech.percent($0 * 100) } ?? "---")
-            .amgiFont(.captionBold)
-            .monospacedDigit()
-            .foregroundStyle(retentionColor(rate))
-    }
-
-    func retentionSpeech(_ rate: Double?) -> String {
-        rate.map { ChartSpeech.percent($0 * 100) } ?? L("no data")
-    }
-
-    func retentionColor(_ rate: Double?) -> Color {
-        guard let rate else { return palette.textSecondary }
-        if rate >= 0.9 { return palette.positive }
-        if rate >= 0.8 { return palette.warning }
-        return palette.danger
-    }
-}
-
 // MARK: - Preview
 
 #if DEBUG
 #Preview {
-    RetentionChart(trueRetention: .sample, period: .all)
+    RetentionChart(trueRetention: .sample, period: .all, target: 0.9)
         .padding()
 }
 #endif

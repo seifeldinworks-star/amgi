@@ -31,6 +31,8 @@ struct StatsDashboardContent: View {
     var onOpenMedical: () -> Void = {}
     let streak: StreakSummary?
     let heatmap: HeatmapCardData?
+    var year: GraphsSnapshot?
+    var target: Double?
     let isRefreshing: Bool
 
     @Environment(\.palette) private var palette
@@ -41,7 +43,7 @@ struct StatsDashboardContent: View {
                 filters
 
                 if let streak {
-                    StreakCard(streak: streak.days, comparison: streak.comparison)
+                    StreakCard(streak: streak.days, comparison: streak.comparison, week: streak.week)
                 }
                 ImproveCard(report: improve, onOpen: onOpenMedical)
                 if let heatmap {
@@ -143,7 +145,7 @@ struct StatsDashboardContent: View {
 
     @ViewBuilder
     private func charts(_ graphs: GraphsSnapshot) -> some View {
-        StatsChartStack(graphs: graphs, period: period)
+        StatsChartStack(graphs: graphs, period: period, year: year, target: target)
     }
 }
 
@@ -154,7 +156,7 @@ struct StatsDashboardContent: View {
     StatsDashboardContent(
         state: .loaded(.sample), period: .month, selectedDeck: nil,
         topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
-        streak: StreakSummary(days: 36, comparison: 4), heatmap: .dense, isRefreshing: false
+        streak: StreakSummary(days: 36, comparison: 4), heatmap: .dense, year: .sample, target: 0.9, isRefreshing: false
     )
 }
 
