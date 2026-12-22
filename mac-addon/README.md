@@ -17,6 +17,8 @@ yet, and nothing in Amgi uses it.
 | The same field edited on both | The newer edit |
 | Deleted on one, untouched on the other | Deleted |
 | Deleted on one, edited or studied on the other | Kept |
+| Fields or card types rearranged on the Mac | The phone's notes and cards follow |
+| A card in a filtered deck changed on both | The Mac's schedule; reviews of both are kept |
 | Existing note type changed on the phone | The merge stops and changes nothing |
 
 Collection preferences and media files are not exchanged yet.

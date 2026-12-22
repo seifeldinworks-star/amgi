@@ -10,6 +10,8 @@ Not carried over: the collection's own preferences (table `config`).
 """
 
 from anki.decks_pb2 import Deck
+from anki.notetypes_pb2 import Notetype
+from anki.utils import field_checksum, strip_html_media
 
 SCHEDULE = ["type", "queue", "due", "ivl", "factor", "reps", "lapses", "left", "data"]
 CARD = ["id", "nid", "ord", "mod", "did", "odue", "odid", "flags"] + SCHEDULE
@@ -52,8 +54,9 @@ def _merge(db):
                "where not exists (select 1 from base.deck_config b where b.id = p.id and b.config = p.config and b.name = p.name) "
                "and not exists (select 1 from main.deck_config m where m.id = p.id and m.mtime_secs > p.mtime_secs)")
     moved_decks = _merge_decks(db)
-    moved_notes = _merge_notes(db)
-    moved_cards = _merge_cards(db, moved_decks, moved_notes)
+    layouts = _layouts(db)
+    moved_notes = _merge_notes(db, layouts)
+    moved_cards = _merge_cards(db, moved_decks, moved_notes, layouts)
     _merge_reviews(db, moved_cards)
     _tidy_decks(db)
     db.execute("insert or ignore into main.tags (tag, usn, collapsed) select tag, -1, collapsed from phone.tags "
@@ -67,7 +70,13 @@ def _merge_notetypes(db):
         old = f"select {columns} from base.{table}"
         if db.scalar(f"select count() from ({known} except {old})") or db.scalar(f"select count() from ({old} except {known})"):
             raise MergeRefused("A note type was changed or deleted on the phone. Do that on the Mac instead.")
-    for id in db.list("select id from phone.notetypes where id not in (select id from base.notetypes)"):
+    # New on the phone, or deleted on the Mac while the phone used it.
+    names, card_names = ", ".join(NOTE), ", ".join(CARD)
+    for id in db.list("select id from phone.notetypes where id not in (select id from base.notetypes) "
+                      "or (id not in (select id from main.notetypes) and id in (select mid from "
+                      f"(select {names} from phone.notes except select {names} from base.notes) "
+                      "union select n.mid from phone.notes n join "
+                      f"(select {card_names} from phone.cards except select {card_names} from base.cards) c on c.nid = n.id))"):
         if db.scalar("select 1 from main.notetypes where id = ?", id):
             for table, (key, columns, _, _) in NOTETYPES.items():
                 rows = [f"select {columns} from {side}.{table} where {key} = {id}" for side in ("main", "phone")]
@@ -80,6 +89,44 @@ def _merge_notetypes(db):
                 clash = "exists (select 1 from main.notetypes m where m.name = p.name)"
                 chosen = f"id, case when {clash} then name || ' (phone)' else name end, config"
             db.execute(f"insert into main.{table} ({columns}{extra}) select {chosen}{values} from phone.{table} p where {key} = ?", id)
+
+
+def _layouts(db):
+    """How the Mac rearranged each note type: {id: (fields, cards, sort field)}.
+
+    `fields` lists the old position of every current field, None for a new one.
+    `cards` maps old card positions to current ones, or is None for cloze.
+    """
+    layouts = {}
+    for id, config in db.all("select id, config from main.notetypes where id in (select id from base.notetypes)"):
+        config = Notetype.Config.FromString(bytes(config))
+        maps = []
+        for table, kind in (("fields", Notetype.Field.Config), ("templates", Notetype.Template.Config)):
+            now, before = (
+                [(kind.FromString(bytes(c)).id or name, name) for name, c in db.all(f"select name, config from {side}.{table} where ntid = ? order by ord", id)]
+                for side in ("main", "base")
+            )
+            maps.append([next((i for i, old in enumerate(before) if old[0] == new[0] or old[1] == new[1]), None) for new in now])
+            maps.append(len(before))
+        fields, field_count, cards, card_count = maps
+        if fields != list(range(field_count)) or cards != list(range(card_count)):
+            cloze = config.kind == Notetype.Config.KIND_CLOZE
+            layouts[id] = (fields, None if cloze else {old: new for new, old in enumerate(cards) if old is not None}, config.sort_field_idx)
+    return layouts
+
+
+def _to_mac_layout(note, layouts):
+    if note and note["mid"] in layouts:
+        fields, _, sort_field = layouts[note["mid"]]
+        old = note["flds"].split("\x1f")
+        note["flds"] = "\x1f".join("" if i is None else old[i] for i in fields)
+        _index(note, sort_field)
+    return note
+
+
+def _index(note, sort_field):
+    fields = [strip_html_media(field) for field in note["flds"].split("\x1f")]
+    note["sfld"], note["csum"] = fields[sort_field], field_checksum(fields[0])
 
 
 def _merge_decks(db):
@@ -127,11 +174,13 @@ def _add_counts(mine, theirs, old):
     return bytes(a.SerializeToString())
 
 
-def _merge_notes(db):
+def _merge_notes(db, layouts):
     """Returns {phone note id: Mac note id} for new notes that got another id."""
     moved = {}
     for id in _changed(db, "notes", NOTE):
         theirs, mine, old = (_row(db, side, "notes", NOTE, id) for side in ("phone", "main", "base"))
+        for note in (theirs, old):
+            _to_mac_layout(note, layouts)
         if not old:
             # The same shared deck imported on both sides gives the same guid.
             twin = db.scalar("select id from main.notes where guid = ?", theirs["guid"])
@@ -143,6 +192,8 @@ def _merge_notes(db):
                 raise MergeRefused("A note has another note type on each side.")
         elif mine:
             theirs = _merge_note(mine, theirs, old)
+            if theirs != mine and theirs["mid"] in layouts:
+                _index(theirs, layouts[theirs["mid"]][2])
         if theirs != mine:
             _write(db, "notes", theirs)
     for id in _deleted(db, "notes"):
@@ -185,12 +236,18 @@ def _merge_note(mine, theirs, old):
     return merged
 
 
-def _merge_cards(db, moved_decks, moved_notes):
+def _merge_cards(db, moved_decks, moved_notes, layouts):
     """Returns {phone card id: Mac card id} for new cards that got another id."""
     moved = {}
     for id in _changed(db, "cards", CARD):
         theirs, mine, old = (_row(db, side, "cards", CARD, id) for side in ("phone", "main", "base"))
         theirs["did"] = moved_decks.get(theirs["did"], theirs["did"])
+        positions = layouts.get(db.scalar("select mid from phone.notes where id = ?", theirs["nid"]), (0, None))[1]
+        if positions is not None:
+            if theirs["ord"] not in positions:
+                continue  # The Mac removed this card from the note type.
+            for card in filter(None, (theirs, old)):
+                card["ord"] = positions[card["ord"]]
         if not old:
             theirs["nid"] = moved_notes.get(theirs["nid"], theirs["nid"])
             twin = db.scalar("select id from main.cards where nid = ? and ord = ?", theirs["nid"], theirs["ord"])
@@ -203,7 +260,7 @@ def _merge_cards(db, moved_decks, moved_notes):
         elif mine:
             theirs = _merge_card(mine, theirs, old, *(_last_review(db, side, id) for side in ("main", "phone", "base")))
         elif not db.scalar("select 1 from main.notes where id = ?", theirs["nid"]):
-            _write(db, "notes", _row(db, "phone", "notes", NOTE, theirs["nid"]))
+            _write(db, "notes", _to_mac_layout(_row(db, "phone", "notes", NOTE, theirs["nid"]), layouts))
         if theirs != mine:
             _write(db, "cards", theirs)
     for id in _deleted(db, "cards"):

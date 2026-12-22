@@ -11,12 +11,15 @@ import sys
 import time
 from pathlib import Path
 
+import anki.lang
 import pytest
 from anki.collection import Collection
 from anki.sync_pb2 import SyncCollectionResponse
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from merge import MergeRefused, merge_phone  # noqa: E402
+
+anki.lang.set_lang("en")  # Anki itself does this at launch.
 
 
 class Pair:
@@ -306,6 +309,70 @@ def test_a_note_type_changed_on_the_phone_stops_everything(pair):
     with pytest.raises(MergeRefused):
         pair.merge()
     assert reviews(pair.mac) == 0
+
+
+def change_type(col, change):
+    kind = col.models.by_name("Basic")
+    change(col.models, kind)
+    col.models.update_dict(kind)
+
+
+def test_a_field_added_on_the_mac_while_the_phone_works(pair):
+    def change(models, kind):
+        models.add_field(kind, models.new_field("Extra"))
+        models.reposition_field(kind, kind["flds"][2], 0)
+    change_type(pair.mac, change)
+    note = pair.phone.get_note(pair.ids["alpha"])
+    note["Back"] = "edited"
+    pair.phone.update_note(note)
+    new = add(pair.phone, "epsilon")
+    pair.merge()
+    assert pair.mac.get_note(note.id).values() == ["", "alpha", "edited"]
+    assert pair.mac.get_note(new).values() == ["", "epsilon", "epsilon back"]
+    before = pair.mac.db.all("select id, sfld, csum from notes")
+    pair.mac.after_note_updates(list(pair.mac.find_notes("")), mark_modified=False)
+    assert pair.mac.db.all("select id, sfld, csum from notes") == before
+
+
+def test_a_field_removed_and_renamed_on_the_mac(pair):
+    def change(models, kind):
+        models.rename_field(kind, kind["flds"][1], "Answer")
+        models.add_field(kind, models.new_field("Extra"))
+    change_type(pair.mac, change)
+    note = pair.phone.get_note(pair.ids["alpha"])
+    note["Back"] = "edited"
+    pair.phone.update_note(note)
+    pair.merge()
+    assert pair.mac.get_note(note.id)["Answer"] == "edited"
+
+
+def test_card_types_rearranged_on_the_mac(pair):
+    pair.phone.close(downgrade=False)
+    def two(models, kind):
+        reverse = models.new_template("Reverse")
+        reverse["qfmt"], reverse["afmt"] = "{{Back}}", "{{Front}}"
+        models.add_template(kind, reverse)
+    change_type(pair.mac, two)
+    pair.split()
+    change_type(pair.mac, lambda models, kind: models.remove_template(kind, kind["tmpls"][0]))
+    note = add(pair.phone, "epsilon")
+    reverse = pair.phone.get_note(pair.ids["alpha"]).cards()[1]
+    reverse.start_timer()
+    pair.phone.sched.answerCard(reverse, 4)
+    pair.merge()
+    assert [len(pair.mac.get_note(n).cards()) for n in (note, pair.ids["alpha"])] == [1, 1]
+    merged = card(pair.mac, pair.ids["alpha"])
+    assert (merged.id, merged.ord, merged.reps) == (reverse.id, 0, 1)
+
+
+@pytest.mark.parametrize("work", [lambda col, ids: add(col, "epsilon"), lambda col, ids: study(col, ids["alpha"])])
+def test_a_note_type_deleted_on_the_mac_while_the_phone_used_it(pair, work):
+    kind = pair.mac.models.by_name("Basic")["id"]
+    pair.mac.models.remove(kind)
+    work(pair.phone, pair.ids)
+    pair.merge()
+    assert pair.mac.models.get(kind)
+    assert len(pair.mac.find_notes("")) == 1
 
 
 def test_a_failure_halfway_changes_nothing(pair, monkeypatch):
