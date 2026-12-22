@@ -62,9 +62,15 @@ final class MacSync: Sendable {
     /// SQLite leaves files next to a copy, and a sync that iOS killed leaves all of its own.
     private static func removeTemporaryFiles() {
         let folder = FileManager.default.temporaryDirectory
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        where name.hasPrefix("mac-sync-") || name.hasPrefix("mac-media-") {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])
+        for file in files ?? [] {
+            let name = file.lastPathComponent
+            // The system names downloads. A recent one may belong to something else that still runs.
+            let changed = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            let isOldDownload = name.hasPrefix("CFNetworkDownload_") && changed.map { $0.timeIntervalSinceNow < -86400 } == true
+            if name.hasPrefix("mac-sync-") || name.hasPrefix("mac-media-") || isOldDownload {
+                try? FileManager.default.removeItem(at: file)
+            }
         }
     }
 
