@@ -1,0 +1,326 @@
+"""Brings a phone's changes into the Mac's Anki collection.
+
+`base` is the copy both sides had after their last exchange. Comparing each side
+with it shows who changed what, so work done on both sides survives.
+
+Every row written here gets usn -1, Anki's own mark for "changed locally". The
+next AnkiWeb sync on the Mac therefore sends it like any change made by hand.
+
+Not carried over: the collection's own preferences (table `config`).
+"""
+
+from anki.decks_pb2 import Deck
+
+SCHEDULE = ["type", "queue", "due", "ivl", "factor", "reps", "lapses", "left", "data"]
+CARD = ["id", "nid", "ord", "mod", "did", "odue", "odid", "flags"] + SCHEDULE
+NOTE = ["id", "guid", "mid", "mod", "tags", "flds", "sfld", "csum", "flags", "data"]
+NOTETYPES = {
+    "notetypes": ("id", "id, name, config", ", mtime_secs, usn", ", mtime_secs, -1"),
+    "fields": ("ntid", "ntid, ord, name, config", "", ""),
+    "templates": ("ntid", "ntid, ord, name, config", ", mtime_secs, usn", ", mtime_secs, -1"),
+}
+SUSPENDED = -1
+NOTE_GRAVE, CARD_GRAVE, DECK_GRAVE = 1, 0, 2
+
+
+class MergeRefused(Exception):
+    """The merge stopped, and the collection is as it was."""
+
+
+def merge_phone(col, phone_path, base_path):
+    """Merges the closed collection at `phone_path` into the open `col`.
+
+    All or nothing: on any error `col` keeps its old content. Close and reopen
+    `col` afterwards, because Anki keeps decks and note types in memory.
+    """
+    attached = []
+    try:
+        for name, path in (("phone", phone_path), ("base", base_path)):
+            col.db.execute(f"attach database ? as {name}", str(path))
+            attached.append(name)
+        col.db.transact(lambda: _merge(col.db))
+    finally:
+        for name in attached:
+            col.db.execute(f"detach database {name}")
+
+
+def _merge(db):
+    if len({tuple(db.first(f"select crt, ver from {side}.col")) for side in ("main", "phone", "base")}) > 1:
+        raise MergeRefused("The phone's cards did not start as a copy of this collection.")
+    _merge_notetypes(db)
+    db.execute("insert or replace into main.deck_config select id, name, mtime_secs, -1, config from phone.deck_config p "
+               "where not exists (select 1 from base.deck_config b where b.id = p.id and b.config = p.config and b.name = p.name) "
+               "and not exists (select 1 from main.deck_config m where m.id = p.id and m.mtime_secs > p.mtime_secs)")
+    moved_decks = _merge_decks(db)
+    moved_notes = _merge_notes(db)
+    moved_cards = _merge_cards(db, moved_decks, moved_notes)
+    _merge_reviews(db, moved_cards)
+    _tidy_decks(db)
+    db.execute("insert or ignore into main.tags (tag, usn, collapsed) select tag, -1, collapsed from phone.tags "
+               "where tag not in (select tag from base.tags)")
+    db.execute("update main.col set mod = max(mod + 1, cast(strftime('%s', 'now') as integer) * 1000)")
+
+
+def _merge_notetypes(db):
+    for table, (key, columns, _, _) in NOTETYPES.items():
+        known = f"select {columns} from phone.{table} where {key} in (select id from base.notetypes)"
+        old = f"select {columns} from base.{table}"
+        if db.scalar(f"select count() from ({known} except {old})") or db.scalar(f"select count() from ({old} except {known})"):
+            raise MergeRefused("A note type was changed or deleted on the phone. Do that on the Mac instead.")
+    for id in db.list("select id from phone.notetypes where id not in (select id from base.notetypes)"):
+        if db.scalar("select 1 from main.notetypes where id = ?", id):
+            for table, (key, columns, _, _) in NOTETYPES.items():
+                rows = [f"select {columns} from {side}.{table} where {key} = {id}" for side in ("main", "phone")]
+                if db.scalar(f"select count() from ({rows[0]} except {rows[1]})") or db.scalar(f"select count() from ({rows[1]} except {rows[0]})"):
+                    raise MergeRefused("A new note type is different on each side.")
+            continue
+        for table, (key, columns, extra, values) in NOTETYPES.items():
+            chosen = columns
+            if table == "notetypes":
+                clash = "exists (select 1 from main.notetypes m where m.name = p.name)"
+                chosen = f"id, case when {clash} then name || ' (phone)' else name end, config"
+            db.execute(f"insert into main.{table} ({columns}{extra}) select {chosen}{values} from phone.{table} p where {key} = ?", id)
+
+
+def _merge_decks(db):
+    """Returns {phone deck id: Mac deck id} for decks made on both sides."""
+    moved = {}
+    changed = db.list("select id from (select id, name, common, kind from phone.decks "
+                      "except select id, name, common, kind from base.decks)")
+    for id in changed:
+        theirs, mine, old = (
+            db.first(f"select name, common, kind, mtime_secs from {side}.decks where id = ?", id) for side in ("phone", "main", "base")
+        )
+        name, common, kind, mtime = theirs
+        clash = db.scalar("select id from main.decks where name = ? and id != ?", name, id)
+        if not old and clash:
+            moved[id] = clash
+            continue
+        if old and not mine:
+            continue  # Deleted on the Mac. `_tidy_decks` restores it if a card still needs it.
+        if mine:
+            old = old or mine
+            newer = theirs if mtime > mine[3] else mine
+            name, kind = (_pick(mine[i], theirs[i], old[i], newer[i]) for i in (0, 2))
+            if db.scalar("select id from main.decks where name = ? and id != ?", name, id):
+                name = mine[0]
+            common = _add_counts(mine[1], common, old[1])
+            mtime = max(mtime, mine[3])
+        db.execute("insert or replace into main.decks (id, name, mtime_secs, usn, common, kind) "
+                   f"values (?, ?, ?, -1, {_blob(common)}, {_blob(kind)})", id, name, mtime)
+    return moved
+
+
+def _blob(data):
+    """Anki's database calls take no bytes as arguments, so they go in as hex."""
+    return f"x'{bytes(data).hex()}'"
+
+
+def _add_counts(mine, theirs, old):
+    """Today's limits count the cards studied on both devices."""
+    a, b, c = (Deck.Common.FromString(bytes(blob)) for blob in (mine, theirs, old))
+    if a.last_day_studied != b.last_day_studied:
+        return bytes((a if a.last_day_studied > b.last_day_studied else b).SerializeToString())
+    before = c if c.last_day_studied == a.last_day_studied else Deck.Common()
+    for count in ("new_studied", "review_studied", "milliseconds_studied", "learning_studied"):
+        setattr(a, count, getattr(a, count) + getattr(b, count) - getattr(before, count))
+    return bytes(a.SerializeToString())
+
+
+def _merge_notes(db):
+    """Returns {phone note id: Mac note id} for new notes that got another id."""
+    moved = {}
+    for id in _changed(db, "notes", NOTE):
+        theirs, mine, old = (_row(db, side, "notes", NOTE, id) for side in ("phone", "main", "base"))
+        if not old:
+            # The same shared deck imported on both sides gives the same guid.
+            twin = db.scalar("select id from main.notes where guid = ?", theirs["guid"])
+            theirs["id"] = moved[id] = twin or _free_id(db, "notes", id)
+            mine = _row(db, "main", "notes", NOTE, twin) if twin else None
+            if mine and mine["mod"] >= theirs["mod"]:
+                continue
+            if mine and mine["mid"] != theirs["mid"]:
+                raise MergeRefused("A note has another note type on each side.")
+        elif mine:
+            theirs = _merge_note(mine, theirs, old)
+        if theirs != mine:
+            _write(db, "notes", theirs)
+    for id in _deleted(db, "notes"):
+        if not _touched_on_mac(db, id):
+            _delete(db, "notes", id, NOTE_GRAVE)
+            for card in db.list("select id from main.cards where nid = ?", id):
+                _delete(db, "cards", card, CARD_GRAVE)
+    return moved
+
+
+def _free_id(db, table, id):
+    while db.scalar(f"select 1 from main.{table} where id = ?", id):
+        id += 1
+    return id
+
+
+def _touched_on_mac(db, note):
+    """Whether the Mac edited or studied a note after the last exchange."""
+    for table, columns, key in (("notes", NOTE, "id"), ("cards", CARD, "nid")):
+        names = ", ".join(columns)
+        if db.scalar(f"select count() from (select {names} from main.{table} where {key} = ? "
+                     f"except select {names} from base.{table} where {key} = ?)", note, note):
+            return True
+    return False
+
+
+def _merge_note(mine, theirs, old):
+    if not mine["mid"] == theirs["mid"] == old["mid"]:
+        raise MergeRefused("A note got another note type.")
+    newer = theirs if theirs["mod"] > mine["mod"] else mine
+    fields = [side["flds"].split("\x1f") for side in (mine, theirs, old, newer)]
+    if len({len(f) for f in fields}) > 1:
+        raise MergeRefused("A note has a different number of fields on each side.")
+    merged = {name: _pick(mine[name], theirs[name], old[name], newer[name]) for name in NOTE}
+    merged["flds"] = "\x1f".join(_pick(*values) for values in zip(*fields))
+    a, b, c = (set(side["tags"].split()) for side in (mine, theirs, old))
+    tags = sorted((a | b) - (c - a) - (c - b), key=str.lower)
+    merged["tags"] = f" {' '.join(tags)} " if tags else ""
+    merged["mod"] = max(mine["mod"], theirs["mod"])
+    return merged
+
+
+def _merge_cards(db, moved_decks, moved_notes):
+    """Returns {phone card id: Mac card id} for new cards that got another id."""
+    moved = {}
+    for id in _changed(db, "cards", CARD):
+        theirs, mine, old = (_row(db, side, "cards", CARD, id) for side in ("phone", "main", "base"))
+        theirs["did"] = moved_decks.get(theirs["did"], theirs["did"])
+        if not old:
+            theirs["nid"] = moved_notes.get(theirs["nid"], theirs["nid"])
+            twin = db.scalar("select id from main.cards where nid = ? and ord = ?", theirs["nid"], theirs["ord"])
+            theirs["id"] = moved[id] = twin or _free_id(db, "cards", id)
+            mine = _row(db, "main", "cards", CARD, twin) if twin else None
+            if mine and _last_review(db, "phone", id) <= _last_review(db, "main", twin):
+                continue
+            if mine:
+                theirs["did"], theirs["odid"], theirs["odue"] = mine["did"], mine["odid"], mine["odue"]
+        elif mine:
+            theirs = _merge_card(mine, theirs, old, *(_last_review(db, side, id) for side in ("main", "phone", "base")))
+        elif not db.scalar("select 1 from main.notes where id = ?", theirs["nid"]):
+            _write(db, "notes", _row(db, "phone", "notes", NOTE, theirs["nid"]))
+        if theirs != mine:
+            _write(db, "cards", theirs)
+    for id in _deleted(db, "cards"):
+        if _row(db, "main", "cards", CARD, id) == _row(db, "base", "cards", CARD, id):
+            _delete(db, "cards", id, CARD_GRAVE)
+    return moved
+
+
+def _last_review(db, side, card):
+    return db.scalar(f"select max(id) from {side}.revlog where cid = ?", card) or 0
+
+
+def _merge_card(mine, theirs, old, my_review, their_review, old_review):
+    if mine["odid"] or theirs["odid"]:
+        # In a filtered deck the schedule and the deck only make sense together.
+        return theirs if mine == old else mine
+    newer = theirs if theirs["mod"] > mine["mod"] else mine
+    merged = {name: _pick(mine[name], theirs[name], old[name], newer[name]) for name in CARD}
+    if max(my_review, their_review) > old_review:
+        source, other = (theirs, mine) if their_review > my_review else (mine, theirs)
+    elif all(mine[name] == old[name] for name in SCHEDULE):
+        source, other = theirs, mine
+    elif all(theirs[name] == old[name] for name in SCHEDULE):
+        source, other = mine, theirs
+    else:
+        source, other = newer, mine
+    merged.update({name: source[name] for name in SCHEDULE})
+    if other["queue"] == SUSPENDED != old["queue"]:
+        merged["queue"] = SUSPENDED
+    merged["mod"] = max(mine["mod"], theirs["mod"])
+    return merged
+
+
+def _merge_reviews(db, moved_cards):
+    names = "ease, ivl, lastIvl, factor, time, type"
+    # Two reviews in the same millisecond are two reviews: move the second one.
+    for id, cid in db.all("select id, cid from phone.revlog where id not in (select id from base.revlog) order by id"):
+        new_id = id
+        cid = moved_cards.get(cid, cid)
+        while owner := db.scalar("select cid from main.revlog where id = ?", new_id):
+            if owner == cid:
+                break  # Already here, from an exchange that was cut off.
+            new_id += 1
+        if owner:
+            continue
+        db.execute(f"insert into main.revlog (id, cid, usn, {names}) select ?, ?, -1, {names} from phone.revlog where id = ?",
+                   new_id, cid, id)
+    # A card studied on the side that deleted it keeps the other side's schedule
+    # but has reviews of both. Its last review time has to match them, or Anki's
+    # database check repairs it and forces a full AnkiWeb sync.
+    for cid in db.list("select distinct cid from main.revlog where id not in (select id from base.revlog)"):
+        last = db.scalar("select max(id) / 1000 from main.revlog where cid = ? and ease between 1 and 4 "
+                         "and (type != 3 or factor != 0)", cid)
+        db.execute("update main.cards set data = json_set(data, '$.lrt', ?), usn = -1 "
+                   "where id = ? and type != 0 and json_extract(data, '$.lrt') is not ?", last, cid, last)
+
+
+def _tidy_decks(db):
+    """Every card has a deck, every subdeck a parent, and decks that the phone
+    deleted go once they are empty."""
+    for column in ("did", "odid"):
+        for id in db.list(f"select distinct {column} from main.cards where {column} != 0 and {column} not in (select id from main.decks)"):
+            side = "phone" if db.scalar("select 1 from phone.decks where id = ?", id) else "base"
+            name = db.scalar(f"select name from {side}.decks where id = ?", id)
+            same_name = db.scalar("select id from main.decks where name = ?", name)
+            if same_name:
+                db.execute(f"update main.cards set {column} = ?, usn = -1 where {column} = ?", same_name, id)
+                continue
+            db.execute("insert into main.decks (id, name, mtime_secs, usn, common, kind) "
+                       f"select id, name, mtime_secs, -1, common, kind from {side}.decks where id = ?", id)
+            db.execute("delete from main.graves where type = ? and oid = ?", DECK_GRAVE, id)
+    for id in _deleted(db, "decks"):
+        unchanged = db.scalar("select m.name = b.name and m.kind = b.kind from main.decks m join base.decks b using (id) where id = ?", id)
+        name = db.scalar("select name from main.decks where id = ?", id)
+        children = db.scalar("select count() from main.decks where substr(name, 1, ?) = ?", len(name) + 1, name + "\x1f")
+        if unchanged and not children and not db.scalar("select count() from main.cards where did = ? or odid = ?", id, id):
+            _delete(db, "decks", id, DECK_GRAVE)
+    for name in db.list("select name from main.decks"):
+        parts = name.split("\x1f")
+        for depth in range(1, len(parts)):
+            parent = "\x1f".join(parts[:depth])
+            if not db.scalar("select 1 from main.decks where name = ?", parent):
+                # A copy of the Default deck, which always exists.
+                db.execute("insert into main.decks (id, name, mtime_secs, usn, common, kind) "
+                           "select (select max(id) + 1 from main.decks), ?, mtime_secs, -1, x'', kind from main.decks where id = 1", parent)
+
+
+def _pick(mine, theirs, old, newer):
+    if mine == old:
+        return theirs
+    return mine if theirs == old else newer
+
+
+def _changed(db, table, columns):
+    """Rows the phone added or changed."""
+    names = ", ".join(columns)
+    return db.list(f"select id from (select {names} from phone.{table} except select {names} from base.{table}) order by id")
+
+
+def _deleted(db, table):
+    """Rows the phone deleted and the Mac still has, subdecks first."""
+    return db.list(f"select id from main.{table} where id in (select id from base.{table}) "
+                   f"and id not in (select id from phone.{table}) order by {'name desc' if table == 'decks' else 'id'}")
+
+
+def _row(db, side, table, columns, id):
+    row = db.first(f"select {', '.join(columns)} from {side}.{table} where id = ?", id)
+    return dict(zip(columns, row)) if row else None
+
+
+def _write(db, table, row):
+    names, marks = ", ".join(row), ", ".join("?" * len(row))
+    db.execute(f"insert or replace into main.{table} ({names}, usn) values ({marks}, -1)", *row.values())
+    kind = NOTE_GRAVE if table == "notes" else CARD_GRAVE
+    db.execute("delete from main.graves where oid = ? and type = ?", row["id"], kind)
+
+
+def _delete(db, table, id, kind):
+    db.execute(f"delete from main.{table} where id = ?", id)
+    db.execute("insert or replace into main.graves (oid, type, usn) values (?, ?, -1)", id, kind)
