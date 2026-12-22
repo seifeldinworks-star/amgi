@@ -7,9 +7,10 @@ import AnkiClients
 import AnkiKit
 import Dependencies
 import Foundation
+import Theme
 
-/// Turns pasted question numbers into the cards made from them, and writes
-/// down which questions went right.
+/// Turns pasted question numbers, or a search AMBOSS made, into the cards made
+/// from them, and writes down which questions went right.
 @Observable
 @MainActor
 final class AddQuestionsModel {
@@ -20,15 +21,17 @@ final class AddQuestionsModel {
     var unsuspendsCards = false
 
     private(set) var found = Found()
+    /// They stay after saving, to be studied.
+    private(set) var cards = Cards()
     private(set) var isSearching = false
     private(set) var isSaving = false
+    private(set) var isChangingCards = false
     private(set) var savedCount: Int?
     var errorMessage: String?
 
     struct Found: Equatable {
         var ids: [String] = []
         var systems: [String: MedicalSystem] = [:]
-        var suspended: [CardID] = []
 
         var unknown: [String] { ids.filter { systems[$0] == nil } }
 
@@ -40,29 +43,42 @@ final class AddQuestionsModel {
         }
     }
 
+    /// The cards made from what was pasted.
+    struct Cards: Equatable {
+        /// Finds them again.
+        var search = ""
+        var all: [CardID] = []
+        var suspended: [CardID] = []
+    }
+
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
+    @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.questionLogClient) private var questionLogClient
     @ObservationIgnored @Dependency(\.date.now) private var now
 
-    var ids: [String] { bank.ids(in: text) }
+    /// Empty for a search that names cards: nobody can tell which question they
+    /// were shown for.
+    var ids: [String] { PastedSearch.search(in: text) == nil ? bank.ids(in: text) : [] }
     var canSave: Bool { !isSaving && !isSearching && !found.ids.isEmpty && found.ids == ids }
 
     func lookUp() async {
         let ids = ids, bank = bank
-        guard !ids.isEmpty else {
+        guard let search = PastedSearch.search(in: text) ?? (ids.isEmpty ? nil : bank.search(ids: ids)) else {
             found = Found()
+            if savedCount == nil { cards = Cards() }
             return
         }
         savedCount = nil
         isSearching = true
         defer { isSearching = false }
         do {
-            let query = bank.search(ids: ids)
-            let notes = try await noteClient.fetchAll(noteClient.search(query, nil))
-            let suspended = try await cardClient.search("\(query) is:suspended")
+            let notes = try await ids.isEmpty ? [] : noteClient.fetchAll(noteClient.search(search, nil))
+            let all = try await cardClient.search(search)
+            let suspended = try await cardClient.search("(\(search)) is:suspended")
             try Task.checkCancellation()
-            found = Found(ids: ids, systems: Self.systems(of: ids, bank: bank, in: notes), suspended: suspended)
+            found = Found(ids: ids, systems: Self.systems(of: ids, bank: bank, in: notes))
+            cards = Cards(search: search, all: all, suspended: suspended)
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
@@ -80,10 +96,7 @@ final class AddQuestionsModel {
             let system = sorter.sort(tags: tags, deckName: nil).systems.first
             for question in questions { votes[question, default: []] += [system].compactMap(\.self) }
         }
-        return votes.compactMapValues { systems in
-            let counts = Dictionary(grouping: systems, by: \.self).mapValues(\.count)
-            return MedicalSystem.allCases.filter { counts[$0] != nil }.max { counts[$0]! < counts[$1]! }
-        }
+        return votes.compactMapValues(MedicalSystem.mostCommon(in:))
     }
 
     func save(correct: Bool) async {
@@ -97,12 +110,41 @@ final class AddQuestionsModel {
                 log.record(.init(isCorrect: correct, date: now, system: system), bank: bank, question: id)
             }
             try await questionLogClient.save(log)
-            if unsuspendsCards, !found.suspended.isEmpty { try await cardClient.unsuspend(found.suspended) }
+            if unsuspendsCards { try await unsuspendFound() }
             savedCount = found.ids.count
             text = ""
             found = Found()
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    // MARK: - The cards
+
+    func unsuspend() async {
+        isChangingCards = true
+        defer { isChangingCards = false }
+        do { try await unsuspendFound() }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    /// Puts the cards into one deck of their own and returns it, so that they
+    /// can be studied at once. Suspended ones come back for good.
+    func study() async -> DeckID? {
+        isChangingCards = true
+        defer { isChangingCards = false }
+        do {
+            try await unsuspendFound()
+            return try await deckClient.fillFilteredDeck(L("Focus Study"), cards.all)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    private func unsuspendFound() async throws {
+        guard !cards.suspended.isEmpty else { return }
+        try await cardClient.unsuspend(cards.suspended)
+        cards.suspended = []
     }
 }

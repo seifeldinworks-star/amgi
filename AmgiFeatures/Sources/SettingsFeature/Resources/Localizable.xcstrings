@@ -241,6 +241,90 @@
         }
       }
     },
+    "1. Subscribe to the AnKing deck on ankihub.net." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. ankihub.net で AnKing デッキを登録します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. ankihub.net에서 AnKing 덱을 구독합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 在 ankihub.net 订阅 AnKing 牌组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 在 ankihub.net 訂閱 AnKing 牌組。"
+          }
+        }
+      }
+    },
+    "2. In Anki, install the AnkiHub add-on with the code 1322529746 and sign in." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Anki でコード 1322529746 を使って AnkiHub アドオンをインストールし、サインインします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Anki에서 코드 1322529746으로 AnkiHub 애드온을 설치하고 로그인합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. 在 Anki 中用代码 1322529746 安装 AnkiHub 插件并登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. 在 Anki 中用代碼 1322529746 安裝 AnkiHub 附加元件並登入。"
+          }
+        }
+      }
+    },
+    "3. Press Sync in Anki. The add-on puts the deck into your collection." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Anki で「同期」を押します。アドオンがデッキをコレクションに入れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Anki에서 동기화를 누릅니다. 애드온이 덱을 컬렉션에 넣습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. 在 Anki 中点按“同步”。插件会把牌组放进你的集合。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. 在 Anki 中按「同步」。附加元件會把牌組放進你的集合。"
+          }
+        }
+      }
+    },
     "About" : {
       "localizations" : {
         "ja" : {
@@ -437,6 +521,146 @@
         }
       }
     },
+    "AnkiHub lets only its own Anki add-on download its decks, so Amgi cannot sign in there. The deck comes over from Anki on your computer. You need your own AnkiHub membership." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub のデッキは AnkiHub 自身の Anki アドオンでしかダウンロードできないため、Amgi からはサインインできません。デッキはコンピュータの Anki から移します。ご自身の AnkiHub 会員登録が必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub는 자체 Anki 애드온으로만 덱을 내려받게 하므로 Amgi에서는 로그인할 수 없습니다. 덱은 컴퓨터의 Anki에서 옮겨 옵니다. 본인의 AnkiHub 멤버십이 필요합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub 只允许用它自己的 Anki 插件下载牌组，因此 Amgi 无法在那里登录。牌组需从电脑上的 Anki 传过来。你需要有自己的 AnkiHub 会员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub 只允許用它自己的 Anki 附加元件下載牌組，因此 Amgi 無法在那裡登入。牌組需從電腦上的 Anki 傳過來。你需要有自己的 AnkiHub 會員。"
+          }
+        }
+      }
+    },
+    "AnKing Deck" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing デッキ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing 덱"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing 牌组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing 牌組"
+          }
+        }
+      }
+    },
+    "AnKing deck" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing デッキ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing 덱"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing 牌组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing 牌組"
+          }
+        }
+      }
+    },
+    "AnKing Deck from AnkiHub" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub の AnKing デッキ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub의 AnKing 덱"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub 的 AnKing 牌组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub 的 AnKing 牌組"
+          }
+        }
+      }
+    },
+    "Cards, images and progress come along, and later updates too: sync Anki first, then Amgi." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カード、画像、進捗が移り、その後の更新も届きます。先に Anki、次に Amgi を同期してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드, 이미지, 진행 상황이 함께 오며 이후 업데이트도 옵니다. Anki를 먼저, 그다음 Amgi를 동기화하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片、图片和进度都会传过来，以后的更新也一样：先同步 Anki，再同步 Amgi。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片、圖片和進度都會傳過來，以後的更新也一樣：先同步 Anki，再同步 Amgi。"
+          }
+        }
+      }
+    },
     "Celebrations" : {
       "localizations" : {
         "ja" : {
@@ -549,6 +773,90 @@
         }
       }
     },
+    "Notes from AnkiHub" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub のノート"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiHub의 노트"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 AnkiHub 的笔记"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自 AnkiHub 的筆記"
+          }
+        }
+      }
+    },
+    "On This Phone" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この iPhone で"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone에서"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这部手机上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這部手機上"
+          }
+        }
+      }
+    },
+    "On Your Computer" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンピュータで"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴퓨터에서"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在电脑上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在電腦上"
+          }
+        }
+      }
+    },
     "Plain cards on the app's background" : {
       "localizations" : {
         "ja" : {
@@ -601,6 +909,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圓體"
+          }
+        }
+      }
+    },
+    "Sync with Your Mac" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac と同期"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac과 동기화"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 Mac 同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與 Mac 同步"
           }
         }
       }
@@ -6517,6 +6853,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "也會刪除該筆記（所有卡片均為空）"
+          }
+        }
+      }
+    },
+    "Without a Mac, export the deck in Anki as an .apkg file with its images, send it to this phone and open it with Amgi." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac がない場合は、Anki でデッキを画像付きの .apkg ファイルとして書き出し、この iPhone に送って Amgi で開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac이 없으면 Anki에서 덱을 이미지가 포함된 .apkg 파일로 내보내 이 iPhone으로 보낸 다음 Amgi로 여세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果没有 Mac，请在 Anki 中将牌组连同图片导出为 .apkg 文件，发送到这部手机并用 Amgi 打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果沒有 Mac，請在 Anki 中將牌組連同圖片匯出為 .apkg 檔案，傳送到這部手機並用 Amgi 打開。"
           }
         }
       }

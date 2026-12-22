@@ -87,6 +87,13 @@ package struct SettingsView: View {
                 ) {
                     SyncSettingsView()
                 }
+                SettingsSeparator()
+                SettingsRowLink(
+                    title: L("AnKing Deck from AnkiHub"),
+                    systemImage: "crown"
+                ) {
+                    AnkiHubView()
+                }
             }
         }
         .environment(\.settingsTint, \.info)

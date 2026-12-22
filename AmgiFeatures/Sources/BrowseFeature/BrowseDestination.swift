@@ -21,6 +21,13 @@ enum BrowseTool: Hashable {
     case duplicates
 }
 
+/// The notes whose question numbers are asked for.
+struct QuestionSource: Identifiable {
+    let search: String
+
+    var id: String { search }
+}
+
 @CasePathable
 enum BrowseDestination {
     case addNote
@@ -28,6 +35,7 @@ enum BrowseDestination {
     case batchTag
     case findReplaceSelected
     case findReplaceAll
+    case questions(QuestionSource)
     case pickDeck
     case pickTag
     case deleteSelected

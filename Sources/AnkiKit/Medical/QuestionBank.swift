@@ -65,15 +65,27 @@ public enum QuestionBank: String, CaseIterable, Codable, Sendable, Identifiable 
 
     // MARK: - Questions the user types
 
-    /// The question numbers in a pasted list, whatever stands between them.
+    /// The question numbers in a pasted list, whatever stands between them. A
+    /// search made from the tags, as add-ons copy it, is read as well.
     public func ids(in text: String) -> [String] {
+        var seen: Set<String> = []
+        return (text.contains(DeckName.separator) ? questionsOfTags(in: text) : numbers(in: text))
+            .filter { seen.insert($0).inserted }
+    }
+
+    private func numbers(in text: String) -> [String] {
         let allowed: CharacterSet = self == .amboss
             ? .alphanumerics.union(CharacterSet(charactersIn: "-_"))
             : .decimalDigits
-        var seen: Set<String> = []
         return text.components(separatedBy: allowed.inverted)
             .filter { self == .amboss ? $0.count == 6 : !$0.isEmpty }
-            .filter { seen.insert($0).inserted }
+    }
+
+    private func questionsOfTags(in text: String) -> [String] {
+        text.split { $0.isWhitespace || "\"(),".contains($0) }.compactMap { term in
+            // A search puts a "\" before "_".
+            question(in: term.trimmingPrefix("tag:").replacingOccurrences(of: "\\", with: ""))
+        }
     }
 
     /// The notes made from these questions. The engine ignores case, and the
@@ -89,5 +101,14 @@ public enum QuestionBank: String, CaseIterable, Codable, Sendable, Identifiable 
         guard parts.dropLast().contains(where: { $0.lowercased() == "#\(tagName)" }), !parts.contains("COMLEX")
         else { return nil }
         return parts.last
+    }
+
+    /// The question of this bank that a tag stands for. Nil for a chapter, and
+    /// for a self-assessment, whose questions no test can be made of.
+    public func question(in tag: String) -> String? {
+        guard self == .uworld || self == .amboss, let id = id(in: tag), numbers(in: id) == [id],
+              !tag.lowercased().contains("::self")
+        else { return nil }
+        return id
     }
 }

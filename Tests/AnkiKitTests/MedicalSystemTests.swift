@@ -137,6 +137,12 @@ struct QuestionBankTests {
         #expect(QuestionBank.amboss.ids(in: "aB3_xY AB3_xY, no") == ["aB3_xY", "AB3_xY"])
     }
 
+    @Test func aSearchMadeOfTagsGivesItsNumbers() {
+        let search = #"("tag:#AK\_Step1\_v12::#UWorld::Step::17247" OR tag:#AK_Step2_v12::#UWorld::Step::5604 OR tag:#AK_Step1_v12::#AMBOSS::aB3\_xY)"#
+        #expect(QuestionBank.uworld.ids(in: search) == ["17247", "5604"])
+        #expect(QuestionBank.amboss.ids(in: search) == ["aB3_xY"])
+    }
+
     @Test func comlexNumbersAreOtherQuestions() {
         #expect(QuestionBank.uworld.id(in: "#AK_Step1_v12::#UWorld::Step::17247") == "17247")
         #expect(QuestionBank.uworld.id(in: "#AK_Step1_v12::#UWorld::COMLEX::17247") == nil)
@@ -161,9 +167,33 @@ struct QuestionLogTests {
         #expect(log.solved.score.accuracy == 1)
     }
 
+    @Test func aQuestionCanBeDoneWithoutAResult() {
+        var log = QuestionLog()
+        log.record(answer(true, .renal), bank: .uworld, question: "1")
+        log.markDone(["1", "2"], bank: .uworld)
+        #expect(log.done == ["UWorld": ["2"]])
+        #expect(log.isDone(bank: .uworld, question: "1") && log.isDone(bank: .uworld, question: "2"))
+        #expect(!log.isDone(bank: .amboss, question: "2"))
+        #expect(log.solved.count == 1)
+
+        log.record(answer(false, nil), bank: .uworld, question: "2")
+        #expect(log.done["UWorld"] == [])
+        log.markDone(["3"], bank: .uworld)
+        log.forgetDone(bank: .uworld)
+        #expect(!log.isDone(bank: .uworld, question: "3") && log.isDone(bank: .uworld, question: "1"))
+    }
+
+    @Test func aLogFromBeforeQuestionsCouldBeDoneStillOpens() throws {
+        let old = Data(#"{"answers":{"UWorld":{"1":{"c":true,"d":0}}}}"#.utf8)
+        let log = try JSONDecoder().decode(QuestionLog.self, from: old)
+        #expect(log.isDone(bank: .uworld, question: "1"))
+        #expect(log.done.isEmpty)
+    }
+
     @Test func theLogSurvivesSaving() throws {
         var log = QuestionLog()
         log.record(answer(true, .cardiovascular, day: 3), bank: .uworld, question: "17247")
+        log.markDone(["5604"], bank: .uworld)
         #expect(try JSONDecoder().decode(QuestionLog.self, from: JSONEncoder().encode(log)) == log)
     }
 }

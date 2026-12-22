@@ -85,4 +85,46 @@ struct MedicalStatsTests {
         #expect(model.savedCount == 2)
         #expect(model.text.isEmpty)
     }
+    @Test func aSearchFromAMBOSSShowsItsCardsButNoQuestions() async {
+        let searches = LockIsolated<[String]>([])
+        let calls = LockIsolated<[String]>([])
+        let model = withDependencies {
+            $0.cardClient.search = { search in
+                searches.withValue { $0.append(search) }
+                return search.contains("is:suspended") ? [CardID(8)] : [CardID(7), CardID(8)]
+            }
+            $0.cardClient.unsuspend = { ids in calls.withValue { $0.append("unsuspend \(ids.map(\.rawValue))") } }
+            $0.deckClient.fillFilteredDeck = { _, ids in
+                calls.withValue { $0.append("study \(ids.map(\.rawValue))") }
+                return DeckID(9)
+            }
+        } operation: { AddQuestionsModel() }
+        model.bank = .amboss
+        model.text = "nid:1494 OR nid:1495"
+        await model.lookUp()
+
+        #expect(searches.value == ["nid:1494,1495", "(nid:1494,1495) is:suspended"])
+        #expect(model.found.ids.isEmpty && !model.canSave)
+        #expect(await model.study() == DeckID(9))
+        #expect(calls.value == ["unsuspend [8]", "study [7, 8]"])
+        #expect(model.cards.suspended.isEmpty)
+    }
+
+    @Test func theCardsStayToBeStudiedAfterSaving() async {
+        let model = withDependencies {
+            $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.noteClient.search = { _, _ in [] }
+            $0.noteClient.fetchAll = { _ in [] }
+            $0.cardClient.search = { $0.contains("is:suspended") ? [] : [CardID(7)] }
+            $0.questionLogClient.load = { QuestionLog() }
+            $0.questionLogClient.save = { _ in }
+        } operation: { AddQuestionsModel() }
+        model.text = "17247"
+        await model.lookUp()
+        await model.save(correct: true)
+        // The text field was emptied, which looks up again.
+        await model.lookUp()
+        #expect(model.cards.all == [CardID(7)])
+        #expect(model.savedCount == 1)
+    }
 }

@@ -35,7 +35,9 @@ struct StudyDigest: Sendable {
         let meanings = data.tags.map { sorter.read($0) }
         let tracks = data.tags.map(MedicalTrack.init(tag:))
         let banks = data.tags.map(Self.bank(of:))
-        let questions = zip(data.tags, banks).map { tag, bank in bank.flatMap { Self.question(in: tag, bank: $0) } }
+        let questions = zip(data.tags, banks).map { tag, bank in
+            bank.flatMap { bank in bank.question(in: tag).map { Question(bank: bank, id: $0) } }
+        }
         let isHighYield = data.tags.map { $0.contains("Yield::1-") || $0.contains("Yield::3-") }
 
         // The cards of a note can be in several decks; the first one names it.
@@ -75,11 +77,5 @@ struct StudyDigest: Sendable {
     private static func bank(of tag: String) -> QuestionBank? {
         guard tag.contains("::#") || tag.hasPrefix("#") else { return nil }
         return QuestionBank.sources(in: [tag]).first?.bank
-    }
-
-    /// The banks that number their questions, without their self-assessments.
-    private static func question(in tag: String, bank: QuestionBank) -> Question? {
-        guard bank == .uworld || bank == .amboss, let id = bank.id(in: tag), bank.ids(in: id) == [id] else { return nil }
-        return Question(bank: bank, id: id)
     }
 }

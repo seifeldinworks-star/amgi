@@ -16,6 +16,12 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   after you leave the app or lock the phone.
 - Feat: a deck file brings its study progress to cards you already have, on the
   phone and, with the add-on, in Anki on the Mac. It asks first.
+- Feat: Question Numbers lists the UWorld and AMBOSS questions behind a deck, a
+  search or selected notes, and copies them in portions for a test there.
+- Feat: a search copied from AMBOSS, or pasted question numbers, open their
+  cards to unsuspend and study.
+- Feat: Settings says how the AnKing deck gets here from AnkiHub, and a card
+  from there opens its AnkiHub page.
 - Feat: open `.apkg` and `.colpkg` files from Files, AirDrop or a share sheet.
 - Fix: pictures now show on cards drawn by the native renderer.
 - Fix: a tap on the "All Decks" widget opens the Study tab, not a finished

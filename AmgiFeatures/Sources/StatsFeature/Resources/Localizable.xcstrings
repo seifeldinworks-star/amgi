@@ -29,6 +29,52 @@
         }
       }
     },
+    "%lld of them are suspended: they come back to your reviews for good." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of them is suspended: it comes back to your reviews for good."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of them are suspended: they come back to your reviews for good."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "うち %lld 枚は保留中で、今後は復習に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그중 %lld장은 보류 중이며 앞으로 복습에 다시 나옵니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中 %lld 张已暂停，将永久恢复到复习中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中 %lld 張已暫停，將永久恢復到複習中。"
+          }
+        }
+      }
+    },
     "%lld questions" : {
       "localizations" : {
         "en" : {
@@ -761,6 +807,34 @@
         }
       }
     },
+    "Answers count as normal reviews." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解答は通常の復習として数えられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변은 일반 복습으로 계산됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的作答会计为正常复习。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的作答會計為正常複習。"
+          }
+        }
+      }
+    },
     "Cards" : {
       "localizations" : {
         "ja" : {
@@ -869,6 +943,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錯題對應的卡片"
+          }
+        }
+      }
+    },
+    "Cards of These Questions" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらの問題のカード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 문제들의 카드"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些题目的卡片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些題目的卡片"
           }
         }
       }
@@ -1377,6 +1479,34 @@
         }
       }
     },
+    "In AMBOSS, tap Get Anki Cards and then Copy Anki query, and paste it here. Question numbers are fine too." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AMBOSS で Get Anki Cards、続けて Copy Anki query をタップし、ここに貼り付けてください。問題番号でも構いません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AMBOSS에서 Get Anki Cards, 이어서 Copy Anki query를 탭한 다음 여기에 붙여넣으세요. 문제 번호도 괜찮습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 AMBOSS 中依次点按 Get Anki Cards 和 Copy Anki query，然后粘贴到这里。也可以粘贴题号。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 AMBOSS 中依次點按 Get Anki Cards 和 Copy Anki query，然後貼到這裡。也可以貼上題號。"
+          }
+        }
+      }
+    },
     "Known Now" : {
       "localizations" : {
         "ja" : {
@@ -1877,6 +2007,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "題目"
+          }
+        }
+      }
+    },
+    "Questions to Solve Next" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次に解く問題"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에 풀 문제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来要做的题目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來要做的題目"
           }
         }
       }

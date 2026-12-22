@@ -27,11 +27,38 @@ public struct QuestionLog: Codable, Equatable, Sendable {
 
     /// By bank, then by question. A question solved again keeps the last answer.
     public private(set) var answers: [String: [String: Answer]] = [:]
+    /// Questions the user did without writing down how it went, by bank.
+    public private(set) var done: [String: Set<String>] = [:]
 
     public init() {}
 
+    // Written out because older logs have no `done`.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        answers = try values.decode([String: [String: Answer]].self, forKey: .answers)
+        done = try values.decodeIfPresent([String: Set<String>].self, forKey: .done) ?? [:]
+    }
+
+    private enum CodingKeys: String, CodingKey { case answers, done }
+
     public mutating func record(_ answer: Answer, bank: QuestionBank, question: String) {
         answers[bank.rawValue, default: [:]][question] = answer
+        done[bank.rawValue]?.remove(question)
+    }
+
+    /// Leaves the results of questions that have one as they are.
+    public mutating func markDone(_ questions: [String], bank: QuestionBank) {
+        let open = questions.filter { answer(bank: bank, question: $0) == nil }
+        done[bank.rawValue, default: []].formUnion(open)
+    }
+
+    public mutating func forgetDone(bank: QuestionBank) {
+        done[bank.rawValue] = nil
+    }
+
+    /// Whether the user did this question, with or without a result.
+    public func isDone(bank: QuestionBank, question: String) -> Bool {
+        answer(bank: bank, question: question) != nil || done[bank.rawValue]?.contains(question) == true
     }
 
     public mutating func remove(bank: QuestionBank, question: String) {

@@ -92,6 +92,9 @@ package struct BrowseView: View {
                 case .duplicates: DuplicatesView()
                 }
             }
+            .sheet(item: $destination.questions) { source in
+                QuestionListSheet(search: source.search)
+            }
     }
 
     private var dialogContent: some View {
@@ -232,6 +235,11 @@ package struct BrowseView: View {
                             destination = .findReplaceAll
                         }
                     }
+                    Section {
+                        Button(L("Question Numbers"), systemImage: "list.number") {
+                            destination = .questions(QuestionSource(search: model.searchKey.query))
+                        }
+                    }
                 } label: {
                     Label(L("More"), systemImage: "ellipsis")
                 }
@@ -279,10 +287,16 @@ package struct BrowseView: View {
         }
         ToolbarItem(placement: .bottomBar) { Spacer() }
         ToolbarItem(placement: .bottomBar) {
-            Button {
-                destination = .findReplaceSelected
+            Menu {
+                Button(L("Find & Replace"), systemImage: "text.magnifyingglass") {
+                    destination = .findReplaceSelected
+                }
+                Button(L("Question Numbers"), systemImage: "list.number") {
+                    let notes = selectionState.selectedNoteIDs.map { String($0.rawValue) }
+                    destination = .questions(QuestionSource(search: "nid:" + notes.joined(separator: ",")))
+                }
             } label: {
-                Label(L("Find & Replace"), systemImage: "text.magnifyingglass")
+                Label(L("More"), systemImage: "ellipsis.circle")
             }
             .disabled(selectionState.isEmpty)
         }
