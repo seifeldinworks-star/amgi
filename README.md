@@ -99,8 +99,6 @@ SwiftUI feature modules (AmgiFeatures)
     |
 @DependencyClient structs (AnkiClients)
     |
-Service facades (AnkiServices)
-    |
 Typed protobuf requests (AnkiProtoBridge)
     |
 AnkiBackend (Swift wrapper)

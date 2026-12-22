@@ -41,7 +41,7 @@ struct DeckConfigView: View {
             .navigationTitle(L("Deck Options"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
-            .confirmsDiscardingChanges(model.hasUnsavedChanges, inSheet: true, isBusy: model.isSaving)
+            .confirmsDiscardingChanges(model.hasUnsavedChanges, inSheet: true, isBusy: model.isBusy)
             .modifier(DeckConfigPresentations(
                 destination: $model.destination,
                 currentAlert: model.currentAlert,
@@ -62,7 +62,7 @@ struct DeckConfigView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .confirmationAction) {
             Button(L("Save")) { Task { if await model.saveConfig() { onDismiss() } } }
-                .disabled(!model.hasLoadedConfig || model.isSaving)
+                .disabled(!model.hasLoadedConfig || model.isBusy)
         }
     }
 
@@ -125,7 +125,7 @@ struct DeckConfigView: View {
             fsrsWeightsText: $model.fsrsWeightsText,
             isOptimizingFsrs: model.isOptimizingFsrs,
             onOptimizeCurrent: { Task { await model.optimizeCurrentPreset() } },
-            onCancelOptimize: { model.cancelOptimize() },
+            onCancelOptimize: { Task { await model.cancelOptimize() } },
             onOpenSimulatorReview: { model.openSimulator(mode: .review) },
             onOpenSimulatorWorkload: { model.openSimulator(mode: .workload) },
             onOptimizeAll: { Task { await model.optimizeAllPresets() } }

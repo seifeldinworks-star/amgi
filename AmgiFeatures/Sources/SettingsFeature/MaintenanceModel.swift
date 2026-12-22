@@ -6,24 +6,20 @@
 //
 
 import AppShared
-import AnkiBackend
-import AnkiServices
+import AnkiClients
 import AnkiSync
 import Dependencies
 import Foundation
 import Theme
 
-/// Collection-maintenance I/O for the settings screen. Owns the backend and
-/// collection-service dependencies plus the status message so the view
-/// carries no `@Dependency`; the reset confirmation-dialog flag stays on the
-/// view.
+/// Collection-maintenance I/O for the settings screen, and its status message.
+/// The reset confirmation-dialog flag stays on the view.
 @Observable
 @MainActor
 final class MaintenanceModel {
     var statusMessage: String = ""
 
-    @ObservationIgnored @Dependency(\.ankiBackend) private var backend
-    @ObservationIgnored @Dependency(\.collectionService) private var collectionService
+    @ObservationIgnored @Dependency(\.collectionClient) private var collection
 
     private(set) var isChecking = false
     private(set) var isResetting = false
@@ -33,11 +29,7 @@ final class MaintenanceModel {
         isChecking = true
         defer { isChecking = false }
         do {
-            // A full-collection integrity check is one of the longest
-            // blocking calls the engine has; running it on the main actor
-            // froze Settings outright and risked a watchdog kill.
-            let service = collectionService
-            let problems = try await backendOffload { try service.checkDatabase() }
+            let problems = try await collection.checkDatabase()
             statusMessage = problems.isEmpty
                 ? L("Database check passed")
                 : L("Database check completed:\n\(problems.joined(separator: "\n"))")
@@ -61,10 +53,7 @@ final class MaintenanceModel {
         do {
             try await CollectionTransition.live.reset(
                 profileID: profileID,
-                close: {
-                    let backend = self.backend
-                    try await backendOffload { try backend.closeCollection() }
-                },
+                close: { [collection] in try await collection.close() },
                 clearCredentials: KeychainHelper.removeAll(forProfile:)
             )
             statusMessage = L("Reset complete. Please restart the app.")

@@ -6,10 +6,8 @@
 //
 
 #if canImport(UIKit)
-import AnkiBackend
 import AnkiKit
 import AnkiClients
-import AnkiServices
 import Dependencies
 import PhotosUI
 import SwiftUI
@@ -31,7 +29,6 @@ final class AddImageOcclusionModel {
     var imageURL: URL?
 
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
-    @ObservationIgnored @Dependency(\.decksService) private var decksService
     @ObservationIgnored @Dependency(\.imageOcclusionClient) private var client
     @ObservationIgnored private let preselectedDeckId: DeckID?
 
@@ -58,8 +55,7 @@ final class AddImageOcclusionModel {
             return
         }
 
-        let service = decksService
-        if let currentDeckId = try? await backendOffload({ try service.getCurrentDeck() }).id,
+        if let currentDeckId = try? await deckClient.fetchCurrent().id,
            decks.contains(where: { $0.id == currentDeckId }) {
             selectedDeckId = currentDeckId
             return

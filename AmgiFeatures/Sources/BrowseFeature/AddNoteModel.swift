@@ -9,10 +9,8 @@ import Foundation
 import OSLog
 import AppCore
 import AppShared
-import AnkiBackend
 import AnkiKit
 import AnkiClients
-import AnkiServices
 import Dependencies
 import SwiftUI
 import Theme
@@ -25,7 +23,7 @@ import Theme
 @MainActor
 final class AddNoteModel {
     var decks: [DeckInfo] = []
-    var notetypeNames: [(id: NotetypeID, name: String)] = []
+    var notetypeNames: [NotetypeNameId] = []
     var selectedDeckId: DeckID = DeckID(1)
     var selectedNotetypeId: NotetypeID = NotetypeID(0)
     var fieldNames: [String] = []
@@ -36,9 +34,8 @@ final class AddNoteModel {
     var errorMessage: String?
 
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
-    @ObservationIgnored @Dependency(\.notetypesService) private var notetypesService
-    @ObservationIgnored @Dependency(\.notesService) private var notesService
-
+    @ObservationIgnored @Dependency(\.notetypesClient) private var notetypesClient
+    @ObservationIgnored @Dependency(\.noteClient) private var noteClient
     @ObservationIgnored @Dependency(\.mediaClient) private var mediaClient
 
     @ObservationIgnored private let preselectedDeckId: DeckID?
@@ -100,7 +97,7 @@ final class AddNoteModel {
         do {
             for (index, clips) in fieldAudio.enumerated() where fields.indices.contains(index) {
                 for url in clips {
-                    let data = try await backendOffload { try Data(contentsOf: url) }
+                    let data = try await Self.contents(of: url)
                     try await mediaClient.save(data, url.lastPathComponent)
                     let marker = "[sound:\(url.lastPathComponent)]"
                     fields[index] += fields[index].isEmpty ? marker : " " + marker
@@ -111,6 +108,10 @@ final class AddNoteModel {
             throw error
         }
         return fields
+    }
+
+    @concurrent private nonisolated static func contents(of url: URL) async throws -> Data {
+        try Data(contentsOf: url)
     }
 
     /// Filenames are unique per clip, so deleting by name only touches this note's copies.
@@ -134,8 +135,7 @@ final class AddNoteModel {
         }
 
         do {
-            let service = notetypesService
-            notetypeNames = try await backendOffload { try service.getNotetypeNames() }
+            notetypeNames = try await notetypesClient.listAll()
             // Honour an incoming draft's preferred notetype when it matches
             // one the user actually has; otherwise fall back to the first.
             let chosen = initialDraft?.notetypeID
@@ -164,21 +164,20 @@ final class AddNoteModel {
             if fieldLoadRequest == request { isLoadingFields = false }
         }
         do {
-            let service = notetypesService
             let id = selectedNotetypeId
-            let notetype = try await backendOffload { try service.getNotetype(id) }
+            let names = try await notetypesClient.get(id).fields.map(\.name)
             // A previous async load must not re-map recordings onto stale fields.
             guard fieldLoadRequest == request, selectedNotetypeId == id else { return }
-            reconcileAudio(with: notetype.fieldNames)
+            reconcileAudio(with: names)
             // Pre-fill from the incoming draft by mapping
             // `fieldValues[name] → fieldValues[positionalIndex]` against the
             // notetype's actual field-name list. Names not present on this
             // notetype are silently dropped.
-            let blank = notetype.fieldNames.map { initialDraft?.fieldValues[$0] ?? "" }
+            let blank = names.map { initialDraft?.fieldValues[$0] ?? "" }
             draft.fields = draft.fields == baseline.fields
                 ? blank
-                : Self.carryOver(draft.fields, from: fieldNames, to: notetype.fieldNames)
-            fieldNames = notetype.fieldNames
+                : Self.carryOver(draft.fields, from: fieldNames, to: names)
+            fieldNames = names
             baseline.fields = blank
         } catch {
             Log.browse.error("Error loading fields: \(error)")
@@ -208,18 +207,12 @@ final class AddNoteModel {
         errorMessage = nil
         defer { isSaving = false }
         do {
-            let notes = notesService
             let notetypeID = selectedNotetypeId
             let deckID = selectedDeckId
             let fields = try await fieldsWithAudio()
             let tagList = draft.tagList
             do {
-                try await backendOffload {
-                    var template = try notes.newNote(notetypeID)
-                    template.fields = fields
-                    template.tags = tagList
-                    try notes.addNote(template, deckID)
-                }
+                try await noteClient.add(notetypeID, fields, tagList, deckID)
             } catch {
                 await removeWrittenMedia()
                 throw error

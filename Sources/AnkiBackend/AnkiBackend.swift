@@ -99,7 +99,7 @@ public final class AnkiBackend: Sendable {
         anki_close_backend(backendPtr)
     }
 
-    // MARK: - Typed RPC (package — use AnkiServices, not these directly)
+    // MARK: - Typed RPC (package — use AnkiClients, not these directly)
 
     private func invoke<Req: SwiftProtobuf.Message, Resp: SwiftProtobuf.Message>(
         service: UInt32, method: UInt32, request: Req

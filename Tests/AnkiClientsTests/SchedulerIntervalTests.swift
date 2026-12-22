@@ -1,7 +1,7 @@
 import AnkiBackend
 import AnkiKit
 import AnkiProtoBridge
-import AnkiServices
+import AnkiClients
 import Dependencies
 import Foundation
 import Testing
@@ -25,17 +25,17 @@ import Testing
             note.fields = ["Front", "Back"]
             try await backend.invoke(.addNote(template: note, deckId: deck))
 
-            try withDependencies {
+            try await withDependencies {
                 $0.ankiBackend = backend
             } operation: {
-                let scheduler = SchedulerService.liveValue
-                let queue = try scheduler.getQueuedCards(200)
+                let scheduler = SchedulerClient.liveValue
+                let queue = try await scheduler.getQueuedCards(200)
                 let head = try #require(queue.cards.first)
                 let labels = head.nextIntervals.mapValues { $0.filter { $0 != "\u{2068}" && $0 != "\u{2069}" } }
                 #expect(labels[.again] == "<2m")
                 #expect(labels[.good] == "1.5h")
                 #expect(labels.count == 4)
-                try scheduler.answerReviewCard(head.card.id, .good, 500, head.states)
+                try await scheduler.answerReviewCard(head.card.id, .good, 500, head.states)
             }
             let graphs = try await backend.invoke(.graphs(search: "deck:*", days: 1))
             #expect(graphs.today.answerCount == 1)

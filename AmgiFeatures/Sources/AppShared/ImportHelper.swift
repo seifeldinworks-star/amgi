@@ -5,9 +5,8 @@
 //  Created by Vladimir Gusev on 30.03.2026.
 //
 
-import AnkiBackend
 public import AnkiKit
-import AnkiServices
+import AnkiClients
 import Dependencies
 public import Foundation
 import Theme
@@ -22,7 +21,7 @@ public enum ImportHelper {
         withScheduling: Bool = true,
         withDeckConfigs: Bool = true,
         withMedia: Bool = true
-    ) throws -> URL {
+    ) async throws -> URL {
         let safeName = deckName
             .replacingOccurrences(of: DeckName.separator, with: "-")
             .replacingOccurrences(of: "/", with: "-")
@@ -31,8 +30,8 @@ public enum ImportHelper {
         let outPath = tempDir.appendingPathComponent(filename)
         try? FileManager.default.removeItem(at: outPath)
 
-        @Dependency(\.importExportService) var importExportService
-        _ = try importExportService.exportDeckPackage(
+        @Dependency(\.importExportClient) var importExport
+        _ = try await importExport.exportDeckPackage(
             deckId,
             outPath.path,
             withScheduling,

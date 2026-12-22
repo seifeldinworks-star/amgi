@@ -5,7 +5,6 @@
 
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import ConcurrencyExtras
 import Dependencies
 import Testing
@@ -28,7 +27,7 @@ struct TemplatePreviewModelTests {
     ) async -> TemplatePreviewModel.State {
         await withDependencies {
             $0.noteClient.search = { _, _ in [] }
-            $0.cardRenderingService.renderUncommittedCard = { _, _, fields in try render(fields) }
+            $0.cardRenderingClient.renderUncommittedCard = { _, _, fields in try render(fields) }
         } operation: {
             let model = TemplatePreviewModel(notetype: notetype, templateIndex: templateIndex, noteId: nil)
             #expect(model.state == .loading)

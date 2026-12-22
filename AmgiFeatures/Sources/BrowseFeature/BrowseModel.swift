@@ -8,9 +8,7 @@
 import AppCore
 import AppShared
 import AnkiClients
-import AnkiBackend
 import AnkiKit
-import AnkiServices
 import Dependencies
 import Foundation
 import Theme
@@ -67,7 +65,7 @@ final class BrowseModel {
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.tagClient) private var tagClient
-    @ObservationIgnored @Dependency(\.notetypesService) private var notetypesService
+    @ObservationIgnored @Dependency(\.notetypesClient) private var notetypesClient
 
     // MARK: - Loading
 
@@ -76,9 +74,8 @@ final class BrowseModel {
     /// first load — searching here too would issue the same query twice.
     func loadInitial() async {
         deckNames = ((try? await deckClient.fetchAll()) ?? []).map(\.name)
-        let notetypes = notetypesService
-        if let pairs = try? await backendOffload({ try notetypes.getNotetypeNames() }) {
-            notetypeNames = Dictionary(uniqueKeysWithValues: pairs.map { ($0.id, $0.name) })
+        if let notetypes = try? await notetypesClient.listAll() {
+            notetypeNames = Dictionary(uniqueKeysWithValues: notetypes.map { ($0.id, $0.name) })
         }
         // Last: it is the slow one, and only the tag filter needs it.
         tagNames = ((try? await tagClient.getAllTags()) ?? []).sorted()

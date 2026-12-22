@@ -79,16 +79,19 @@ extension DeckConfigModel {
 
     // MARK: - FSRS optimize
 
-    func cancelOptimize() {
-        optimizeGeneration &+= 1
-        isOptimizingFsrs = false
+    /// The engine forgets the request when it begins with the next preset, so
+    /// it is repeated until the work has stopped.
+    func cancelOptimize() async {
+        while isOptimizingFsrs {
+            try? deckClient.stopOptimizing()
+            try? await Task.sleep(for: .milliseconds(200))
+        }
     }
 
     func optimizeCurrentPreset() async {
         guard let editedConfig else { return }
-        let generation = optimizeGeneration
         isOptimizingFsrs = true
-        defer { if generation == optimizeGeneration { isOptimizingFsrs = false } }
+        defer { isOptimizingFsrs = false }
 
         do {
             let edited = parseFloats(fsrsWeightsText)
@@ -102,7 +105,6 @@ extension DeckConfigModel {
             )
 
             let result = try await deckClient.computeFsrsParams(request)
-            guard generation == optimizeGeneration else { return }
             guard !result.weights.isEmpty else {
                 destination = .alert(.fsrsError(
                     title: L("Not enough review history"),
@@ -117,8 +119,8 @@ extension DeckConfigModel {
                     message: L("Review history may be inconsistent. Inspect the parameters before saving.")
                 ))
             }
+        } catch is CancellationError {
         } catch {
-            guard generation == optimizeGeneration else { return }
             destination = .alert(.fsrsError(
                 title: L("Couldn't optimize FSRS parameters"),
                 message: error.localizedDescription
@@ -134,6 +136,7 @@ extension DeckConfigModel {
         do {
             try await deckClient.updateDeckConfigs(request)
             await loadConfig()
+        } catch is CancellationError {
         } catch {
             destination = .alert(.fsrsError(
                 title: L("Couldn't optimize all presets"),

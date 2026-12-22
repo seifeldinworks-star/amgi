@@ -135,6 +135,6 @@ See `AmgiApp/AGENTS.md` for App Intents, Siri phrases and host resources.
 
 ## AnkiBackend
 
-An import for `backendOffload` does not permit raw RPC dispatch. Use a client or service.
+Only `RootFeature` and `WatchFeature` import it. Every other feature uses a client.
 `RootFeature` initializes the backend. Maintenance supplies the close operation to `CollectionTransition`.
 `WatchReviewView` reads the watch media folder from its own backend.

@@ -1,15 +1,13 @@
 import AppCore
-import AnkiBackend
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import Dependencies
 import Foundation
 
 @MainActor
 enum WordSpotlightSource {
     static func load(_ preferences: WordSpotlightPreferences, validate: () throws -> Void) async throws -> [SpotlightWord] {
-        @Dependency(\.notesService) var notesService
+        @Dependency(\.noteClient) var noteClient
         @Dependency(\.notetypesClient) var notetypesClient
         @Dependency(\.deckClient) var deckClient
         let decks = try await deckClient.fetchAll()
@@ -26,12 +24,8 @@ enum WordSpotlightSource {
         }
         let query = "\(DeckSearch.term(deck.name)) mid:\(preferences.notetypeID) -is:suspended -is:buried"
         // shortcut: only the 500 oldest notes rotate; add paged rotation if larger pools are needed.
-        let notes = try await backendOffload {
-            try notesService.searchNoteIds(query)
-                .sorted { $0.rawValue < $1.rawValue }
-                .prefix(500)
-                .compactMap { try? notesService.getNote($0) }
-        }
+        let oldest = try await noteClient.search(query, nil).sorted { $0.rawValue < $1.rawValue }.prefix(500)
+        let notes = try await noteClient.fetchAll(Array(oldest))
         try validate()
         let words = await words(from: notes, fields: fields, preferences: preferences)
         try validate()

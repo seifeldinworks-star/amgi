@@ -51,27 +51,12 @@ let project = AmgiModule.project(
             watchOS: true
         ),
         AmgiModule.target(
-            "AnkiServices",
-            package: "AnkiBridge",
-            dependencies: [
-                .target(name: "AnkiKit"),
-                .target(name: "AnkiBackend"),
-                .target(name: "AnkiProtoBridge"),
-                .target(name: "AnkiSync"),
-                .external(name: "SwiftProtobuf"),
-                .external(name: "Dependencies"),
-                .external(name: "DependenciesMacros"),
-                .external(name: "Logging"),
-            ],
-            watchOS: true
-        ),
-        AmgiModule.target(
             "AnkiClients",
             package: "AnkiBridge",
             dependencies: [
                 .target(name: "AnkiKit"),
                 .target(name: "AnkiBackend"),
-                .target(name: "AnkiServices"),
+                .target(name: "AnkiProtoBridge"),
                 .target(name: "AnkiSync"),
                 .project(target: "Reader", path: .relativeToRoot("AmgiReader")),
                 .external(name: "Dependencies"),
@@ -121,26 +106,16 @@ let project = AmgiModule.project(
             tests: true
         ),
         AmgiModule.target(
-            "AnkiServicesTests",
-            package: "AnkiBridge",
-            dependencies: [
-                .target(name: "AnkiServices"),
-                .target(name: "AnkiBackend"),
-                .target(name: "AnkiProtoBridge"),
-                .target(name: "AnkiKit"),
-                .target(name: "AnkiSync"),
-                .external(name: "Dependencies"),
-            ],
-            tests: true
-        ),
-        AmgiModule.target(
             "AnkiClientsTests",
             package: "AnkiBridge",
             dependencies: [
                 .target(name: "AnkiClients"),
+                .target(name: "AnkiBackend"),
+                .target(name: "AnkiProtoBridge"),
                 .target(name: "AnkiKit"),
                 .target(name: "AnkiSync"),
                 .project(target: "Reader", path: .relativeToRoot("AmgiReader")),
+                .external(name: "Dependencies"),
             ],
             tests: true
         ),

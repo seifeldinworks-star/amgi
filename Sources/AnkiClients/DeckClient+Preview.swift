@@ -16,6 +16,8 @@ extension DeckClient {
         fetchAll: { DeckTreeNode.sampleTree.flattened() },
         fetchTree: { DeckTreeNode.sampleTree },
         countsForDeck: { _ in .sampleLight },
+        fetchCurrent: { DeckTreeNode.sampleTree.flattened()[0] },
+        setCurrent: { _ in },
         create: { _ in DeckID(999) },
         rename: { _, _ in },
         delete: { _ in },
@@ -32,6 +34,7 @@ extension DeckClient {
         computeFsrsParams: { _ in
             throw PreviewClientError.notImplementedInPreview("computeFsrsParams")
         },
+        stopOptimizing: {},
         simulateFsrsReview: { _ in
             throw PreviewClientError.notImplementedInPreview("simulateFsrsReview")
         },

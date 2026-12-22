@@ -58,7 +58,6 @@ final class DeckConfigModel {
     var applyToChildren = false
 
     var isOptimizingFsrs = false
-    @ObservationIgnored var optimizeGeneration = 0
 
     var isPresetMutating = false
 
@@ -91,6 +90,7 @@ final class DeckConfigModel {
     }
 
     var hasLoadedConfig: Bool { loaded != nil }
+    var isBusy: Bool { isSaving || isOptimizingFsrs }
     var currentPresetName: String? { loaded?.config.name }
     var deleteFallbackPresetName: String? { deleteFallbackPreset?.name }
 

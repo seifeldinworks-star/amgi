@@ -5,7 +5,6 @@
 
 import AnkiClients
 import AnkiKit
-import AnkiServices
 import Dependencies
 import Foundation
 import SwiftUI
@@ -21,8 +20,8 @@ struct NoteEditorModelTests {
     private func model(save: @escaping @Sendable (NoteRecord) async throws -> Void) async -> NoteEditorModel {
         let model = withDependencies {
             $0.noteClient.save = save
-            $0.notetypesService.getNotetype = { _ in
-                NotetypeInfo(id: NotetypeID(1), name: "Basic", fieldNames: ["Front", "Back"])
+            $0.notetypesClient.get = { _ in
+                Notetype(id: NotetypeID(1), name: "Basic", fields: [.init(name: "Front"), .init(name: "Back")])
             }
         } operation: {
             NoteEditorModel(note: NoteRecord(

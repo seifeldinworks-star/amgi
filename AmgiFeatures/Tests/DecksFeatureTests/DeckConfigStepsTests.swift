@@ -2,6 +2,7 @@ import AnkiClients
 import AnkiKit
 import Dependencies
 import Foundation
+import Synchronization
 import Testing
 @testable import DecksFeature
 
@@ -41,6 +42,27 @@ struct DeckConfigStepsTests {
         #expect(model.formatSteps(steps) == "30s 90s 20s 1m 10m 1h 90m 1d 25h 2d")
         #expect(model.formatSteps([0.123, 0]) == "0.123m 0m")
         #expect(model.formatSteps([2_097_153]) == "2097153m")
+    }
+
+    @Test func cancellingAnOptimizationStopsTheEngineAndKeepsTheWeights() async {
+        let stopped = Mutex(false)
+        let model = withDependencies {
+            $0.deckClient.computeFsrsParams = { _ in
+                while !stopped.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(10)) }
+                throw CancellationError()
+            }
+            $0.deckClient.stopOptimizing = { stopped.withLock { $0 = true } }
+        } operation: { model() }
+        model.apply(config: preset(), context: .init())
+        let weights = model.fsrsWeightsText
+
+        let run = Task { await model.optimizeCurrentPreset() }
+        while !model.isOptimizingFsrs { await Task.yield() }
+        await model.cancelOptimize()
+        await run.value
+        #expect(stopped.withLock { $0 })
+        #expect(model.fsrsWeightsText == weights)
+        #expect(model.currentAlert == nil)
     }
 
     @Test func emptyStepsRemainEmpty() {

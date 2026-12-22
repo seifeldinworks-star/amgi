@@ -14,7 +14,6 @@ import UIKit
 public import AmgiCardWeb
 import AnkiClients
 public import AnkiKit
-import AnkiServices
 import Dependencies
 import Foundation
 
@@ -24,18 +23,15 @@ public enum ResolvedRenderMode: Equatable, Sendable {
 }
 
 /// How many cards the session asks the engine to gather at a time.
-///
-/// File scope rather than a static of the class: every gather happens inside a
-/// `Task.detached`, and a MainActor-isolated static is not reachable from there.
 private let queueFetchLimit: Int32 = 200
 
 @Observable @MainActor
 public final class ReviewSession {
     public let deckId: DeckID
 
-    @ObservationIgnored @Dependency(\.decksService) var decks
-    @ObservationIgnored @Dependency(\.schedulerService) var scheduler
-    @ObservationIgnored @Dependency(\.collectionService) var collection
+    @ObservationIgnored @Dependency(\.deckClient) var decks
+    @ObservationIgnored @Dependency(\.schedulerClient) var scheduler
+    @ObservationIgnored @Dependency(\.collectionClient) var collection
     @ObservationIgnored @Dependency(\.cardClient) var cardClient
 
     @ObservationIgnored private let preparation = CardPreparation()
@@ -175,20 +171,12 @@ public final class ReviewSession {
         guard !isAdvancing else { return }
         isAdvancing = true
         startError = nil
-        // Resolve the Sendable service facades here, in the caller's
-        // dependency scope, then hand them to the off-actor work.
-        let decks = self.decks
-        let scheduler = self.scheduler
-        let deckId = self.deckId
         Task {
             defer { finishTransition() }
             do {
-                let (queue, name) = try await Task.detached { () -> (QueuedCardsResult, String) in
-                    try decks.setCurrentDeck(deckId)
-                    let name = (try? decks.getCurrentDeck().name) ?? ""
-                    return (try scheduler.getQueuedCards(queueFetchLimit), name)
-                }.value
-                deckName = name
+                try await decks.setCurrent(deckId)
+                deckName = (try? await decks.fetchCurrent().name) ?? ""
+                let queue = try await scheduler.getQueuedCards(queueFetchLimit)
                 applyFreshGather(queue)
                 Log.review.info("Started with \(self.cardQueue.count) cards, counts: new=\(queue.newCount) learn=\(queue.learningCount) review=\(queue.reviewCount)")
                 await advanceToNextCard()
@@ -238,7 +226,6 @@ public final class ReviewSession {
         let timeSpent = UInt32(min(max(elapsedMs, 0), Int64(UInt32.max)))
         let cardId = queued.card.id
         let states = queued.states
-        let scheduler = self.scheduler
 
         answerTapCount += 1
         tappedRating = rating
@@ -250,10 +237,8 @@ public final class ReviewSession {
             defer { finishTransition() }
             await AppSignpost.measure("AnswerCard") {
                 do {
-                    let queue = try await Task.detached {
-                        try scheduler.answerReviewCard(cardId, rating, timeSpent, states)
-                        return try scheduler.getQueuedCards(queueFetchLimit)
-                    }.value
+                    try await scheduler.answerReviewCard(cardId, rating, timeSpent, states)
+                    let queue = try await scheduler.getQueuedCards(queueFetchLimit)
 
                     sessionStats.reviewed += 1
                     if rating != .again { sessionStats.correct += 1 }
@@ -283,17 +268,12 @@ public final class ReviewSession {
         guard canUndo, !isAdvancing else { return }
         isAdvancing = true
 
-        let collection = self.collection
-        let scheduler = self.scheduler
-
         Task {
             defer { finishTransition() }
             do {
-                let (operation, queue) = try await Task.detached {
-                    let operation = try collection.undoLast()
-                    // Re-fetch queue — Anki places the undone card at the front
-                    return (operation, try scheduler.getQueuedCards(queueFetchLimit))
-                }.value
+                let operation = try await collection.undoLast()
+                // Anki places the undone card at the front.
+                let queue = try await scheduler.getQueuedCards(queueFetchLimit)
 
                 undoneCount += 1
                 // undoLast() undoes the last *collection* operation, and a note
@@ -388,7 +368,6 @@ public final class ReviewSession {
         // the advance below is what flips `showAnswer` off.
         preparation.dropPrefetched()
 
-        let scheduler = self.scheduler
         let targetNoteId = currentQueuedCard?.card.nid
 
         // Identity snapshot of what this action could have touched. A card-menu
@@ -403,9 +382,7 @@ public final class ReviewSession {
         Task {
             defer { finishTransition() }
             do {
-                let queue = try await Task.detached {
-                    try scheduler.getQueuedCards(queueFetchLimit)
-                }.value
+                let queue = try await scheduler.getQueuedCards(queueFetchLimit)
 
                 applyFreshGather(queue)
 
