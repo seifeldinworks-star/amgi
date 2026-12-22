@@ -393,62 +393,6 @@
         }
       }
     },
-    "Field \"%@\" doesn't exist on this notetype." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このノートタイプにはフィールド「%@」がありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 노트 유형에는 '%@' 필드가 없습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此笔记模板上不存在字段“%@”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此筆記類型上不存在欄位「%@」。"
-          }
-        }
-      }
-    },
-    "Field editor coming soon." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フィールドエディタは近日公開予定です。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "필드 편집기는 곧 제공됩니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字段编辑器即将推出。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "欄位編輯器即將推出。"
-          }
-        }
-      }
-    },
     "Fields" : {
       "localizations" : {
         "ja" : {
@@ -1037,62 +981,6 @@
         }
       }
     },
-    "Template issue" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テンプレートの問題"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "템플릿 문제"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模板问题"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模板問題"
-          }
-        }
-      }
-    },
-    "The front template must reference at least one field." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "表面のテンプレートでは少なくとも 1 つのフィールドを参照する必要があります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "앞면 템플릿은 필드를 하나 이상 참조해야 합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正面模板必须引用至少一个字段。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正面模板必須引用至少一個欄位。"
-          }
-        }
-      }
-    },
     "This card has no content to preview." : {
       "localizations" : {
         "ja" : {
@@ -1145,34 +1033,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此集合還沒有筆記類型。"
-          }
-        }
-      }
-    },
-    "This template needs a {{cloze:...}} field." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このテンプレートには {{cloze:...}} フィールドが必要です。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 템플릿에는 {{cloze:...}} 필드가 필요합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此模板需要一个 {{cloze:...}} 字段。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此模板需要一個 {{cloze:...}} 欄位。"
           }
         }
       }
