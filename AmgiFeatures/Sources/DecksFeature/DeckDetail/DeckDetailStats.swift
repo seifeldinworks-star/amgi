@@ -8,6 +8,7 @@
 import Foundation
 import Theme
 import AnkiKit
+import AppCore
 import UI
 
 enum DeckDetailStats {
@@ -58,28 +59,9 @@ enum DeckDetailStats {
             return L("No cards yet · Add some to start studying")
         }
 
-        func dayTotal(_ rev: ReviewCountsAndTimes.Reviews) -> Int {
-            rev.learn + rev.relearn + rev.young + rev.mature + rev.filtered
-        }
-        let todayTotal = graphs.reviews.count[0].map(dayTotal) ?? 0
-        let startOffset = todayTotal > 0 ? 0 : -1
-
-        // Streak — consecutive review-days backwards from today (or yesterday).
-        var streak = 0
-        for offset in stride(from: startOffset, through: -59, by: -1) {
-            guard let rev = graphs.reviews.count[offset] else { break }
-            guard dayTotal(rev) > 0 else { break }
-            streak += 1
-        }
-
-        // Last-studied — most recent day-offset with reviews.
-        var lastOffset: Int? = nil
-        for offset in stride(from: 0, through: -59, by: -1) {
-            if let rev = graphs.reviews.count[offset], dayTotal(rev) > 0 {
-                lastOffset = offset
-                break
-            }
-        }
+        let reviews = graphs.reviews.count
+        let streak = StreakCalculator.streak(reviews: reviews)
+        let lastOffset = reviews.filter { $0.key <= 0 && $0.value.total > 0 }.keys.max()
 
         let lastStudied: String
         switch lastOffset {

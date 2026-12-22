@@ -91,7 +91,7 @@ final class DeckDetailModel {
         statsTask = Task { [weak self, statsClient] in
             // search syntax matches the Anki desktop "deck:" filter.
             let search = DeckSearch.term(deckName)
-            let graphs = try? await statsClient.fetchGraphs(search, 30)
+            let graphs = try? await statsClient.fetchGraphs(search, StreakCalculator.window)
             guard !Task.isCancelled, let self else { return }
             if let graphs {
                 self.cardTotal = graphs.cardCounts.includingInactive.total

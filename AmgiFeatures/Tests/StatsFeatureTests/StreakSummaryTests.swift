@@ -7,6 +7,7 @@
 
 import AnkiClients
 import AnkiKit
+import AppCore
 import ConcurrencyExtras
 import Dependencies
 import StatsCharts
@@ -51,7 +52,7 @@ struct StreakSummaryTests {
         await model.loadStats(search: "", days: StatsPeriod.day.days)
         await model.loadStreak(search: "")
 
-        #expect(requested.value == [1, StreakSummary.window])
+        #expect(requested.value == [1, StreakCalculator.window])
     }
 
     @Test("a failed streak fetch clears the card rather than leaving a stale streak")

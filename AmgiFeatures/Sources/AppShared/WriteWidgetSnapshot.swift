@@ -52,7 +52,7 @@ func writeWidgetSnapshot(
             }
         }
 
-        let graphs = try await statsClient.fetchGraphs("", 28)
+        let graphs = try await statsClient.fetchGraphs("", StreakCalculator.window)
         guard lifecycle.current == token else { return }
 
         let streak = StreakCalculator.streak(reviews: graphs.reviews.count)

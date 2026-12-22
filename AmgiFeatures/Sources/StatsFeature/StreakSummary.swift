@@ -9,8 +9,6 @@ import AppCore
 import AnkiKit
 
 struct StreakSummary: Equatable {
-    static let window = 365
-
     let days: Int
     let comparison: Int
 
@@ -20,7 +18,7 @@ struct StreakSummary: Equatable {
     }
 
     init(reviews: [Int: ReviewCountsAndTimes.Reviews]) {
-        days = StreakCalculator.streak(reviews: reviews, window: Self.window)
+        days = StreakCalculator.streak(reviews: reviews)
         comparison = StreakCalculator.activeDays(reviews: reviews, in: -29...0)
             - StreakCalculator.activeDays(reviews: reviews, in: -59...(-30))
     }
