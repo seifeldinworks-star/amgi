@@ -28,7 +28,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.amgiapp.AmgiApp</string>
+			<string>com.seifeldinworks.amgi</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>amgi</string>
@@ -42,6 +42,10 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_amgi-sync._tcp</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).sync</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>

@@ -6,6 +6,7 @@ machine in between cannot pose as the Mac. Afterwards the phone accepts only
 that certificate and sends the token it got.
 """
 
+import ctypes
 import hashlib
 import hmac
 import ipaddress
@@ -28,6 +29,31 @@ CODE_TRIES = 5
 MAX_SIZE = 4 * 1024**3
 CHUNK = 1024 * 1024
 WAIT = 40  # Longer than a connection that the phone lost stays open here.
+
+
+class Awake:
+    """Copying for minutes does not count as using the Mac, so it would fall
+    asleep, or slow Anki down. Asked for again with every request."""
+
+    SECONDS = 60
+
+    def __init__(self):
+        self._system = ctypes.CDLL("/System/Library/Frameworks/IOKit.framework/IOKit")
+        self._system.CFStringCreateWithCString.restype = ctypes.c_void_p
+        self._words = [self._word(word) for word in ("PreventUserIdleSystemSleep", "Amgi Sync", "TimeoutActionRelease")]
+        self._held = ctypes.c_uint32(0)
+
+    def _word(self, text):
+        return ctypes.c_void_p(self._system.CFStringCreateWithCString(None, text.encode(), 0x08000100))  # UTF-8
+
+    def extend(self):
+        kind, name, then = self._words
+        before, self._held = self._held, ctypes.c_uint32(0)
+        self._system.IOPMAssertionCreateWithDescription(
+            kind, name, None, None, None, ctypes.c_double(self.SECONDS), then, ctypes.byref(self._held)
+        )
+        if before:
+            self._system.IOPMAssertionRelease(before)
 
 
 class Refused(Exception):
@@ -195,6 +221,7 @@ class Server:
     def __init__(self, phones, exchange, media, port=0):
         self.phones, self.exchange, self.media = phones, exchange, Media(media)
         self._busy = threading.Lock()
+        self._awake = Awake()
         # Anki replaces Python's class with one that only works for clients.
         original = next(kind for kind in ssl.SSLContext.__mro__ if kind.__module__ == "ssl")
         context = original(ssl.PROTOCOL_TLS_SERVER)  # TLS 1.2 or newer.
@@ -305,6 +332,7 @@ class Server:
         if not self._busy.acquire(timeout=WAIT):
             raise Refused("busy", "Another sync is running.")
         try:
+            self._awake.extend()
             folder = self.phones.copies(id)
             if shutil.disk_usage(folder).free < 3 * size + 500 * CHUNK:
                 raise Refused("disk_full", "This Mac is almost out of space.")

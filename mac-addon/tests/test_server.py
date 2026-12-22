@@ -3,10 +3,12 @@
 import hashlib
 import http.client
 import json
+import os
 import shutil
 import socket
 import sqlite3
 import ssl
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -239,6 +241,14 @@ def test_waits_for_a_request_that_is_ending(mac, phone):
 def pack(*files):
     listing = [[name, len(data), changed] for name, data, changed in files]
     return json.dumps(listing).encode() + b"\n" + b"".join(data for _, data, _ in files)
+
+
+def test_the_mac_stays_awake_for_a_phone(mac, phone):
+    held = lambda: subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True).stdout.count(f"pid {os.getpid()}(")
+    before = held()
+    phone.ask("/v1/media/list")
+    phone.ask("/v1/media/list")
+    assert held() == before + 1
 
 
 def test_media_goes_both_ways(mac, phone):

@@ -16,7 +16,7 @@ The one place setup lives. [README](../README.md) and
    endorse a tool or guarantee installation. Never upload credentials to a signing site.
 
 For widgets, the signed app and widget extension must both have access to the same
-App Group that Amgi uses (`group.com.amgiapp`). A successful app install alone does
+App Group that Amgi uses (`group.com.seifeldinworks.amgi`). A successful app install alone does
 not verify that the widget can read shared data.
 
 **“Invalid file”?** The direct v0.3.0 IPA matched its SHA256, passed ZIP CRC checks

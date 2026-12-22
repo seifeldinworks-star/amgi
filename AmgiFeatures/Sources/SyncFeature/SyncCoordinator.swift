@@ -64,6 +64,7 @@ package final class SyncCoordinator {
     @ObservationIgnored private var lifecycleObservers: [any NSObjectProtocol] = []
     @ObservationIgnored private let mediaPollInterval: Duration
     @ObservationIgnored private let progressInterval: Duration?
+    @ObservationIgnored private let backgroundRun: BackgroundRun?
 
     // Profile-scoped persisted state. Computed per access — the key embeds
     // the active profile id, and this coordinator is a singleton that
@@ -71,6 +72,13 @@ package final class SyncCoordinator {
     private var lastSyncedAtUnix: Double {
         get { defaults.double(forKey: SyncPreferences.Keys.lastCollectionSyncedAtForCurrentUser()) }
         set { defaults.set(newValue, forKey: SyncPreferences.Keys.lastCollectionSyncedAtForCurrentUser()) }
+    }
+
+    /// iOS stopped the last sync in the background. Outlives the app, which iOS
+    /// may also close while it waits.
+    private(set) var isInterrupted: Bool {
+        get { defaults.bool(forKey: SyncPreferences.Keys.interruptedForCurrentUser()) }
+        set { defaults.set(newValue, forKey: SyncPreferences.Keys.interruptedForCurrentUser()) }
     }
 
     private static let logCap = 100
@@ -83,9 +91,11 @@ package final class SyncCoordinator {
     package nonisolated init(
         mediaPollInterval: Duration = .milliseconds(250),
         progressInterval: Duration? = .milliseconds(500),
-        lifecycle: CollectionLifecycle = .shared
+        lifecycle: CollectionLifecycle = .shared,
+        backgroundRun: BackgroundRun?
     ) {
         self.lifecycle = lifecycle
+        self.backgroundRun = backgroundRun
         self.progressInterval = progressInterval
         self.mediaPollInterval = mediaPollInterval
         Task { @MainActor [self] in registerLifecycleObservers() }
@@ -143,6 +153,7 @@ package final class SyncCoordinator {
     }
 
     private func launch(_ operation: @escaping @MainActor () async -> Void) {
+        backgroundRun?.begin { [weak self] in await self?.interrupt() }
         activeTask = Task {
             if !finishCancellationIfNeeded() { await operation() }
             await mediaAbortTask?.value
@@ -150,7 +161,25 @@ package final class SyncCoordinator {
             activeTask = nil
             isCancelling = false
             lifecycle.endSync()
+            backgroundRun?.end(success: state == .success)
         }
+    }
+
+    /// iOS takes away the time to run. Stopping in order keeps what is copied.
+    func interrupt() async {
+        guard activeTask != nil, !isCancelling else { return }
+        isInterrupted = true
+        await cancelAndWait()
+    }
+
+    /// Goes on with a sync that iOS stopped, now that the user is back.
+    func resumeIfInterrupted() async {
+        guard isInterrupted else { return }
+        await waitForSync()
+        // A second call may have waited too.
+        guard isInterrupted else { return }
+        isInterrupted = false
+        await startSync()
     }
 
     func startSync() async {
@@ -265,6 +294,7 @@ package final class SyncCoordinator {
     /// Stops a running sync before the credentials go.
     package func signOut(forgettingServer: Bool) {
         cancel()
+        isInterrupted = false
         clearCredentials(forgettingServer)
         appendLog("Signed out")
         state = .idle
@@ -410,6 +440,7 @@ private extension SyncCoordinator {
 
     func report(mediaFailure: String?) {
         guard let mediaFailure else {
+            isInterrupted = false
             appendLog("Sync complete")
             state = .success
             return
@@ -431,7 +462,9 @@ private extension SyncCoordinator {
             try Task.checkCancellation()
             guard status.active else { return }
 
-            state = .syncingMedia(Self.mediaProgressMessage(status.progress))
+            let message = Self.mediaProgressMessage(status.progress)
+            state = .syncingMedia(message)
+            if let fraction = status.progress?.fraction { backgroundRun?.report(fraction, message) }
             try await Task.sleep(for: mediaPollInterval)
         }
     }
@@ -457,6 +490,16 @@ private extension SyncCoordinator {
                 self?.endBackgroundExecutionIfNeeded()
             }
         })
+        // Not `willEnterForeground`: iOS grants a background run only to the active app.
+        lifecycleObservers.append(center.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                await self?.resumeIfInterrupted()
+            }
+        })
         #endif
     }
 
@@ -467,12 +510,12 @@ private extension SyncCoordinator {
         case .syncing, .syncingMedia: isSyncing = true
         default: isSyncing = false
         }
-        guard isSyncing, backgroundTaskID == .invalid else { return }
+        guard isSyncing, backgroundTaskID == .invalid, backgroundRun?.isRunning != true else { return }
         backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "AmgiSync") { [weak self] in
             // Stop first: ending the task lets the system suspend the app,
             // which would leave the sync cut off in the middle.
             Task { @MainActor in
-                await self?.cancelAndWait()
+                if self?.backgroundRun?.isRunning != true { await self?.interrupt() }
                 self?.endBackgroundExecutionIfNeeded()
             }
         }
@@ -491,8 +534,8 @@ private extension SyncCoordinator {
 }
 
 private enum SyncCoordinatorKey: DependencyKey {
-    static let liveValue = SyncCoordinator()
-    static let testValue = SyncCoordinator(lifecycle: CollectionLifecycle())
+    static let liveValue = SyncCoordinator(backgroundRun: BackgroundRun())
+    static let testValue = SyncCoordinator(lifecycle: CollectionLifecycle(), backgroundRun: nil)
 }
 
 extension DependencyValues {

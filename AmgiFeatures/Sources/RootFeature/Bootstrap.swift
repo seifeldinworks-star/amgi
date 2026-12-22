@@ -58,7 +58,7 @@ public enum AmgiRoot {
             let backend = try AnkiBackend(preferredLangs: ["en"])
             prepareDependencies {
                 $0.ankiBackend = backend
-                $0.syncCoordinator = SyncCoordinator()
+                $0.syncCoordinator = SyncCoordinator(backgroundRun: BackgroundRun())
                 // Wire the Anki-backed concrete realization of the dictionary
                 // engine's abstract config store. Keeps the engine package
                 // (ReaderDictionary) free of Anki imports.
