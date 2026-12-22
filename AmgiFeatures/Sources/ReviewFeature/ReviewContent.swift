@@ -55,12 +55,12 @@ struct ReviewContent: View {
     }
 
     private var keyboardActive: Bool {
-        destination == nil && !confirmDeleteNote
+        destination == nil && !confirmDeleteNote && !cardActions.isPresenting
     }
 
     /// Something other than the card has the user's attention.
     private var isCardCovered: Bool {
-        !keyboardActive || showRenderModeSheet || isCardMenuOpen || cardActions.isPresenting || scenePhase != .active
+        !keyboardActive || showRenderModeSheet || isCardMenuOpen || scenePhase != .active
             || session.failure != nil || session.celebration?.what.isBig == true
     }
 
@@ -531,6 +531,14 @@ private struct CardActionsMenu: View {
                     confirmDeleteNote: $confirmDeleteNote,
                     onAction: { session.respondToCardAction($0) }
                 )
+            }
+
+            if let previous = session.previousCardId {
+                Section {
+                    Button { cardActions.infoCard = previous } label: {
+                        Label(L("Previous Card Info"), systemImage: "clock.arrow.circlepath")
+                    }
+                }
             }
         } label: {
             Image(systemName: "ellipsis")

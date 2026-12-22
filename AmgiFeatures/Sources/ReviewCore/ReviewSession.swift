@@ -72,6 +72,8 @@ public final class ReviewSession {
     public private(set) var answerTapCount: Int = 0
     public private(set) var tappedRating: Rating = .good
     public private(set) var undoneCount: Int = 0
+    /// The card answered last. Nil once that answer was undone.
+    public private(set) var previousCardId: CardID?
 
     public private(set) var isAdvancing: Bool = false
     public private(set) var startError: String?
@@ -256,6 +258,7 @@ public final class ReviewSession {
                         celebration = ShownCelebration(id: sessionStats.reviewed, what: earned)
                     }
                     lastRating = rating
+                    previousCardId = cardId
                     canUndo = true
 
                     applyFreshGather(queue)
@@ -299,6 +302,7 @@ public final class ReviewSession {
                         sessionStats.correct = max(0, sessionStats.correct - 1)
                     }
                     lastRating = nil
+                    previousCardId = nil
                     momentum.undone()
                     celebration = nil
                 }

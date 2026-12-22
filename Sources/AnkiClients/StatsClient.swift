@@ -14,6 +14,8 @@ public struct StatsClient: Sendable {
     public var fetchGraphs: @Sendable (_ search: String, _ days: Int) async throws -> GraphsSnapshot
     /// The whole collection, for the medical statistics.
     public var studyData: @Sendable () async throws -> StudyData
+    /// One card's numbers and all its answers.
+    public var cardInfo: @Sendable (_ cardId: CardID) async throws -> CardInfo
 }
 
 extension StatsClient: TestDependencyKey {

@@ -16,7 +16,8 @@ extension StatsClient {
         fetchGraphs: { _, _ in
             GraphsSnapshot.sample
         },
-        studyData: { StudyData() }
+        studyData: { StudyData() },
+        cardInfo: { _ in .sample }
     )
 }
 #endif
