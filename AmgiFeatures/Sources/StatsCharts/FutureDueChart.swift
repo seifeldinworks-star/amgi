@@ -34,13 +34,6 @@ public struct FutureDueChart: View {
         data.first(where: { $0.day == 1 })?.count ?? 0
     }
 
-    private func avgPerDay(_ data: [(day: Int, count: Int)]) -> Double {
-        let positiveDays = data.filter { $0.day >= 0 }
-        guard !positiveDays.isEmpty else { return 0 }
-        let maxOffset = positiveDays.map(\.day).max() ?? 1
-        return Double(positiveDays.reduce(0) { $0 + $1.count }) / Double(max(maxOffset, 1))
-    }
-
     public var body: some View {
         let days = period.dueDays(in: futureDue.futureDue.keys, includeBacklog: includeBacklog)
         let filteredData = days.dayCounts(in: futureDue.futureDue)
@@ -83,11 +76,12 @@ public struct FutureDueChart: View {
                         .amgiFont(.caption)
                 }
 
+                let total = totalDue(filteredData)
                 let items = [
-                    (label: L("Total"), value: "\(totalDue(filteredData))"),
-                    (label: L("Avg/day"), value: String(format: "%.1f", avgPerDay(filteredData))),
-                    (label: L("Tomorrow"), value: "\(dueTomorrow(filteredData))"),
-                    (label: L("Daily Load"), value: "\(futureDue.dailyLoad)"),
+                    (label: L("Total"), value: total.formatted()),
+                    (label: L("Avg/day"), value: days.dailyAverage(of: total)),
+                    (label: L("Tomorrow"), value: dueTomorrow(filteredData).formatted()),
+                    (label: L("Daily Load"), value: futureDue.dailyLoad.formatted()),
                 ]
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: AmgiSpacing.lg) {

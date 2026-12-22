@@ -10,6 +10,7 @@ import AnkiClients
 import AnkiKit
 import Dependencies
 import Foundation
+import UI
 
 @Observable
 @MainActor
@@ -23,6 +24,7 @@ final class StatsDashboardModel {
     private(set) var topLevelDecks: [DeckInfo] = []
 
     private(set) var streak: StreakSummary?
+    private(set) var heatmap: HeatmapCardData?
 
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
@@ -34,10 +36,12 @@ final class StatsDashboardModel {
     func loadStreak(search: String) async {
         guard let graphs = try? await statsClient.fetchGraphs(search, StreakSummary.window) else {
             streak = nil
+            heatmap = nil
             return
         }
         guard !Task.isCancelled else { return }
         streak = StreakSummary(reviews: graphs.reviews.count)
+        heatmap = HeatmapCardData(dailyTotals: graphs.reviews.count.mapValues(\.total))
     }
 
     func loadStats(search: String, days: Int) async {

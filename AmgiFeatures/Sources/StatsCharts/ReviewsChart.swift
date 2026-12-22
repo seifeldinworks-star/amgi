@@ -60,12 +60,6 @@ public struct ReviewsChart: View {
         entries.reduce(0) { $0 + $1.count }
     }
 
-    private func avgPerDay(_ entries: [ReviewEntry]) -> Double {
-        guard !entries.isEmpty else { return 0 }
-        let uniqueDays = Set(entries.map(\.day)).count
-        return Double(totalReviews(entries)) / Double(max(uniqueDays, 1))
-    }
-
     public var body: some View {
         let days = period.pastDays(in: reviews.count.keys)
         let entries = self.entries(in: days)
@@ -107,8 +101,8 @@ public struct ReviewsChart: View {
                 }
 
                 HStack(spacing: 16) {
-                    footerItem(L("Total"), value: "\(totalReviews(entries))")
-                    footerItem(L("Avg/day"), value: String(format: "%.1f", avgPerDay(entries)))
+                    footerItem(L("Total"), value: totalReviews(entries).formatted())
+                    footerItem(L("Avg/day"), value: days.dailyAverage(of: totalReviews(entries)))
                 }
             }
         }

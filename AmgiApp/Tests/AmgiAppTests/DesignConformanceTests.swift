@@ -41,7 +41,6 @@ struct DesignConformanceTests {
         "BrowseFeature/ZoomableOcclusionCanvasView.swift": ("UIKit canvas backing", [.uiColor: 1]),
         "ReviewFeature/CardHTMLBuilder.swift": ("Template CSS parsing", [.uiColor: 1]),
         "SettingsFeature/AppearanceSettingsView.swift": ("Theme swatch", [.radius: 1]),
-        "StatsCharts/HeatmapChartOptimized.swift": ("Grid cells and axis labels", [.radius: 2, .fixedText: 2]),
         "TemplatesFeature/TemplateEditorView.swift": ("Editor panels and matching borders", [.radius: 6]),
         "UI/DeckDetail/DeckCustomStudyCard.swift": ("Icon tile", [.radius: 1]),
         "UI/DeckDetail/DeckDetailScreen.swift": ("Preview heatmap stub", [.role: 1, .font: 1]),

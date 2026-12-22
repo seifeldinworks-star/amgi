@@ -34,7 +34,7 @@ public struct PeriodStatsCard: View {
         }
     }
 
-    private struct Aggregated {
+    struct Aggregated {
         var total: Int = 0
         var timeMillis: UInt64 = 0
         var learn: Int = 0
@@ -43,12 +43,13 @@ public struct PeriodStatsCard: View {
         var mature: Int = 0
     }
 
-    private var aggregated: Aggregated {
+    var aggregated: Aggregated {
         var agg = Aggregated()
         let limit = period.days
         for (dayOffset, rev) in reviews.count {
             let day = Int(dayOffset)
             guard day <= 0, abs(day) < limit else { continue }
+            agg.total += rev.total
             agg.learn += Int(rev.learn)
             agg.relearn += Int(rev.relearn)
             agg.young += Int(rev.young)
@@ -57,9 +58,8 @@ public struct PeriodStatsCard: View {
         for (dayOffset, t) in reviews.time {
             let day = Int(dayOffset)
             guard day <= 0, abs(day) < limit else { continue }
-            agg.timeMillis += UInt64(t.learn) + UInt64(t.relearn) + UInt64(t.young) + UInt64(t.mature) + UInt64(t.filtered)
+            agg.timeMillis += UInt64(t.total)
         }
-        agg.total = agg.learn + agg.relearn + agg.young + agg.mature
         return agg
     }
 
@@ -95,7 +95,7 @@ public struct PeriodStatsCard: View {
 
             if period == .day {
                 HStack(spacing: AmgiSpacing.sm) {
-                    statItem(title: L("Reviewed"), value: "\(today.answerCount)", color: palette.textPrimary)
+                    statItem(title: L("Reviewed"), value: today.answerCount.formatted(), color: palette.textPrimary)
                     statItem(title: L("Time"), value: formatMillis(UInt64(today.answerMillis)), color: palette.textPrimary)
                     statItem(title: L("Correct"), value: todayAccuracy, color: palette.positive)
                     statItem(title: L("Mature%"), value: todayMatureAccuracy, color: palette.cardStateMature)
@@ -110,10 +110,10 @@ public struct PeriodStatsCard: View {
             } else {
                 let agg = aggregated
                 HStack(spacing: AmgiSpacing.sm) {
-                    statItem(title: L("Reviewed"), value: "\(agg.total)", color: palette.textPrimary)
+                    statItem(title: L("Reviewed"), value: agg.total.formatted(), color: palette.textPrimary)
                     statItem(title: L("Time"), value: formatMillis(agg.timeMillis), color: palette.textPrimary)
-                    statItem(title: L("Young"), value: "\(agg.young)", color: palette.cardStateLearning)
-                    statItem(title: L("Mature"), value: "\(agg.mature)", color: palette.cardStateMature)
+                    statItem(title: L("Young"), value: agg.young.formatted(), color: palette.cardStateLearning)
+                    statItem(title: L("Mature"), value: agg.mature.formatted(), color: palette.cardStateMature)
                 }
                 Divider()
                 HStack(spacing: AmgiSpacing.sm) {
@@ -141,13 +141,13 @@ private extension PeriodStatsCard {
 
     func statBadge(_ title: String, count: Int, color: Color) -> some View {
         VStack(spacing: AmgiSpacing.xxs) {
-            Text("\(count)").amgiFont(.bodyEmphasis).foregroundStyle(color)
+            Text(count.formatted()).amgiFont(.bodyEmphasis).foregroundStyle(color)
             Text(title).amgiFont(.micro).foregroundStyle(palette.textSecondary)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .accessibilityValue("\(count)")
+        .accessibilityValue(count.formatted())
     }
 
     func formatMillis(_ ms: UInt64) -> String {

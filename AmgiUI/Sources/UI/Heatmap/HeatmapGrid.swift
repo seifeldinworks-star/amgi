@@ -62,6 +62,11 @@ public struct HeatmapGrid: Equatable, Sendable {
         return f
     }()
 
+    /// The weekday that grid row `row` (0...6) holds.
+    static func weekdaySymbol(row: Int, calendar: Calendar = .current) -> String {
+        calendar.veryShortStandaloneWeekdaySymbols[(calendar.firstWeekday - 1 + row) % 7]
+    }
+
     /// Builds `weekCount` week-columns ending with the week containing `today`.
     public static func build(
         weekCount: Int,

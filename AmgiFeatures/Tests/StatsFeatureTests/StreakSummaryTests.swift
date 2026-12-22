@@ -70,9 +70,11 @@ struct StreakSummaryTests {
 
         await model.loadStreak(search: "")
         #expect(model.streak?.days == 1)
+        #expect(model.heatmap != nil)
 
         shouldThrow.setValue(true)
         await model.loadStreak(search: "")
         #expect(model.streak == nil)
+        #expect(model.heatmap == nil)
     }
 }

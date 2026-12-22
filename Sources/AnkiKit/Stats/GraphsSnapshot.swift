@@ -221,6 +221,9 @@ public struct ReviewCountsAndTimes: Sendable, Hashable {
             self.mature = mature
             self.filtered = filtered
         }
+
+        /// Everything done that day, answers in filtered decks included.
+        public var total: Int { learn + relearn + young + mature + filtered }
     }
 }
 

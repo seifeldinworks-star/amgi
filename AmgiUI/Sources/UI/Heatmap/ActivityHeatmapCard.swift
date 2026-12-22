@@ -144,11 +144,11 @@ struct HeatmapSummary: Equatable {
         let filtered = counts.filter { $0.key >= -selectedDays && $0.key <= 0 }
         let dayOfMonth = calendar.component(.day, from: now)
         let weekday = calendar.component(.weekday, from: now)
-        let daysFromMonday = (weekday + 5) % 7
+        let daysIntoWeek = (weekday - calendar.firstWeekday + 7) % 7
 
         self.total = filtered.values.reduce(0, +)
         self.thisMonth = (0..<dayOfMonth).reduce(0) { $0 + (filtered[-$1] ?? 0) }
-        self.thisWeek = (0...daysFromMonday).reduce(0) { $0 + (filtered[-$1] ?? 0) }
+        self.thisWeek = (0...daysIntoWeek).reduce(0) { $0 + (filtered[-$1] ?? 0) }
         self.today = filtered[0] ?? 0
     }
 }
@@ -290,13 +290,11 @@ private struct HeatmapCellGrid: View {
         }
     }
 
+    /// Every second row, named after the day it really holds: the grid starts
+    /// on the calendar's own first weekday, which differs by region.
     private func weekdayLabel(_ index: Int) -> String {
-        switch index {
-        case 1: "M"
-        case 3: "W"
-        case 5: "F"
-        default: ""
-        }
+        guard !index.isMultiple(of: 2) else { return "" }
+        return HeatmapGrid.weekdaySymbol(row: index)
     }
 }
 
@@ -341,13 +339,20 @@ private struct HeatmapCell: View {
                 .frame(width: cellSize, height: cellSize)
         }
         .buttonStyle(.pressScale)
+        .accessibilityLabel(Text(day.date, style: .date))
+        .accessibilityValue(reviewCount)
+        .accessibilityHidden(day.isFuture)
+    }
+
+    private var reviewCount: Text {
+        Text(day.count == 0 ? "No reviews" : "\(day.count) reviews", bundle: .module)
     }
 
     private var tooltip: some View {
         VStack(spacing: 4) {
             Text(Self.dateFormatter.string(from: day.date))
                 .amgiFont(.captionBold)
-            Text(day.count == 0 ? "No reviews" : "\(day.count) reviews", bundle: .module)
+            reviewCount
                 .amgiFont(.caption)
         }
         .padding(10)

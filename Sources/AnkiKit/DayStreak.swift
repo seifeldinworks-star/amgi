@@ -7,11 +7,8 @@
 
 /// Consecutive-day review-streak counting.
 ///
-/// One algorithm, in the lowest module every caller can see. It previously
-/// existed three times — `AppCore.StreakCalculator`, the widget's use of
-/// it, and `StatsCharts.HeatmapChartOptimized.currentStreak` — with different
-/// edge-case handling, so the same user could see different streak numbers on
-/// the Library card and the Stats dashboard.
+/// One algorithm, in the lowest module every caller can see, so the Library
+/// card, the widget and the Stats dashboard never show different streaks.
 ///
 /// Keys are day offsets: `0` is today, `-1` yesterday, and so on.
 public enum DayStreak: Sendable {

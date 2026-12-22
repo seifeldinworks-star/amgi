@@ -27,6 +27,7 @@ struct StatsDashboardContent: View {
     let onSelectPeriod: (StatsPeriod) -> Void
     let onRetry: () -> Void
     let streak: StreakSummary?
+    let heatmap: HeatmapCardData?
     let isRefreshing: Bool
 
     var body: some View {
@@ -36,6 +37,9 @@ struct StatsDashboardContent: View {
 
                 if let streak {
                     StreakCard(streak: streak.days, comparison: streak.comparison)
+                }
+                if let heatmap {
+                    ActivityHeatmapCard(data: heatmap)
                 }
 
                 switch state {
@@ -144,7 +148,7 @@ struct StatsDashboardContent: View {
     StatsDashboardContent(
         state: .loaded(.sample), period: .month, selectedDeck: nil,
         topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
-        streak: StreakSummary(days: 36, comparison: 4), isRefreshing: false
+        streak: StreakSummary(days: 36, comparison: 4), heatmap: .dense, isRefreshing: false
     )
 }
 
@@ -152,7 +156,7 @@ struct StatsDashboardContent: View {
     StatsDashboardContent(
         state: .loaded(.sample), period: .year, selectedDeck: nil,
         topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
-        streak: StreakSummary(days: 3, comparison: -7), isRefreshing: true
+        streak: StreakSummary(days: 3, comparison: -7), heatmap: .dense, isRefreshing: true
     )
 }
 
@@ -160,7 +164,7 @@ struct StatsDashboardContent: View {
     StatsDashboardContent(
         state: .loading, period: .month, selectedDeck: nil,
         topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
-        streak: nil, isRefreshing: false
+        streak: nil, heatmap: nil, isRefreshing: false
     )
 }
 
@@ -168,7 +172,7 @@ struct StatsDashboardContent: View {
     StatsDashboardContent(
         state: .failed("The collection is locked."), period: .month,
         selectedDeck: nil, topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
-        streak: nil, isRefreshing: false
+        streak: nil, heatmap: nil, isRefreshing: false
     )
 }
 #endif

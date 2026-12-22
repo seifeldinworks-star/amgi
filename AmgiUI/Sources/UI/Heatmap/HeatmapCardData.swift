@@ -25,6 +25,12 @@ public struct HeatmapCardData: Equatable, Hashable, Sendable {
         self.maxCount = max(maxCount, 1)
     }
 
+    /// Keeps the last year of `dailyTotals` and drops the empty days.
+    public init(dailyTotals: [Int: Int]) {
+        let counts = dailyTotals.filter { (-364...0).contains($0.key) && $0.value > 0 }
+        self.init(counts: counts, maxCount: counts.values.max() ?? 1)
+    }
+
     public static let empty = HeatmapCardData(counts: [:], maxCount: 1)
 }
 
