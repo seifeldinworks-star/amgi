@@ -24,37 +24,18 @@ import Theme
 /// state.
 package struct LookupPopupView: View {
     let initialQuery: String
-    /// BCP-47 / loose hint forwarded into entry rows for TTS voice
-    /// selection (`book.language`). Nil falls back to script sniffing.
-    var languageHint: String? = nil
-    /// Extra Anki tags appended to every `AddNoteDraft` built from a
-    /// dictionary entry while this popup is on screen. Used by the EPUB
-    /// reader to source-tag cards (e.g. `amgi::book::<id>::ch::<idx>`)
-    /// so the book detail screen can count cards per chapter without a
-    /// schema change. Defaults to empty for existing callers.
-    var extraTags: [String] = []
-    /// Fires after `AddNoteView` reports a successful `addNote`. The
-    /// EPUB reader uses this to post a `.amgiReaderCardAdded` notification
-    /// so the book detail screen can refresh card counts live.
-    var onAddedNote: (() -> Void)? = nil
     var sentence: String? = nil
     var onMatched: ((String) -> Void)? = nil
     let onDismiss: () -> Void
 
     package init(
         initialQuery: String,
-        languageHint: String? = nil,
-        extraTags: [String] = [],
         sentence: String? = nil,
-        onAddedNote: (() -> Void)? = nil,
         onMatched: ((String) -> Void)? = nil,
         onDismiss: @escaping () -> Void
     ) {
         self.initialQuery = initialQuery
-        self.languageHint = languageHint
-        self.extraTags = extraTags
         self.sentence = sentence
-        self.onAddedNote = onAddedNote
         self.onMatched = onMatched
         self.onDismiss = onDismiss
         // @State's Observable initializer defers a property default until install, outside the caller's withDependencies scope.
@@ -88,7 +69,7 @@ package struct LookupPopupView: View {
     @Shared(.appStorage(ReaderPreferences.Keys.popupAudioAutoplay))
     private var audioAutoplay: Bool = false
 
-    // Styling prefs — see ReaderSettingsView for the controls.
+    // Styling prefs — see LookupPopupSettingsView for the controls.
     @Shared(.appStorage(ReaderPreferences.Keys.popupHeight))
     private var popupHeight: Double = 60          // % of screen
     @Shared(.appStorage(ReaderPreferences.Keys.popupFullWidth))
@@ -162,7 +143,6 @@ package struct LookupPopupView: View {
                 .navigationDestination(for: LookupPathEntry.self) { pushed in
                     LookupChildPane(
                         query: pushed.query,
-                        languageHint: languageHint,
                         styling: entryStyling,
                         audioTemplate: audioTemplate,
                         audioPlaybackMode: LookupAudioDefaults.resolvedPlaybackMode(audioPlaybackModeRaw),
@@ -228,7 +208,6 @@ package struct LookupPopupView: View {
                 onSetCollapsed: { dict, collapsed in
                     setCollapsed(dict, collapsed: collapsed)
                 },
-                languageHint: languageHint,
                 onMakeNote: { entry in
                     pendingNoteDraft = NoteDraft(draft: makeNoteDraft(for: entry))
                 },
@@ -251,7 +230,6 @@ package struct LookupPopupView: View {
             .sheet(item: $pendingNoteDraft) { wrapped in
                 AddNoteView(initialDraft: wrapped.draft) {
                     pendingNoteDraft = nil
-                    onAddedNote?()
                 }
             }
         } else if model.result?.isPlaceholder == true {
@@ -359,18 +337,11 @@ private extension LookupPopupView {
             rules: entry.rules.joined(separator: ", ").nilIfBlank
         )
 
-        var draft = template.makeDraft(
+        return template.makeDraft(
             payload: payload,
             fallbackDeckID: nil,
-            sourceDescription: "Reader lookup"
+            sourceDescription: "Dictionary lookup"
         )
-        if !extraTags.isEmpty {
-            // Preserve template-derived tags; just append source-tags so
-            // the book detail screen can count cards per chapter without
-            // a schema change.
-            draft.tags.append(contentsOf: extraTags)
-        }
-        return draft
     }
 }
 
@@ -392,7 +363,6 @@ struct LookupPathEntry: Hashable {
 /// query stays intact — back-swipe restores it visually.
 private struct LookupChildPane: View {
     let query: String
-    let languageHint: String?
     let styling: LookupEntryStyling
     let audioTemplate: String
     let audioPlaybackMode: LookupAudioPlaybackMode
@@ -433,7 +403,6 @@ private struct LookupChildPane: View {
                     audioPlaybackMode: audioPlaybackMode,
                     collapsedDictionaries: collapsedDictionaries,
                     onSetCollapsed: onSetCollapsed,
-                    languageHint: languageHint,
                     onMakeNote: onMakeNote,
                     onLookupRequested: onPushLookup
                 )

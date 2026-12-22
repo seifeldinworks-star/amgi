@@ -87,7 +87,7 @@ incremental.
   `anki-upstream/`. Swift and protobuf changes do not need it.
 - **`generate-protos.sh`** — after changing a `.proto`.
 - **`tuist install`** — after changing `Tuist/Package.swift`, which declares
-  remote dependencies. Vendored EPUBKit has its own `Libraries/EPUBKit/Project.swift`.
+  remote dependencies.
   `Tuist/Package.resolved` pins the dependency revisions used by this workspace.
   Keep both `xctest-dynamic-overlay` and `swift-issue-reporting` pins when
   refreshing it: older Swift manifests use the former, Swift 6.4 uses the latter.
@@ -106,9 +106,7 @@ avoiding alias cycles when older and current Swift manifests share product names
 
 Each first-party module group declares its native library and test targets in
 its own `Project.swift`; shared settings live in `Tuist/ProjectDescriptionHelpers/`.
-Vendored EPUBKit also has a native project; its upstream SwiftPM files are kept
-for provenance and are not used by the Amgi build. Tuist also converts external
-packages into native Xcode targets.
+Tuist also converts external packages into native Xcode targets.
 The generated `Bundle.module` accessors preserve resource access, and
 `-package-name` preserves the former packages' visibility boundaries.
 

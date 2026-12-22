@@ -19,7 +19,6 @@ struct LookupResultList: View {
     let audioPlaybackMode: LookupAudioPlaybackMode
     let collapsedDictionaries: Set<String>
     let onSetCollapsed: (String, Bool) -> Void
-    let languageHint: String?
     let onMakeNote: (DictionaryLookupEntry) -> Void
     let onLookupRequested: (String) -> Void
 
@@ -34,7 +33,6 @@ struct LookupResultList: View {
                     styling: styling,
                     collapsedDictionaries: collapsedDictionaries,
                     onSetCollapsed: onSetCollapsed,
-                    languageHint: languageHint,
                     onMakeNote: { onMakeNote(entry) },
                     onLookupRequested: onLookupRequested
                 )
@@ -73,7 +71,6 @@ struct LookupResultList: View {
         audioPlaybackMode: .interrupt,
         collapsedDictionaries: [],
         onSetCollapsed: { _, _ in },
-        languageHint: "ja",
         onMakeNote: { _ in },
         onLookupRequested: { _ in }
     )

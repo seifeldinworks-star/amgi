@@ -141,34 +141,6 @@
         }
       }
     },
-    "Nanum Myeongjo (serif)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nanum Myeongjo（明朝体）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "나눔명조 (세리프)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nanum Myeongjo（衬线）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nanum Myeongjo（襯線）"
-          }
-        }
-      }
-    },
     "No Flag" : {
       "localizations" : {
         "ja" : {
@@ -361,34 +333,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先切換到其他設定檔，再刪除此設定檔。"
-          }
-        }
-      }
-    },
-    "System" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시스템"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系统"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系統"
           }
         }
       }

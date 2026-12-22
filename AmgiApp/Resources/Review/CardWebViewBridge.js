@@ -180,9 +180,9 @@ function amgiApplyCardState(state) {
 }
 
 // ===== Lookup (tap → amgiLookupText) =====
-// Extraction itself is window.amgiLookup from LookupExtraction.js (shared
-// with the EPUB reader, injected by CardWebView). This only decides whether
-// a tap on a card should look anything up at all.
+// Extraction itself is window.amgiLookup from LookupExtraction.js,
+// injected by CardWebView. This only decides whether a tap on a card should
+// look anything up at all.
 var AMGI_LOOKUP_IGNORED = 'a, button, input, textarea, select, option, label, summary, [contenteditable], ' +
     '[onclick], [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="switch"], [tabindex], ' +
     '.replay-button, .replay-btn, .sound-btn, #image-occlusion-canvas';

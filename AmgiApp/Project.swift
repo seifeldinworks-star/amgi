@@ -31,8 +31,6 @@ let project = Project(
                 "Resources/AppIcons/**",
                 .folderReference(path: "Resources/mathjax"),
                 .folderReference(path: "Resources/Review"),
-                .folderReference(path: "Resources/Fonts"),
-                .folderReference(path: "Resources/EPUBReader"),
                 // App Intents titles and dialogs, Siri phrases and Info.plist
                 // strings are read from the main bundle, so their catalogs
                 // live in the app target rather than in IntentsFeature.

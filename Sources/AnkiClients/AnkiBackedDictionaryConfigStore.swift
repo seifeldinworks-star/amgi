@@ -12,8 +12,7 @@ import Foundation
 
 /// Concrete `DictionaryConfigStore` realization backed by the Anki
 /// collection config. `Reader` defines the abstract contract; this is
-/// the Anki-bridged realization, so it lives here alongside
-/// `ReaderBookClient` rather than in the app target — the app's only job is
+/// the Anki-bridged realization, so it lives here rather than in the app target — the app's only job is
 /// to install it at the composition root.
 ///
 /// Routing the dictionary library config through Anki's collection

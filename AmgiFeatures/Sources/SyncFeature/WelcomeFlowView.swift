@@ -8,7 +8,6 @@
 import SwiftUI
 import Theme
 import UI
-import AppShared
 
 struct WelcomeFlowView: View {
     @Environment(\.palette) private var palette
@@ -50,14 +49,6 @@ private extension WelcomeFlowView {
                 subtitle: """
                     Amgi shows each card exactly when you're about to forget. \
                     The longer you remember, the rarer it returns.
-                    """
-            ),
-            WelcomeStep(
-                eyebrow: "Built-in Reader",
-                title: "Read. Tap. Remember.",
-                subtitle: """
-                    Import a book and look up unfamiliar words as you read, \
-                    without leaving the page.
                     """
             ),
             WelcomeStep(
@@ -155,7 +146,6 @@ private extension WelcomeFlowView {
         switch index {
         case 0: StackedCardsVisual()
         case 1: IntervalVisual()
-        case 2: ReaderVisual()
         default: ReadyVisual()
         }
     }
@@ -349,93 +339,7 @@ private struct IntervalVisual: View {
     }
 }
 
-// MARK: - Step 3 · reader lookup
-
-private struct ReaderVisual: View {
-    @Environment(\.palette) private var palette
-
-    private static let term = "멋있는"
-    private static let sentence = "나는 여섯 살 때 책에서 멋있는 그림을 본 적이 있습니다."
-
-    private var page: Color {
-        ReaderThemeColor.color(fromHex: "#F4ECD8", fallback: palette.surface)
-    }
-
-    private var ink: Color {
-        ReaderThemeColor.color(fromHex: "#4A3F2A", fallback: palette.textPrimary)
-    }
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: AmgiRadius.hero, style: .continuous)
-
-        ZStack(alignment: .bottom) {
-            Text(passage)
-                .amgiFont(.serifTitle)
-                .foregroundStyle(ink)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-
-            popup
-        }
-        .padding(AmgiSpacing.xl)
-        .frame(width: 240, height: 260)
-        .background(page, in: shape)
-        .amgiChromeShadow(shape, radius: 15, y: 14, opacity: 0.18)
-    }
-
-    private var passage: AttributedString {
-        var text = AttributedString(Self.sentence)
-        if let range = text.range(of: Self.term) {
-            text[range].backgroundColor = palette.accentSoft
-            text[range].underlineStyle = Text.LineStyle(pattern: .solid, color: palette.accent)
-        }
-        return text
-    }
-
-    private var popup: some View {
-        let shape = RoundedRectangle(cornerRadius: AmgiRadius.inset, style: .continuous)
-
-        return VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
-            Text(verbatim: "\(Self.term) · adj.")
-                .amgiFont(size: 11, weight: .semibold, tracking: 0.5, relativeTo: .caption2)
-                .textCase(.uppercase)
-                .foregroundStyle(palette.accent)
-
-            Text("cool, stylish, splendid", bundle: .module)
-                .amgiFont(.caption)
-                .foregroundStyle(palette.textPrimary)
-
-            HStack(spacing: AmgiSpacing.xs) {
-                chip(L("Look up"), systemImage: "character.book.closed", isProminent: true)
-                chip(L("Save"), systemImage: nil, isProminent: false)
-            }
-            .padding(.top, AmgiSpacing.sm)
-        }
-        .padding(.horizontal, AmgiSpacing.md)
-        .padding(.vertical, AmgiSpacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.surface, in: shape)
-        .amgiChromeShadow(shape, radius: 12, y: 8, opacity: 0.18)
-    }
-
-    private func chip(_ title: String, systemImage: String?, isProminent: Bool) -> some View {
-        HStack(spacing: AmgiSpacing.xs) {
-            if let systemImage {
-                Image(systemName: systemImage)
-            }
-            Text(title)
-        }
-        .amgiFont(size: 12, weight: isProminent ? .semibold : .medium, relativeTo: .caption)
-        .foregroundStyle(isProminent ? AnyShapeStyle(.white) : AnyShapeStyle(palette.textPrimary))
-        .padding(.horizontal, AmgiSpacing.sm)
-        .padding(.vertical, AmgiSpacing.xs)
-        .background(
-            isProminent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(palette.accentSoft),
-            in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)
-        )
-    }
-}
-
-// MARK: - Step 4 · ready
+// MARK: - Step 3 · ready
 
 private struct ReadyVisual: View {
     @Environment(\.palette) private var palette

@@ -1,7 +1,7 @@
 // LookupExtraction.js
 //
 // The tap-to-lookup extractor shared by every Amgi web view that offers
-// dictionary lookup (the EPUB reader, the reviewer card). Injected as a
+// dictionary lookup (the reviewer card, a definition). Injected as a
 // WKUserScript; callers read the tap coordinates off a click event and post
 // the payload to their own message handler.
 //

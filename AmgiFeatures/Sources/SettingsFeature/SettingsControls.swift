@@ -203,21 +203,6 @@ struct SettingsStepperRow<Value: Strideable>: View {
     }
 }
 
-/// A row whose trailing control is a colour well.
-struct SettingsColorRow: View {
-    let title: String
-    let systemImage: String
-    let tone: SettingsTone
-    @Binding var color: Color
-
-    var body: some View {
-        SettingsRowLayout(title: title, systemImage: systemImage, tone: tone) {
-            ColorPicker(title, selection: $color, supportsOpacity: false)
-                .labelsHidden()
-        }
-    }
-}
-
 /// A read-only row: title on the left, value on the right. No chevron —
 /// nothing to tap.
 struct SettingsValueRow: View {

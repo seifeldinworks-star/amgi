@@ -39,7 +39,6 @@ struct DesignConformanceTests {
         "BrowseFeature/OcclusionCanvasUIView+Geometry.swift": ("Handle fill", [.uiColor: 1]),
         "BrowseFeature/OcclusionCanvasUIView.swift": ("Mask and handle fills", [.uiColor: 6]),
         "BrowseFeature/ZoomableOcclusionCanvasView.swift": ("UIKit canvas backing", [.uiColor: 1]),
-        "ReaderFeature/Reader/ChapterReaderView.swift": ("Reader overlay", [.radius: 1]),
         "ReviewFeature/CardHTMLBuilder.swift": ("Template CSS parsing", [.uiColor: 1]),
         "SettingsFeature/AppearanceSettingsView.swift": ("Theme swatch", [.radius: 1]),
         "StatsCharts/HeatmapChartOptimized.swift": ("Grid cells and axis labels", [.radius: 2, .fixedText: 2]),
@@ -56,11 +55,8 @@ struct DesignConformanceTests {
         "UI/Hero/LibraryHeroCard.swift": ("Chart geometry and previews", [.color: 3, .radius: 1]),
         "UI/Library/DeckListRowView.swift": ("Deck badge and preview", [.role: 1, .fixedText: 1]),
         "UI/Modifiers/AmgiModifiers.swift": ("Shared shadow implementation", [.shadow: 1]),
-        "UI/ReaderLibrary/BookCoverPalette.swift": ("Book artwork", [.color: 2]),
-        "UI/ReaderLibrary/BookCoverPlaceholder.swift": ("Book cover caption", [.font: 1]),
         "UI/Study/StudyDeckRow.swift": ("Deck badge", [.fixedText: 1]),
         "UI/Study/StudyDueRing.swift": ("Preview background", [.color: 1]),
-        "UI/Study/StudyReadingRec.swift": ("Book cover text and preview", [.color: 1, .shadow: 2, .fixedText: 1]),
     ]
 
     private static func relativePath(_ file: URL, under root: URL) throws -> String {

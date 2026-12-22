@@ -17,15 +17,13 @@ public struct StudyLandingContent: View {
         case empty
         case loaded(
             summary: StudySummaryData,
-            decks: [StudyDeckRowData],
-            readingRecs: [StudyReadingRecData]
+            decks: [StudyDeckRowData]
         )
     }
 
     let state: State
     let onBeginSession: () -> Void
     let onSelectDeck: (Int64) -> Void
-    let onSelectBook: (String) -> Void
     let onRefresh: () async -> Void
 
     @Environment(\.palette) private var palette
@@ -34,13 +32,11 @@ public struct StudyLandingContent: View {
         state: State,
         onBeginSession: @escaping () -> Void,
         onSelectDeck: @escaping (Int64) -> Void,
-        onSelectBook: @escaping (String) -> Void,
         onRefresh: @escaping () async -> Void
     ) {
         self.state = state
         self.onBeginSession = onBeginSession
         self.onSelectDeck = onSelectDeck
-        self.onSelectBook = onSelectBook
         self.onRefresh = onRefresh
     }
 
@@ -50,8 +46,8 @@ public struct StudyLandingContent: View {
             loadingView
         case .empty:
             emptyView
-        case let .loaded(summary, decks, readingRecs):
-            loadedScrollView(summary: summary, decks: decks, readingRecs: readingRecs)
+        case let .loaded(summary, decks):
+            loadedScrollView(summary: summary, decks: decks)
         }
     }
 
@@ -76,8 +72,7 @@ public struct StudyLandingContent: View {
 
     private func loadedScrollView(
         summary: StudySummaryData,
-        decks: [StudyDeckRowData],
-        readingRecs: [StudyReadingRecData]
+        decks: [StudyDeckRowData]
     ) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -85,7 +80,7 @@ public struct StudyLandingContent: View {
                 ringHero(summary: summary)
                 beginButton(totalDue: summary.totalDue)
                     .padding(.top, 20)
-                loadedBody(summary: summary, decks: decks, readingRecs: readingRecs)
+                upNextSection(decks: decks)
                     .padding(.top, 8)
             }
             .padding(.horizontal)
@@ -141,20 +136,6 @@ public struct StudyLandingContent: View {
         .animation(AmgiMotion.standard, value: totalDue)
     }
 
-    // MARK: - Loaded content body
-
-    @ViewBuilder
-    private func loadedBody(
-        summary: StudySummaryData,
-        decks: [StudyDeckRowData],
-        readingRecs: [StudyReadingRecData]
-    ) -> some View {
-        upNextSection(decks: decks)
-        if !readingRecs.isEmpty {
-            readingRecsSection(readingRecs: readingRecs)
-        }
-    }
-
     // MARK: - Up Next
 
     @ViewBuilder
@@ -182,24 +163,6 @@ public struct StudyLandingContent: View {
             }
             .padding(.top, 20)
         }
-    }
-
-    // MARK: - Reading recommendations
-
-    @ViewBuilder
-    private func readingRecsSection(readingRecs: [StudyReadingRecData]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader(L("Reading recommendations"))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 16) {
-                    ForEach(readingRecs) { rec in
-                        StudyReadingRec(data: rec) { onSelectBook(rec.id) }
-                    }
-                }
-                .padding(.horizontal, 1)  // prevents clip at edge
-            }
-        }
-        .padding(.top, 24)
     }
 
     // MARK: - Helpers
@@ -235,22 +198,12 @@ private let busyDecks: [StudyDeckRowData] = [
                      newCount: 7, learnCount: 4, reviewCount: 2, isFiltered: false),
 ]
 
-private let sampleRecs: [StudyReadingRecData] = [
-    StudyReadingRecData(id: "lp", title: "어린 왕자",
-                        coverImagePath: nil, authorLabel: "Antoine de Saint-Exupéry"),
-    StudyReadingRecData(id: "nw", title: "Norwegian Wood",
-                        coverImagePath: nil, authorLabel: "Haruki Murakami"),
-    StudyReadingRecData(id: "dq", title: "Don Quijote",
-                        coverImagePath: nil, authorLabel: "Miguel de Cervantes"),
-]
-
 #Preview("Busy day") {
     NavigationStack {
         StudyLandingContent(
-            state: .loaded(summary: busySummary, decks: busyDecks, readingRecs: sampleRecs),
+            state: .loaded(summary: busySummary, decks: busyDecks),
             onBeginSession: {},
             onSelectDeck: { _ in },
-            onSelectBook: { _ in },
             onRefresh: {}
         )
     }
@@ -265,12 +218,10 @@ private let sampleRecs: [StudyReadingRecData] = [
                     totalDue: 0, newCount: 0, learnCount: 0, reviewCount: 0,
                     todayLabel: "Today", subtitleLabel: "Wednesday", deckCount: 0
                 ),
-                decks: [],
-                readingRecs: sampleRecs
+                decks: []
             ),
             onBeginSession: {},
             onSelectDeck: { _ in },
-            onSelectBook: { _ in },
             onRefresh: {}
         )
     }
@@ -283,7 +234,6 @@ private let sampleRecs: [StudyReadingRecData] = [
             state: .loading,
             onBeginSession: {},
             onSelectDeck: { _ in },
-            onSelectBook: { _ in },
             onRefresh: {}
         )
     }
@@ -296,7 +246,6 @@ private let sampleRecs: [StudyReadingRecData] = [
             state: .empty,
             onBeginSession: {},
             onSelectDeck: { _ in },
-            onSelectBook: { _ in },
             onRefresh: {}
         )
     }
