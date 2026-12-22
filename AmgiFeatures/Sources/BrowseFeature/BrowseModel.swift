@@ -36,6 +36,9 @@ final class BrowseModel {
     /// note was deleted in between.
     private var loadedCount = 0
     private var loadedKey: SearchKey?
+    /// The typed text of the last search. Any other change to the key is one
+    /// tap, and searches at once.
+    @ObservationIgnored private var searchedText = ""
     private(set) var deckNames: [String] = []
     private(set) var tagNames: [String] = []
     var activeDeck: String?
@@ -73,11 +76,12 @@ final class BrowseModel {
     /// first load — searching here too would issue the same query twice.
     func loadInitial() async {
         deckNames = ((try? await deckClient.fetchAll()) ?? []).map(\.name)
-        tagNames = ((try? await tagClient.getAllTags()) ?? []).sorted()
         let notetypes = notetypesService
         if let pairs = try? await backendOffload({ try notetypes.getNotetypeNames() }) {
             notetypeNames = Dictionary(uniqueKeysWithValues: pairs.map { ($0.id, $0.name) })
         }
+        // Last: it is the slow one, and only the tag filter needs it.
+        tagNames = ((try? await tagClient.getAllTags()) ?? []).sorted()
     }
 
     struct SearchKey: Equatable {
@@ -90,12 +94,12 @@ final class BrowseModel {
     /// instead of racing it.
     var searchKey: SearchKey { SearchKey(query: buildQuery(), order: sortOrder) }
 
-    /// Runs the current query after a debounce.
+    /// Runs the current query, after a pause while the user is typing.
     ///
     /// A superseded call never writes: it is cancelled during the sleep, or its
     /// key no longer matches when the results arrive.
     func performSearch(debounce: Duration = .milliseconds(250)) async {
-        if debounce > .zero {
+        if debounce > .zero, searchText != searchedText {
             try? await Task.sleep(for: debounce)
             guard !Task.isCancelled else { return }
         }
@@ -112,6 +116,7 @@ final class BrowseModel {
 
     private func search(rows: Int) async {
         isLoading = true
+        searchedText = searchText
         let key = searchKey
         do {
             let ids = try await noteClient.search(key.query, key.order)

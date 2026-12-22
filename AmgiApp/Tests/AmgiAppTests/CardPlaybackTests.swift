@@ -77,6 +77,29 @@ struct CardPlaybackTests {
         #expect(spoke, "The real WK message must start AVSpeechSynthesizer")
     }
 
+    @Test func aPreparedPageShowsTheCardAndComesBackAfterItsProcessEnds() async throws {
+        try await withDependencies { $0.mediaClient.folderURL = { nil } } operation: {
+            CardWebView.prepareSpare(isDarkMode: false)
+            let card = CardWebView(html: "<p>Prepared</p>", autoplayEnabled: false)
+            let coordinator = card.makeCoordinator()
+            let prepared = try #require(coordinator.preparedWebView)
+            let webView = card.makeWebView(coordinator: coordinator)
+            #expect(webView === prepared)
+            #expect(card.makeCoordinator().preparedWebView == nil, "one page serves one card view")
+            let window = try host(webView)
+            defer { window.isHidden = true; CardWebView.dismantleWebView(webView, coordinator: coordinator) }
+            card.updateWebView(webView, coordinator: coordinator)
+            #expect(try await wait {
+                try await webView.evaluateJavaScript("document.body.innerText.includes('Prepared')") as? Bool == true
+            })
+            _ = try await webView.evaluateJavaScript("document.body.innerHTML = ''")
+            coordinator.webViewWebContentProcessDidTerminate(webView)
+            #expect(try await wait {
+                try await webView.evaluateJavaScript("document.body.innerText.includes('Prepared')") as? Bool == true
+            })
+        }
+    }
+
     @Test func mixedCaseSoundMarkersBecomeReplayControls() {
         let html = CardWebView.expandSoundTags("[Sound:Word.MP3][SOUND:Sentence.mp3]", isDarkMode: false)
         #expect(html.contains("src=\"Word.MP3\""))

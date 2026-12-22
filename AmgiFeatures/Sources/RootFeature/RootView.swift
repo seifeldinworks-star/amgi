@@ -158,6 +158,7 @@ public struct RootView: View {
             onImport: { showImport = true },
             onSelectStudyDeck: { pendingReviewDeckId = $0 }
         )
+        .preparesFirstCard()
         .alert(
             L("Couldn't switch profile"),
             isPresented: $accountStore.hasSwitchFailure

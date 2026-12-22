@@ -22,7 +22,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 zstd = "0.14"
 
 [profile.release]
-opt-level = "s"     # Optimize for size (iOS binary)
+opt-level = 3        # Up to a third faster than "s" on a large collection, for 2 MB more
 lto = true
 codegen-units = 1
 panic = "abort"  # -2.6 MB; a panic in the media-sync / FSRS / tokio threads now kills the app instead of failing that task
