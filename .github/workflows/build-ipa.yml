@@ -24,7 +24,7 @@ defaults:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Select Xcode 26.3
@@ -115,6 +115,20 @@ jobs:
               -skipMacroValidation \
               2>&1 | tee simulator-build.log
           fi
+
+      # One rendering test has a time limit that a busy runner can miss, so a
+      # failed test gets a second try.
+      - name: Run tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -workspace AmgiApp/AmgiApp.xcworkspace \
+            -scheme AmgiApp \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
+            2>&1 | tee tests.log
 
       - name: Build unsigned xcarchive
         run: |
