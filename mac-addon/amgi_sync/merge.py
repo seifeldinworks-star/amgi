@@ -28,6 +28,10 @@ NOTE_GRAVE, CARD_GRAVE, DECK_GRAVE = 1, 0, 2
 class MergeRefused(Exception):
     """The merge stopped, and the collection is as it was."""
 
+    def __init__(self, message, reason="refused"):
+        super().__init__(message)
+        self.reason = reason
+
 
 def merge_phone(col, phone_path, base_path):
     """Merges the closed collection at `phone_path` into the open `col`.
@@ -48,7 +52,16 @@ def merge_phone(col, phone_path, base_path):
 
 def _merge(db):
     if len({tuple(db.first(f"select crt, ver from {side}.col")) for side in ("main", "phone", "base")}) > 1:
-        raise MergeRefused("The phone's cards did not start as a copy of this collection.")
+        raise MergeRefused("The phone's cards did not start as a copy of this collection.", "mac_replaced")
+    # Anki records each deletion in `graves` and never deletes reviews. Work that
+    # is just gone means an older collection took the place of the Mac's. Merging
+    # would delete the same work from the phone.
+    notes = db.scalar("select count() from base.notes where id not in (select id from main.notes) "
+                      "and id not in (select oid from main.graves where type = ?)", NOTE_GRAVE)
+    reviews = db.scalar("select count() from base.revlog where id not in (select id from main.revlog)")
+    if notes or reviews:
+        raise MergeRefused(f"Anki on the Mac is missing {notes} notes and {reviews} reviews that it had at the last sync. "
+                           "Was an older backup restored?", "mac_replaced")
     _merge_notetypes(db)
     db.execute("insert or replace into main.deck_config select id, name, mtime_secs, -1, config from phone.deck_config p "
                "where not exists (select 1 from base.deck_config b where b.id = p.id and b.config = p.config and b.name = p.name) "

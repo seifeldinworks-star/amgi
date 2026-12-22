@@ -1,6 +1,6 @@
 """Runs the merge on throwaway collections with Anki's real engine.
 
-uv run --python 3.13 --with anki==26.9.4 --with pytest pytest mac-addon/tests
+uv run --python 3.13 --with anki==26.9.4 --with truststore --with pytest pytest mac-addon/tests
 """
 
 import os
@@ -16,7 +16,7 @@ import pytest
 from anki.collection import Collection
 from anki.sync_pb2 import SyncCollectionResponse
 
-sys.path.insert(0, str(Path(__file__).parents[1]))
+sys.path.insert(0, str(Path(__file__).parents[1] / "amgi_sync"))
 from merge import MergeRefused, merge_phone  # noqa: E402
 
 anki.lang.set_lang("en")  # Anki itself does this at launch.
@@ -373,6 +373,22 @@ def test_a_note_type_deleted_on_the_mac_while_the_phone_used_it(pair, work):
     pair.merge()
     assert pair.mac.models.get(kind)
     assert len(pair.mac.find_notes("")) == 1
+
+
+@pytest.mark.parametrize("change", [lambda col, note: add(col, "epsilon"), study])
+def test_an_older_backup_on_the_mac_does_not_wipe_the_phone(pair, change):
+    pair.phone.close(downgrade=False)
+    pair.mac.close(downgrade=False)
+    shutil.copy(pair.folder / "mac.anki2", pair.folder / "backup.anki2")
+    pair.mac = Collection(str(pair.folder / "mac.anki2"))
+    change(pair.mac, pair.ids["alpha"])
+    pair.split()
+    pair.mac.close(downgrade=False)
+    shutil.copy(pair.folder / "backup.anki2", pair.folder / "mac.anki2")
+    pair.mac = Collection(str(pair.folder / "mac.anki2"))
+    with pytest.raises(MergeRefused) as error:
+        pair.merge()
+    assert error.value.reason == "mac_replaced"
 
 
 def test_a_failure_halfway_changes_nothing(pair, monkeypatch):

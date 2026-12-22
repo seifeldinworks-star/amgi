@@ -67,7 +67,7 @@ jobs:
       - name: Test the Mac add-on
         run: |
           brew install uv
-          uv run --python 3.13 --with anki==26.9.4 --with pytest pytest mac-addon/tests
+          uv run --python 3.13 --with anki==26.9.4 --with truststore --with pytest pytest mac-addon/tests
 
       - name: Install Homebrew dependencies
         run: |
