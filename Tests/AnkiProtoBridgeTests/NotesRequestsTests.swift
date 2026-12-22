@@ -115,14 +115,14 @@ private import SwiftProtobuf
         #expect(proto.notes.first?.fields == ["front", "", "extra"])
     }
 
-    // MARK: - removeNote
+    // MARK: - removeNotes
 
-    @Test func removeNote_dispatches_and_encodes_id() throws {
-        let envelope: Request<Void> = .removeNote(id: NoteID(99))
+    @Test func removeNotes_dispatches_and_encodes_ids() throws {
+        let envelope: Request<Void> = .removeNotes(ids: [NoteID(99), NoteID(7)])
         #expect(envelope.serviceId == ServiceID.notes)
         #expect(envelope.methodId == NotesMethod.removeNotes)
         let proto = try Anki_Notes_RemoveNotesRequest(serializedBytes: envelope.body)
-        #expect(proto.noteIds == [99])
+        #expect(proto.noteIds == [99, 7])
     }
 
     // MARK: - fieldNamesForNotes / findAndReplace

@@ -12,12 +12,12 @@ import DependenciesMacros
 @DependencyClient
 public struct NoteClient: Sendable {
     public var fetch: @Sendable (_ noteId: NoteID) async throws -> NoteRecord?
-    /// Browser-friendly search — returns the first 50 hits with full
-    /// fields and the rest as lazy placeholders ("Loading…" sfld) so the
-    /// list doesn't stall on large results.
-    public var search: @Sendable (_ query: String, _ limit: Int?) async throws -> [NoteRecord]
+    /// The notes that still exist, in the order asked for.
+    public var fetchAll: @Sendable (_ noteIds: [NoteID]) async throws -> [NoteRecord]
+    /// The ids of every match. Load the notes in pages with `fetchAll`.
+    public var search: @Sendable (_ query: String, _ order: NoteSortOrder) async throws -> [NoteID]
     public var save: @Sendable (_ note: NoteRecord) async throws -> Void
-    public var delete: @Sendable (_ noteId: NoteID) async throws -> Void
+    public var delete: @Sendable (_ noteIds: [NoteID]) async throws -> Void
     public var findDuplicates: @Sendable () async throws -> [DuplicateGroup]
     public var fieldNamesForNotes: @Sendable (_ noteIDs: [NoteID]) async throws -> [String]
     // Empty `noteIDs` replaces across the whole collection; empty `fieldName` means every field.

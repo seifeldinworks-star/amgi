@@ -200,7 +200,7 @@ struct EmptyCardsContent: View {
     private var summarySection: some View {
         Section {
             Label(
-                L("Found \(model.totalEmptyCards) notes with empty cards"),
+                L("Found \(model.noteEntries.count) notes with empty cards"),
                 systemImage: "rectangle.stack.badge.minus"
             )
             .amgiStatusText(.warning)

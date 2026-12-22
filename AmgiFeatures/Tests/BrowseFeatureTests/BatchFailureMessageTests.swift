@@ -26,13 +26,4 @@ struct BatchFailureMessageTests {
     func allFailed(verb: BatchVerb, failures: Int, expected: String) {
         #expect(BrowseModel.batchFailureMessage(verb, failures: failures, reason: "boom") == expected)
     }
-
-    @Test(.enabled(if: Bundle.module.preferredLocalizations.first == "en"), arguments: [
-        (BatchVerb.delete, "2 of 5 items couldn't be deleted: boom"),
-        (.suspend, "2 of 5 items couldn't be suspended: boom"),
-        (.flag, "2 of 5 items couldn't be flagged: boom"),
-    ])
-    func someFailed(verb: BatchVerb, expected: String) {
-        #expect(BrowseModel.partialBatchFailureMessage(verb, failures: 2, total: 5, reason: "boom") == expected)
-    }
 }

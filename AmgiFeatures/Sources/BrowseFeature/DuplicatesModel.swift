@@ -61,7 +61,7 @@ final class DuplicatesModel {
 
     func delete(_ note: NoteRecord, from group: DuplicateGroup) async {
         do {
-            try await noteClient.delete(note.id)
+            try await noteClient.delete([note.id])
         } catch {
             state = .failed(error.localizedDescription)
             return
