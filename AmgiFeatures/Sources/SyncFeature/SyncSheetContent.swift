@@ -23,7 +23,7 @@ import Sharing
 struct SyncSheetContent: View {
     @Environment(\.palette) private var palette
 
-    let state: SyncSheetState
+    let state: SyncCoordinator.SyncState
     /// The Mac to sync with. Replaces the server.
     var mac: String?
     let endpoint: String?
@@ -44,8 +44,10 @@ struct SyncSheetContent: View {
     @State private var syncStartedAt: Date?
 
     private var isSyncing: Bool {
-        if case .syncing = state { return true }
-        return false
+        switch state {
+        case .syncing, .syncingMedia: true
+        default: false
+        }
     }
 
     var body: some View {
@@ -80,7 +82,7 @@ struct SyncSheetContent: View {
         switch state {
         case .idle:
             idleView
-        case .syncing(let message):
+        case .syncing(let message), .syncingMedia(let message):
             syncingView(message)
         case .success:
             successView

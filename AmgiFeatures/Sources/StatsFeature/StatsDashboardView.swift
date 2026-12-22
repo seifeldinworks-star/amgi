@@ -11,20 +11,19 @@ import UI
 import StatsCharts
 import AnkiKit
 import AnkiClients
+import AppShared
 import Dependencies
 
 package struct StatsDashboardView: View {
     @Environment(\.palette) private var palette
 
-    private let refreshID: UUID?
+    @Dependency(\.collectionStore) private var store
 
     @State private var model = StatsDashboardModel()
     @State private var period: StatsPeriod = .month
     @State private var selectedDeck: DeckInfo?
 
-    package init(refreshID: UUID? = nil) {
-        self.refreshID = refreshID
-    }
+    package init() {}
 
     package var body: some View {
         StatsDashboardContent(
@@ -42,7 +41,7 @@ package struct StatsDashboardView: View {
         .scrollContentBackground(.hidden)
         .background(palette.background)
         .navigationTitle(L("Statistics"))
-        .task(id: refreshID) { await model.loadDecks() }
+        .task(id: store.generation) { await model.loadDecks() }
         .task(id: query) { await reloadStats() }
         .task(id: streakQuery) { await model.loadStreak(search: search) }
         .refreshable {
@@ -53,27 +52,27 @@ package struct StatsDashboardView: View {
 }
 
 private struct StatsQuery: Equatable {
-    let refreshID: UUID?
+    let generation: Int
     let periodDays: Int
     let deckName: String?
 }
 
 private struct StreakQuery: Equatable {
-    let refreshID: UUID?
+    let generation: Int
     let deckName: String?
 }
 
 private extension StatsDashboardView {
     var query: StatsQuery {
         StatsQuery(
-            refreshID: refreshID,
+            generation: store.generation,
             periodDays: period.days,
             deckName: selectedDeck?.name
         )
     }
 
     var streakQuery: StreakQuery {
-        StreakQuery(refreshID: refreshID, deckName: selectedDeck?.name)
+        StreakQuery(generation: store.generation, deckName: selectedDeck?.name)
     }
 
     var search: String {

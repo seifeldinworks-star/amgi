@@ -64,6 +64,12 @@ public enum AmgiRoot {
                 // (ReaderDictionary) free of Anki imports.
                 $0.dictionaryConfigStore = AnkiBackedDictionaryConfigStore.makeStore()
             }
+            @Dependency(\.collectionStore) var store
+            // Queued before the caller of the write resumes on the main
+            // actor, so a screen that reads the store next sees fresh cards.
+            backend.onCardsChanged = { [store] in
+                DispatchQueue.main.async { store.invalidateAll() }
+            }
             // After the dependencies, so StartupErrorView can restore a backup
             // through them when this throws.
             try openCollection(for: activeProfile.id, in: AccountStore.collectionRoot, backend: backend)

@@ -66,7 +66,8 @@ Test these failures with `CollectionTransitionTests`.
 ### Profile data
 
 - `CollectionStore`: Use the profile and generation for cached trees and pending fetches.
-  Apply changes with `apply(_:)`. Invalidate the cache on transitions.
+  Mark a request that changes cards with `changesCards: true`; the store then refreshes by itself.
+  Call `invalidateAll()` only for what goes around a request: a sync, a replaced collection, the end of a review.
 - `AppShared/WriteWidgetSnapshot.swift`: Use `WidgetSnapshotStore` for snapshot updates.
   Require the active owner UUID for reads, writes and removal, even when deck IDs match.
   Treat missing or stale ownership as an unavailable snapshot.

@@ -40,6 +40,16 @@ public final class AnkiBackend: Sendable {
         pathsStorage.withLock { $0 }
     }
 
+    private let cardsChangedStorage = Mutex<(@Sendable () -> Void)?>(nil)
+
+    /// Called on the thread of the write, right after a request that changes
+    /// cards has succeeded and before its caller continues. Answering a card
+    /// is left out: a review reports once, when it ends.
+    public var onCardsChanged: (@Sendable () -> Void)? {
+        get { cardsChangedStorage.withLock { $0 } }
+        set { cardsChangedStorage.withLock { $0 = newValue } }
+    }
+
     /// Absolute path of the open collection's media folder, or nil if no
     /// collection is currently open. Safe to read from any thread; callers
     /// must not assume stability across `close` / `openCollection` cycles.
@@ -318,6 +328,7 @@ public final class AnkiBackend: Sendable {
         } catch {
             return .failure(error)
         }
+        if request.changesCards { backend.onCardsChanged?() }
         // Decode
         do {
             return .success(try request.decode(bytes))

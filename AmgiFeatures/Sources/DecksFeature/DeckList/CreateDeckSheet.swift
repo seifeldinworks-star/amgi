@@ -20,7 +20,6 @@ struct CreateDeckSheet: View {
     let onDone: () -> Void
 
     @Dependency(\.deckClient) var deckClient
-    @Dependency(\.collectionStore) var store
     @State private var name = ""
     @State private var isSaving = false
     @State private var errorMessage: String?
@@ -65,8 +64,7 @@ private extension CreateDeckSheet {
     func create() async {
         isSaving = true
         do {
-            let creation = try await deckClient.create(name.trimmingCharacters(in: .whitespaces))
-            store.apply(creation.changes)
+            _ = try await deckClient.create(name.trimmingCharacters(in: .whitespaces))
             onDone()
         } catch {
             errorMessage = L("Failed to create deck: \(error.localizedDescription)")

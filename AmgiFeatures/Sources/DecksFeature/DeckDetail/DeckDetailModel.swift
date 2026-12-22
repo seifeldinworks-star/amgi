@@ -122,8 +122,6 @@ final class DeckDetailModel {
         do {
             let count = try await deckClient.rebuildFilteredDeck(deck.id)
             showFeedback(L("Rebuilt — \(count) cards"))
-            // Rebuild's request only decodes a count — invalidate conservatively.
-            store.apply(CollectionChanges(card: true, deck: true, studyQueues: true))
             return nil
         } catch {
             return error.localizedDescription
@@ -136,7 +134,6 @@ final class DeckDetailModel {
         defer { actionInFlight = false }
         do {
             try await deckClient.emptyFilteredDeck(deck.id)
-            store.apply(CollectionChanges(card: true, deck: true, studyQueues: true))
             return nil
         } catch {
             return error.localizedDescription
@@ -154,7 +151,6 @@ final class DeckDetailModel {
                 kind == .new ? delta : 0,
                 kind == .review ? delta : 0
             )
-            store.apply(CollectionChanges(deck: true, studyQueues: true))
             return nil
         } catch {
             return error.localizedDescription
@@ -185,8 +181,7 @@ final class DeckDetailModel {
         let leafName = trimmed.replacingOccurrences(of: "::", with: "_")
         let fullName = "\(deck.name)::\(leafName)"
         do {
-            let creation = try await deckClient.create(fullName)
-            store.apply(creation.changes)
+            _ = try await deckClient.create(fullName)
             return nil
         } catch {
             return L("Failed to create subdeck: \(error.localizedDescription)")

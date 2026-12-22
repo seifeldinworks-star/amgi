@@ -77,9 +77,13 @@ package struct CollectionTransition {
         replace: @MainActor () async throws -> Void
     ) async throws {
         guard lifecycle.beginTransition() else { throw CancellationError() }
+        @Dependency(\.collectionStore) var collectionStore
         var replaced = false
         defer {
-            if replaced { lifecycle.markAvailable() }
+            if replaced {
+                lifecycle.markAvailable()
+                collectionStore.invalidateAll()
+            }
             lifecycle.finishTransition(collectionUnchanged: !replaced)
         }
         try revokeSnapshots()

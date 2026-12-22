@@ -14,9 +14,9 @@ public struct DeckClient: Sendable {
     public var fetchAll: @Sendable () async throws -> [DeckInfo]
     public var fetchTree: @Sendable () async throws -> [DeckTreeNode]
     public var countsForDeck: @Sendable (_ deckId: DeckID) async throws -> DeckCounts
-    public var create: @Sendable (_ name: String) async throws -> DeckCreation
-    public var rename: @Sendable (_ deckId: DeckID, _ name: String) async throws -> CollectionChanges
-    public var delete: @Sendable (_ deckId: DeckID) async throws -> CollectionChanges
+    public var create: @Sendable (_ name: String) async throws -> DeckID
+    public var rename: @Sendable (_ deckId: DeckID, _ name: String) async throws -> Void
+    public var delete: @Sendable (_ deckId: DeckID) async throws -> Void
     public var rebuildFilteredDeck: @Sendable (_ deckId: DeckID) async throws -> Int
     public var emptyFilteredDeck: @Sendable (_ deckId: DeckID) async throws -> Void
     /// Raises today's new/review limits for a deck by the given deltas —

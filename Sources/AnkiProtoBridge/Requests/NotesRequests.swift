@@ -85,6 +85,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.notes,
             methodId: NotesMethod.addNote,
+            changesCards: true,
             encode: {
                 var note = Anki_Notes_Note()
                 note.notetypeID = template.notetypeId.rawValue
@@ -106,6 +107,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.notes,
             methodId: NotesMethod.updateNotes,
+            changesCards: true,
             encode: {
                 var proto = Anki_Notes_UpdateNotesRequest()
                 proto.notes = [Anki_Notes_Note(note)]
@@ -120,6 +122,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.notes,
             methodId: NotesMethod.removeNotes,
+            changesCards: true,
             encode: {
                 var proto = Anki_Notes_RemoveNotesRequest()
                 proto.noteIds = ids.map(\.rawValue)
@@ -164,6 +167,7 @@ extension Request where Response == Int {
         Self(
             serviceId: ServiceID.search,
             methodId: SearchMethod.findAndReplace,
+            changesCards: true,
             encode: {
                 var proto = Anki_Search_FindAndReplaceRequest()
                 proto.nids = noteIds.map(\.rawValue)

@@ -123,22 +123,9 @@ struct CollectionStoreTests {
             _ = try await store.tree()
             #expect(counter.count == 1)
 
-            store.apply(CollectionChanges(deck: true))
+            store.invalidateAll()
             _ = try await store.tree()
             #expect(counter.count == 2)
-        }
-    }
-
-    @Test @MainActor
-    func irrelevantChangesDoNotInvalidate() async throws {
-        try await withDependencies {
-            $0.deckClient.fetchTree = { sampleTree }
-        } operation: {
-            let store = CollectionStore()
-            _ = try await store.tree()
-            let before = store.generation
-            store.apply(CollectionChanges(tag: true, notetype: true))
-            #expect(store.generation == before)
         }
     }
 

@@ -11,15 +11,15 @@ public import Dependencies
 import Foundation
 public import Observation
 
-/// Single refresh authority for Collection reads — deck tree (+ its due
-/// counts) in v1. Screens key `.task(id: store.generation)` so an
-/// Invalidation re-runs their load; mutations hand their
-/// `CollectionChanges` to `apply(_:)`; sync/import/review-end call
-/// `invalidateAll()`.
+/// Single refresh authority for collection reads and the widgets. Screens key
+/// `.task(id: store.generation)`, so an invalidation re-runs their load.
+/// `AnkiBackend.onCardsChanged` calls `invalidateAll()` after every write;
+/// only what goes around it (a sync, a replaced collection, the end of a
+/// review) calls it by hand.
 @Observable
 @MainActor
 public final class CollectionStore {
-    /// Bumped by every Invalidation that affects the deck tree.
+    /// Bumped by every invalidation.
     public private(set) var generation = 0
 
     /// Nonisolated so `CollectionStoreKey`'s lazy statics can be initialized
@@ -37,6 +37,7 @@ public final class CollectionStore {
         let generation: Int
     }
 
+    @ObservationIgnored private var widgetWrite: Task<Void, Never>?
     @ObservationIgnored private var cached: (revision: Revision, tree: [DeckTreeNode])?
     @ObservationIgnored private var inFlight: (revision: Revision, task: Task<[DeckTreeNode], any Error>)?
 
@@ -64,13 +65,20 @@ public final class CollectionStore {
         return tree
     }
 
-    public func apply(_ changes: CollectionChanges) {
-        guard changes.affectsDeckTree else { return }
-        generation += 1
-    }
-
     public func invalidateAll() {
         generation += 1
+        widgetWrite?.cancel()
+        widgetWrite = Task {
+            // Many small changes in a row write the widgets once.
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await writeWidgetSnapshot()
+        }
+    }
+
+    /// For work in the background: iOS may suspend the app once it is done.
+    package func widgetsWritten() async {
+        await widgetWrite?.value
     }
 }
 

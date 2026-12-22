@@ -41,14 +41,14 @@ import AnkiKit
         try withScratchCollection("apkg-export") { source, dir in
             let template = try source.invoke(.newDeck)
             let probe = try source.invoke(.addDeck(template: template, name: "Probe"))
-            try addBasicNote(source, front: "alpha", back: "one", deckId: probe.id)
-            try addBasicNote(source, front: "beta", back: "two", deckId: probe.id)
+            try addBasicNote(source, front: "alpha", back: "one", deckId: probe)
+            try addBasicNote(source, front: "beta", back: "two", deckId: probe)
             try addBasicNote(source, front: "gamma", back: "three")
 
             let path = dir.appendingPathComponent("probe.apkg").path
             let exported = try source.invoke(
                 .exportAnkiPackage(
-                    deckId: probe.id,
+                    deckId: probe,
                     outPath: path,
                     withScheduling: true,
                     withDeckConfigs: true,

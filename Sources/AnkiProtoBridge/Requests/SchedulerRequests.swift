@@ -55,6 +55,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.scheduler,
             methodId: SchedulerMethod.emptyFilteredDeck,
+            changesCards: true,
             encode: {
                 var proto = Anki_Decks_DeckId()
                 proto.did = deckId.rawValue
@@ -77,6 +78,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.scheduler,
             methodId: SchedulerMethod.extendLimits,
+            changesCards: true,
             encode: {
                 var proto = Anki_Scheduler_ExtendLimitsRequest()
                 proto.deckID = deckId.rawValue
@@ -107,6 +109,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.scheduler,
             methodId: SchedulerMethod.buryOrSuspendCards,
+            changesCards: true,
             encode: {
                 var proto = Anki_Scheduler_BuryOrSuspendCardsRequest()
                 proto.cardIds = cardIds.map(\.rawValue)
@@ -123,6 +126,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.scheduler,
             methodId: SchedulerMethod.scheduleCardsAsNew,
+            changesCards: true,
             encode: {
                 var proto = Anki_Scheduler_ScheduleCardsAsNewRequest()
                 proto.cardIds = cardIds.map(\.rawValue)
@@ -137,6 +141,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.scheduler,
             methodId: SchedulerMethod.setDueDate,
+            changesCards: true,
             encode: {
                 var proto = Anki_Scheduler_SetDueDateRequest()
                 proto.cardIds = cardIds.map(\.rawValue)
@@ -157,6 +162,7 @@ extension Request where Response == Int {
         Self(
             serviceId: ServiceID.scheduler,
             methodId: SchedulerMethod.rebuildFilteredDeck,
+            changesCards: true,
             encode: {
                 var proto = Anki_Decks_DeckId()
                 proto.did = deckId.rawValue

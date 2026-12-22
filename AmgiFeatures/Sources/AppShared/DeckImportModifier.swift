@@ -49,7 +49,7 @@ private struct PackageSelection: Identifiable {
 
 extension View {
     /// Lets the user pick an Anki file and import it.
-    public func deckImport(isPresented: Binding<Bool>, onRefresh: @escaping () -> Void) -> some View {
+    public func deckImport(isPresented: Binding<Bool>, onRefresh: @escaping () -> Void = {}) -> some View {
         modifier(DeckImportModifier(isPresented: isPresented, onRefresh: onRefresh))
     }
 

@@ -63,5 +63,4 @@ func switchProfile(to account: AmgiAccount) async {
     } catch {
         store.switchFailure = error.localizedDescription
     }
-    if CollectionLifecycle.shared.current != nil { await writeWidgetSnapshot() }
 }

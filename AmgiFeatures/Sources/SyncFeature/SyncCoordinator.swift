@@ -40,6 +40,7 @@ package final class SyncCoordinator {
     }
 
     @ObservationIgnored @Dependency(\.syncClient) var syncClient
+    @ObservationIgnored @Dependency(\.collectionStore) private var store
     @ObservationIgnored private var activeTask: Task<Void, Never>?
     @ObservationIgnored private var shortcutTask: Task<Void, Error>?
     @ObservationIgnored var defaults = UserDefaults.standard
@@ -135,9 +136,10 @@ package final class SyncCoordinator {
         let task = Task {
             try Task.checkCancellation()
             try await syncClient.sync()
+            store.invalidateAll()
             try Task.checkCancellation()
             lastSyncedAtUnix = Date().timeIntervalSince1970
-            await writeWidgetSnapshot()
+            await store.widgetsWritten()
         }
         shortcutTask = task
         let result = await withTaskCancellationHandler {
@@ -189,40 +191,10 @@ package final class SyncCoordinator {
         }
 
         clearLog()
-        requiresLogin = false
         state = .syncing(message: L("Connecting…"))
         appendLog("Starting sync")
 
-        launch { [self] in
-            let client = self.syncClient
-            do {
-                try await self.showingProgress(L("Syncing…")) { try await client.sync() }
-                let mediaFailure = try await self.awaitMediaCompletion(using: client)
-                self.lastSyncedAtUnix = Date().timeIntervalSince1970
-                self.report(mediaFailure: mediaFailure)
-                // Sync can change counts without any review — refresh widgets
-                // or they keep showing the pre-sync collection.
-                await writeWidgetSnapshot()
-            } catch let error as SyncError where error == .fullSyncRequired || error == .fullUploadRequired {
-                guard !self.finishCancellationIfNeeded() else { return }
-                let needsUpload = error == .fullUploadRequired
-                if needsUpload {
-                    self.appendLog("Server requires a full upload", level: .warning)
-                } else {
-                    self.appendLog("Server requires a full sync", level: .warning)
-                }
-                self.state = .needsFullSync(needsUpload ? .serverEmpty : .diverged)
-            } catch let error as SyncError where error == .authFailed {
-                guard !self.finishCancellationIfNeeded() else { return }
-                self.appendLog("Authentication failed", level: .error)
-                self.requiresLogin = true
-                self.state = .error(L("Your sign-in no longer works. Sign in again."))
-            } catch {
-                guard !self.finishCancellationIfNeeded() else { return }
-                self.appendLog("Sync failed: \(error.localizedDescription)", level: .error)
-                self.state = .error(error.localizedDescription)
-            }
-        }
+        run(L("Syncing…")) { try await self.syncClient.sync() }
     }
 
     func confirmFullSync(direction: SyncDirection) async {
@@ -240,22 +212,7 @@ package final class SyncCoordinator {
             appendLog("Full sync started: download")
         }
 
-        launch { [self] in
-            let client = self.syncClient
-            do {
-                try await self.showingProgress(label) { try await client.fullSync(direction) }
-                let mediaFailure = try await self.awaitMediaCompletion(using: client)
-                self.lastSyncedAtUnix = Date().timeIntervalSince1970
-                self.report(mediaFailure: mediaFailure)
-                // A full download replaces the whole collection — widgets are
-                // guaranteed stale without a rewrite.
-                await writeWidgetSnapshot()
-            } catch {
-                guard !self.finishCancellationIfNeeded() else { return }
-                self.appendLog("Full sync failed: \(error.localizedDescription)", level: .error)
-                self.state = .error(error.localizedDescription)
-            }
-        }
+        run(label) { try await self.syncClient.fullSync(direction) }
     }
 
     func mergeFullSync() async {
@@ -268,26 +225,54 @@ package final class SyncCoordinator {
         state = .syncing(message: L("Preparing merge..."))
         appendLog("Merge started")
 
-        launch { [self] in
-            let client = self.syncClient
-            do {
-                try await self.showingProgress(L("Preparing merge...")) {
-                    try await client.merge { message in
-                        Task { @MainActor in self.showMergeStep(message) }
-                    }
-                }
-                let mediaFailure = try await self.awaitMediaCompletion(using: client)
-                self.lastSyncedAtUnix = Date().timeIntervalSince1970
-                self.report(mediaFailure: mediaFailure)
-                await writeWidgetSnapshot()
-            } catch {
-                let backup = (error as? SyncError)?.recoveryBackupPath
-                guard backup != nil || !self.finishCancellationIfNeeded() else { return }
-                var message = error.localizedDescription
-                if let backup, !message.contains(backup) { message += "\n\(backup)" }
-                self.appendLog("Merge failed: \(message)", level: .error)
-                self.state = .error(message)
+        run(L("Preparing merge...")) {
+            try await self.syncClient.merge { message in
+                Task { @MainActor in self.showMergeStep(message) }
             }
+        }
+    }
+
+    /// Every sync from the app: `work` is the engine's step, and the images,
+    /// the time stamp, the refresh and the errors are the same for all.
+    private func run(_ step: String, _ work: @escaping @MainActor () async throws -> Void) {
+        requiresLogin = false
+        launch { [self] in
+            do {
+                do {
+                    // Also after an error: a merge can fail after its first half.
+                    defer { store.invalidateAll() }
+                    try await showingProgress(step, work)
+                }
+                let mediaFailure = try await awaitMediaCompletion(using: syncClient)
+                lastSyncedAtUnix = Date().timeIntervalSince1970
+                report(mediaFailure: mediaFailure)
+                await store.widgetsWritten()
+            } catch {
+                fail(error)
+            }
+        }
+    }
+
+    private func fail(_ error: any Error) {
+        let error = error as? SyncError ?? SyncError(message: error.localizedDescription)
+        // The backup is the way back to the cards, so a cancelled merge shows it too.
+        guard error.recoveryBackupPath != nil || !finishCancellationIfNeeded() else { return }
+        switch error {
+        case .fullSyncRequired:
+            appendLog("Server requires a full sync", level: .warning)
+            state = .needsFullSync(.diverged)
+        case .fullUploadRequired:
+            appendLog("Server requires a full upload", level: .warning)
+            state = .needsFullSync(.serverEmpty)
+        case .authFailed:
+            appendLog("Authentication failed", level: .error)
+            requiresLogin = true
+            state = .error(L("Your sign-in no longer works. Sign in again."))
+        default:
+            var message = error.localizedDescription
+            if let backup = error.recoveryBackupPath, !message.contains(backup) { message += "\n\(backup)" }
+            appendLog("Sync failed: \(message)", level: .error)
+            state = .error(message)
         }
     }
 

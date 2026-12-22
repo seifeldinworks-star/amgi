@@ -19,19 +19,16 @@ import AnkiKit
 
             let template = try backend.invoke(.newDeck)
             let created = try backend.invoke(.addDeck(template: template, name: "Probe"))
-            #expect(created.id != DeckID(1))
-            #expect(created.changes.deck, "addDeck must report the deck facet dirty")
+            #expect(created != DeckID(1))
 
             let afterAdd = try backend.invoke(.deckNames)
             #expect(afterAdd.count == initial.count + 1)
-            #expect(afterAdd.contains { $0.id == created.id && $0.name == "Probe" })
+            #expect(afterAdd.contains { $0.id == created && $0.name == "Probe" })
 
-            let renamed = try backend.invoke(.renameDeck(deckId: created.id, newName: "Probed"))
-            #expect(renamed.deck)
-            #expect(try backend.invoke(.deckNames).contains { $0.id == created.id && $0.name == "Probed" })
+            try backend.invoke(.renameDeck(deckId: created, newName: "Probed"))
+            #expect(try backend.invoke(.deckNames).contains { $0.id == created && $0.name == "Probed" })
 
-            let removed = try backend.invoke(.removeDecks(deckIds: [created.id]))
-            #expect(removed.deck)
+            try backend.invoke(.removeDecks(deckIds: [created]))
             #expect(try backend.invoke(.deckNames).count == initial.count)
         }
     }
@@ -41,8 +38,8 @@ import AnkiKit
             let template = try backend.invoke(.newDeck)
             let created = try backend.invoke(.addDeck(template: template, name: "Current"))
 
-            try backend.invoke(.setCurrentDeck(deckId: created.id))
-            #expect(try backend.invoke(.getCurrentDeck).id == created.id)
+            try backend.invoke(.setCurrentDeck(deckId: created))
+            #expect(try backend.invoke(.getCurrentDeck).id == created)
 
             try backend.invoke(.setCurrentDeck(deckId: DeckID(1)))
             #expect(try backend.invoke(.getCurrentDeck).id == DeckID(1))

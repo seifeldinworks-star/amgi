@@ -19,7 +19,6 @@ struct RenameDeckSheet: View {
     let onDone: () -> Void
 
     @Dependency(\.deckClient) var deckClient
-    @Dependency(\.collectionStore) var store
     @State private var name: String
     @State private var isSaving = false
     @State private var errorMessage: String?
@@ -70,8 +69,7 @@ private extension RenameDeckSheet {
     func rename() async {
         isSaving = true
         do {
-            let changes = try await deckClient.rename(deckId, name.trimmingCharacters(in: .whitespaces))
-            store.apply(changes)
+            try await deckClient.rename(deckId, name.trimmingCharacters(in: .whitespaces))
             onDone()
         } catch {
             errorMessage = L("Failed to rename deck: \(error.localizedDescription)")
