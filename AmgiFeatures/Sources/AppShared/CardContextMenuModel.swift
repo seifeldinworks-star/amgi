@@ -6,7 +6,7 @@
 //
 
 import AnkiClients
-import AnkiKit
+public import AnkiKit
 import AppCore
 import Dependencies
 import Foundation

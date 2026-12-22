@@ -37,6 +37,7 @@ let project = AmgiModule.project(
                 .project(target: "UI", path: .relativeToRoot("AmgiUI")),
                 .external(name: "Dependencies"),
                 .external(name: "DependenciesMacros"),
+                .external(name: "Sharing"),
             ],
             resources: [
                 .glob(pattern: .relativeToManifest("Sources/AppShared/Resources/Localizable.xcstrings")),

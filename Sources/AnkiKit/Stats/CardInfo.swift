@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Everything the engine knows about one card, with all its answers.
 public struct CardInfo: Sendable, Equatable {
