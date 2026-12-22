@@ -202,9 +202,19 @@ struct OverviewCard: View {
     }
 
     private func number(_ title: String, _ value: Double?, detail: String, isGrade: Bool = true) -> some View {
-        VStack(spacing: AmgiSpacing.xxs) {
-            PercentLabel(value: value, scale: isGrade ? .cards : nil, font: .sectionHeading)
-            Text(title).amgiFont(.captionBold)
+        VStack(spacing: AmgiSpacing.xs) {
+            ProgressRing(
+                fraction: value ?? 0,
+                color: isGrade ? palette.gradeFill(value ?? 0) : palette.fill(.info),
+                lineWidth: 8
+            ) {
+                PercentLabel(value: value, scale: isGrade ? .cards : nil, font: .bodyEmphasis)
+                    .minimumScaleFactor(0.5)
+                    .padding(AmgiSpacing.sm)
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: 88)
+            Text(title).amgiFont(.captionBold).multilineTextAlignment(.center)
             Text(detail).amgiFont(.micro).foregroundStyle(palette.textSecondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -232,6 +242,7 @@ private struct SystemsPage: View {
     let model: MedicalStatsModel
 
     var body: some View {
+        SystemsRadar(report: report)
         section(L("Systems"), .organ)
         section(L("Subjects"), .subject)
         let other = report.topics.filter { $0.systems.isEmpty }
@@ -335,19 +346,26 @@ struct BankSection: View {
                 ForEach(shown) { bank in
                     let asked = questions.filter { $0.question.bank == bank }
                     let tally = banks[bank]?.tally ?? StudyTally()
-                    VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
-                        LabeledContent {
-                            PercentLabel(value: tally.retention, scale: .cards)
-                        } label: {
+                    let share = tally.cards > 0 ? Double(tally.started) / Double(tally.cards) : 0
+                    HStack(spacing: AmgiSpacing.md) {
+                        ProgressRing(fraction: share, color: palette.fill(.accent), lineWidth: 6) {
+                            Text(share, format: .percent.precision(.fractionLength(0)))
+                                .amgiFont(.micro)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(width: 52, height: 52)
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                        VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
                             Text(bank.rawValue).amgiFont(.bodyEmphasis)
-                        }
-                        ThickProgressBar(fraction: tally.cards > 0 ? Double(tally.started) / Double(tally.cards) : 0)
-                        Text(L("\(tally.started) of \(tally.cards) cards started"))
-                            .amgiFont(.caption).foregroundStyle(palette.textSecondary)
-                        if !asked.isEmpty {
-                            Text(L("\(asked.count(where: { $0.tally.started > 0 })) of \(asked.count) questions touched, \(asked.count(where: \.isReady)) ready"))
+                            Text(L("\(tally.started) of \(tally.cards) cards started"))
                                 .amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                            if !asked.isEmpty {
+                                Text(L("\(asked.count(where: { $0.tally.started > 0 })) of \(asked.count) questions touched, \(asked.count(where: \.isReady)) ready"))
+                                    .amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                            }
                         }
+                        Spacer(minLength: 0)
+                        PercentLabel(value: tally.retention, scale: .cards)
                     }
                     .padding(AmgiSpacing.md)
                     .accessibilityElement(children: .combine)

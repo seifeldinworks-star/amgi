@@ -24,6 +24,8 @@ extension DeckClient {
         rebuildFilteredDeck: { _ in 0 },
         emptyFilteredDeck: { _ in },
         fillFilteredDeck: { _, _ in DeckID(1) },
+        buildFilteredDeck: { _, _ in DeckID(1) },
+        setNewLimit: { _, _ in },
         extendLimits: { _, _, _ in },
         fetchDeckConfigContext: { _ in
             throw PreviewClientError.notImplementedInPreview("fetchDeckConfigContext")

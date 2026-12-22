@@ -25,6 +25,7 @@ enum DeckDetailSheet: Identifiable {
     case showDeckOptions
     case exportFile(URL)
     case createSubdeck
+    case customStudy
     case extendLimit(DeckLimitKind)
 
     var id: String {
@@ -33,6 +34,7 @@ enum DeckDetailSheet: Identifiable {
         case .showDeckOptions: "showDeckOptions"
         case .exportFile(let url): "exportFile-\(url.absoluteString)"
         case .createSubdeck: "createSubdeck"
+        case .customStudy: "customStudy"
         case .extendLimit(let kind): "extendLimit-\(kind.noun)"
         }
     }

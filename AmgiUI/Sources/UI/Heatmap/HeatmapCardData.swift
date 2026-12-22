@@ -5,7 +5,7 @@
 //  Created by Vladimir Gusev on 15.05.2026.
 //
 
-import Foundation
+public import Foundation
 
 /// Pre-processed daily review counts for the activity heatmap.
 /// Day offset 0 = today, -1 = yesterday, -N = N days ago.
@@ -20,15 +20,20 @@ public struct HeatmapCardData: Equatable, Hashable, Sendable {
     /// Always ≥ 1 to avoid division-by-zero in the color ramp.
     public let maxCount: Int
 
-    public init(counts: [Int: Int], maxCount: Int) {
+    /// The day that offset 0 stands for. Anki's day ends in the night, not at
+    /// midnight. Nil is the day of the calendar.
+    public let today: Date?
+
+    public init(counts: [Int: Int], maxCount: Int, today: Date? = nil) {
+        self.today = today
         self.counts = counts
         self.maxCount = max(maxCount, 1)
     }
 
     /// Keeps the last year of `dailyTotals` and drops the empty days.
-    public init(dailyTotals: [Int: Int]) {
+    public init(dailyTotals: [Int: Int], today: Date? = nil) {
         let counts = dailyTotals.filter { (-364...0).contains($0.key) && $0.value > 0 }
-        self.init(counts: counts, maxCount: counts.values.max() ?? 1)
+        self.init(counts: counts, maxCount: counts.values.max() ?? 1, today: today)
     }
 
     public static let empty = HeatmapCardData(counts: [:], maxCount: 1)

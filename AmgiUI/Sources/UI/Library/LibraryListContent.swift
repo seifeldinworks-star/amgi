@@ -20,25 +20,34 @@ public struct LibraryListContent: View {
 
     let state: State
     let selectedDeckID: Int64?
+    let exam: ExamBadgeData?
     let onRefresh: () async -> Void
     let onStartReview: () -> Void
     let onTapDeck: (DeckRowViewData) -> Void
     let onDeleteDeck: (Int64) async -> Void
     let onRenameDeck: (DeckRowViewData) -> Void
     let onCreateDeck: () -> Void
+    let onCustomStudy: () -> Void
+    let onExam: () -> Void
 
     @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .grid
 
     public init(
         state: State,
         selectedDeckID: Int64? = nil,
+        exam: ExamBadgeData? = nil,
         onRefresh: @escaping () async -> Void,
         onStartReview: @escaping () -> Void,
         onTapDeck: @escaping (DeckRowViewData) -> Void,
         onDeleteDeck: @escaping (Int64) async -> Void,
         onRenameDeck: @escaping (DeckRowViewData) -> Void,
-        onCreateDeck: @escaping () -> Void
+        onCreateDeck: @escaping () -> Void,
+        onCustomStudy: @escaping () -> Void = {},
+        onExam: @escaping () -> Void = {}
     ) {
+        self.exam = exam
+        self.onCustomStudy = onCustomStudy
+        self.onExam = onExam
         self.state = state
         self.selectedDeckID = selectedDeckID
         self.onRefresh = onRefresh
@@ -106,6 +115,10 @@ public struct LibraryListContent: View {
                     onStartReview: onStartReview
                 )
                     .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 12, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                LibraryShortcuts(exam: exam, onCustomStudy: onCustomStudy, onExam: onExam)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
@@ -186,7 +199,7 @@ private struct DeckRowChrome: ViewModifier {
 
 extension LibraryListContent: Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.state == rhs.state && lhs.selectedDeckID == rhs.selectedDeckID
+        lhs.state == rhs.state && lhs.selectedDeckID == rhs.selectedDeckID && lhs.exam == rhs.exam
     }
 }
 

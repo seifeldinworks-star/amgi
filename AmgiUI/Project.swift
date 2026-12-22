@@ -28,6 +28,7 @@ let project = AmgiModule.project(
             ],
             resources: [
                 .glob(pattern: .relativeToManifest("Sources/UI/Resources/Localizable.xcstrings")),
+                .glob(pattern: .relativeToManifest("Sources/UI/Resources/Icons.xcassets")),
             ],
             watchOS: true
         ),

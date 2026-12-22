@@ -14,6 +14,7 @@ import StatsFeature
 import SwiftUI
 import Theme
 import SyncFeature
+import UI
 
 enum MainTab: Hashable {
     case library, study, stats, settings
@@ -33,7 +34,7 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selection) {
             // 1. Library
-            Tab(L("Library"), systemImage: "rectangle.stack", value: MainTab.library) {
+            Tab(value: MainTab.library) {
                 NavigationStack {
                     DeckListView(
                         onSwitchProfile: { await switchProfile(to: $0) },
@@ -41,25 +42,25 @@ struct MainTabView: View {
                         onImport: onImport
                     )
                 }
-            }
+            } label: { label(L("Library"), .library) }
             // 2. Study
-            Tab(L("Study"), systemImage: "graduationcap", value: MainTab.study) {
+            Tab(value: MainTab.study) {
                 NavigationStack {
                     StudyLandingView(onSelectDeck: onSelectStudyDeck)
                 }
-            }
+            } label: { label(L("Study"), .study) }
             // 3. Stats
-            Tab(L("Stats"), systemImage: "chart.bar", value: MainTab.stats) {
+            Tab(value: MainTab.stats) {
                 NavigationStack {
                     StatsDashboardView()
                 }
-            }
+            } label: { label(L("Stats"), .stats) }
             // 4. Settings
-            Tab(L("Settings"), systemImage: "gearshape", value: MainTab.settings) {
+            Tab(value: MainTab.settings) {
                 NavigationStack {
                     SettingsView(onSwitchProfile: { await switchProfile(to: $0) })
                 }
-            }
+            } label: { label(L("Settings"), .settings) }
         }
         .background {
             Button(L("Settings")) { selection = .settings }
@@ -69,4 +70,7 @@ struct MainTabView: View {
         }
     }
 
+    private func label(_ title: String, _ icon: AmgiIcon) -> some View {
+        Label { Text(title) } icon: { icon.tabImage.renderingMode(.original) }
+    }
 }

@@ -39,7 +39,7 @@ public struct ActivityHeatmapCard: View {
     private let weekdayLabelWidth: CGFloat = 18
 
     private var grid: HeatmapGrid {
-        gridCache.grid(weekCount: selectedDays / 7 + 1, counts: data.counts)
+        gridCache.grid(weekCount: selectedDays / 7 + 1, counts: data.counts, today: data.today ?? Date())
     }
 
     // MARK: - Summary stats (filtered to selectedDays)

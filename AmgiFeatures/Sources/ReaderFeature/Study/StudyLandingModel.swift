@@ -25,7 +25,19 @@ final class StudyLandingModel {
 
     @ObservationIgnored @Dependency(\.collectionStore) private var store
 
+    private var pace: StudyPace?
+
     func load() async {
+        await loadDecks()
+        // The year of reviews is slow to read, and the decks do not wait for it.
+        guard case .loaded = contentState, let year = try? await store.reviewYear() else { return }
+        let pace = StudyPace(year.reviews)
+        guard pace != self.pace, !Task.isCancelled else { return }
+        self.pace = pace
+        await loadDecks()
+    }
+
+    private func loadDecks() async {
         do {
             let tree = try await store.tree()
             guard !tree.isEmpty else {
@@ -66,7 +78,8 @@ final class StudyLandingModel {
                 learnCount: counts.learnCount,
                 reviewCount: counts.reviewCount,
                 todayLabel: L("Today"),
-                subtitleLabel: subtitleLabel
+                subtitleLabel: subtitleLabel,
+                minutes: pace?.minutes(for: counts)
             )
 
             contentState = .loaded(summary: summary, decks: deckRows)
