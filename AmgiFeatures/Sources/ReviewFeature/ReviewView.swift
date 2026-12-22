@@ -85,7 +85,12 @@ package struct ReviewView: View {
         .onChange(of: playAudioInSilentMode) { _, newValue in
             ReviewAudioSession.apply(playInSilent: newValue)
         }
+        // Hands-free study: the screen would lock before the card turns.
+        .onChange(of: session.isAutoAdvancing && !session.isFinished) { _, advancing in
+            UIApplication.shared.isIdleTimerDisabled = advancing
+        }
         .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
             ReviewAudioSession.release()
             Task { await writeWidgetSnapshot() }
         }

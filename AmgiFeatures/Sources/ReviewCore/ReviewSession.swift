@@ -40,6 +40,7 @@ public final class ReviewSession {
     @ObservationIgnored @Dependency(\.notesService) var notes
     @ObservationIgnored @Dependency(\.notetypesService) var notetypes
     @ObservationIgnored @Dependency(\.notetypesClient) var notetypesClient
+    @ObservationIgnored @Dependency(\.cardClient) var cardClient
 
     public private(set) var frontHTML: String = ""
     public private(set) var backHTML: String = ""
@@ -60,6 +61,9 @@ public final class ReviewSession {
     public private(set) var resolvedMode: ResolvedRenderMode = .html
     public private(set) var resolvedByAuto: Bool = false
     public private(set) var templateName: String?
+    public private(set) var answerRepeatsFront: Bool = true
+    /// The current card's deck preset, from its home deck.
+    public private(set) var deckOptions = DeckConfig.Config()
     public private(set) var answerTapCount: Int = 0
     public private(set) var tappedRating: Rating = .good
     public private(set) var undoneCount: Int = 0
@@ -74,7 +78,24 @@ public final class ReviewSession {
     /// What the last re-queue may tell the user, or nil when it may say nothing.
     public private(set) var studyNotice: StudyNotice?
 
-    var reviewStartTime: ContinuousClock.Instant = .now
+    /// Turns cards by themselves, on the times in the deck options. Off until
+    /// the user asks for it, as on the desktop.
+    public private(set) var isAutoAdvancing = false {
+        didSet { restartAutoAdvance() }
+    }
+    /// Something is in front of the card, or the app is: its time stops, and
+    /// starts again once the card is back.
+    public var isAutoAdvanceHeld = false {
+        didSet { if isAutoAdvanceHeld != oldValue { restartAutoAdvance() } }
+    }
+    @ObservationIgnored private var autoAdvanceTask: Task<Void, Never>?
+    /// The time ran out while a sound was playing and the deck waits for it.
+    @ObservationIgnored private var autoAdvanceWaitsForAudio = false
+
+    /// New for every card shown, also when the same card comes straight back.
+    public internal(set) var reviewStartTime: ContinuousClock.Instant = .now
+    private var answerShownTime: ContinuousClock.Instant?
+    private var deckOptionsCache: [DeckID: DeckConfig.Config] = [:]
     var cardQueue: [QueuedReviewCard] = []
     var notetypeCache: [NotetypeID: Notetype] = [:]
     var currentQueuedCard: QueuedReviewCard?
@@ -201,6 +222,8 @@ public final class ReviewSession {
         guard !showAnswer else { return }
         backHTML = strippingTypedAnswerPlaceholders(from: renderedBackHTML)
         showAnswer = true
+        answerShownTime = .now
+        restartAutoAdvance()
 
         guard let state = typedAnswerState else { return }
         let typed = typedAnswer
@@ -327,18 +350,27 @@ public final class ReviewSession {
 
     // MARK: - Re-queue
 
-    /// A re-queue's claim about what left study, and the cue it warrants.
-    /// How that claim is put into words is the study screen's business; this is
-    /// only what the session can prove.
+    /// Something the session has to say without stopping the user. How it is put
+    /// into words is the study screen's business. `id` rises every time, so the
+    /// same notice twice is still a new cue for the caption and its haptic.
     ///
-    /// Counted by identity — the ids in the queue snapshot that was thrown away,
+    /// Cards taken out of study are counted by identity — the ids in the queue snapshot that was thrown away,
     /// minus the ids the deck just handed back — never inferred from the totals.
     /// A card the deck still yields did not leave study, so "Forget Card" claims
-    /// nothing. `id` rises with every claim, so a second take-out of the same
-    /// size is still a new cue for the caption and its haptic.
+    /// nothing.
     public struct StudyNotice: Equatable, Sendable {
+        public enum Kind: Equatable, Sendable {
+            case takenOutOfStudy(Int)
+            case questionTimeUp
+            case answerTimeUp
+            case autoAdvanceOn
+            case autoAdvanceOff
+            /// Turned on, but the deck options give no time to advance after.
+            case autoAdvanceHasNoTimes
+        }
+
         public let id: Int
-        public let cardsTakenOutOfStudyCount: Int
+        public let kind: Kind
     }
 
     /// What the session does after a card is taken out of study — suspended,
@@ -406,12 +438,7 @@ public final class ReviewSession {
 
                 let gone = queuedIds.subtracting(queue.cards.map { $0.card.id }).count
                 if gone > 0 {
-                    studyNoticeSequence += 1
-                    studyNotice = StudyNotice(
-                        id: studyNoticeSequence,
-                        cardsTakenOutOfStudyCount: gone
-                    )
-                    scheduleStudyNoticeDismiss()
+                    show(.takenOutOfStudy(gone))
                 }
 
                 await advanceToNextCard(notes: notes, notetypes: notetypes, notetypesClient: notetypesClient, cardRendering: cardRendering)
@@ -427,6 +454,46 @@ public final class ReviewSession {
 
     public func updateAudioPlaying(_ playing: Bool) {
         isAudioPlaying = playing
+        if !playing, autoAdvanceWaitsForAudio { autoAdvance() }
+    }
+
+    public func toggleAutoAdvance() {
+        isAutoAdvancing.toggle()
+        if !isAutoAdvancing {
+            show(.autoAdvanceOff)
+        } else if deckOptions.secondsToShowQuestion > 0 || deckOptions.secondsToShowAnswer > 0 {
+            show(.autoAdvanceOn)
+        } else {
+            show(.autoAdvanceHasNoTimes)
+        }
+    }
+
+    /// What the answer timer shows: up to the deck's longest recorded time, and
+    /// standing still on the answer if the deck says so.
+    public var timeOnCard: Duration {
+        let end = deckOptions.stopTimerOnAnswer ? answerShownTime ?? .now : .now
+        return min(reviewStartTime.duration(to: end), longestTimeOnCard)
+    }
+
+    public var isTimerRunning: Bool {
+        timeOnCard < longestTimeOnCard && !(deckOptions.stopTimerOnAnswer && showAnswer)
+    }
+
+    private var longestTimeOnCard: Duration {
+        .seconds(deckOptions.capAnswerTimeToSecs)
+    }
+
+    /// The sounds of the side on screen, for renderers without a page of their
+    /// own to play them. `replaying` is the user asking for them again.
+    public func soundFiles(replaying: Bool) -> [String] {
+        guard replaying || !deckOptions.disableAutoplay else { return [] }
+        let front = CardText.soundFilenames(in: renderedFrontHTML)
+        guard showAnswer else { return front }
+        var answer = CardText.soundFilenames(in: renderedBackHTML)
+        if answerRepeatsFront, let repeated = answer.firstRange(of: front) {
+            answer.removeSubrange(repeated)
+        }
+        return replaying && !deckOptions.skipQuestionWhenReplayingAnswer ? front + answer : answer
     }
 
     public func updateCardChrome(color: Color, isDark: Bool) {
@@ -454,7 +521,10 @@ public final class ReviewSession {
         let notetypes = self.notetypes
         let notetypesClient = self.notetypesClient
         let cardRendering = self.cardRendering
-        let cache = notetypeCache
+        // The edit may have been to the template itself.
+        let cache = notetypeCache.filter { $0.key != currentNote?.mid }
+        let decks = self.decks
+        let deckOptionsCache = self.deckOptionsCache
         let prepared = await Task.detached {
             await prepareCard(
                 for: queued,
@@ -462,7 +532,9 @@ public final class ReviewSession {
                 notetypes: notetypes,
                 cardRendering: cardRendering,
                 notetypesClient: notetypesClient,
-                notetypeCache: cache
+                notetypeCache: cache,
+                decks: decks,
+                deckOptionsCache: deckOptionsCache
             )
         }.value
 
@@ -477,6 +549,7 @@ public final class ReviewSession {
         cardCSS = prepared.cardCSS
         typedAnswerState = prepared.typedAnswerState
         templateName = prepared.templateName
+        answerRepeatsFront = prepared.answerRepeatsFront
         frontHTML = prepared.frontHTML
         backHTML = strippingTypedAnswerPlaceholders(from: prepared.renderedBackHTML)
         reresolveCurrentCard()
@@ -562,6 +635,7 @@ private extension ReviewSession {
             currentQueuedCard = nil
             currentNote = nil
             invalidatePrefetch()
+            restartAutoAdvance()
             return
         }
 
@@ -570,6 +644,8 @@ private extension ReviewSession {
             prepared = hit.card
         } else {
             let cache = notetypeCache
+            let decks = self.decks
+            let deckOptionsCache = self.deckOptionsCache
             prepared = await Task.detached {
                 await prepareCard(
                     for: next,
@@ -577,7 +653,9 @@ private extension ReviewSession {
                     notetypes: notetypes,
                     cardRendering: cardRendering,
                     notetypesClient: notetypesClient,
-                    notetypeCache: cache
+                    notetypeCache: cache,
+                    decks: decks,
+                    deckOptionsCache: deckOptionsCache
                 )
             }.value
         }
@@ -591,6 +669,9 @@ private extension ReviewSession {
         resolvedMode = prepared.resolvedMode
         resolvedByAuto = prepared.resolvedByAuto
         templateName = prepared.templateName
+        answerRepeatsFront = prepared.answerRepeatsFront
+        deckOptions = prepared.deckOptions
+        deckOptionsCache[next.card.homeDeckID] = prepared.deckOptions
         renderedFrontHTML = prepared.renderedFrontHTML
         renderedBackHTML = prepared.renderedBackHTML
         cardCSS = prepared.cardCSS
@@ -601,7 +682,9 @@ private extension ReviewSession {
         nextIntervals = next.nextIntervals
         showAnswer = false
         reviewStartTime = .now
+        answerShownTime = nil
         stopAudioRequestID += 1
+        restartAutoAdvance()
 
         // Spend the user's reading time rendering the card after this one.
         prefetchFollowingCard(
@@ -634,6 +717,8 @@ private extension ReviewSession {
         preparedNext = nil
 
         let cache = notetypeCache
+        let decks = self.decks
+        let deckOptionsCache = self.deckOptionsCache
         prefetchTask = Task { [weak self] in
             let prepared = await Task.detached {
                 await prepareCard(
@@ -642,7 +727,9 @@ private extension ReviewSession {
                     notetypes: notetypes,
                     cardRendering: cardRendering,
                     notetypesClient: notetypesClient,
-                    notetypeCache: cache
+                    notetypeCache: cache,
+                    decks: decks,
+                    deckOptionsCache: deckOptionsCache
                 )
             }.value
             guard !Task.isCancelled else { return }
@@ -656,10 +743,65 @@ private extension ReviewSession {
         preparedNext = nil
     }
 
+    // MARK: - Auto advance
+
+    /// Every change of side, card or setting starts the current side's time
+    /// from zero.
+    func restartAutoAdvance() {
+        autoAdvanceTask?.cancel()
+        autoAdvanceWaitsForAudio = false
+        guard isAutoAdvancing, !isAutoAdvanceHeld, currentQueuedCard != nil else { return }
+        let seconds = showAnswer ? deckOptions.secondsToShowAnswer : deckOptions.secondsToShowQuestion
+        guard seconds > 0 else { return }
+        autoAdvanceTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Double(seconds)))
+            guard !Task.isCancelled else { return }
+            self?.autoAdvance()
+        }
+    }
+
+    func autoAdvance() {
+        if deckOptions.waitForAudio, isAudioPlaying {
+            autoAdvanceWaitsForAudio = true
+            return
+        }
+        autoAdvanceWaitsForAudio = false
+        guard showAnswer else {
+            switch deckOptions.questionAction {
+            case .showAnswer: revealAnswer()
+            case .showReminder: show(.questionTimeUp)
+            }
+            return
+        }
+        switch deckOptions.answerAction {
+        case .buryCard: buryCurrentCard()
+        case .answerAgain: answer(rating: .again)
+        case .answerHard: answer(rating: .hard)
+        case .answerGood: answer(rating: .good)
+        case .showReminder: show(.answerTimeUp)
+        }
+    }
+
+    func buryCurrentCard() {
+        guard !isAdvancing, let cardId = currentCardId else { return }
+        let cardClient = self.cardClient
+        Task {
+            do {
+                try await cardClient.bury([cardId])
+                requeueAfterCardRemoval()
+            } catch {
+                Log.review.error("Bury failed: \(error)")
+                requeueError = error.localizedDescription
+            }
+        }
+    }
+
     /// The caption is acknowledgment, not a control: it says what happened and
-    /// leaves. Cancelling first is what keeps a second take-out from being cut
+    /// leaves. Cancelling first is what keeps a second notice from being cut
     /// short by the first one's dismiss timer.
-    func scheduleStudyNoticeDismiss() {
+    func show(_ kind: StudyNotice.Kind) {
+        studyNoticeSequence += 1
+        studyNotice = StudyNotice(id: studyNoticeSequence, kind: kind)
         studyNoticeDismissTask?.cancel()
         studyNoticeDismissTask = Task { [weak self] in
             try? await Task.sleep(for: Self.studyNoticeDisplay)

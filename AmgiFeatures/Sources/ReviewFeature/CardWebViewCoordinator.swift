@@ -46,6 +46,8 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     var paddingScript: String { "amgiSetBodyPaddingBottom(\(bodyPaddingBottom));" }
     var openLinksExternally: Bool = true
     weak var currentWebView: WKWebView?
+    /// Tests speak without being heard.
+    static var speechVolume: Float = 1
 
     // MARK: Callbacks (injected by makeCoordinator)
 
@@ -313,6 +315,7 @@ private extension CardWebViewCoordinator {
         let speedMultiplier = Float((payload["speed"] as? String) ?? "") ?? 1
         let mappedRate = AVSpeechUtteranceDefaultSpeechRate * max(0.25, min(speedMultiplier, 2.0))
         utterance.rate = min(max(mappedRate, AVSpeechUtteranceMinimumSpeechRate), AVSpeechUtteranceMaximumSpeechRate)
+        utterance.volume = Self.speechVolume
         activeUtterance = utterance
         ttsRequestID = requestID
         speechSynthesizer.speak(utterance)

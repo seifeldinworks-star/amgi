@@ -52,8 +52,8 @@ struct WatchReviewView: View {
         }
         .background(Color.black)
         ._statusBarHidden()
-        .onTapGesture { playAudio(from: currentHTML) }
-        .accessibilityAction(named: L("Replay Audio")) { playAudio(from: currentHTML) }
+        .onTapGesture { playAudio(replaying: true) }
+        .accessibilityAction(named: L("Replay Audio")) { playAudio(replaying: true) }
         .task {
             do {
                 try AVAudioSession.sharedInstance().setCategory(
@@ -73,8 +73,8 @@ struct WatchReviewView: View {
             }
             session.start()
         }
-        .onChange(of: session.frontHTML) { _, new in playAudio(from: new) }
-        .onChange(of: session.showAnswer) { _, show in if show { playAudio(from: session.backHTML) } }
+        .onChange(of: session.reviewStartTime) { _, _ in playAudio() }
+        .onChange(of: session.showAnswer) { _, show in if show { playAudio() } }
     }
     private var finishedView: some View {
         VStack {
@@ -108,10 +108,10 @@ struct WatchReviewView: View {
         .accessibilityLabel(Text(label, bundle: .module))
         .accessibilityValue(interval)
     }
-    private func playAudio(from html: String) {
+    private func playAudio(replaying: Bool = false) {
         @Dependency(\.ankiBackend) var backend
         guard let mediaDir = backend.currentMediaFolderPath else { return }
-        let items = CardText.soundFilenames(in: html).map { filename in
+        let items = session.soundFiles(replaying: replaying).map { filename in
             AVPlayerItem(url: URL(fileURLWithPath: mediaDir).appendingPathComponent(filename))
         }
         audioPlayer.removeAllItems()

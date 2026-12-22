@@ -44,9 +44,18 @@ struct ReviewContent: View {
     @State private var cardActions = CardContextMenuModel()
     @State private var confirmDeleteNote = false
     @State private var lookupHighlight = LookupHighlight()
+    @State private var showRenderModeSheet = false
+    @State private var isCardMenuOpen = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private var keyboardActive: Bool {
         destination == nil && !confirmDeleteNote
+    }
+
+    /// Something other than the card has the user's attention.
+    private var isCardCovered: Bool {
+        !keyboardActive || showRenderModeSheet || isCardMenuOpen || cardActions.isPresenting || scenePhase != .active
+            || session.answerError != nil || session.requeueError != nil
     }
 
     private var matchesCard: Bool {
@@ -79,13 +88,16 @@ struct ReviewContent: View {
                         showNextReviewTime: showNextReviewTime,
                         lookupHighlight: lookupHighlight,
                         shortcutsEnabled: keyboardActive,
-                        lookupQuery: $destination.lookupText
+                        lookupQuery: $destination.lookupText,
+                        showRenderModeSheet: $showRenderModeSheet
                     )
                 }
             }
             .background(matchesCard ? session.cardChromeColor : palette.background)
+            .onChange(of: isCardCovered, initial: true) { _, covered in
+                session.isAutoAdvanceHeld = covered
+            }
             .reviewHaptics(session: session)
-            .reviewStudyNotice(session.studyNotice)
             .navigationBarTitleDisplayMode(.inline)
             #if canImport(UIKit)
             .toolbar {
@@ -113,7 +125,8 @@ struct ReviewContent: View {
                         session: session,
                         cardActions: cardActions,
                         destination: $destination,
-                        confirmDeleteNote: $confirmDeleteNote
+                        confirmDeleteNote: $confirmDeleteNote,
+                        isOpen: $isCardMenuOpen
                     )
                 }
             }
@@ -180,7 +193,8 @@ struct ReviewContent: View {
                 session: session,
                 cardActions: cardActions,
                 destination: $destination,
-                confirmDeleteNote: $confirmDeleteNote
+                confirmDeleteNote: $confirmDeleteNote,
+                isOpen: $isCardMenuOpen
             )
         }
         .buttonStyle(.plain)
@@ -245,8 +259,8 @@ private struct ReviewHaptics: ViewModifier {
     }
 }
 
-/// Acknowledgment for a re-queue: a brief caption pinned to the bottom edge on
-/// the house's bottom-overlay shape, with nothing to tap — there is nothing to
+/// Acknowledgment for a re-queue: a brief caption just above the buttons it is
+/// applied to, never over them, with nothing to tap — there is nothing to
 /// undo here, since a suspended card comes back through the collection's undo
 /// history rather than from this screen.
 private struct ReviewStudyNoticeOverlay: ViewModifier {
@@ -254,11 +268,15 @@ private struct ReviewStudyNoticeOverlay: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay(alignment: .bottom) {
-                if let notice {
-                    ReviewStudyNotice(message: notice.caption)
-                        .transition(AmgiMotion.slide(from: .bottom))
+            .overlay(alignment: .top) {
+                ZStack {
+                    if let notice {
+                        ReviewStudyNotice(message: notice.caption)
+                            .transition(AmgiMotion.slide(from: .bottom))
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .alignmentGuide(.top) { $0[.bottom] }
             }
             // Momentum, as with the sync toast: it arrives from off-screen, so a
             // little overshoot reads as thrown up from the edge.
@@ -291,7 +309,9 @@ private extension View {
     func reviewHaptics(session: ReviewSession) -> some View {
         modifier(ReviewHaptics(session: session))
     }
+}
 
+extension View {
     func reviewStudyNotice(_ notice: ReviewSession.StudyNotice?) -> some View {
         modifier(ReviewStudyNoticeOverlay(notice: notice))
     }
@@ -308,13 +328,18 @@ private extension ReviewSession {
 }
 
 private extension ReviewSession.StudyNotice {
-    /// The claim in words. Singular or plural, because the number is the one the
-    /// deck no longer yields — a `StudyNotice` only ever exists when it is at
-    /// least one.
+    /// The notice in words. A count is the number of cards the deck no longer
+    /// yields, and is never below one.
     var caption: String {
-        cardsTakenOutOfStudyCount == 1
-            ? L("Card taken out of study")
-            : L("\(cardsTakenOutOfStudyCount) cards taken out of study")
+        switch kind {
+        case .takenOutOfStudy(1): L("Card taken out of study")
+        case .takenOutOfStudy(let count): L("\(count) cards taken out of study")
+        case .questionTimeUp: L("Time's up for the question")
+        case .answerTimeUp: L("Time's up for the answer")
+        case .autoAdvanceOn: L("Auto advance on")
+        case .autoAdvanceOff: L("Auto advance off")
+        case .autoAdvanceHasNoTimes: L("Set the auto advance times in this deck's options first")
+        }
     }
 }
 
@@ -377,6 +402,9 @@ private struct CardActionsMenu: View {
     let cardActions: CardContextMenuModel
     @Binding var destination: ReviewDestination?
     @Binding var confirmDeleteNote: Bool
+    /// Its actions are for the card it was opened on, so no card may turn
+    /// underneath it.
+    @Binding var isOpen: Bool
 
     @Environment(\.palette) private var palette
     @Environment(\.reviewChromeForeground) private var chromeForeground
@@ -428,6 +456,13 @@ private struct CardActionsMenu: View {
                     )
                 }
                 .disabled(session.currentNote == nil)
+
+                Toggle(isOn: Binding(
+                    get: { session.isAutoAdvancing },
+                    set: { _ in session.toggleAutoAdvance() }
+                )) {
+                    Label(L("Auto Advance"), systemImage: "forward")
+                }
             }
 
             if let cardId = session.currentCardId {
@@ -447,7 +482,21 @@ private struct CardActionsMenu: View {
                         : CardFlag.color(cardActions.currentFlag)
                 )
         }
+        .menuStyle(.button)
+        .buttonStyle(OpenMenuStyle(isOpen: $isOpen))
         .accessibilityLabel(L("Card actions"))
+    }
+}
+
+/// A menu's button counts as pressed for as long as the menu is up; menu
+/// content gets no appear or disappear of its own to go by.
+private struct OpenMenuStyle: ButtonStyle {
+    @Binding var isOpen: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.5 : 1)
+            .onChange(of: configuration.isPressed) { _, pressed in isOpen = pressed }
     }
 }
 
@@ -522,6 +571,7 @@ private struct ReviewFinishedView: View {
             Button(L("Done"), action: onDone)
                 .buttonStyle(AmgiPrimaryButtonStyle())
                 .padding()
+                .reviewStudyNotice(session.studyNotice)
         }
     }
 }

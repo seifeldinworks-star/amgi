@@ -29,6 +29,7 @@ struct CardWebView {
     let replayRequestID: Int
     let stopAudioRequestID: Int
     let replayMode: CardWebViewReplayMode
+    let answerRepeatsFront: Bool
     let showInlineAudioReplayButtons: Bool
     let openLinksExternally: Bool
     let lookupPopupEnabled: Bool
@@ -51,6 +52,7 @@ struct CardWebView {
         replayRequestID: Int = 0,
         stopAudioRequestID: Int = 0,
         replayMode: CardWebViewReplayMode = .question,
+        answerRepeatsFront: Bool = true,
         showInlineAudioReplayButtons: Bool = true,
         openLinksExternally: Bool = true,
         lookupPopupEnabled: Bool = false,
@@ -72,6 +74,7 @@ struct CardWebView {
         self.replayRequestID = replayRequestID
         self.stopAudioRequestID = stopAudioRequestID
         self.replayMode = replayMode
+        self.answerRepeatsFront = answerRepeatsFront
         self.showInlineAudioReplayButtons = showInlineAudioReplayButtons
         self.openLinksExternally = openLinksExternally
         self.lookupPopupEnabled = lookupPopupEnabled
@@ -157,7 +160,7 @@ struct CardWebView {
         // `html`, `isDarkMode`, and `showInlineAudioReplayButtons` are its only
         // inputs, so they discriminate exactly as well.
         let pageSignature = "\(isDarkMode)"
-        let contentSignature = "\(autoplayEnabled)|\(isAnswerSide)|\(lookupPopupEnabled)|\(dictionaryScanLength)|\(replayMode.rawValue)|\(cardOrdinal)|\(alignTop)|\(showInlineAudioReplayButtons)|\(cardCSS.hashValue)|\(html.hashValue)|\(prefetchHTML?.hashValue ?? 0)"
+        let contentSignature = "\(autoplayEnabled)|\(isAnswerSide)|\(lookupPopupEnabled)|\(dictionaryScanLength)|\(replayMode.rawValue)|\(answerRepeatsFront)|\(cardOrdinal)|\(alignTop)|\(showInlineAudioReplayButtons)|\(cardCSS.hashValue)|\(html.hashValue)|\(prefetchHTML?.hashValue ?? 0)"
 
         // Bookkeeping that has to track every render, expensive or not.
         coordinator.openLinksExternally = openLinksExternally
@@ -206,6 +209,7 @@ struct CardWebView {
                 bodyClass: bodyClass,
                 autoplayEnabled: autoplayEnabled,
                 replayMode: replayMode.rawValue,
+                answerRepeatsFront: answerRepeatsFront,
                 alignTop: alignTop,
                 cardPaddingBottom: cardPaddingBottom
             )

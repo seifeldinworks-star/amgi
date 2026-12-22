@@ -633,43 +633,40 @@ function amgiReplayKey(item) {
         ? JSON.stringify(['tts', item.dataset.ttsText, item.dataset.ttsLang, item.dataset.ttsVoices, item.dataset.ttsSpeed])
         : item.getAttribute('src') || '';
 }
-function collectAudioQueue(mode) {
+// The question's sounds and the answer's own, on the answer side. {{FrontSide}}
+// puts the question's sounds on the answer page as well: those stay the
+// question's, so showing the answer does not play them a second time.
+function amgiSidesAudio() {
     var all = amgiReplayItems();
-    if (mode === 'question' || mode === 'answerWithQuestion') return all;
-    // answerOnly: exclude audio already played on the question side. Handles
-    // back-template audio fields placed before <hr id=answer> (e.g. {{发音}}
-    // between {{FrontSide}} and the marker) which the pure DOM-position
-    // filter would otherwise miss.
-    var questionSrcs = window.__amgiQuestionAudioSrcs;
-    if (questionSrcs && questionSrcs.size > 0) {
-        var newAudio = all.filter(function(a) {
-            var src = amgiReplayKey(a);
-            return src && !questionSrcs.has(src);
-        });
-        return newAudio.length > 0 ? newAudio : all;
+    if (!amgiIsAnswerSide()) return { question: all, answer: [] };
+    var question = window.__amgiQuestionItems;
+    if (!amgiCardState().answerRepeatsFront) return { question: question || [], answer: all };
+    if (question) {
+        var wanted = question.map(amgiReplayKey);
+        for (var start = 0; start + wanted.length <= all.length; start++) {
+            if (wanted.every(function(key, i) { return amgiReplayKey(all[start + i]) === key; })) {
+                return {
+                    question: all.slice(start, start + wanted.length),
+                    answer: all.slice(0, start).concat(all.slice(start + wanted.length))
+                };
+            }
+        }
+        return { question: question, answer: all };
     }
-    // Fallback when question srcs aren't recorded yet.
+    // The page was rebuilt on the answer side, so the question was never seen.
     var marker = document.getElementById('answer');
-    if (!marker) return all;
-    var after = all.filter(function(a) {
-        return !!(marker.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
-    });
-    return after.length > 0 ? after : all;
-}
-function splitAudioQueue() {
-    var all = amgiReplayItems();
-    var marker = document.getElementById('answer');
-    if (!marker) return { question: all, answer: all };
-    var answer = all.filter(function(a) {
-        return !!(marker.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
-    });
-    var question = all.filter(function(a) {
-        return !(marker.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
-    });
+    function isAfterMarker(item) {
+        return !marker || !!(marker.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }
     return {
-        question: question.length ? question : all,
-        answer: answer.length ? answer : all
+        question: all.filter(function(item) { return !isAfterMarker(item); }),
+        answer: all.filter(isAfterMarker)
     };
+}
+function collectAudioQueue(mode) {
+    var sides = amgiSidesAudio();
+    if (mode === 'question') return sides.question;
+    return mode === 'answerOnly' ? sides.answer : sides.question.concat(sides.answer);
 }
 function amgiStartTts(btn, requestID, finished) {
     amgiPendingTts = { requestID: requestID, finished: finished, btn: btn };
@@ -777,7 +774,7 @@ function pycmd(command) {
         var side = parts[1];
         var index = parseInt(parts[2] || '0', 10);
         if (Number.isNaN(index) || index < 0) return false;
-        var queues = splitAudioQueue();
+        var queues = amgiSidesAudio();
         return amgiPlayAudioElement((side === 'a' ? queues.answer : queues.question)[index]);
     }
     return false;
@@ -1228,20 +1225,15 @@ function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alig
             },
             function() {
                 window.scrollTo(0, 0);
-                // Reset for the new card so the answer side can use the
-                // question-srcs exclusion path on the next flip.
-                window.__amgiQuestionAudioSrcs = null;
+                window.__amgiQuestionItems = null;
             },
             function() {
                 var typeans = document.getElementById('typeans');
                 if (typeans) typeans.focus();
                 var hasTemplateManagedMedia = amgiHasTemplateManagedMedia();
-                if (amgiAutoplayEnabled() && !hasTemplateManagedMedia) amgiReplayAll(amgiReplayModeValue());
-                // Record question-side audio srcs so `answerOnly` mode can
-                // exclude them without relying on <hr id=answer> position.
-                window.__amgiQuestionAudioSrcs = new Set(
-                    amgiReplayItems().map(amgiReplayKey).filter(Boolean)
-                );
+                if (amgiAutoplayEnabled() && !hasTemplateManagedMedia) amgiReplayAll('question');
+                // Kept for the answer side, whose page may not hold them.
+                window.__amgiQuestionItems = amgiReplayItems();
                 var ph = amgiPrefetchHTMLValue();
                 if (amgiContainsMathJaxMarkup(html || '') || amgiContainsMathJaxMarkup(ph || '')) {
                     void amgiEnsureMathJaxReady(1500);
@@ -1252,7 +1244,7 @@ function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alig
     });
 }
 
-function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, cardPaddingBottom, lookupPopupEnabled, dictionaryScanLength) {
+function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, cardPaddingBottom, lookupPopupEnabled, dictionaryScanLength, answerRepeatsFront) {
     amgiQueueAction(function() {
         return amgiUpdateQA(
             html,
@@ -1262,7 +1254,8 @@ function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, cardPaddin
                 dictionaryScanLength: dictionaryScanLength ?? 16,
                 bodyClass: bodyclass,
                 autoplayEnabled: !!autoplay,
-                replayMode: replayMode || 'answerOnly',
+                replayMode: replayMode || 'answerWithQuestion',
+                answerRepeatsFront: !!answerRepeatsFront,
                 alignTop: !!alignTop,
                 cardPaddingBottom: cardPaddingBottom || 0,
                 renderedAt: Date.now(),
@@ -1277,7 +1270,7 @@ function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, cardPaddin
             },
             function() {
                 var hasTemplateManagedMedia = amgiHasTemplateManagedMedia();
-                if (amgiAutoplayEnabled() && !hasTemplateManagedMedia) amgiReplayAll(amgiReplayModeValue());
+                if (amgiAutoplayEnabled() && !hasTemplateManagedMedia) amgiReplayAll('answerOnly');
             }
         );
     });

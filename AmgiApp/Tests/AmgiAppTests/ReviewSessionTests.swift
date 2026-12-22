@@ -486,7 +486,7 @@ import AnkiServices
             #expect(s.currentCardId == CardID(2), "and shows the card the deck yields next")
             #expect(s.remainingCounts.newCount == 2)
             #expect(s.sessionTotal == 2, "4/12 → 4/11: the total is graded + live counts")
-            #expect(s.studyNotice?.cardsTakenOutOfStudyCount == 1)
+            #expect(s.studyNotice?.kind == .takenOutOfStudy(1))
             #expect(!s.isFinished)
             #expect(s.requeueError == nil)
         }
@@ -522,14 +522,14 @@ import AnkiServices
                     "splicing the old array would have left 1, not the deck's own 3")
             #expect(s.sessionTotal == 3, "so the total grows when the deck yields more")
             #expect(s.currentCardId == CardID(2))
-            #expect(s.studyNotice?.cardsTakenOutOfStudyCount == 1,
+            #expect(s.studyNotice?.kind == .takenOutOfStudy(1),
                     "only c1 is provably gone; c2 is still queued")
         }
     }
 
     /// A note-level action takes every card of that note out in
     /// one step, and the caption names the real number (`ReviewStudyNotice` puts
-    /// `cardsTakenOutOfStudyCount` into words; this is the number it must name).
+    /// `takenOutOfStudy` into words; this is the number it must name).
     @Test func noteLevelTakeOutRemovesEveryCardOfTheNoteAtOnce() async throws {
         // One note, three cards — what `CardContextMenuModel.suspendNote` acts on.
         let c1 = stubCard(1, note: 100, ord: 0)
@@ -553,7 +553,7 @@ import AnkiServices
             s.requeueAfterCardRemoval()
             try await pollUntil { !s.isAdvancing }
 
-            #expect(s.studyNotice?.cardsTakenOutOfStudyCount == 3,
+            #expect(s.studyNotice?.kind == .takenOutOfStudy(3),
                     "the note's three cards, not the four the deck stopped yielding")
             #expect(s.sessionTotal == 0)
         }
@@ -582,7 +582,7 @@ import AnkiServices
             #expect(s.startError == nil && s.requeueError == nil,
                     "an empty deck after a take-out is not a failure")
             #expect(s.sessionStats.reviewed == 0, "the recap may not claim anything was reviewed")
-            #expect(s.studyNotice?.cardsTakenOutOfStudyCount == 1)
+            #expect(s.studyNotice?.kind == .takenOutOfStudy(1))
         }
     }
 
@@ -673,7 +673,7 @@ import AnkiServices
             try await pollUntil { !s.isAdvancing }
 
             #expect(gathers.count == 3, "the re-queue ran after the transition, not instead of it")
-            #expect(s.studyNotice?.cardsTakenOutOfStudyCount == 1)
+            #expect(s.studyNotice?.kind == .takenOutOfStudy(1))
             #expect(s.isFinished, "and the deck yielded nothing, so the session is finished")
             #expect(s.sessionStats.reviewed == 1, "still only the one real grade")
             #expect(!s.canUndo)
@@ -839,7 +839,7 @@ import AnkiServices
             #expect(s.sessionTotal == 2,
                     "the one graded card plus the one card the deck still yields, nothing else")
             #expect(s.cardPosition == 2)
-            #expect(s.studyNotice?.cardsTakenOutOfStudyCount == 1)
+            #expect(s.studyNotice?.kind == .takenOutOfStudy(1))
         }
     }
 
@@ -929,25 +929,25 @@ import AnkiServices
 // from a `@Sendable` client closure.
 
 /// A counter the mocked clients can share from off the main actor.
-private final class Tally: @unchecked Sendable {
+final class Tally: @unchecked Sendable {
     private let lock = NSLock()
     private var value = 0
     func bump() { lock.lock(); value += 1; lock.unlock() }
     var count: Int { lock.lock(); defer { lock.unlock() }; return value }
 }
 
-private func stubCard(_ id: Int64, note noteId: Int64, ord: Int32 = 0) -> QueuedReviewCard {
+func stubCard(_ id: Int64, note noteId: Int64, ord: Int32 = 0) -> QueuedReviewCard {
     QueuedReviewCard.preview(cardId: CardID(id), noteId: NoteID(noteId), ord: ord)
 }
 
-private func stubQueue(_ cards: [QueuedReviewCard], new: Int) -> QueuedCardsResult {
+func stubQueue(_ cards: [QueuedReviewCard], new: Int) -> QueuedCardsResult {
     QueuedCardsResult(cards: cards, newCount: new, learningCount: 0, reviewCount: 0)
 }
 
 /// Stubs everything a session needs to gather and prepare cards. `queue` decides
 /// what each gather returns, counting from 1 (`start()`'s gather); `gathers`
 /// records how many gathers actually ran.
-private func stubReviewClients(
+func stubReviewClients(
     _ values: inout DependencyValues,
     gathers: Tally,
     renders: Tally? = nil,
@@ -971,10 +971,11 @@ private func stubReviewClients(
     }
 }
 
-private func stubReviewMetadata(_ values: inout DependencyValues) {
+func stubReviewMetadata(_ values: inout DependencyValues) {
     values.decksService.setCurrentDeck = { _ in }
     values.decksService.getCurrentDeck = { DeckInfo(id: DeckID(1), name: "Deck") }
     values.notetypesClient.get = { _ in throw NoNotetype() }
+    values.decksService.getDeckConfig = { _ in DeckConfig() }
 }
 
 private struct NoNotetype: Error {}

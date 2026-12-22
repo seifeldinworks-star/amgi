@@ -33,6 +33,9 @@ public final class CardContextMenuModel {
     var showSetDueDate = false
     var dueDateSpec = ""
 
+    /// One of this menu's own alerts is up.
+    public var isPresenting: Bool { showError || showSetDueDate }
+
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
     @ObservationIgnored @Dependency(\.tagClient) private var tagClient
