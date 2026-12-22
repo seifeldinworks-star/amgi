@@ -85,48 +85,9 @@ extension DeckTreeNode {
             counts: .zero
         )
     ]
-
-    public static let largeTree: [DeckTreeNode] = makeLargeTree()
-
-    private static func makeLargeTree() -> [DeckTreeNode] {
-        var nodes: [DeckTreeNode] = []
-        for i in 1...12 {
-            let counts = DeckCounts(
-                newCount: (i * 3) % 17,
-                learnCount: i % 5,
-                reviewCount: (i * 7) % 41
-            )
-            var children: [DeckTreeNode] = []
-            if i % 3 == 0 {
-                children.append(DeckTreeNode(
-                    id: DeckID(Int64(10_000 + i)),
-                    name: "Sub A",
-                    fullName: "Deck \(i)::Sub A",
-                    counts: DeckCounts(newCount: i, learnCount: 0, reviewCount: i * 2)
-                ))
-                children.append(DeckTreeNode(
-                    id: DeckID(Int64(20_000 + i)),
-                    name: "Sub B",
-                    fullName: "Deck \(i)::Sub B",
-                    counts: .zero
-                ))
-            }
-            nodes.append(DeckTreeNode(
-                id: DeckID(Int64(1000 + i)),
-                name: "Deck \(i)",
-                fullName: "Deck \(i)",
-                counts: counts,
-                isFiltered: i % 6 == 0,
-                children: children
-            ))
-        }
-        return nodes
-    }
 }
 
 extension ReviewCountsAndTimes {
-    public static let sampleEmpty = ReviewCountsAndTimes()
-
     /// One year (~365 days) of varied review counts, indexed by day offset
     /// (negative integers, where 0 is today and -364 is one year ago).
     /// Deterministic — no RNG — so previews stay stable.

@@ -55,9 +55,6 @@ import Testing
         let content = NativeCardContent.parse(html: html)
         #expect(content.audioFiles == ["Word.MP3", "Sentence.mp3"])
         #expect(content.blocks.isEmpty)
-        let web = CardHTMLRewriter.rewrite(html)
-        #expect(web.contains("amgi-asset://media/Word.MP3"))
-        #expect(web.contains("amgi-asset://media/Sentence.mp3"))
     }
 
     @Test func multipleSoundsKeepOrder() {

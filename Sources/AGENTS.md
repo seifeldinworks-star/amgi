@@ -1,7 +1,6 @@
 # AnkiBridge
 
 Use the root `Project.swift` for Tuist dependencies.
-Use `Package.swift` for external SwiftPM consumers.
 Check imports separately. Some live clients invoke `Request` factories directly.
 Tuist lists `AnkiProtoBridge` under `AnkiServices`, not as a direct dependency of `AnkiClients`.
 

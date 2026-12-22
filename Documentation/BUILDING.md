@@ -110,10 +110,6 @@ Tuist also converts external packages into native Xcode targets.
 The generated `Bundle.module` accessors preserve resource access, and
 `-package-name` preserves the former packages' visibility boundaries.
 
-`Package.swift` and `AmgiReader/Package.swift` keep `AnkiBridge` usable as a
-SwiftPM package outside this repo. The app build does not read them, so a target
-added to `Project.swift` or `AmgiReader/Project.swift` must be added there too.
-
 ## Tests
 
 `AnkiRustLib.xcframework` ships iOS and watchOS slices. **Tests run through the

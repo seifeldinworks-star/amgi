@@ -183,29 +183,7 @@ public final class AnkiBackend: Sendable {
         return try work()
     }
 
-    // MARK: - Collection Config (typed JSON helpers)
-
-    /// Encodes `value` as JSON and writes it under `key` in the collection
-    /// config. Uses the no-undo variant — config writes are not part of
-    /// the user-visible undo stack.
-    public func setConfigJSONValue<T: Encodable>(_ value: T, for key: String) throws {
-        var req = Anki_Config_SetConfigJsonRequest()
-        req.key = key
-        req.valueJson = try JSONEncoder().encode(value)
-        req.undoable = false
-        try callVoid(
-            service: Service.config,
-            method: ConfigMethod.setConfigJsonNoUndo,
-            request: req
-        )
-    }
-
-    /// Removes a collection-config key. No-op if the key was never set.
-    public func removeConfigValue(for key: String) throws {
-        var req = Anki_Generic_String()
-        req.val = key
-        try callVoid(service: Service.config, method: ConfigMethod.removeConfig, request: req)
-    }
+    // MARK: - Collection Config
 
     /// Raw `Data?` accessors for the collection-config store. Used by
     /// abstraction layers that want to shuttle opaque JSON bytes without
@@ -225,6 +203,7 @@ public final class AnkiBackend: Sendable {
         }
     }
 
+    /// Not undoable: config writes are not part of the user's undo history.
     public func setConfigRawJSON(_ json: Data, for key: String) throws {
         var req = Anki_Config_SetConfigJsonRequest()
         req.key = key
@@ -382,6 +361,5 @@ extension AnkiBackend {
     enum ConfigMethod {
         static let getConfigJson: UInt32 = 0
         static let setConfigJsonNoUndo: UInt32 = 2
-        static let removeConfig: UInt32 = 3
     }
 }

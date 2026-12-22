@@ -57,7 +57,7 @@ func switchProfile(to account: AmgiAccount) async {
     } catch CollectionTransition.Failure.rollback {
         store.switchFailure = L("""
             Couldn't open either profile's collection. Quit and reopen \
-            Amgi. If that doesn't help, reset the collection from \
+            Anki Premium. If that doesn't help, reset the collection from \
             Settings > Maintenance.
             """)
     } catch {

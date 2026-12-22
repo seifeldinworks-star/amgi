@@ -1,7 +1,6 @@
 # AmgiReader
 
 Declare targets in `AmgiReader/Project.swift`.
-Declare the same targets in `AmgiReader/Package.swift`.
 The watchOS build includes `Reader` through `AnkiClients`.
 Keep it independent of the dictionary runtime.
 

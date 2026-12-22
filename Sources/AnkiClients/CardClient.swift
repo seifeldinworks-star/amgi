@@ -11,7 +11,6 @@ import DependenciesMacros
 
 @DependencyClient
 public struct CardClient: Sendable {
-    public var fetchDue: @Sendable (_ deckId: DeckID) async throws -> [CardRecord]
     public var fetchByNote: @Sendable (_ noteId: NoteID) async throws -> [CardRecord]
     public var idsOfNotes: @Sendable (_ noteIds: [NoteID]) async throws -> [CardID]
     // Each of these is one step to undo, however many cards it covers.

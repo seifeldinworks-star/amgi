@@ -57,16 +57,6 @@ public struct DictionaryLookupFrequency: Sendable, Hashable, Codable {
     }
 }
 
-public struct DictionaryLookupPitch: Sendable, Hashable, Codable {
-    public var dictionary: String
-    public var positions: [Int]
-
-    public init(dictionary: String, positions: [Int] = []) {
-        self.dictionary = dictionary
-        self.positions = positions
-    }
-}
-
 public struct DictionaryLookupEntry: Sendable, Hashable, Identifiable, Codable {
     public var term: String
     public var reading: String?
@@ -75,7 +65,6 @@ public struct DictionaryLookupEntry: Sendable, Hashable, Identifiable, Codable {
     public var deinflectionTrace: [DictionaryLookupDeinflectionStep]
     public var structuredGlossaries: [DictionaryLookupGlossary]
     public var structuredFrequencies: [DictionaryLookupFrequency]
-    public var structuredPitches: [DictionaryLookupPitch]
     public var glossaries: [String]
     public var frequency: String?
     public var pitch: String?
@@ -93,7 +82,6 @@ public struct DictionaryLookupEntry: Sendable, Hashable, Identifiable, Codable {
         deinflectionTrace: [DictionaryLookupDeinflectionStep] = [],
         structuredGlossaries: [DictionaryLookupGlossary] = [],
         structuredFrequencies: [DictionaryLookupFrequency] = [],
-        structuredPitches: [DictionaryLookupPitch] = [],
         glossaries: [String] = [],
         frequency: String? = nil,
         pitch: String? = nil,
@@ -106,7 +94,6 @@ public struct DictionaryLookupEntry: Sendable, Hashable, Identifiable, Codable {
         self.deinflectionTrace = deinflectionTrace
         self.structuredGlossaries = structuredGlossaries
         self.structuredFrequencies = structuredFrequencies
-        self.structuredPitches = structuredPitches
         self.glossaries = glossaries
         self.frequency = frequency
         self.pitch = pitch

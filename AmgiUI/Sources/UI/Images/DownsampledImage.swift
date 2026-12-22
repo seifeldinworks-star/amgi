@@ -11,8 +11,6 @@ import ImageIO
 /// Target pixel budgets for on-disk images, sized to what they're actually
 /// drawn at rather than whatever the source file happens to contain.
 public enum AmgiImagePixelSize {
-    /// Book covers — drawn at roughly 120–190pt, so 600px covers 3x displays.
-    public static let cover: CGFloat = 600
     /// Card media — drawn up to full screen width, `scaledToFit`.
     public static let card: CGFloat = 1600
 }

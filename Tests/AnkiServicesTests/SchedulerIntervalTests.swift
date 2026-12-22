@@ -10,8 +10,8 @@ import Testing
     @Test func queueHeadUsesSchedulerDescriptionsWithoutChangingAnswerStates() async throws {
         try await withScratchCollection("review-intervals") { backend, _ in
             let hour = Calendar.current.component(.hour, from: Date())
-            try backend.setConfigJSONValue((hour + 4) % 24, for: "rollover")
-            try backend.setConfigJSONValue(1_200, for: "collapseTime")
+            try backend.setConfigRawJSON(JSONEncoder().encode((hour + 4) % 24), for: "rollover")
+            try backend.setConfigRawJSON(Data("1200".utf8), for: "collapseTime")
             let deck = DeckID(1)
             let configs = try await backend.invoke(.deckConfigsForUpdate(deckId: deck))
             var preset = try #require(configs.allConfig.first?.config)
