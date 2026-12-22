@@ -36,6 +36,16 @@ final class WordSpotlightUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Word Spotlight"].waitForNonExistence(timeout: 5))
     }
 
+    func testAllDecksWidgetLinkOpensStudyTab() {
+        let app = launchApp()
+        let study = app.tabBars.buttons["Study"]
+        XCTAssertTrue(study.waitForExistence(timeout: 10))
+        XCTAssertFalse(study.isSelected)
+        app.open(URL(string: "amgi://review?deckId=0")!)
+        XCTAssertTrue(study.wait(for: \.isSelected, toEqual: true, timeout: 10))
+        XCTAssertTrue(study.isHittable)
+    }
+
     func testForeignProfileWordLinkShowsUnavailableState() {
         let app = launchApp()
         let foreignProfile = UUID().uuidString

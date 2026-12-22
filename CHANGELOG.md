@@ -15,6 +15,8 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   Mac over Wi-Fi. Needs the add-on in `mac-addon/`. On iOS 26 the copy goes on
   after you leave the app or lock the phone.
 - Fix: pictures now show on cards drawn by the native renderer.
+- Fix: a tap on the "All Decks" widget opens the Study tab, not a finished
+  session of 0 cards.
 
 ## 0.2.0 — 2026-09-19
 
