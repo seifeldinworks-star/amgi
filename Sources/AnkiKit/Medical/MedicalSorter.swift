@@ -9,8 +9,8 @@ import Foundation
 ///
 /// The tags of the AnKing decks name the chapter of every resource a note is
 /// covered in. Each resource has one vote, First Aid two, so one odd filing
-/// does not move a card. Measured on 13,988 notes whose system AnKing names
-/// itself, the first system is right for 95%.
+/// does not move a card. Measured without the tags where AnKing names the
+/// system itself, the first organ system is right for 95% of 13,918 notes.
 ///
 /// Remembers the words it has read: use one sorter for many notes.
 public struct MedicalSorter {
