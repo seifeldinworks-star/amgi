@@ -26,9 +26,12 @@ struct StatsDashboardContent: View {
     let onSelectDeck: (DeckInfo?) -> Void
     let onSelectPeriod: (StatsPeriod) -> Void
     let onRetry: () -> Void
+    var onOpenMedical: () -> Void = {}
     let streak: StreakSummary?
     let heatmap: HeatmapCardData?
     let isRefreshing: Bool
+
+    @Environment(\.palette) private var palette
 
     var body: some View {
         ScrollView {
@@ -38,6 +41,7 @@ struct StatsDashboardContent: View {
                 if let streak {
                     StreakCard(streak: streak.days, comparison: streak.comparison)
                 }
+                medicalLink
                 if let heatmap {
                     ActivityHeatmapCard(data: heatmap)
                 }
@@ -64,6 +68,29 @@ struct StatsDashboardContent: View {
             }
             .padding(AmgiSpacing.lg)
         }
+    }
+
+    private var medicalLink: some View {
+        Button(action: onOpenMedical) {
+            AmgiCard(cornerRadius: AmgiRadius.inset) {
+                HStack(spacing: AmgiSpacing.md) {
+                    SystemIcon(system: .cardiovascular)
+                    VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                        Text("Medical Systems", bundle: .module)
+                            .amgiFont(.bodyEmphasis)
+                            .foregroundStyle(palette.textPrimary)
+                        Text("Cards and questions by system", bundle: .module)
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .amgiFont(.captionBold)
+                        .foregroundStyle(palette.textSecondary)
+                }
+            }
+        }
+        .buttonStyle(.pressScale)
     }
 
     // MARK: - Filters

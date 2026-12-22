@@ -22,6 +22,8 @@ package struct StatsDashboardView: View {
     @State private var model = StatsDashboardModel()
     @State private var period: StatsPeriod = .month
     @State private var selectedDeck: DeckInfo?
+    @State private var medical = MedicalStatsModel()
+    @State private var showsMedical = false
 
     package init() {}
 
@@ -34,6 +36,7 @@ package struct StatsDashboardView: View {
             onSelectDeck: { selectedDeck = $0 },
             onSelectPeriod: { period = $0 },
             onRetry: { Task { await reloadStats() } },
+            onOpenMedical: { showsMedical = true },
             streak: model.streak,
             heatmap: model.heatmap,
             isRefreshing: model.isRefreshing
@@ -41,6 +44,7 @@ package struct StatsDashboardView: View {
         .scrollContentBackground(.hidden)
         .background(palette.background)
         .navigationTitle(L("Statistics"))
+        .navigationDestination(isPresented: $showsMedical) { MedicalStatsView(model: medical) }
         .task(id: store.generation) { await model.loadDecks() }
         .task(id: query) { await reloadStats() }
         .task(id: streakQuery) { await model.loadStreak(search: search) }

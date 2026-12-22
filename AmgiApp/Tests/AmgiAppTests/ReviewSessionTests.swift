@@ -200,6 +200,29 @@ import AnkiClients
 
     // MARK: - currentNote cache + TemplateTarget (Task 4)
 
+    @Test func theCardSaysWhichSystemAndQuestionsItBelongsTo() async throws {
+        let note = NoteRecord(
+            id: NoteID(100), guid: "g", mid: NotetypeID(200), mod: 0,
+            tags: " #AK_Step1_v12::#UWorld::Step::17247 ", fields: []
+        )
+        let card = QueuedReviewCard.preview(cardId: CardID(1), noteId: NoteID(100), ord: 0)
+        try await withDependencies {
+            $0.noteClient.fetch = { _ in note }
+            $0.schedulerClient.getQueuedCards = { _ in
+                QueuedCardsResult(cards: [card], newCount: 1, learningCount: 0, reviewCount: 0)
+            }
+            $0.cardRenderingClient.renderCard = { _ in RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "") }
+            stubReviewMetadata(&$0)
+            $0.deckClient.fetchAll = { [DeckInfo(id: card.card.homeDeckID, name: "Mehlman::HY Cardio")] }
+        } operation: {
+            let session = ReviewSession(deckId: DeckID(1))
+            session.start()
+            try await pollUntil { session.currentNote != nil }
+            #expect(session.topic.system == .cardiovascular)
+            #expect(session.topic.sources.map(\.questions) == [["17247"]])
+        }
+    }
+
     @Test func currentNoteCachedOnAdvance() async throws {
         final class Counter: @unchecked Sendable { var value = 0 }
         let callCounter = Counter()
@@ -1082,6 +1105,7 @@ func stubReviewClients(
 func stubReviewMetadata(_ values: inout DependencyValues) {
     values.deckClient.setCurrent = { _ in }
     values.deckClient.fetchCurrent = { DeckInfo(id: DeckID(1), name: "Deck") }
+    values.deckClient.fetchAll = { [] }
     values.notetypesClient.get = { _ in throw NoNotetype() }
     values.deckClient.getDeckConfig = { _ in DeckConfig() }
 }
