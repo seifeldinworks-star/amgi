@@ -210,7 +210,7 @@ package struct SettingsView: View {
                     systemImage: "clock.arrow.circlepath",
                     tone: .mature
                 ) {
-                    BackupView(username: AccountStore.shared.current.displayName)
+                    BackupView(profileName: AccountStore.shared.current.displayName)
                 }
                 SettingsSeparator()
                 SettingsRowLink(

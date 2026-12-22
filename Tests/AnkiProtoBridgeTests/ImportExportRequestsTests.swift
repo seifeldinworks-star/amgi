@@ -16,15 +16,17 @@ private import SwiftProtobuf
     // MARK: - importAnkiPackage
 
     @Test func importAnkiPackage_dispatches_to_importExport_service() {
-        let envelope: Request<ImportLogSummary> = .importAnkiPackage(path: "/tmp/x.apkg")
+        let envelope: Request<ImportLogSummary> = .importAnkiPackage(path: "/tmp/x.apkg", withScheduling: true, withDeckConfigs: false)
         #expect(envelope.serviceId == ServiceID.importExport)
         #expect(envelope.methodId == ImportExportMethod.importAnkiPackage)
     }
 
-    @Test func importAnkiPackage_encodes_path() throws {
-        let envelope: Request<ImportLogSummary> = .importAnkiPackage(path: "/tmp/deck.apkg")
+    @Test func importAnkiPackage_encodes_path_and_options() throws {
+        let envelope: Request<ImportLogSummary> = .importAnkiPackage(path: "/tmp/deck.apkg", withScheduling: true, withDeckConfigs: false)
         let proto = try Anki_ImportExport_ImportAnkiPackageRequest(serializedBytes: envelope.body)
         #expect(proto.packagePath == "/tmp/deck.apkg")
+        #expect(proto.options.withScheduling)
+        #expect(!proto.options.withDeckConfigs)
     }
 
     @Test func importAnkiPackage_decodes_log_counts() throws {
@@ -38,12 +40,31 @@ private import SwiftProtobuf
         resp.log = log
         let bytes = try resp.serializedData()
 
-        let envelope: Request<ImportLogSummary> = .importAnkiPackage(path: "/x")
+        let envelope: Request<ImportLogSummary> = .importAnkiPackage(path: "/x", withScheduling: true, withDeckConfigs: false)
         let result = try envelope.decode(bytes)
 
         #expect(result.newCount == 3)
         #expect(result.updatedCount == 1)
         #expect(result.duplicateCount == 2)
+    }
+
+    // MARK: - progress
+
+    @Test func packageProgress_reads_import_text_and_ignores_other_work() throws {
+        let request: Request<String?> = .packageProgress
+        #expect(request.serviceId == ServiceID.collection)
+        #expect(request.methodId == CollectionOpsMethod.latestProgress)
+        #expect(request.bypassesLock)
+        let importing = Anki_Collection_Progress.with { $0.importing = "Processed 5 notes..." }
+        #expect(try request.decode(importing.serializedData()) == "Processed 5 notes...")
+        let none = Anki_Collection_Progress.with { $0.none = .init() }
+        #expect(try request.decode(none.serializedData()) == nil)
+    }
+
+    @Test func requestAbort_skips_the_lock() {
+        let request: Request<Void> = .requestAbort
+        #expect(request.methodId == CollectionOpsMethod.setWantsAbort)
+        #expect(request.bypassesLock)
     }
 
     // MARK: - exportCollectionPackage

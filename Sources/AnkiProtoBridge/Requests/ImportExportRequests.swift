@@ -16,13 +16,18 @@ import SwiftProtobuf
 extension Request where Response == ImportLogSummary {
     /// Imports an .apkg at `path` and returns a summary of how many
     /// notes were created, updated, and skipped as duplicates.
-    public static func importAnkiPackage(path: String) -> Self {
+    ///
+    /// The engine drops review history and deck options unless asked to keep
+    /// them, so both are explicit here.
+    public static func importAnkiPackage(path: String, withScheduling: Bool, withDeckConfigs: Bool) -> Self {
         Self(
             serviceId: ServiceID.importExport,
             methodId: ImportExportMethod.importAnkiPackage,
             encode: {
                 var proto = Anki_ImportExport_ImportAnkiPackageRequest()
                 proto.packagePath = path
+                proto.options.withScheduling = withScheduling
+                proto.options.withDeckConfigs = withDeckConfigs
                 return try proto.serializedData()
             },
             decode: { bytes in
@@ -99,6 +104,28 @@ extension Request where Response == Void {
                 limit.limit = .wholeCollection(Anki_Generic_Empty())
                 proto.limit = limit
 
+                return try proto.serializedData()
+            },
+            decode: { _ in () }
+        )
+    }
+}
+
+// MARK: - importCollectionPackage
+
+extension Request where Response == Void {
+    /// Replaces the collection at `paths` with the .colpkg at `path`.
+    /// The engine refuses while a collection is open.
+    public static func importCollectionPackage(path: String, into paths: AnkiBackend.CollectionPaths) -> Self {
+        Self(
+            serviceId: ServiceID.importExport,
+            methodId: ImportExportMethod.importCollectionPackage,
+            encode: {
+                var proto = Anki_ImportExport_ImportCollectionPackageRequest()
+                proto.backupPath = path
+                proto.colPath = paths.collection
+                proto.mediaFolder = paths.mediaFolder
+                proto.mediaDb = paths.mediaDb
                 return try proto.serializedData()
             },
             decode: { _ in () }

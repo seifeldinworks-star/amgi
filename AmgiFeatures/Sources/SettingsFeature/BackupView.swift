@@ -8,6 +8,7 @@
 import SwiftUI
 import Theme
 import AppCore
+import AppShared
 import AnkiBackend
 import AnkiServices
 import Dependencies
@@ -17,12 +18,15 @@ import SwiftUINavigation
 
 /// Local `.colpkg` backups of the active profile's collection. Each backup
 /// is a timestamped copy stored under `Documents/Backups for <profile>/`.
-/// The user can create, share (AirDrop / Files / Mail) and delete them.
+/// The user can create, restore, share (AirDrop / Files / Mail) and delete
+/// them. Copies left by a failed sync merge are listed below.
 struct BackupView: View {
     @Dependency(\.importExportService) private var importExportService
-    let username: String
+    let library: BackupLibrary
 
-    @State private var backups: [BackupEntry] = []
+    @State private var backups: [BackupLibrary.Entry] = []
+    @State private var mergeCopies: [BackupLibrary.Entry] = []
+    @State private var restoring: URL?
     @State private var isCreating = false
     @State private var destination: Destination?
 
@@ -31,22 +35,15 @@ struct BackupView: View {
     /// or success and error asking to show at once.
     @CasePathable
     enum Destination {
-        case confirmDelete(BackupEntry)
+        case confirmDelete(BackupLibrary.Entry)
         case success(String)
         case failure(String)
     }
 
     @Environment(\.palette) private var palette
 
-    struct BackupEntry: Identifiable {
-        let id = UUID()
-        let url: URL
-        let date: Date
-        // Precomputed once in `loadBackups()` — these used to be computed
-        // properties that hit the filesystem / allocated a DateFormatter on
-        // every row redraw.
-        let formattedDate: String
-        let fileSize: String
+    init(profileName: String) {
+        library = .backups(profileName: profileName)
     }
 
     var body: some View {
@@ -55,7 +52,10 @@ struct BackupView: View {
             if backups.isEmpty {
                 emptySection
             } else {
-                listSection
+                listSection(backups, title: L("Available backups"))
+            }
+            if !mergeCopies.isEmpty {
+                listSection(mergeCopies, title: L("Saved before a merge that failed"))
             }
         }
         .scrollContentBackground(.hidden)
@@ -63,6 +63,7 @@ struct BackupView: View {
         .navigationTitle(L("Backups"))
         .navigationBarTitleDisplayMode(.inline)
         .modifier(BackupAlerts(destination: $destination, onDelete: deleteBackup))
+        .packageImport($restoring, onImported: loadBackups)
         .task { loadBackups() }
     }
 
@@ -100,10 +101,10 @@ struct BackupView: View {
         }
     }
 
-    private var listSection: some View {
+    private func listSection(_ entries: [BackupLibrary.Entry], title: String) -> some View {
         Section {
-            ForEach(backups) { entry in
-                BackupRow(entry: entry, accent: palette.accent)
+            ForEach(entries) { entry in
+                BackupRow(entry: entry, accent: palette.accent) { restoring = entry.url }
                     .listRowBackground(palette.surfaceElevated)
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
@@ -114,7 +115,7 @@ struct BackupView: View {
                     }
             }
         } header: {
-            SettingsListHeader(L("Available backups"))
+            SettingsListHeader(title)
         }
     }
 
@@ -122,56 +123,21 @@ struct BackupView: View {
 }
 
 private extension BackupView {
-    func backupsDirectory() -> URL? {
-        guard let docs = FileManager.default.urls(
-            for: .documentDirectory, in: .userDomainMask
-        ).first else { return nil }
-        let folderName = "Backups for \(username)"
-        let dir = docs.appendingPathComponent(folderName, isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
-    }
-
     func loadBackups() {
-        guard let dir = backupsDirectory() else { return }
-        let files = (try? FileManager.default.contentsOfDirectory(
-            at: dir,
-            includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey],
-            options: .skipsHiddenFiles
-        )) ?? []
-        backups = files
-            .filter { $0.pathExtension == "colpkg" || $0.pathExtension == "anki2" }
-            .map { url in
-                let values = try? url.resourceValues(
-                    forKeys: [.contentModificationDateKey, .fileSizeKey]
-                )
-                let date = values?.contentModificationDate ?? .distantPast
-                let bytes = Int64(values?.fileSize ?? 0)
-                return BackupEntry(
-                    url: url,
-                    date: date,
-                    formattedDate: date.formatted(date: .abbreviated, time: .shortened),
-                    fileSize: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-                )
-            }
-            .sorted { $0.date > $1.date }
+        backups = library.entries()
+        mergeCopies = BackupLibrary.interruptedMerges.entries()
     }
 
     func createBackup() async {
         isCreating = true
         defer { isCreating = false }
         do {
-            guard let dir = backupsDirectory() else {
-                throw NSError(
-                    domain: "BackupView",
-                    code: -1,
-                    userInfo: [NSLocalizedDescriptionKey: L("Cannot access backup directory.")]
-                )
-            }
+            try FileManager.default.createDirectory(at: library.folder, withIntermediateDirectories: true)
             let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
             formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
             let timestamp = formatter.string(from: .now)
-            let destURL = dir.appendingPathComponent("\(timestamp).colpkg")
+            let destURL = library.folder.appendingPathComponent("\(timestamp).colpkg")
             // Export through the engine rather than copying collection.anki2.
             // The collection is open in WAL mode, so a raw file copy captured
             // neither the -wal sidecar nor a checkpoint — the backup could be
@@ -190,15 +156,20 @@ private extension BackupView {
         }
     }
 
-    func deleteBackup(_ entry: BackupEntry) {
-        try? FileManager.default.removeItem(at: entry.url)
+    func deleteBackup(_ entry: BackupLibrary.Entry) {
+        do {
+            try FileManager.default.removeItem(at: entry.url)
+        } catch {
+            destination = .failure(error.localizedDescription)
+        }
         loadBackups()
     }
 }
 
 private struct BackupRow: View {
-    let entry: BackupView.BackupEntry
+    let entry: BackupLibrary.Entry
     let accent: Color
+    let onRestore: () -> Void
 
     @Environment(\.palette) private var palette
 
@@ -214,6 +185,13 @@ private struct BackupRow: View {
                     .foregroundStyle(palette.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if entry.canRestore {
+                Button(L("Restore"), action: onRestore)
+                    .amgiFont(.body)
+                    .foregroundStyle(accent)
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(L("Restore backup from \(entry.formattedDate)"))
+            }
             ShareLink(item: entry.url) {
                 Image(systemName: "square.and.arrow.up")
                     .foregroundStyle(accent)
@@ -226,9 +204,9 @@ private struct BackupRow: View {
 
 private struct BackupAlerts: ViewModifier {
     @Binding var destination: BackupView.Destination?
-    let onDelete: (BackupView.BackupEntry) -> Void
+    let onDelete: (BackupLibrary.Entry) -> Void
 
-    private var pendingDelete: BackupView.BackupEntry? {
+    private var pendingDelete: BackupLibrary.Entry? {
         if case .confirmDelete(let entry) = destination { return entry }
         return nil
     }
@@ -261,7 +239,7 @@ private struct BackupAlerts: ViewModifier {
             } message: {
                 Text(successMessage ?? "")
             }
-            .alert(L("Couldn't create backup"), isPresented: Binding($destination.failure)) {
+            .alert(L("Backup problem"), isPresented: Binding($destination.failure)) {
                 Button(L("OK"), role: .cancel) {}
             } message: {
                 Text(failureMessage ?? "")
@@ -274,6 +252,6 @@ private struct BackupAlerts: ViewModifier {
 // MARK: - Preview
 
 #Preview {
-    NavigationStack { BackupView(username: "you@example.com") }
+    NavigationStack { BackupView(profileName: "Preview") }
 }
 #endif

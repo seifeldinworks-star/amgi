@@ -35,6 +35,8 @@ enum AuxMethod {
 }
 
 enum CollectionOpsMethod {
+    static let latestProgress: UInt32 = 4
+    static let setWantsAbort: UInt32 = 5
     static let checkDatabase: UInt32 = 6
     static let getUndoStatus: UInt32 = 7
     static let undo: UInt32 = 8

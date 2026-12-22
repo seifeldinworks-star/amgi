@@ -70,6 +70,7 @@ package final class CollectionLifecycle {
     }
 
     package func markUnavailable() { unavailable = true }
+    package func markAvailable() { unavailable = false }
 
     package func finishTransition(collectionUnchanged: Bool = false) {
         transitioning = false
