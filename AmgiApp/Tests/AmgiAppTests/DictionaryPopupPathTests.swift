@@ -44,10 +44,10 @@ struct DictionaryPopupPathTests {
             html: "<p><ruby>先生<rt>せんせい</rt></ruby>は来た。</p>",
             autoplayEnabled: false, lookupPopupEnabled: true,
             dictionaryScanLength: preferences.integer(forKey: ReaderPreferences.Keys.dictionaryScanLength),
-            onLookupRequested: { query, sentence, _ in
+            onEvent: { event in
+                guard case .lookup(let query, let sentence) = event else { return }
                 tapCount += 1
                 tappedQuery = query
-                guard let query else { return }
                 let popup = withDependencies {
                     $0.defaultAppStorage = preferences
                     $0.dictionaryLookupClient.lookup = { query, limit, length in
@@ -97,7 +97,7 @@ struct DictionaryPopupPathTests {
         let card = CardWebView(
             html: "<p id='word'>先生</p><div hidden id='hint'>Hint</div><span id='timer'>0</span>",
             autoplayEnabled: false, lookupPopupEnabled: true,
-            onLookupRequested: { query, _, _ in queries.append(query ?? "") }
+            onEvent: { if case .lookup(let query, _) = $0 { queries.append(query) } }
         )
         let coordinator = card.makeCoordinator()
         let web = card.makeWebView(coordinator: coordinator)
@@ -110,6 +110,8 @@ struct DictionaryPopupPathTests {
             window.isHidden = true
             CardWebView.dismantleWebView(web, coordinator: coordinator)
         }
+        // The view starts on another card, whose events are not these.
+        CardWebView(html: "<p>Before</p>", autoplayEnabled: false).updateWebView(web, coordinator: coordinator)
         card.updateWebView(web, coordinator: coordinator)
         try #require(try await wait {
             try await web.evaluateJavaScript("!!document.getElementById('word') && Date.now() - amgiCardState().renderedAt >= 300") as? Bool == true
@@ -174,6 +176,32 @@ extension DictionaryPopupPathTests {
         #expect(result.entries.count == 2)
         #expect(Set(result.entries.compactMap { $0.structuredGlossaries.first?.dictionary }).count == 2)
         #expect(result.entries.first?.structuredGlossaries.first?.dictionary == ordered.first?.title)
+    }
+}
+
+extension DictionaryPopupPathTests {
+    @Test func aLookupWithoutDictionariesSaysThatNoneIsOn() async throws {
+        let profileID = "none-" + UUID().uuidString
+        let runtime = DictionaryLookupRuntime(configStore: .testValue, profileID: profileID)
+        #expect(try await runtime.lookup("word", maxResults: 1, scanLength: 4).noDictionaryIsOn)
+    }
+
+    @Test func dictionariesStartFoldedOnlyWhenAskedTo() {
+        func opens(collapse: Bool, folded: Set<String>) -> Bool {
+            LookupEntryView(
+                entry: DictionaryLookupEntry(term: "a"), dictionaryStyles: [:], audioTemplate: "",
+                audioPlaybackMode: .mix, styling: LookupEntryStyling(collapseDictionaries: collapse),
+                collapsedDictionaries: folded, onSetCollapsed: { _, _ in }, onMakeNote: {}, onLookupRequested: nil
+            ).isOpen("JMdict").wrappedValue
+        }
+        #expect(opens(collapse: false, folded: []))
+        #expect(!opens(collapse: false, folded: ["JMdict"]))
+        #expect(!opens(collapse: true, folded: []))
+    }
+
+    @Test func wordsAreEscapedInTheAudioAddress() {
+        let url = LookupAudioResolver.url(term: "R&D+1", reading: nil, template: "https://a.test/?term={term}&reading={reading}")
+        #expect(url?.absoluteString == "https://a.test/?term=R%26D%2B1&reading=R%26D%2B1")
     }
 }
 

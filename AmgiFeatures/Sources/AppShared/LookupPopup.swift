@@ -33,7 +33,10 @@ public import SwiftUI
 /// to catch it.
 @MainActor
 public protocol LookupPopupProviding {
-    func popup(query: String, onMatched: @escaping (String) -> Void, onDismiss: @escaping () -> Void) -> AnyView
+    /// `sentence` is the one the word was tapped in, for a note made from it.
+    func popup(
+        query: String, sentence: String?, onMatched: @escaping (String) -> Void, onDismiss: @escaping () -> Void
+    ) -> AnyView
 }
 
 public struct LookupHighlight: Equatable, Sendable {

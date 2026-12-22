@@ -111,15 +111,15 @@ struct LookupEntryView: View {
     let audioTemplate: String
     let audioPlaybackMode: LookupAudioPlaybackMode
     let styling: LookupEntryStyling
-    /// Names of dictionaries the user has explicitly collapsed. The
-    /// initial collapsed/expanded state for any given dictionary is the
-    /// union of `styling.collapseDictionaries` (the default-collapsed
-    /// pref) and membership in this set.
+    /// Dictionaries the user has folded. With `styling.collapseDictionaries`
+    /// every dictionary starts folded instead, and only this entry remembers
+    /// what was opened.
     let collapsedDictionaries: Set<String>
     let onSetCollapsed: (String, Bool) -> Void
     let onMakeNote: () -> Void
     let onLookupRequested: ((String) -> Void)?
 
+    @State private var openedDictionaries: Set<String> = []
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -188,46 +188,37 @@ struct LookupEntryView: View {
     }
 }
 
-private extension LookupEntryView {
-    @ViewBuilder
-    private func structuredGroup(_ group: StructuredGroup) -> some View {
-        let inner = LookupStructuredContentView(
-            dictionary: group.dictionary,
-            glossaries: group.glossaries,
-            dictionaryStyle: dictionaryStyles[group.dictionary] ?? "",
-            onLookupRequested: onLookupRequested
+extension LookupEntryView {
+    func isOpen(_ dictionary: String) -> Binding<Bool> {
+        guard styling.collapseDictionaries else {
+            return Binding(
+                get: { !collapsedDictionaries.contains(dictionary) },
+                set: { onSetCollapsed(dictionary, !$0) }
+            )
+        }
+        return Binding(
+            get: { openedDictionaries.contains(dictionary) },
+            set: { open in
+                if open { openedDictionaries.insert(dictionary) } else { openedDictionaries.remove(dictionary) }
+            }
         )
-        .frame(maxWidth: .infinity, minHeight: 40)
+    }
+}
 
-        // Per-dictionary collapsed state: an explicit toggle in
-        // `collapsedDictionaries` overrides the default. When neither
-        // collapse-by-default nor explicit collapse is set, we render
-        // a flat VStack instead of a DisclosureGroup so the section is
-        // visible without an extra tap.
-        let isExplicitlyCollapsed = collapsedDictionaries.contains(group.dictionary)
-        let shouldShowDisclosure = styling.collapseDictionaries || isExplicitlyCollapsed
-        if shouldShowDisclosure {
-            DisclosureGroup(
-                isExpanded: Binding(
-                    get: { !isExplicitlyCollapsed },
-                    set: { expanded in onSetCollapsed(group.dictionary, !expanded) }
-                )
-            ) {
-                inner
-            } label: {
-                Text(group.dictionary.isEmpty ? L("Definitions") : group.dictionary)
-                    .font(.system(size: styling.dictionaryNameFontSize))
-                    .foregroundStyle(palette.textSecondary)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: styling.compactGlossaries ? 1 : 4) {
-                if !group.dictionary.isEmpty {
-                    Text(group.dictionary)
-                        .font(.system(size: styling.dictionaryNameFontSize))
-                        .foregroundStyle(palette.textSecondary)
-                }
-                inner
-            }
+private extension LookupEntryView {
+    private func structuredGroup(_ group: StructuredGroup) -> some View {
+        DisclosureGroup(isExpanded: isOpen(group.dictionary)) {
+            LookupStructuredContentView(
+                dictionary: group.dictionary,
+                glossaries: group.glossaries,
+                dictionaryStyle: dictionaryStyles[group.dictionary] ?? "",
+                onLookupRequested: onLookupRequested
+            )
+            .frame(maxWidth: .infinity, minHeight: 40)
+        } label: {
+            Text(group.dictionary.isEmpty ? L("Definitions") : group.dictionary)
+                .font(.system(size: styling.dictionaryNameFontSize))
+                .foregroundStyle(palette.textSecondary)
         }
     }
 }

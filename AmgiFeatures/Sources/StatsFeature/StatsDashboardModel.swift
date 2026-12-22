@@ -30,18 +30,16 @@ final class StatsDashboardModel {
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
 
     func loadDecks() async {
-        decks = (try? await deckClient.fetchAll()) ?? []
+        guard let decks = try? await deckClient.fetchAll() else { return }
+        self.decks = decks
     }
 
     func loadStreak(search: String) async {
-        guard let graphs = try? await statsClient.fetchGraphs(search, StreakCalculator.window) else {
-            streak = nil
-            heatmap = nil
-            return
-        }
+        let graphs = try? await statsClient.fetchGraphs(search, StreakCalculator.window)
+        // A cancelled fetch fails too: the next one is already on its way.
         guard !Task.isCancelled else { return }
-        streak = StreakSummary(reviews: graphs.reviews.count)
-        heatmap = HeatmapCardData(dailyTotals: graphs.reviews.count.mapValues(\.total))
+        streak = graphs.map { StreakSummary(reviews: $0.reviews.count) }
+        heatmap = graphs.map { HeatmapCardData(dailyTotals: $0.reviews.count.mapValues(\.total)) }
     }
 
     func loadStats(search: String, days: Int) async {

@@ -56,6 +56,26 @@ struct StatsDashboardContentStateTests {
         #expect(model.state.isLoaded)
     }
 
+    @Test("a cancelled streak fetch keeps the streak on screen")
+    func cancelledStreakFetchKeepsTheStreak() async {
+        let model = withDependencies {
+            $0.statsClient = StatsClient { _, _ in
+                try Task.checkCancellation()
+                return GraphsSnapshot()
+            }
+        } operation: {
+            StatsDashboardModel()
+        }
+        await model.loadStreak(search: "")
+        #expect(model.streak != nil)
+
+        let cancelled = Task { await model.loadStreak(search: "") }
+        cancelled.cancel()
+        await cancelled.value
+        #expect(model.streak != nil)
+        #expect(model.heatmap != nil)
+    }
+
     @Test("a refresh keeps the previous graphs on screen instead of flashing a spinner")
     func refreshKeepsGraphs() async {
         let probe = Probe()

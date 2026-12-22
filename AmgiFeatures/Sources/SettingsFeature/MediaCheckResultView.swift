@@ -31,7 +31,7 @@ struct MediaCheckResultView: View {
                 ContentUnavailableView {
                     Label(L("Media Check Unavailable"), systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text(model.actionMessage ?? L("Couldn't read the media database."))
+                    Text((model.actionFailed ? model.actionMessage : nil) ?? L("Couldn't read the media database."))
                 } actions: {
                     Button(L("Try Again")) { Task { await model.runMediaCheck() } }
                 }

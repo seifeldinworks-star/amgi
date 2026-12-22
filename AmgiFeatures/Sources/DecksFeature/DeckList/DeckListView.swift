@@ -87,6 +87,13 @@ package struct DeckListView: View {
                 renameTarget = nil
             }
         }
+        .alert(
+            L("Couldn't delete the deck"),
+            isPresented: Binding(get: { model.deleteError != nil }, set: { if !$0 { model.deleteError = nil } }),
+            presenting: model.deleteError
+        ) { _ in
+            Button(L("OK"), role: .cancel) {}
+        } message: { Text($0) }
         .task(id: store.generation) { await model.load() }
     }
 

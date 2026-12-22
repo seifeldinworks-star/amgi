@@ -19,8 +19,10 @@ package import SwiftUI
 package struct ReaderLookupPopup: LookupPopupProviding {
     package init() {}
 
-    package func popup(query: String, onMatched: @escaping (String) -> Void, onDismiss: @escaping () -> Void) -> AnyView {
-        AnyView(LookupPopupView(initialQuery: query, onMatched: onMatched, onDismiss: onDismiss))
+    package func popup(
+        query: String, sentence: String?, onMatched: @escaping (String) -> Void, onDismiss: @escaping () -> Void
+    ) -> AnyView {
+        AnyView(LookupPopupView(initialQuery: query, sentence: sentence, onMatched: onMatched, onDismiss: onDismiss))
     }
 }
 

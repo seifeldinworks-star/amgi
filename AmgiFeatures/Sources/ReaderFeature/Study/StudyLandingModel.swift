@@ -74,7 +74,7 @@ final class StudyLandingModel {
             return
         } catch {
             Log.reader.error("Error loading: \(error)")
-            contentState = .empty
+            contentState = .failed(error.localizedDescription)
         }
     }
 }

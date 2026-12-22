@@ -134,11 +134,11 @@ actor DictionaryLookupRuntime {
 
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            return DictionaryLookupResult(query: text, entries: [], isPlaceholder: false)
+            return DictionaryLookupResult(query: text, entries: [])
         }
 
         guard termDictionaries.contains(where: \.info.isEnabled) else {
-            return DictionaryLookupResult(query: trimmed, entries: [], isPlaceholder: true)
+            return DictionaryLookupResult(query: trimmed, entries: [], noDictionaryIsOn: true)
         }
 
         let resolvedMaxResults = max(1, maxResults)
@@ -163,7 +163,6 @@ actor DictionaryLookupRuntime {
                 rawResults.map(Self.makeEntry),
                 dictionaryOrder: enabledTermDictionaryOrder()
             ),
-            isPlaceholder: false,
             dictionaryStyles: loadStylesSync()
         )
     }

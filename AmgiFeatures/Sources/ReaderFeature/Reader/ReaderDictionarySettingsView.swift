@@ -52,6 +52,7 @@ package struct ReaderDictionarySettingsView: View {
             Section(L("Lookup behavior")) {
                 Stepper(L("Max results: \(maxResults)"), value: Binding($maxResults), in: 1...50)
                 Stepper(L("Scan length: \(scanLength)"), value: Binding($scanLength), in: 4...64)
+                NavigationLink(L("Notes from lookups")) { LookupNoteTemplateView() }
             }
 
             Section {

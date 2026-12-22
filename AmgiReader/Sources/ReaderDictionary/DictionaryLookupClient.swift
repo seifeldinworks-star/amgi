@@ -30,7 +30,7 @@ public struct DictionaryLookupClient: Sendable {
 extension DictionaryLookupClient: TestDependencyKey {
     public static let testValue = DictionaryLookupClient(
         lookup: { text, _, _ in
-            DictionaryLookupResult(query: text, entries: [], isPlaceholder: false)
+            DictionaryLookupResult(query: text, entries: [])
         },
         mediaFile: { _, _ in Data() },
         loadState: { .empty },

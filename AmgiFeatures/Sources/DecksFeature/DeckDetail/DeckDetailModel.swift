@@ -29,6 +29,7 @@ final class DeckDetailModel {
     /// zero-valued data (which can't tell "empty deck" from "not loaded").
     private(set) var hasLoaded = false
 
+    private(set) var loadError: String?
     var counts: DeckCounts = .zero
     var childDecks: [DeckTreeNode] = []
     var statsSnapshot: DeckDetailStats.Snapshot?
@@ -64,9 +65,12 @@ final class DeckDetailModel {
     func loadCounts() async {
         do {
             counts = try await deckClient.countsForDeck(deck.id)
+            loadError = nil
+        } catch is CancellationError {
+            return
         } catch {
             Log.decks.error("Error loading counts for deck \(self.deck.id.rawValue): \(error)")
-            counts = .zero
+            loadError = error.localizedDescription
         }
         hasLoaded = true
     }

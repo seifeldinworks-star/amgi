@@ -76,12 +76,17 @@ package struct ReviewView: View {
             ReviewAudioSession.apply(playInSilent: playAudioInSilentMode)
             session.start()
         }
-        .reviewSessionAlert(L("Couldn't save that review"), \ReviewSession.answerError, in: session)
-        // The card-menu action itself did land in the collection; what failed was
-        // reading the deck back, so the card stays on screen and the session keeps
-        // its last known counts. `start()`'s failure is not here: that gets its own
-        // retry surface in `ReviewContent`, because a failure is not a finished deck.
-        .reviewSessionAlert(L("Couldn't update the session"), \ReviewSession.requeueError, in: session)
+        // `start()`'s failure is not here: that gets its own retry surface in
+        // `ReviewContent`, because a failure is not a finished deck.
+        .alert(
+            session.failure?.title ?? "",
+            isPresented: Binding(get: { session.failure != nil }, set: { if !$0 { session.failure = nil } }),
+            presenting: session.failure
+        ) { _ in
+            Button(L("OK"), role: .cancel) {}
+        } message: { failure in
+            Text(failure.reason)
+        }
         .onChange(of: playAudioInSilentMode) { _, newValue in
             ReviewAudioSession.apply(playInSilent: newValue)
         }
@@ -96,37 +101,14 @@ package struct ReviewView: View {
     }
 }
 
-// MARK: - Session failure alerts
-
-private extension View {
-    /// One alert per session error channel: the title names the act that failed,
-    /// the body is the engine's own words.
-    func reviewSessionAlert(
-        _ title: String,
-        _ channel: ReferenceWritableKeyPath<ReviewSession, String?>,
-        in session: ReviewSession
-    ) -> some View {
-        modifier(ReviewSessionErrorAlert(title: title, channel: channel, session: session))
-    }
-}
-
-private struct ReviewSessionErrorAlert: ViewModifier {
-    let title: String
-    let channel: ReferenceWritableKeyPath<ReviewSession, String?>
-    let session: ReviewSession
-
-    func body(content: Content) -> some View {
-        content
-            .alert(
-                title,
-                isPresented: Binding(
-                    get: { session[keyPath: channel] != nil },
-                    set: { if !$0 { session[keyPath: channel] = nil } }
-                )
-            ) {
-                Button(L("OK"), role: .cancel) { session[keyPath: channel] = nil }
-            } message: {
-                Text(session[keyPath: channel] ?? "")
-            }
+private extension ReviewSession.Failure {
+    var title: String {
+        switch act {
+        case .answer: L("Couldn't save that review")
+        case .undo: L("Couldn't undo")
+        // The card-menu action itself did land in the collection; what failed
+        // was reading the deck back.
+        case .requeue: L("Couldn't update the session")
+        }
     }
 }

@@ -35,6 +35,7 @@ final class BrowseModel {
     /// How many of `noteIDs` were asked for. More than `notes.count` when a
     /// note was deleted in between.
     private var loadedCount = 0
+    private var loadedKey: SearchKey?
     private(set) var deckNames: [String] = []
     private(set) var tagNames: [String] = []
     var activeDeck: String?
@@ -98,7 +99,9 @@ final class BrowseModel {
             try? await Task.sleep(for: debounce)
             guard !Task.isCancelled else { return }
         }
-        await search(rows: pageSize)
+        // The search also runs on the way back from a note: the rows that were
+        // loaded, and with them the place in the list, stay.
+        await search(rows: searchKey == loadedKey ? max(pageSize, loadedCount) : pageSize)
     }
 
     /// Runs the query again after a change to the notes. As many rows as before
@@ -118,6 +121,7 @@ final class BrowseModel {
             noteIDs = ids
             notes = firstRows
             loadedCount = min(rows, ids.count)
+            loadedKey = key
         } catch {
             guard !Task.isCancelled, key == searchKey else { return }
             // An empty list on failure is indistinguishable from "no matches",

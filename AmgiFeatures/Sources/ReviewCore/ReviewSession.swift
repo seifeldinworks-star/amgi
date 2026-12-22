@@ -69,12 +69,10 @@ public final class ReviewSession {
     public private(set) var undoneCount: Int = 0
 
     public private(set) var isAdvancing: Bool = false
-    public var answerError: String?
     public private(set) var startError: String?
-    /// A re-queue whose re-gather failed. Unlike a failed answer there is nothing
-    /// to roll back: the card stays on screen and the counts stay where the
-    /// engine last said they were. Surfaced, never swallowed.
-    public var requeueError: String?
+    /// The last act that failed, until the user has seen it. The card stays on
+    /// screen and the counts stay where the engine last said they were.
+    public var failure: Failure?
     /// What the last re-queue may tell the user, or nil when it may say nothing.
     public private(set) var studyNotice: StudyNotice?
 
@@ -281,7 +279,6 @@ public final class ReviewSession {
                         return try scheduler.getQueuedCards(queueFetchLimit)
                     }.value
 
-                    answerError = nil
                     sessionStats.reviewed += 1
                     if rating != .again { sessionStats.correct += 1 }
                     sessionStats.totalTimeMs += Int(timeSpent)
@@ -297,7 +294,7 @@ public final class ReviewSession {
                     // permanently from the backend's, and the user saw an
                     // entirely normal advance.
                     Log.review.error("Answer failed: \(error)")
-                    answerError = error.localizedDescription
+                    failure = Failure(act: .answer, reason: error.localizedDescription)
                 }
             }
         }
@@ -344,8 +341,17 @@ public final class ReviewSession {
                 await advanceToNextCard(notes: notes, notetypes: notetypes, notetypesClient: notetypesClient, cardRendering: cardRendering)
             } catch {
                 Log.review.error("Undo failed: \(error)")
+                failure = Failure(act: .undo, reason: error.localizedDescription)
             }
         }
+    }
+
+    public struct Failure: Equatable, Sendable {
+        public enum Act: Equatable, Sendable { case answer, undo, requeue }
+
+        public let act: Act
+        /// The engine's own words.
+        public let reason: String
     }
 
     // MARK: - Re-queue
@@ -433,7 +439,6 @@ public final class ReviewSession {
                     try scheduler.getQueuedCards(queueFetchLimit)
                 }.value
 
-                requeueError = nil
                 applyFreshGather(queue)
 
                 let gone = queuedIds.subtracting(queue.cards.map { $0.card.id }).count
@@ -447,7 +452,7 @@ public final class ReviewSession {
                 // counts stay where the engine last said they were, and nothing is
                 // claimed about a card we never got the chance to re-gather.
                 Log.review.error("Re-queue failed: \(error)")
-                requeueError = error.localizedDescription
+                failure = Failure(act: .requeue, reason: error.localizedDescription)
             }
         }
     }
@@ -638,6 +643,8 @@ private extension ReviewSession {
             restartAutoAdvance()
             return
         }
+        // An undo brings a card back to a session that had run out.
+        isFinished = false
 
         let prepared: PreparedCard
         if let hit = preparedNext, hit.id == next.card.id {
@@ -791,7 +798,7 @@ private extension ReviewSession {
                 requeueAfterCardRemoval()
             } catch {
                 Log.review.error("Bury failed: \(error)")
-                requeueError = error.localizedDescription
+                failure = Failure(act: .requeue, reason: error.localizedDescription)
             }
         }
     }

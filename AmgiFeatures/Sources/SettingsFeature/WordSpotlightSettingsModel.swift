@@ -133,9 +133,9 @@ final class WordSpotlightSettingsModel {
            notetypes.contains(where: { $0.id.rawValue == notetypeID }) {
             preferences.deckID = deckID
             preferences.notetypeID = notetypeID
-            preferences.termField = template.termField
-            preferences.readingField = template.readingField
-            preferences.meaningField = template.definition1Field
+            preferences.termField = template.fields[.term] ?? ""
+            preferences.readingField = template.fields[.reading] ?? ""
+            preferences.meaningField = (template.fields[.definitions] ?? template.fields[.definition1]) ?? ""
         } else {
             if decks.count == 1 { preferences.deckID = decks[0].id.rawValue }
             if notetypes.count == 1 { preferences.notetypeID = notetypes[0].id.rawValue }
