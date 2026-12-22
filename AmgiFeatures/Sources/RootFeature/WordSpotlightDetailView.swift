@@ -31,7 +31,7 @@ struct WordSpotlightDetailView: View {
             .background(palette.background)
             .navigationTitle(L("Word Spotlight"))
             .navigationBarTitleDisplayMode(.inline)
-            .task(id: link.url) { await load() }
+            .task(id: link) { await load() }
     }
 
     @ViewBuilder private var content: some View {

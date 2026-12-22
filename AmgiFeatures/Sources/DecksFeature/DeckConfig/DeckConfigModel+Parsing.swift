@@ -56,7 +56,7 @@ extension DeckConfigModel {
     }
 
     func effectiveParamSearch() -> String {
-        let trimmed = fsrsParamSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = options.paramSearch.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? defaultParamSearch : trimmed
     }
 

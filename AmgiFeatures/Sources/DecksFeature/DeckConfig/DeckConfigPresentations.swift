@@ -14,13 +14,10 @@ struct DeckConfigPresentations: ViewModifier {
     @Binding var destination: DeckConfigDestination?
     let currentAlert: DeckConfigAlert?
     let alertTitle: String
-    @Binding var newPresetName: String
-    @Binding var renamePresetDraft: String
     let currentPresetName: String?
-    let deletingPresetName: String?
     let fallbackPresetName: String?
-    let onCreate: () async -> String?
-    let onRename: () async -> String?
+    let onCreate: (String) async -> String?
+    let onRename: (String) async -> String?
     let onDelete: () -> Void
     let onDiscard: (DiscardingStep) -> Void
 
@@ -35,7 +32,7 @@ struct DeckConfigPresentations: ViewModifier {
             } message: { alert in
                 DeckConfigAlertMessage(
                     alert: alert,
-                    deletingPresetName: deletingPresetName,
+                    deletingPresetName: currentPresetName,
                     fallbackPresetName: fallbackPresetName
                 )
             }
@@ -59,19 +56,17 @@ struct DeckConfigPresentations: ViewModifier {
                 placeholder: L("Preset name"),
                 footer: L("Cloned from \(currentPresetName.map { "\"\($0)\"" } ?? L("the current preset")) and selected for this deck."),
                 confirmLabel: L("Create"),
-                isValid: { !$0.trimmingCharacters(in: .whitespaces).isEmpty },
-                onConfirm: { _ in await onCreate() },
-                text: $newPresetName
+                errorTitle: L("Couldn't create preset"),
+                onConfirm: onCreate
             )
         case .renamePreset:
             TextPromptSheet(
                 title: L("Rename Preset"),
                 placeholder: L("Preset name"),
-                footer: nil,
+                text: currentPresetName ?? "",
                 confirmLabel: L("Save"),
-                isValid: { !$0.trimmingCharacters(in: .whitespaces).isEmpty },
-                onConfirm: { _ in await onRename() },
-                text: $renamePresetDraft
+                errorTitle: L("Couldn't rename preset"),
+                onConfirm: onRename
             )
         }
     }

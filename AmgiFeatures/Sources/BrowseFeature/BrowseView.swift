@@ -13,6 +13,7 @@ import AnkiKit
 import AnkiServices
 import Dependencies
 import Theme
+import UI
 import SwiftUINavigation
 
 private extension NoteSortOrder {
@@ -130,17 +131,7 @@ package struct BrowseView: View {
             AddImageOcclusionNoteView { Task { await model.refresh() } }
         }
         #endif
-        .alert(
-            L("Some changes didn't apply"),
-            isPresented: Binding(
-                get: { model.errorMessage != nil },
-                set: { if !$0 { model.errorMessage = nil } }
-            )
-        ) {
-            Button(L("OK"), role: .cancel) { model.errorMessage = nil }
-        } message: {
-            Text(model.errorMessage ?? "")
-        }
+        .messageAlert(L("Some changes didn't apply"), message: $model.errorMessage)
         .sheet(isPresented: $destination.findReplaceSelected) {
             FindReplaceSheet(noteIDs: Array(selectionState.selectedNoteIDs)) {
                 Task { await model.refresh() }
@@ -476,7 +467,7 @@ struct BrowseContent: View {
         _ name: String?, all: String, systemImage: String, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Label(name.map { $0.components(separatedBy: "::").last ?? $0 } ?? all, systemImage: systemImage)
+            Label(name.map(DeckName.last) ?? all, systemImage: systemImage)
                 .amgiFont(.body)
                 .lineLimit(1)
                 .foregroundStyle(name == nil ? palette.textPrimary : palette.onAccent)

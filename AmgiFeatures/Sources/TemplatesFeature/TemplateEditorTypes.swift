@@ -5,15 +5,8 @@
 //  Created by Vladimir Gusev on 14.05.2026.
 //
 
-import AnkiKit
 import Foundation
 import Theme
-
-/// Sheet payload identifying which notetype/template the editor should open.
-struct TemplateEditorTarget: Identifiable {
-    let id: NotetypeID
-    let initialTemplateIndex: Int
-}
 
 /// Where the editor was launched from. Affects toolbar copy and whether the
 /// user can pick a different card template inside the editor.

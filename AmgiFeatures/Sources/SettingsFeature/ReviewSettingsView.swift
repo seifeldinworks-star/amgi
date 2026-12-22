@@ -13,23 +13,17 @@ import ReviewCore
 import ReviewFeature
 
 struct ReviewSettingsView: View {
-    @Shared(.appStorage(ReviewPreferences.Keys.openLinksExternally))
-    private var openLinksExternally: Bool = true
+    @Shared(.openLinksExternally) private var openLinksExternally
 
-    @Shared(.appStorage(ReviewPreferences.Keys.cardContentAlignment))
-    private var cardContentAlignment: String = CardWebViewContentAlignment.center.rawValue
+    @Shared(.cardContentAlignment) private var cardContentAlignment
 
-    @Shared(.appStorage(ReviewPreferences.Keys.autoMatchCardBackground))
-    private var autoMatchCardBackground: Bool = true
+    @Shared(.autoMatchCardBackground) private var autoMatchCardBackground
 
-    @Shared(.appStorage(ReviewPreferences.Keys.showRemainingDays))
-    private var showRemainingDays: Bool = true
+    @Shared(.showRemainingDays) private var showRemainingDays
 
-    @Shared(.appStorage(ReviewPreferences.Keys.showNextReviewTime))
-    private var showNextReviewTime: Bool = true
+    @Shared(.showNextReviewTime) private var showNextReviewTime
 
-    @Shared(.appStorage(ReviewPreferences.Keys.playAudioInSilentMode))
-    private var playAudioInSilentMode: Bool = false
+    @Shared(.playAudioInSilentMode) private var playAudioInSilentMode
 
     var body: some View {
         SettingsPage {
@@ -62,8 +56,8 @@ struct ReviewSettingsView: View {
                     systemImage: "arrow.up.and.down.text.horizontal",
                     selection: Binding($cardContentAlignment)
                 ) {
-                    Text("Center", bundle: .module).tag(CardWebViewContentAlignment.center.rawValue)
-                    Text("Top", bundle: .module).tag(CardWebViewContentAlignment.top.rawValue)
+                    Text("Center", bundle: .module).tag(CardWebViewContentAlignment.center)
+                    Text("Top", bundle: .module).tag(CardWebViewContentAlignment.top)
                 }
             }
         }

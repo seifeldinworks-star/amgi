@@ -9,6 +9,7 @@ public import SwiftUI
 import AppCore
 import AppShared
 import Theme
+import UI
 import AnkiKit
 import Dependencies
 import Foundation
@@ -29,8 +30,7 @@ public struct RootView: View {
 
     @Shared(.onboardingCompleted) private var onboardingCompleted
     @Environment(\.scenePhase) private var scenePhase
-    @Shared(.appStorage(AppearancePreferences.Keys.appFont))
-    private var appFontRaw: String = AppFont.system.rawValue
+    @Shared(.appFont) private var appFont
 
     @Dependency(\.collectionStore) private var store
     @Bindable private var accountStore = AccountStore.shared
@@ -87,22 +87,14 @@ public struct RootView: View {
                     openedPackage = url
                     return
                 }
-                if let link = WordSpotlightLink(url: url) {
-                    wordSheet = .word(link)
-                    return
-                }
-                if url.scheme == "amgi", url.host == "word-settings" {
-                    wordSheet = .settings
-                    return
-                }
-                guard url.scheme == "amgi",
-                      url.host == "review",
-                      let deckIdStr = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                          .queryItems?.first(where: { $0.name == "deckId" })?.value,
-                      let deckId = Int64(deckIdStr)
-                else { return }
+                switch AppLink(url: url) {
+                case .word(let link): wordSheet = .word(link)
+                case .wordSettings: wordSheet = .settings
                 // The widget's "All Decks" is not a deck that can be studied.
-                if deckId == 0 { tab = .study } else { pendingReviewDeckId = DeckID(deckId) }
+                case .review(deckID: 0): tab = .study
+                case .review(let deckID): pendingReviewDeckId = DeckID(deckID)
+                case nil: break
+                }
             }
             .onChange(of: openedPackage) {
                 // iOS copies AirDropped files here, and nothing else removes them.
@@ -111,7 +103,7 @@ public struct RootView: View {
             }
             .sheet(item: $wordSheet) { spotlightSheet($0) }
             .themedRoot()
-            .environment(\.appFont, AppFont(rawValue: appFontRaw) ?? .system)
+            .environment(\.appFont, appFont)
     }
 
     private func spotlightSheet(_ destination: WordSpotlightSheet) -> some View {
@@ -159,14 +151,7 @@ public struct RootView: View {
             onSelectStudyDeck: { pendingReviewDeckId = $0 }
         )
         .preparesFirstCard()
-        .alert(
-            L("Couldn't switch profile"),
-            isPresented: $accountStore.hasSwitchFailure
-        ) {
-            Button(L("OK"), role: .cancel) { accountStore.switchFailure = nil }
-        } message: {
-            Text(accountStore.switchFailure ?? "")
-        }
+        .messageAlert(L("Couldn't switch profile"), message: $accountStore.switchFailure)
         .syncFlow()
         .deckImport(isPresented: $showImport)
         .packageImport($openedPackage)
@@ -182,14 +167,9 @@ public struct RootView: View {
     }
 }
 
-private enum WordSpotlightSheet: Identifiable {
+private enum WordSpotlightSheet: Hashable, Identifiable {
     case settings
     case word(WordSpotlightLink)
 
-    var id: String {
-        switch self {
-        case .settings: "settings"
-        case .word(let link): link.url?.absoluteString ?? "word"
-        }
-    }
+    var id: Self { self }
 }

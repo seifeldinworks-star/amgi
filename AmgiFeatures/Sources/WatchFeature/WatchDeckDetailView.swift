@@ -41,7 +41,7 @@ struct WatchDeckDetailView: View {
                 Text("Tap to replay audio.", bundle: .module)
             }
         }
-        .navigationTitle(deck.name.split(separator: "::").last ?? "")
+        .navigationTitle(DeckName.last(deck.name))
         .task {
             await loadCounts()
         }

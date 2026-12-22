@@ -130,6 +130,48 @@ struct CollectionStoreTests {
         }
     }
 
+    /// The Library, the statistics and the widgets all ask for it at launch.
+    @Test @MainActor
+    func theReviewYearIsReadOnceUntilInvalidated() async throws {
+        let counter = CallCounter()
+        try await withDependencies {
+            $0.statsClient.fetchGraphs = { search, _ in
+                #expect(search.isEmpty)
+                counter.bump()
+                return GraphsSnapshot()
+            }
+        } operation: {
+            let store = CollectionStore()
+            async let a = store.reviewYear()
+            async let b = store.reviewYear()
+            _ = try await (a, b)
+            #expect(counter.count == 1)
+
+            store.invalidateAll()
+            _ = try await store.reviewYear()
+            #expect(counter.count == 2)
+        }
+    }
+
+    /// A failed read is not kept, so the next screen tries again.
+    @Test @MainActor
+    func aFailedReadIsTriedAgain() async throws {
+        struct Failure: Error {}
+        let counter = CallCounter()
+        try await withDependencies {
+            $0.deckClient.fetchTree = {
+                counter.bump()
+                if counter.count == 1 { throw Failure() }
+                return sampleTree
+            }
+        } operation: {
+            let store = CollectionStore()
+            await #expect(throws: Failure.self) { _ = try await store.tree() }
+            let tree = try await store.tree()
+            #expect(tree.count == 1)
+        }
+    }
+
     @Test @MainActor
     func invalidateAllBumpsGeneration() async throws {
         await withDependencies {

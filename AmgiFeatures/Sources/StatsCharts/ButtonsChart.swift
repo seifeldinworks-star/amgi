@@ -7,7 +7,6 @@
 
 public import SwiftUI
 import Theme
-import UI
 import Charts
 public import AnkiKit
 
@@ -66,33 +65,25 @@ public struct ButtonsChart: View {
 
     public var body: some View {
         let entries = self.entries
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-        ) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Answer Buttons", bundle: .module).amgiFont(.bodyEmphasis)
-
-                if entries.isEmpty {
-                    Text("No button data", bundle: .module).foregroundStyle(palette.textSecondary).frame(height: 180)
-                } else {
-                    Chart(entries) { entry in
-                        BarMark(
-                            x: .value(L("Button"), entry.button),
-                            y: .value(L("Count"), entry.count)
-                        )
-                        .foregroundStyle(by: .value(L("Type"), entry.cardType))
-                        .accessibilityLabel("\(entry.cardType), \(entry.button)")
-                        .accessibilityValue(ChartSpeech.count(entry.count, .press))
-                    }
-                    .chartForegroundStyleScale([
-                        L("Learning"): palette.cardStateNew,
-                        L("Young"): palette.cardStateReview,
-                        L("Mature"): palette.cardStateMature,
-                    ])
-                    .frame(height: 180)
+        ChartCard(title: L("Answer Buttons")) {
+            if entries.isEmpty {
+                ChartPlaceholder(text: L("No button data"))
+            } else {
+                Chart(entries) { entry in
+                    BarMark(
+                        x: .value(L("Button"), entry.button),
+                        y: .value(L("Count"), entry.count)
+                    )
+                    .foregroundStyle(by: .value(L("Type"), entry.cardType))
+                    .accessibilityLabel("\(entry.cardType), \(entry.button)")
+                    .accessibilityValue(ChartSpeech.count(entry.count, .press))
                 }
+                .chartForegroundStyleScale([
+                    L("Learning"): palette.cardStateNew,
+                    L("Young"): palette.cardStateReview,
+                    L("Mature"): palette.cardStateMature,
+                ])
+                .frame(height: ChartSize.height)
             }
         }
     }

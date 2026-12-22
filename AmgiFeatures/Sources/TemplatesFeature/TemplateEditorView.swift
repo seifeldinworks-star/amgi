@@ -11,12 +11,10 @@ import Theme
 import UI
 package import AnkiKit
 import Sharing
-import SwiftUINavigation
 
 /// Notetype/template editor — front, back, and CSS panes plus a render
 /// preview. Container owns the editable `Notetype`; the cosmetic subviews
-/// (`TemplateEditorHeaderCard`, `InsertFieldSearchBox`) and presentation
-/// modifier (`TemplateEditorPresentations`) live below.
+/// (`TemplateEditorHeaderCard`, `InsertFieldSearchBox`) live below.
 package struct TemplateEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -28,13 +26,11 @@ package struct TemplateEditorView: View {
     let mode: TemplateEditorMode
     var onSaved: (@Sendable () async -> Void)? = nil
 
-    @Shared(.appStorage(CodeEditorPreferences.Keys.fontSize))
-    private var codeEditorFontSize: Double = CodeEditorPreferences.defaultFontSize
-    @Shared(.appStorage(CodeEditorPreferences.Keys.fontFamily))
-    private var codeEditorFontFamilyRaw: String = CodeEditorPreferences.defaultFontFamily
+    @Shared(.codeEditorFontSize) private var codeEditorFontSize
+    @Shared(.codeEditorFontFamily) private var codeEditorFontFamilyRaw
 
     @State private var model = TemplateEditorModel()
-    @State private var destination: TemplateEditorDestination?
+    @State private var showPreview = false
     @State private var editorTab: TemplateEditorTab = .front
     @State private var editorSearchText = ""
 
@@ -78,11 +74,12 @@ package struct TemplateEditorView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .confirmsDiscardingChanges(model.hasUnsavedChanges, inSheet: true, isBusy: model.isSaving)
                 .toolbar { toolbarContent }
-                .modifier(TemplateEditorPresentations(
-                    destination: $destination,
-                    errorMessage: model.saveError,
-                    preview: { previewSheet }
-                ))
+                .messageAlert(L("Save failed"), message: $model.saveError)
+                .sheet(isPresented: $showPreview) {
+                    TemplatePreviewSheet(
+                        notetype: model.notetype, templateIndex: model.selectedTemplateIndex, noteId: previewNoteId
+                    )
+                }
                 .task { await model.loadNotetype(notetypeId: notetypeId, preferred: initialTemplateIndex) }
         }
     }
@@ -111,11 +108,7 @@ package struct TemplateEditorView: View {
             } else {
                 Button(L("Save")) {
                     Task {
-                        if await model.saveTemplate(onSaved: onSaved) {
-                            dismiss()
-                        } else {
-                            destination = .saveError
-                        }
+                        if await model.saveTemplate(onSaved: onSaved) { dismiss() }
                     }
                 }
                 .disabled(!canSaveTemplate)
@@ -133,7 +126,7 @@ package struct TemplateEditorView: View {
                     selectedTemplateIndex: $model.selectedTemplateIndex,
                     editorTab: $editorTab,
                     onPreviewTab: { previousTab in
-                        destination = .preview
+                        showPreview = true
                         editorTab = previousTab
                     },
                     borderColor: separatorBorderColor
@@ -165,18 +158,6 @@ package struct TemplateEditorView: View {
             .padding(20)
         }
         .background(palette.background)
-    }
-
-    private var previewSheet: some View {
-        TemplatePreviewSheet(
-            title: L("Rendered preview"),
-            emptyMessage: L("This card has no content to preview."),
-            notetype: model.notetype,
-            initialTemplateIndex: model.selectedTemplateIndex,
-            loadSampleFields: {
-                try await model.loadSampleFields(notetypeId: notetypeId, previewNoteId: previewNoteId)
-            }
-        )
     }
 
     private var currentFieldNames: [String] {
@@ -246,22 +227,6 @@ package struct TemplateEditorView: View {
         )
     }
 
-}
-
-struct TemplateEditorPresentations<Preview: View>: ViewModifier {
-    @Binding var destination: TemplateEditorDestination?
-    let errorMessage: String?
-    @ViewBuilder let preview: () -> Preview
-
-    func body(content: Content) -> some View {
-        content
-            .alert(L("Save failed"), isPresented: $destination.saveError) {
-                Button(L("OK"), role: .cancel) {}
-            } message: {
-                Text(errorMessage ?? L("An unknown error occurred."))
-            }
-            .sheet(isPresented: $destination.preview) { preview() }
-    }
 }
 
 // MARK: - Editor subviews

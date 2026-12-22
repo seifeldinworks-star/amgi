@@ -46,6 +46,7 @@ private func writeWidgetSnapshot(
 ) async {
     @Dependency(\.deckClient) var deckClient
     @Dependency(\.statsClient) var statsClient
+    @Dependency(\.collectionStore) var collection
 
     do {
         let owner = try store.activate(profileID: token.profileID)
@@ -58,7 +59,7 @@ private func writeWidgetSnapshot(
             }
         }
 
-        let graphs = try await statsClient.fetchGraphs("", StreakCalculator.window)
+        let graphs = try await collection.reviewYear()
         guard lifecycle.current == token else { return }
 
         let streak = StreakCalculator.streak(reviews: graphs.reviews.count)
@@ -103,7 +104,7 @@ private func writeWidgetSnapshot(
             of: decks, in: store, rolloverHour: rolloverHour, dayZero: dayZero
         )
         for deck in decks where futureDue[deck.id] == nil {
-            futureDue[deck.id] = (try? await statsClient.fetchGraphs(deckSearch(deck.name), 1))?
+            futureDue[deck.id] = (try? await statsClient.fetchGraphs(DeckSearch.term(deck.name), 1))?
                 .futureDue.futureDue
             guard lifecycle.current == token else { return }
         }
@@ -181,9 +182,4 @@ private func forecastDays(
         ))
     }
     return days
-}
-
-/// Anki search string matching one deck (and its subdecks) by name.
-private func deckSearch(_ name: String) -> String {
-    DeckSearch.term(name)
 }

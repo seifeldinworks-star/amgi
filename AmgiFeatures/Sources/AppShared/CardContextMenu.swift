@@ -7,6 +7,7 @@
 
 public import SwiftUI
 import Theme
+import UI
 import AppCore
 public import AnkiKit
 
@@ -169,11 +170,7 @@ private struct CardActionPresentations: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .alert(L("Action failed"), isPresented: $model.showError) {
-                Button(L("OK")) { }
-            } message: {
-                Text(model.errorMessage ?? L("An unknown error occurred."))
-            }
+            .messageAlert(L("Action failed"), message: $model.errorMessage)
             .confirmationDialog(
                 L("Delete this note?"),
                 isPresented: $confirmDeleteNote,

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Theme
+import UI
 import AppCore
 import AppShared
 import AnkiServices
@@ -194,16 +195,6 @@ private struct BackupAlerts: ViewModifier {
         return nil
     }
 
-    private var successMessage: String? {
-        if case .success(let message) = destination { return message }
-        return nil
-    }
-
-    private var failureMessage: String? {
-        if case .failure(let message) = destination { return message }
-        return nil
-    }
-
     func body(content: Content) -> some View {
         content
             .confirmationDialog(
@@ -217,16 +208,8 @@ private struct BackupAlerts: ViewModifier {
             } message: { entry in
                 Text("Delete the backup from \(entry.formattedDate)?", bundle: .module)
             }
-            .alert(L("Backup saved"), isPresented: Binding($destination.success)) {
-                Button(L("OK"), role: .cancel) {}
-            } message: {
-                Text(successMessage ?? "")
-            }
-            .alert(L("Backup problem"), isPresented: Binding($destination.failure)) {
-                Button(L("OK"), role: .cancel) {}
-            } message: {
-                Text(failureMessage ?? "")
-            }
+            .messageAlert(L("Backup saved"), message: $destination.success)
+            .messageAlert(L("Backup problem"), message: $destination.failure)
     }
 }
 

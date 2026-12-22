@@ -28,8 +28,7 @@ package struct DeckListView: View {
     @State private var renameTarget: DeckRowViewData?
     @State private var pendingDeck: DeckInfo?
     @State private var accounts = AccountStore.shared
-    @Shared(.appStorage(AppearancePreferences.Keys.showProfileInToolbar))
-    private var showProfileInToolbar = true
+    @Shared(.showProfileInToolbar) private var showProfileInToolbar
 
     package init(
         onSwitchProfile: @escaping (AmgiAccount) async -> Void,
@@ -61,7 +60,7 @@ package struct DeckListView: View {
             selectedDeckID: pendingDeck?.id.rawValue,
             onRefresh: { await model.load() },
             onStartReview: { pendingDeck = model.firstReviewableDeck() },
-            onTapDeck: { row in pendingDeck = row.asDeckInfo },
+            onTapDeck: { row in pendingDeck = model.deck(DeckID(row.id)) },
             onDeleteDeck: { rawID in await model.delete(DeckID(rawID)) },
             onRenameDeck: { row in renameTarget = row },
             onCreateDeck: { showCreateSheet = true }
@@ -78,22 +77,25 @@ package struct DeckListView: View {
         #endif
         .toolbar { toolbarContent }
         .sheet(isPresented: $showCreateSheet) {
-            CreateDeckSheet {
-                showCreateSheet = false
-            }
+            TextPromptSheet(
+                title: L("New Deck"),
+                placeholder: L("Deck name, use :: for subdecks"),
+                confirmLabel: L("Create"),
+                errorTitle: L("Couldn't create deck"),
+                onConfirm: model.create
+            )
         }
         .sheet(item: $renameTarget) { row in
-            RenameDeckSheet(deckId: DeckID(row.id), currentName: row.fullName) {
-                renameTarget = nil
-            }
+            TextPromptSheet(
+                title: L("Rename Deck"),
+                placeholder: L("Deck name"),
+                text: row.fullName,
+                confirmLabel: L("Save"),
+                errorTitle: L("Couldn't rename deck"),
+                onConfirm: { await model.rename(DeckID(row.id), to: $0) }
+            )
         }
-        .alert(
-            L("Couldn't delete the deck"),
-            isPresented: Binding(get: { model.deleteError != nil }, set: { if !$0 { model.deleteError = nil } }),
-            presenting: model.deleteError
-        ) { _ in
-            Button(L("OK"), role: .cancel) {}
-        } message: { Text($0) }
+        .messageAlert(L("Couldn't delete the deck"), message: $model.deleteError)
         .task(id: store.generation) { await model.load() }
     }
 

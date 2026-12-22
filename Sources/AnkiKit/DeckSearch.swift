@@ -28,6 +28,12 @@ public enum DeckSearch: Sendable {
         "tag:\"\(escaped(name))\""
     }
 
+    /// Builds a `preset:"..."` term. The engine compares this name as it is,
+    /// so its wildcard characters stay.
+    public static func presetTerm(_ name: String) -> String {
+        "preset:\"\(name.replacingOccurrences(of: "\"", with: "\\\""))\""
+    }
+
     /// `*` and `_` are wildcards in a search, and `_` is common in tag names.
     private static func escaped(_ name: String) -> String {
         String(name.flatMap { "\\\"*_".contains($0) ? ["\\", $0] : [$0] })

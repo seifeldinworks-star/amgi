@@ -12,12 +12,10 @@ import Sharing
 
 /// Font + family preferences for the HTML/CSS source editor used inside
 /// `TemplateEditorView` (and any future code-editor surface). Both keys
-/// live in `CodeEditorPreferences` so the editor reads the same storage.
+/// live in `SharedKeys` so the editor reads the same storage.
 struct CodeEditorSettingsView: View {
-    @Shared(.appStorage(CodeEditorPreferences.Keys.fontSize))
-    private var fontSize: Double = CodeEditorPreferences.defaultFontSize
-    @Shared(.appStorage(CodeEditorPreferences.Keys.fontFamily))
-    private var fontFamilyRaw: String = CodeEditorPreferences.defaultFontFamily
+    @Shared(.codeEditorFontSize) private var fontSize
+    @Shared(.codeEditorFontFamily) private var fontFamilyRaw
 
     @Environment(\.palette) private var palette
 
@@ -71,7 +69,7 @@ struct CodeEditorSettingsView: View {
 }
 
 /// Code-editor font family choices. Stored as `rawValue` under
-/// `CodeEditorPreferences.Keys.fontFamily`. Resolves to a SwiftUI
+/// the `codeEditorFontFamily` setting. Resolves to a SwiftUI
 /// `Font` via `font(_:)`.
 enum CodeFontFamily: String, CaseIterable, Identifiable {
     case menlo = "Menlo"

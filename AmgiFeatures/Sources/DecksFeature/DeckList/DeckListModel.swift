@@ -26,8 +26,8 @@ final class DeckListModel {
     var deleteError: String?
 
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
-    @ObservationIgnored @Dependency(\.statsClient) private var statsClient
     @ObservationIgnored @Dependency(\.collectionStore) private var store
+    @ObservationIgnored private var tree: [DeckTreeNode] = []
 
     /// Two phase, deliberately. The deck rows and the hero's due counts come
     /// straight from the deck tree; the streak, sparkline, and heatmap need a
@@ -60,13 +60,13 @@ final class DeckListModel {
                 state = .empty
                 return
             }
-            let rows = tree.map(DeckListRow.init(node:))
-            let viewRows = rows.map(\.viewData)
+            self.tree = tree
+            let rows = tree.map(DeckRowViewData.init(node:))
 
             state = .loaded(
-                rows: viewRows,
+                rows: rows,
                 hero: HeroData(
-                    totalDue: rows.reduce(0) { $0 + $1.counts.total },
+                    totalDue: rows.reduce(0) { $0 + $1.totalCount },
                     deckCount: rows.count,
                     streak: carried?.hero.streak ?? 0,
                     last14Days: carried?.hero.last14Days ?? Array(repeating: 0, count: 14)
@@ -82,7 +82,7 @@ final class DeckListModel {
                 await buildHeroAndHeatmap(rows: rows)
             }
             guard !Task.isCancelled else { return }
-            state = .loaded(rows: viewRows, hero: hero, heatmap: heatmap)
+            state = .loaded(rows: rows, hero: hero, heatmap: heatmap)
         } catch is CancellationError {
             return
         } catch {
@@ -102,19 +102,54 @@ final class DeckListModel {
         }
     }
 
-    /// First loaded deck that has cards waiting, projected to a `DeckInfo`
-    /// for navigation. Nil while loading/empty or when nothing is due.
+    /// Returns why the deck could not be created, or nil.
+    func create(_ name: String) async -> String? {
+        do {
+            _ = try await deckClient.create(name)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// Returns why the deck could not be renamed, or nil.
+    func rename(_ id: DeckID, to name: String) async -> String? {
+        do {
+            try await deckClient.rename(id, name)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func deck(_ id: DeckID) -> DeckInfo? { tree.find(id)?.asDeckInfo }
+
+    /// The first deck in the list that has cards waiting.
     func firstReviewableDeck() -> DeckInfo? {
-        guard case .loaded(let rows, _, _) = state else { return nil }
-        return rows.first(where: { $0.totalCount > 0 })?.asDeckInfo
+        tree.first { $0.counts.total > 0 }?.asDeckInfo
+    }
+}
+
+private extension DeckRowViewData {
+    init(node: DeckTreeNode) {
+        self.init(
+            id: node.id.rawValue,
+            name: node.name,
+            fullName: node.fullName,
+            newCount: node.counts.newCount,
+            learnCount: node.counts.learnCount,
+            reviewCount: node.counts.reviewCount,
+            isFiltered: node.isFiltered,
+            subdeckCount: node.children.count
+        )
     }
 }
 
 private extension DeckListModel {
-    func buildHeroAndHeatmap(rows: [DeckListRow]) async -> (HeroData, HeatmapCardData) {
-        let totalDue = rows.reduce(0) { $0 + $1.counts.total }
+    func buildHeroAndHeatmap(rows: [DeckRowViewData]) async -> (HeroData, HeatmapCardData) {
+        let totalDue = rows.reduce(0) { $0 + $1.totalCount }
         let deckCount = rows.count
-        guard let graphs = try? await statsClient.fetchGraphs("", StreakCalculator.window) else {
+        guard let graphs = try? await store.reviewYear() else {
             return (
                 HeroData(
                     totalDue: totalDue,

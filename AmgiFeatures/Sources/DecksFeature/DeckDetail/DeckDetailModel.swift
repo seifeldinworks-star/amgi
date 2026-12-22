@@ -177,18 +177,15 @@ final class DeckDetailModel {
     }
 
     /// Returns nil on success; otherwise an error message to surface.
-    func createSubdeck(rawName: String) async -> String? {
-        let trimmed = rawName.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return L("Name cannot be empty.") }
-        // Anki uses :: as the deck-hierarchy separator. Strip any user-supplied
-        // separator collisions to avoid creating multi-level decks unexpectedly.
-        let leafName = trimmed.replacingOccurrences(of: "::", with: "_")
-        let fullName = "\(deck.name)::\(leafName)"
+    func createSubdeck(_ name: String) async -> String? {
+        // A "::" in the name would make several decks, one inside the other.
+        let ownName = name.replacingOccurrences(of: DeckName.separator, with: "_")
+        let fullName = deck.name + DeckName.separator + ownName
         do {
             _ = try await deckClient.create(fullName)
             return nil
         } catch {
-            return L("Failed to create subdeck: \(error.localizedDescription)")
+            return error.localizedDescription
         }
     }
 }

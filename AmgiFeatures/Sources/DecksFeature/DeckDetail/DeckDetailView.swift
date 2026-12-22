@@ -22,8 +22,6 @@ struct DeckDetailView: View {
     @Dependency(\.collectionStore) private var store
     @State private var model: DeckDetailModel
     @State private var destination: DeckDetailDestination?
-    @State private var newSubdeckName = ""
-    @State private var limitDelta = ""
     @State private var pendingSubdeck: DeckInfo?
 
     init(deck: DeckInfo) {
@@ -31,13 +29,7 @@ struct DeckDetailView: View {
         _model = State(initialValue: DeckDetailModel(deck: deck))
     }
 
-    private var shortTitle: String {
-        Self.leafName(from: deck.name)
-    }
-
-    static func leafName(from fullName: String) -> String {
-        String(fullName.split(separator: "::", omittingEmptySubsequences: true).last ?? Substring(fullName))
-    }
+    private var shortTitle: String { DeckName.last(deck.name) }
 
     private var currentAlert: DeckDetailAlert? {
         if case .alert(let a) = destination { return a }
@@ -132,7 +124,6 @@ struct DeckDetailView: View {
                     }
                     if !deck.isFiltered {
                         Button {
-                            newSubdeckName = ""
                             destination = .sheet(.createSubdeck)
                         } label: {
                             Label(L("Create Subdeck…"), systemImage: "folder.badge.plus")
@@ -147,13 +138,11 @@ struct DeckDetailView: View {
                             Label(L("Deck Options…"), systemImage: "slider.horizontal.3")
                         }
                         Button {
-                            limitDelta = Self.defaultNewDelta
                             destination = .sheet(.extendLimit(.new))
                         } label: {
                             Label(L("Increase New Limit…"), systemImage: "plus.rectangle.on.rectangle")
                         }
                         Button {
-                            limitDelta = Self.defaultReviewDelta
                             destination = .sheet(.extendLimit(.review))
                         } label: {
                             Label(L("Increase Review Limit…"), systemImage: "plus.rectangle.on.rectangle")
@@ -194,16 +183,7 @@ private extension DeckDetailView {
         case .emptyDeck:
             destination = .alert(.empty)
         case .subdeckSelected(let row):
-            pendingSubdeck = DeckInfo(
-                id: DeckID(row.id),
-                name: row.fullName,
-                counts: DeckCounts(
-                    newCount: row.newCount,
-                    learnCount: row.learnCount,
-                    reviewCount: row.reviewCount
-                ),
-                isFiltered: row.isFiltered
-            )
+            pendingSubdeck = model.childDecks.find(DeckID(row.id))?.asDeckInfo
         }
     }
 
@@ -229,21 +209,21 @@ private extension DeckDetailView {
                 placeholder: L("Subdeck name"),
                 footer: L("Created inside \(shortTitle)."),
                 confirmLabel: L("Create"),
+                errorTitle: L("Couldn't create subdeck"),
                 capitalization: .words,
-                isValid: { !$0.trimmingCharacters(in: .whitespaces).isEmpty },
-                onConfirm: { name in await model.createSubdeck(rawName: name) },
-                text: $newSubdeckName
+                onConfirm: model.createSubdeck
             )
         case .extendLimit(let kind):
             TextPromptSheet(
                 title: kind.promptTitle,
                 placeholder: L("Extra cards"),
+                text: kind == .new ? "10" : "50",
                 footer: kind.promptFooter,
                 confirmLabel: L("Increase"),
+                errorTitle: L("Couldn't raise the limit"),
                 keyboard: .numberPad,
                 isValid: { Self.parseDelta($0) != nil },
-                onConfirm: { text in await runExtendLimit(kind, delta: text) },
-                text: $limitDelta
+                onConfirm: { text in await runExtendLimit(kind, delta: text) }
             )
         }
     }
@@ -294,11 +274,8 @@ private extension DeckDetailView {
         }
     }
 
-    static let defaultNewDelta = "10"
-    static let defaultReviewDelta = "50"
-
     static func parseDelta(_ text: String) -> Int32? {
-        guard let value = Int32(text.trimmingCharacters(in: .whitespaces)), value > 0 else { return nil }
+        guard let value = Int32(text), value > 0 else { return nil }
         return value
     }
 

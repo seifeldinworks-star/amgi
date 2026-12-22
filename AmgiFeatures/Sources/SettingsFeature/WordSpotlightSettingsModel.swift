@@ -4,6 +4,7 @@ import AnkiClients
 import AnkiKit
 import Dependencies
 import Foundation
+import Sharing
 import Theme
 import Observation
 
@@ -125,9 +126,8 @@ final class WordSpotlightSettingsModel {
 
     private func selectInitialSourceIfNeeded() {
         guard !preferences.isConfigured else { return }
-        let template = ReaderLookupNoteTemplate.decode(
-            from: UserDefaults.standard.string(forKey: ReaderPreferences.Keys.lookupNoteTemplate) ?? ""
-        )
+        @SharedReader(.lookupNoteTemplate) var savedTemplate
+        let template = ReaderLookupNoteTemplate.decode(from: savedTemplate)
         if let deckID = template.deckID, let notetypeID = template.notetypeID,
            decks.contains(where: { $0.id.rawValue == deckID }),
            notetypes.contains(where: { $0.id.rawValue == notetypeID }) {

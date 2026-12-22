@@ -17,6 +17,7 @@ public import AnkiKit
 import AnkiServices
 import Dependencies
 import Foundation
+import Sharing
 
 /// One card, ready to be shown.
 struct PreparedCard: Sendable {
@@ -129,15 +130,12 @@ func resolveRenderMode(
     return (mode, effective == .auto)
 }
 
-/// Reads the R11 engine preference + per-template override for one card.
-/// UserDefaults is thread-safe, so this is callable from the off-actor
-/// prepare path as well as main-actor re-resolution.
+/// The render engine chosen in the settings, and the one chosen for this
+/// card's template.
 public func currentRenderEnginePreferences(mid: NotetypeID?, ord: Int) -> (global: CardRenderEngine, override: CardRenderEngine?) {
-    let defaults = UserDefaults.standard
-    let global = defaults.string(forKey: ReviewPreferences.Keys.cardRenderEngine)
-        .flatMap(CardRenderEngine.init(rawValue:)) ?? .auto
-    let overridesRaw = defaults.string(forKey: ReviewPreferences.Keys.templateRenderOverrides) ?? "{}"
-    let override = mid.flatMap { TemplateRenderOverrides.engine(for: $0, ord: ord, in: overridesRaw) }
+    @SharedReader(.cardRenderEngine) var global
+    @SharedReader(.templateRenderOverrides) var overrides
+    let override = mid.flatMap { TemplateRenderOverrides.engine(for: $0, ord: ord, in: overrides) }
     return (global, override)
 }
 

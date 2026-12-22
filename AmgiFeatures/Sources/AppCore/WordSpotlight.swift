@@ -61,32 +61,13 @@ package struct WordSpotlightPreferences: Codable, Equatable, Sendable {
     }
 }
 
-package struct WordSpotlightLink: Equatable, Sendable {
+/// One profile's word, for `AppLink`.
+package struct WordSpotlightLink: Hashable, Sendable {
     package var profileID: String
     package var noteID: Int64
 
     package init(profileID: String, noteID: Int64) {
         self.profileID = profileID
         self.noteID = noteID
-    }
-
-    package init?(url: URL) {
-        guard url.scheme == "amgi", url.host == "word",
-              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-              let profile = items.first(where: { $0.name == "profile" })?.value, !profile.isEmpty,
-              let rawID = items.first(where: { $0.name == "note" })?.value,
-              let noteID = Int64(rawID), noteID > 0 else { return nil }
-        self.init(profileID: profile, noteID: noteID)
-    }
-
-    package var url: URL? {
-        var components = URLComponents()
-        components.scheme = "amgi"
-        components.host = "word"
-        components.queryItems = [
-            URLQueryItem(name: "profile", value: profileID),
-            URLQueryItem(name: "note", value: String(noteID)),
-        ]
-        return components.url
     }
 }

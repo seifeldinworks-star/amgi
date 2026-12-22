@@ -10,24 +10,25 @@ import Theme
 import UI
 import AnkiClients
 import AnkiKit
+import CasePaths
 import Dependencies
+import SwiftUINavigation
 
-/// Lists every notetype with quick edit/rename/delete actions. Container
-/// owns the @State and presents `TemplateEditorView` as a sheet; the list
-/// rows, alerts, and the editor itself live in sibling files under
-/// `DeckTemplateList/`.
+@CasePathable
+enum DeckTemplateListDestination {
+    case edit(NotetypeNameId)
+    case rename(NotetypeNameId, to: String)
+    case delete(NotetypeNameId)
+}
+
+/// Lists every notetype, to edit, rename or delete.
 package struct DeckTemplateListView: View {
     @Environment(\.palette) private var palette
 
     @State private var model = DeckTemplateListModel()
 
     @State private var searchText = ""
-    @State private var editorTarget: TemplateEditorTarget?
-    @State private var renameTarget: NotetypeNameId?
-    @State private var renameText = ""
-    @State private var showRenamePrompt = false
-    @State private var deleteTarget: NotetypeNameId?
-    @State private var showDeleteConfirm = false
+    @State private var destination: DeckTemplateListDestination?
 
     package init() {}
 
@@ -41,28 +42,41 @@ package struct DeckTemplateListView: View {
             .navigationTitle(L("Card Templates"))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: L("Search notetypes"))
-            .sheet(item: $editorTarget) { target in
+            .sheet(item: $destination.edit) { notetype in
                 TemplateEditorView(
-                    notetypeId: target.id,
-                    initialTemplateIndex: target.initialTemplateIndex,
+                    notetypeId: notetype.id,
+                    initialTemplateIndex: 0,
                     mode: .manager,
                     onSaved: { await model.loadTemplates() }
                 )
             }
-            .modifier(DeckTemplateListAlerts(
-                showRenamePrompt: $showRenamePrompt,
-                renameText: $renameText,
-                renameTargetName: renameTarget?.name ?? "",
-                onRename: { renameSelected() },
-                showDeleteConfirm: $showDeleteConfirm,
-                deleteTargetName: deleteTarget?.name,
-                onDelete: { deleteSelected() },
-                showActionError: $model.showActionError,
-                actionError: model.actionError
-            ))
+            .alert(
+                L("Rename notetype"),
+                isPresented: Binding($destination.rename),
+                presenting: renaming
+            ) { notetype in
+                TextField(L("New name"), text: newName)
+                Button(L("Cancel"), role: .cancel) {}
+                Button(L("Save")) {
+                    // Read now: the alert has cleared `destination` by the time a task runs.
+                    let name = newName.wrappedValue
+                    Task { await model.rename(notetype, to: name) }
+                }
+            } message: { Text($0.name) }
+            .confirmationDialog(
+                L("Delete notetype"),
+                isPresented: Binding($destination.delete),
+                titleVisibility: .visible,
+                presenting: deleting
+            ) { notetype in
+                Button(L("Delete"), role: .destructive) { Task { await model.delete(notetype) } }
+                Button(L("Cancel"), role: .cancel) {}
+            } message: { notetype in
+                Text("Delete \"\(notetype.name)\"? Cards using this notetype will be removed too.", bundle: .module)
+            }
+            .messageAlert(L("Couldn't update notetype"), message: $model.actionError)
             .task { await model.loadTemplates() }
     }
-
 
     @ViewBuilder
     private var mainContent: some View {
@@ -86,34 +100,28 @@ package struct DeckTemplateListView: View {
         } else {
             NotetypeList(
                 entries: filteredEntries,
-                onSelect: { entry in
-                    editorTarget = TemplateEditorTarget(id: entry.id, initialTemplateIndex: 0)
-                },
-                onRequestDelete: { entry in
-                    deleteTarget = entry
-                    showDeleteConfirm = true
-                },
-                onRequestRename: { entry in
-                    renameTarget = entry
-                    renameText = entry.name
-                    showRenamePrompt = true
-                }
+                onSelect: { destination = .edit($0) },
+                onRequestDelete: { destination = .delete($0) },
+                onRequestRename: { destination = .rename($0, to: $0.name) }
             )
         }
     }
 
-}
-
-private extension DeckTemplateListView {
-    /// Bridge the view's selection state into the model's engine action.
-    func renameSelected() {
-        guard let renameTarget else { return }
-        Task { await model.rename(renameTarget, to: renameText) }
+    private var renaming: NotetypeNameId? {
+        if case .rename(let notetype, _) = destination { return notetype }
+        return nil
     }
 
-    func deleteSelected() {
-        guard let deleteTarget else { return }
-        Task { await model.delete(deleteTarget) }
+    private var deleting: NotetypeNameId? {
+        if case .delete(let notetype) = destination { return notetype }
+        return nil
+    }
+
+    private var newName: Binding<String> {
+        Binding(
+            get: { if case .rename(_, let name) = destination { return name }; return "" },
+            set: { name in renaming.map { destination = .rename($0, to: name) } }
+        )
     }
 }
 

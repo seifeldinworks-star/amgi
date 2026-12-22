@@ -9,11 +9,8 @@ import SwiftUI
 import Theme
 import AnkiKit
 
-// Section structs for the deck-options Form. Each is dedicated so SwiftUI can
-// skip its body when its inputs don't change — e.g. tapping a Stepper in
-// Daily Limits doesn't force the FSRS Weights TextField to re-evaluate.
-// Bindings are scoped to exactly the @State each section reads/writes;
-// everything else is `let`.
+// Section structs for the deck-options Form. A new option needs only its row
+// here: the model edits the preset's options as one value.
 
 struct PresetSection: View {
     let presetOptions: [DeckConfigsForUpdate.ConfigWithExtra]
@@ -125,8 +122,7 @@ struct DailyLimitsSection: View {
 struct NewCardsSection: View {
     let fsrsEnabled: Bool
     @Binding var learningStepsText: String
-    @Binding var graduatingGoodDays: Int
-    @Binding var graduatingEasyDays: Int
+    @Binding var options: DeckConfig.Config
 
     var body: some View {
         Section(L("New Cards")) {
@@ -138,8 +134,8 @@ struct NewCardsSection: View {
                     .textInputAutocapitalization(.never)
             }
             if !fsrsEnabled {
-                NumberRow(label: L("Graduating interval (days)"), value: $graduatingGoodDays, in: 0...36500)
-                NumberRow(label: L("Easy interval (days)"), value: $graduatingEasyDays, in: 0...36500)
+                NumberRow(label: L("Graduating interval (days)"), value: $options.graduatingIntervalGood, in: 0...36500)
+                NumberRow(label: L("Easy interval (days)"), value: $options.graduatingIntervalEasy, in: 0...36500)
             }
         }
     }
@@ -148,9 +144,7 @@ struct NewCardsSection: View {
 struct LapsesSection: View {
     let fsrsEnabled: Bool
     @Binding var relearningStepsText: String
-    @Binding var minimumIntervalDays: Int
-    @Binding var leechThreshold: Int
-    @Binding var leechAction: LeechAction
+    @Binding var options: DeckConfig.Config
 
     var body: some View {
         Section(L("Lapses")) {
@@ -162,10 +156,10 @@ struct LapsesSection: View {
                     .textInputAutocapitalization(.never)
             }
             if !fsrsEnabled {
-                NumberRow(label: L("Minimum interval (days)"), value: $minimumIntervalDays, in: 1...36500)
+                NumberRow(label: L("Minimum interval (days)"), value: $options.minimumLapseInterval, in: 1...36500)
             }
-            NumberRow(label: L("Leech threshold"), value: $leechThreshold, in: 1...9999)
-            Picker(L("Leech action"), selection: $leechAction) {
+            NumberRow(label: L("Leech threshold"), value: $options.leechThreshold, in: 1...9999)
+            Picker(L("Leech action"), selection: $options.leechAction) {
                 Text("Suspend card", bundle: .module).tag(LeechAction.suspend)
                 Text("Tag only", bundle: .module).tag(LeechAction.tagOnly)
             }
@@ -174,20 +168,15 @@ struct LapsesSection: View {
 }
 
 struct OrderSection: View {
-    @Binding var newCardInsertOrder: NewCardInsertOrder
-    @Binding var newCardGatherPriority: NewCardGatherPriority
-    @Binding var newCardSortOrder: NewCardSortOrder
-    @Binding var newMix: ReviewMix
-    @Binding var reviewOrder: ReviewCardOrder
-    @Binding var interdayLearningMix: ReviewMix
+    @Binding var options: DeckConfig.Config
 
     var body: some View {
         Section(L("Order")) {
-            Picker(L("Insertion order"), selection: $newCardInsertOrder) {
+            Picker(L("Insertion order"), selection: $options.newCardInsertOrder) {
                 Text("Sequential (oldest first)", bundle: .module).tag(NewCardInsertOrder.due)
                 Text("Random", bundle: .module).tag(NewCardInsertOrder.random)
             }
-            Picker(L("New gather priority"), selection: $newCardGatherPriority) {
+            Picker(L("New gather priority"), selection: $options.newCardGatherPriority) {
                 Text("Deck", bundle: .module).tag(NewCardGatherPriority.deck)
                 Text("Deck, then random notes", bundle: .module).tag(NewCardGatherPriority.deckThenRandomNotes)
                 Text("Ascending position", bundle: .module).tag(NewCardGatherPriority.lowestPosition)
@@ -195,19 +184,19 @@ struct OrderSection: View {
                 Text("Random notes", bundle: .module).tag(NewCardGatherPriority.randomNotes)
                 Text("Random cards", bundle: .module).tag(NewCardGatherPriority.randomCards)
             }
-            Picker(L("New card sort order"), selection: $newCardSortOrder) {
+            Picker(L("New card sort order"), selection: $options.newCardSortOrder) {
                 Text("Card template, then gather order", bundle: .module).tag(NewCardSortOrder.template)
                 Text("Gather order", bundle: .module).tag(NewCardSortOrder.noSort)
                 Text("Card template, then random", bundle: .module).tag(NewCardSortOrder.templateThenRandom)
                 Text("Random note, then template", bundle: .module).tag(NewCardSortOrder.randomNoteThenTemplate)
                 Text("Random", bundle: .module).tag(NewCardSortOrder.randomCard)
             }
-            Picker(L("New/review mix"), selection: $newMix) {
+            Picker(L("New/review mix"), selection: $options.newMix) {
                 Text("Mix with reviews", bundle: .module).tag(ReviewMix.mixWithReviews)
                 Text("After reviews", bundle: .module).tag(ReviewMix.afterReviews)
                 Text("Before reviews", bundle: .module).tag(ReviewMix.beforeReviews)
             }
-            Picker(L("Review order"), selection: $reviewOrder) {
+            Picker(L("Review order"), selection: $options.reviewOrder) {
                 Text("Mixed by day", bundle: .module).tag(ReviewCardOrder.day)
                 Text("Day, then deck", bundle: .module).tag(ReviewCardOrder.dayThenDeck)
                 Text("Deck, then day", bundle: .module).tag(ReviewCardOrder.deckThenDay)
@@ -222,7 +211,7 @@ struct OrderSection: View {
                 Text("Order added", bundle: .module).tag(ReviewCardOrder.added)
                 Text("Reverse order added", bundle: .module).tag(ReviewCardOrder.reverseAdded)
             }
-            Picker(L("Interday learning mix"), selection: $interdayLearningMix) {
+            Picker(L("Interday learning mix"), selection: $options.interdayLearningMix) {
                 Text("Mix with reviews", bundle: .module).tag(ReviewMix.mixWithReviews)
                 Text("After reviews", bundle: .module).tag(ReviewMix.afterReviews)
                 Text("Before reviews", bundle: .module).tag(ReviewMix.beforeReviews)
@@ -232,80 +221,71 @@ struct OrderSection: View {
 }
 
 struct BurySection: View {
-    @Binding var buryNew: Bool
-    @Binding var buryReviews: Bool
-    @Binding var buryInterdayLearning: Bool
+    @Binding var options: DeckConfig.Config
 
     var body: some View {
         Section(L("Bury siblings")) {
-            Toggle(L("Bury new siblings"), isOn: $buryNew)
-            Toggle(L("Bury review siblings"), isOn: $buryReviews)
-            Toggle(L("Bury interday-learning siblings"), isOn: $buryInterdayLearning)
+            Toggle(L("Bury new siblings"), isOn: $options.buryNew)
+            Toggle(L("Bury review siblings"), isOn: $options.buryReviews)
+            Toggle(L("Bury interday-learning siblings"), isOn: $options.buryInterdayLearning)
         }
     }
 }
 
 struct TimerSection: View {
-    @Binding var showTimer: Bool
-    @Binding var capAnswerTimeToSecs: Int
-    @Binding var stopTimerOnAnswer: Bool
+    @Binding var options: DeckConfig.Config
 
     var body: some View {
         Section(L("Answer timer")) {
-            Toggle(L("Show answer timer"), isOn: $showTimer)
-            NumberRow(label: L("Max answer seconds"), value: $capAnswerTimeToSecs, in: 1...7200)
-            Toggle(L("Stop timer on answer"), isOn: $stopTimerOnAnswer)
+            Toggle(L("Show answer timer"), isOn: $options.showTimer)
+            NumberRow(label: L("Max answer seconds"), value: $options.capAnswerTimeToSecs, in: 1...7200)
+            Toggle(L("Stop timer on answer"), isOn: $options.stopTimerOnAnswer)
         }
     }
 }
 
 struct AutoAdvanceSection: View {
-    @Binding var secondsToShowQuestion: Double
-    @Binding var secondsToShowAnswer: Double
-    @Binding var questionAction: QuestionAction
-    @Binding var answerAction: AnswerAction
-    @Binding var waitForAudio: Bool
+    @Binding var options: DeckConfig.Config
 
     var body: some View {
         Section(L("Auto-advance")) {
             LabeledSlider(
                 label: L("Seconds to show question"),
-                value: $secondsToShowQuestion,
+                value: $options.secondsToShowQuestion.asDouble,
                 in: 0...60,
                 step: 0.5,
-                valueText: String(format: "%.1f s", secondsToShowQuestion)
+                valueText: String(format: "%.1f s", options.secondsToShowQuestion)
             )
             LabeledSlider(
                 label: L("Seconds to show answer"),
-                value: $secondsToShowAnswer,
+                value: $options.secondsToShowAnswer.asDouble,
                 in: 0...60,
                 step: 0.5,
-                valueText: String(format: "%.1f s", secondsToShowAnswer)
+                valueText: String(format: "%.1f s", options.secondsToShowAnswer)
             )
-            Picker(L("After question"), selection: $questionAction) {
+            Picker(L("After question"), selection: $options.questionAction) {
                 Text("Show answer", bundle: .module).tag(QuestionAction.showAnswer)
                 Text("Show reminder", bundle: .module).tag(QuestionAction.showReminder)
             }
-            Picker(L("After answer"), selection: $answerAction) {
+            Picker(L("After answer"), selection: $options.answerAction) {
                 Text("Bury card", bundle: .module).tag(AnswerAction.buryCard)
                 Text("Answer Again", bundle: .module).tag(AnswerAction.answerAgain)
                 Text("Answer Hard", bundle: .module).tag(AnswerAction.answerHard)
                 Text("Answer Good", bundle: .module).tag(AnswerAction.answerGood)
                 Text("Show reminder", bundle: .module).tag(AnswerAction.showReminder)
             }
-            Toggle(L("Wait for audio before answering"), isOn: $waitForAudio)
+            Toggle(L("Wait for audio before answering"), isOn: $options.waitForAudio)
         }
     }
 }
 
 struct AudioSection: View {
-    @Binding var disableAutoplay: Bool
-    @Binding var skipQuestionWhenReplayingAnswer: Bool
+    @Binding var options: DeckConfig.Config
 
     var body: some View {
         Section(L("Audio")) {
-            Toggle(L("Disable autoplay audio"), isOn: $disableAutoplay)
-            Toggle(L("Skip question when replaying answer"), isOn: $skipQuestionWhenReplayingAnswer)
+            Toggle(L("Disable autoplay audio"), isOn: $options.disableAutoplay)
+            Toggle(L("Skip question when replaying answer"), isOn: $options.skipQuestionWhenReplayingAnswer)
         }
     }
 }
@@ -313,18 +293,12 @@ struct AudioSection: View {
 /// Shows only what the scheduler in use reads, as the desktop does.
 struct AdvancedSection: View {
     let fsrsEnabled: Bool
-    @Binding var maximumReviewIntervalDays: Int
-    @Binding var historicalRetentionPercent: Double
+    @Binding var options: DeckConfig.Config
     @Binding var ignoreReviewsBefore: Date?
-    @Binding var initialEasePercent: Double
-    @Binding var intervalMultiplierPercent: Double
-    @Binding var hardMultiplierPercent: Double
-    @Binding var easyMultiplierPercent: Double
-    @Binding var lapseMultiplierPercent: Double
 
     var body: some View {
         Section {
-            NumberRow(label: L("Maximum review interval (days)"), value: $maximumReviewIntervalDays, in: 1...36500)
+            NumberRow(label: L("Maximum review interval (days)"), value: $options.maximumReviewInterval, in: 1...36500)
             if fsrsEnabled {
                 fsrsRows
             } else {
@@ -333,7 +307,7 @@ struct AdvancedSection: View {
         } header: {
             Text("Advanced", bundle: .module)
         } footer: {
-            if maximumReviewIntervalDays < 180 {
+            if options.maximumReviewInterval < 180 {
                 Text("A maximum interval of less than 6 months is not recommended.", bundle: .module)
             }
         }
@@ -341,7 +315,7 @@ struct AdvancedSection: View {
 
     @ViewBuilder
     private var fsrsRows: some View {
-        PercentSlider(label: L("Historical retention"), percent: $historicalRetentionPercent, in: 50...100)
+        PercentSlider(label: L("Historical retention"), percent: $options.historicalRetention.asPercent, in: 50...100)
         Toggle(L("Ignore reviews before a date"), isOn: Binding(
             get: { ignoreReviewsBefore != nil },
             set: { ignoreReviewsBefore = $0 ? .now : nil }
@@ -353,18 +327,17 @@ struct AdvancedSection: View {
 
     @ViewBuilder
     private var intervalRows: some View {
-        PercentSlider(label: L("Starting ease"), percent: $initialEasePercent, in: 131...500)
-        PercentSlider(label: L("Easy multiplier"), percent: $easyMultiplierPercent, in: 100...500)
-        PercentSlider(label: L("Interval multiplier"), percent: $intervalMultiplierPercent, in: 50...200)
-        PercentSlider(label: L("Hard multiplier"), percent: $hardMultiplierPercent, in: 50...130)
-        PercentSlider(label: L("New interval after a lapse"), percent: $lapseMultiplierPercent, in: 0...100)
+        PercentSlider(label: L("Starting ease"), percent: $options.initialEase.asPercent, in: 131...500)
+        PercentSlider(label: L("Easy multiplier"), percent: $options.easyMultiplier.asPercent, in: 100...500)
+        PercentSlider(label: L("Interval multiplier"), percent: $options.intervalMultiplier.asPercent, in: 50...200)
+        PercentSlider(label: L("Hard multiplier"), percent: $options.hardMultiplier.asPercent, in: 50...130)
+        PercentSlider(label: L("New interval after a lapse"), percent: $options.lapseMultiplier.asPercent, in: 0...100)
     }
 }
 
 struct FsrsSection: View {
     @Binding var fsrsEnabled: Bool
-    @Binding var retentionScope: ScopedValue<Float>.Scope
-    @Binding var desiredRetentionPercent: Double
+    @Binding var desiredRetention: ScopedValue<Float>
     @Binding var rescheduleCards: Bool
     @Binding var fsrsHealthCheck: Bool
     @Binding var fsrsWeightsText: String
@@ -381,8 +354,8 @@ struct FsrsSection: View {
 
             if fsrsEnabled {
                 VStack(spacing: AmgiSpacing.sm) {
-                    PercentSlider(label: L("Desired retention"), percent: $desiredRetentionPercent, in: 70...99)
-                    Picker(L("Desired retention"), selection: $retentionScope) {
+                    PercentSlider(label: L("Desired retention"), percent: $desiredRetention.value.asPercent, in: 70...99)
+                    Picker(L("Desired retention"), selection: $desiredRetention.scope) {
                         Text("Preset", bundle: .module).tag(ScopedValue<Float>.Scope.preset)
                         Text("This deck", bundle: .module).tag(ScopedValue<Float>.Scope.deck)
                     }
@@ -446,21 +419,19 @@ struct FsrsSection: View {
 
 struct EasyDaysSection: View {
     let fsrsEnabled: Bool
-    @Binding var easyDayPercentages: [Double]
+    @Binding var days: [EasyDayLevel]
 
     @Environment(\.palette) private var palette
 
     var body: some View {
         // Only shown when FSRS is enabled, matching Anki desktop's gating.
-        // The same three levels too: the engine treats exactly 100% as normal,
-        // exactly 0% as minimum and everything else as reduced.
         Section {
             if fsrsEnabled {
                 ForEach(0..<7, id: \.self) { idx in
-                    Picker(Self.weekdayLabel(idx), selection: $easyDayPercentages[idx]) {
-                        Text("Normal", bundle: .module).tag(100.0)
-                        Text("Reduced", bundle: .module).tag(50.0)
-                        Text("Minimum", bundle: .module).tag(0.0)
+                    Picker(Self.weekdayLabel(idx), selection: $days[idx]) {
+                        Text("Normal", bundle: .module).tag(EasyDayLevel.normal)
+                        Text("Reduced", bundle: .module).tag(EasyDayLevel.reduced)
+                        Text("Minimum", bundle: .module).tag(EasyDayLevel.minimum)
                     }
                 }
             } else {
@@ -556,13 +527,15 @@ struct NumberRow: View {
     }
 
     var body: some View {
+        // An older version may have stored a number that is out of range.
+        let shown = String(min(max(value, range.lowerBound), range.upperBound))
         // `LabeledContent` puts a field under any label it cannot share the
         // width with evenly.
         HStack {
             Text(label)
                 .frame(maxWidth: .infinity, alignment: .leading)
             TextField(text: Binding(
-                get: { draft ?? String(value) },
+                get: { draft ?? shown },
                 set: { text in
                     // Any script's digits: an Arabic keyboard types ٢٠.
                     let digits = text.compactMap(\.wholeNumberValue).prefix(9)
@@ -570,7 +543,7 @@ struct NumberRow: View {
                     guard !digits.isEmpty else { return }
                     value = min(max(digits.reduce(0) { $0 * 10 + $1 }, range.lowerBound), range.upperBound)
                 }
-            ), prompt: Text(verbatim: String(value))) {
+            ), prompt: Text(verbatim: shown)) {
                 Text(label)
             }
             .focused($isFocused)

@@ -13,8 +13,7 @@ import Theme
 
 /// Which deck, note type and fields a note made from a lookup gets.
 struct LookupNoteTemplateView: View {
-    @Shared(.appStorage(ReaderPreferences.Keys.lookupNoteTemplate))
-    private var serialized: String = ""
+    @Shared(.lookupNoteTemplate) private var serialized
 
     @State private var decks: [DeckInfo] = []
     @State private var notetypes: [NotetypeNameId] = []

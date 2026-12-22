@@ -84,9 +84,9 @@ private struct WordSpotlightWidgetView: View {
             }
         }
         .containerBackground(palette.surface, for: .widget)
-        .widgetURL(entry.word.flatMap {
-            WordSpotlightLink(profileID: entry.profileID, noteID: $0.noteID).url
-        } ?? URL(string: "amgi://word-settings"))
+        .widgetURL((entry.word.map {
+            AppLink.word(WordSpotlightLink(profileID: entry.profileID, noteID: $0.noteID))
+        } ?? .wordSettings).url)
         .accessibilityElement(children: .combine)
     }
 

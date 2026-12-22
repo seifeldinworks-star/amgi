@@ -7,7 +7,6 @@
 
 public import SwiftUI
 import Theme
-import UI
 import Charts
 public import AnkiKit
 
@@ -26,52 +25,34 @@ public struct AddedChart: View {
         let days = period.pastDays(in: added.added.keys)
         let filteredData = days.dayCounts(in: added.added)
         let totalAdded = filteredData.reduce(0) { $0 + $1.count }
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-        ) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Cards Added", bundle: .module).amgiFont(.bodyEmphasis)
-
-                if filteredData.isEmpty {
-                    Text("No cards added", bundle: .module).foregroundStyle(palette.textSecondary).frame(height: 180)
-                } else {
-                    Chart(filteredData, id: \.day) { item in
-                        BarMark(
-                            x: .value(L("Day"), item.day),
-                            y: .value(L("Cards"), item.count)
-                        )
-                        .foregroundStyle(palette.accent.gradient)
-                        .accessibilityLabel(ChartSpeech.day(item.day))
-                        .accessibilityValue(ChartSpeech.count(item.count, .card))
-                    }
-                    .chartXScale(domain: days.dayChartDomain)
-                    .chartXAxis {
-                        AxisMarks(values: days.dayChartTicks) { _ in
-                            AxisGridLine()
-                            AxisValueLabel()
-                        }
-                    }
-                    .frame(height: 180)
+        ChartCard(title: L("Cards Added")) {
+            if filteredData.isEmpty {
+                ChartPlaceholder(text: L("No cards added"))
+            } else {
+                Chart(filteredData, id: \.day) { item in
+                    BarMark(
+                        x: .value(L("Day"), item.day),
+                        y: .value(L("Cards"), item.count)
+                    )
+                    .foregroundStyle(palette.accent.gradient)
+                    .accessibilityLabel(ChartSpeech.day(item.day))
+                    .accessibilityValue(ChartSpeech.count(item.count, .card))
                 }
-
-                HStack(spacing: 16) {
-                    footerItem(L("Total"), value: totalAdded.formatted())
-                    footerItem(L("Avg/day"), value: days.dailyAverage(of: totalAdded))
+                .chartXScale(domain: days.dayChartDomain)
+                .chartXAxis {
+                    AxisMarks(values: days.dayChartTicks) { _ in
+                        AxisGridLine()
+                        AxisValueLabel()
+                    }
                 }
+                .frame(height: ChartSize.height)
             }
-        }
-    }
-}
 
-private extension AddedChart {
-    func footerItem(_ label: String, value: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value).amgiFont(.captionBold).monospacedDigit()
-            Text(label).amgiFont(.caption).foregroundStyle(palette.textSecondary)
+            ChartFooter(items: [
+                (L("Total"), totalAdded.formatted()),
+                (L("Avg/day"), days.dailyAverage(of: totalAdded)),
+            ])
         }
-        .frame(maxWidth: .infinity)
     }
 }
 

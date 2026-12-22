@@ -10,26 +10,6 @@ import AnkiKit
 @testable import AmgiApp
 @testable import DecksFeature
 
-/// The deck page titles a deck by its last segment, not the full
-/// "Parent::Child" path.
-@Suite struct DeckDetailViewTests {
-    @Test func topLevelDeckNameIsUnchanged() {
-        #expect(DeckDetailView.leafName(from: "Books") == "Books")
-    }
-
-    @Test func subdeckReturnsLeafSegmentOnly() {
-        #expect(DeckDetailView.leafName(from: "Languages::Korean") == "Korean")
-    }
-
-    @Test func subdeckLeafWithEmojiIsPreserved() {
-        #expect(DeckDetailView.leafName(from: "Languages::📚 Vocab") == "📚 Vocab")
-    }
-
-    @Test func deeplyNestedPathReturnsOnlyTheLeaf() {
-        #expect(DeckDetailView.leafName(from: "A::B::C::D") == "D")
-    }
-}
-
 @MainActor
 @Suite struct DeckDetailEmptinessTests {
     private let noneDue = DeckCounts.zero

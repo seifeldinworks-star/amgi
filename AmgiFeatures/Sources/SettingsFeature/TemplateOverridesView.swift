@@ -9,9 +9,6 @@ import SwiftUI
 import AmgiCardWeb
 import Theme
 import AppCore
-import AnkiClients
-import AnkiKit
-import Dependencies
 import Sharing
 import ReviewCore
 // MemberImportVisibility: CardRenderEngine.displayName is a ReviewFeature extension.
@@ -22,15 +19,11 @@ import ReviewFeature
 /// `NotetypesClient`; an override whose notetype no longer exists shows its
 /// raw key and can still be deleted.
 struct TemplateOverridesView: View {
-    @Shared(.appStorage(ReviewPreferences.Keys.templateRenderOverrides))
-    private var overridesRaw: String = "{}"
-
-    @Dependency(\.notetypesClient) private var notetypesClient
+    @Shared(.templateRenderOverrides) private var overridesRaw
 
     @Environment(\.palette) private var palette
 
-    /// "mid:ord" → resolved "Notetype · Template" display name.
-    @State private var displayNames: [String: String] = [:]
+    @State private var model = TemplateOverridesModel()
 
     // Stays a `List` for `onDelete` — swipe-to-delete is the only way to
     // clear an override, so the design chrome is applied to the List rather
@@ -56,7 +49,7 @@ struct TemplateOverridesView: View {
         .background(palette.background)
         .navigationTitle(L("Template Overrides"))
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: overridesRaw) { await resolveNames() }
+        .task(id: overridesRaw) { await model.loadNames(for: entries.map(\.key)) }
     }
 
     private var entries: [(key: String, engine: CardRenderEngine)] {
@@ -66,7 +59,7 @@ struct TemplateOverridesView: View {
     private func row(for entry: (key: String, engine: CardRenderEngine)) -> some View {
         HStack(spacing: AmgiSpacing.md) {
             SettingsIcon(systemImage: "doc.text")
-            Text(displayNames[entry.key] ?? entry.key)
+            Text(model.names[entry.key] ?? entry.key)
                 .amgiFont(.body)
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
@@ -83,27 +76,6 @@ struct TemplateOverridesView: View {
             let updated = TemplateRenderOverrides.removing(key: key, in: overridesRaw)
             $overridesRaw.withLock { $0 = updated }
         }
-    }
-
-    private func resolveNames() async {
-        var resolved = [String: String](minimumCapacity: entries.count)
-        var notetypes: [Int64: Notetype?] = [:]
-        for entry in entries {
-            let parts = entry.key.split(separator: ":")
-            guard parts.count == 2,
-                  let mid = Int64(parts[0]),
-                  let ord = Int(parts[1])
-            else { continue }
-            if notetypes[mid] == nil {
-                notetypes[mid] = try? await notetypesClient.get(NotetypeID(mid))
-            }
-            guard let notetype = notetypes[mid] ?? nil else { continue }
-            let templateName = notetype.templates.indices.contains(ord)
-                ? notetype.templates[ord].name
-                : L("Card \(ord + 1)")
-            resolved[entry.key] = "\(notetype.name) · \(templateName)"
-        }
-        displayNames = resolved
     }
 }
 

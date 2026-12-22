@@ -59,9 +59,8 @@ struct WordSpotlightNotificationTests {
                 pending.withValue { $0.append(id) }
                 #expect(request.content.body == "Take a moment for vocabulary.")
                 let rawLink = request.content.userInfo["wordURL"] as? String
-                let link = rawLink.flatMap(URL.init(string:)).flatMap(WordSpotlightLink.init(url:))
-                #expect(link?.profileID == "notification-test")
-                #expect(link?.noteID == 42)
+                let link = rawLink.flatMap(URL.init(string:)).flatMap(AppLink.init(url:))
+                #expect(link == .word(WordSpotlightLink(profileID: "notification-test", noteID: 42)))
             }
         } operation: {
             var preferences = WordSpotlightPreferences()

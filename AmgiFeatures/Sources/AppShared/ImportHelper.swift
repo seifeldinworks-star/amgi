@@ -24,7 +24,7 @@ public enum ImportHelper {
         withMedia: Bool = true
     ) throws -> URL {
         let safeName = deckName
-            .replacingOccurrences(of: "::", with: "-")
+            .replacingOccurrences(of: DeckName.separator, with: "-")
             .replacingOccurrences(of: "/", with: "-")
         let filename = "\(safeName).apkg"
         let tempDir = FileManager.default.temporaryDirectory

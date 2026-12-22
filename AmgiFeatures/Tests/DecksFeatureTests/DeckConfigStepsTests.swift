@@ -15,7 +15,7 @@ struct DeckConfigStepsTests {
         #expect(model().parseSteps("30s 90S 1m 0.5h 0.25d 2") == [0.5, 1.5, 1, 30, 360, 2])
     }
 
-    @Test func openingAndSavingPreservesSyncedFractionalSteps() {
+    @Test func openingAndSavingPreservesSyncedFractionalSteps() throws {
         let model = model()
         let config = DeckConfig(config: .init(
             learnSteps: [0.5, 1.25, 10],
@@ -23,7 +23,7 @@ struct DeckConfigStepsTests {
         ))
         model.apply(config: config, context: .init())
 
-        let saved = model.editedConfig(from: config)
+        let saved = try #require(model.editedConfig)
         #expect(saved.config.learnSteps == [0.5, 1.25, 10])
         #expect(saved.config.relearnSteps == [0.25, 2.5])
     }
@@ -73,7 +73,7 @@ struct DeckConfigStepsTests {
         let config = preset()
         model.apply(config: config, context: context(deckRetention: 0.8))
         #expect(!model.hasUnsavedChanges)
-        #expect(model.editedConfig(from: config) == config)
+        #expect(model.editedConfig == config)
         #expect(model.editedLimits.desiredRetention == 0.8)
     }
 
@@ -83,7 +83,7 @@ struct DeckConfigStepsTests {
         model.apply(config: config, context: context())
         model.fsrsEnabled = false
         #expect(model.hasUnsavedChanges)
-        #expect(model.editedConfig(from: config).config.fsrsParams6 == config.config.fsrsParams6)
+        #expect(model.editedConfig?.config.fsrsParams6 == config.config.fsrsParams6)
     }
 
     @Test func oneChangeLeavesEveryOtherOptionAlone() {
@@ -93,21 +93,21 @@ struct DeckConfigStepsTests {
         model.newLimit.value = 77
         var expected = config
         expected.config.newPerDay = 77
-        #expect(model.editedConfig(from: config) == expected)
+        #expect(model.editedConfig == expected)
     }
 
     @Test func retentionIsWrittenWhereItCameFrom() {
         let model = model()
         let config = preset()
         model.apply(config: config, context: context(deckRetention: 0.8))
-        model.desiredRetentionPercent = 85
+        model.desiredRetention.value.asPercent = 85
         #expect(model.editedLimits.desiredRetention == 0.85)
-        #expect(model.editedConfig(from: config).config.desiredRetention == 0.9)
+        #expect(model.editedConfig?.config.desiredRetention == 0.9)
 
         model.apply(config: config, context: context())
-        model.desiredRetentionPercent = 85
+        model.desiredRetention.value.asPercent = 85
         #expect(model.editedLimits.desiredRetention == nil)
-        #expect(model.editedConfig(from: config).config.desiredRetention == 0.85)
+        #expect(model.editedConfig?.config.desiredRetention == 0.85)
     }
 
     @Test func aLimitForTheDeckOrForTodayLeavesThePresetAlone() {
@@ -117,7 +117,7 @@ struct DeckConfigStepsTests {
         model.newLimit.value = 50
         model.newLimit.scope = .deck
         #expect(model.newLimit.value == 50)
-        #expect(model.editedConfig(from: config) == config)
+        #expect(model.editedConfig == config)
         #expect(model.editedLimits.new == 50)
 
         model.newLimit.scope = .today
@@ -152,7 +152,7 @@ struct DeckConfigStepsTests {
             == DateComponents(year: 2024, month: 2, day: 29))
         #expect(!model.hasUnsavedChanges)
         model.ignoreReviewsBefore = nil
-        #expect(model.editedConfig(from: config).config.ignoreRevlogsBeforeDate.isEmpty)
+        #expect(model.editedConfig?.config.ignoreRevlogsBeforeDate.isEmpty == true)
 
         config.config.ignoreRevlogsBeforeDate = "1970-01-01"
         model.apply(config: config, context: context())
@@ -173,7 +173,7 @@ struct DeckConfigStepsTests {
         model.apply(config: preset(), context: context)
         model.reviewLimit.scope = .deck
         model.reviewLimit.value = 90
-        model.skipQuestionWhenReplayingAnswer = true
+        model.options.skipQuestionWhenReplayingAnswer = true
         model.rescheduleCards = true
         model.applyToChildren = true
         #expect(await model.saveConfig())
@@ -197,12 +197,21 @@ struct DeckConfigStepsTests {
         }
         let config = preset()
         model.apply(config: config, context: context())
-        model.leechThreshold = 4
-        model.renamePresetDraft = "Medicine"
-        #expect(await model.renamePreset() == nil)
+        model.options.leechThreshold = 4
+        #expect(await model.renamePreset(to: "Medicine") == nil)
         #expect(model.currentPresetName == "Medicine")
-        #expect(model.leechThreshold == 4)
+        #expect(model.options.leechThreshold == 4)
         #expect(model.hasUnsavedChanges)
+    }
+
+    /// The screen shows three levels; 75% counts as reduced and must stay 75%.
+    @Test func changingOneWeekdayLeavesTheOthers() {
+        let model = model()
+        let config = preset()
+        model.apply(config: config, context: context())
+        #expect(model.easyDays == [.minimum, .reduced, .normal, .normal, .normal, .reduced, .normal])
+        model.easyDays[2] = .minimum
+        #expect(model.editedConfig?.config.easyDaysPercentages == [0, 0.5, 0, 1, 1, 0.75, 1])
     }
 
     @Test func aWrongNumberOfWeightsIsRefused() {

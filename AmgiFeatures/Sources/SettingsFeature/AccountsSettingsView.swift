@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Theme
+import UI
 import AppCore
 import AnkiSync
 import CasePaths
@@ -24,8 +25,7 @@ struct AccountsSettingsView: View {
 
     @State private var store = AccountStore.shared
     @State private var destination: Destination?
-    @Shared(.appStorage(AppearancePreferences.Keys.showProfileInToolbar))
-    private var showProfileInToolbar = true
+    @Shared(.showProfileInToolbar) private var showProfileInToolbar
 
     /// One axis for the add sheet and both delete alerts. The add sheet's
     /// name field and validation error only exist while it's up, so they
@@ -81,23 +81,11 @@ struct AccountsSettingsView: View {
         } message: { _ in
             Text("Files include the Anki collection, media, and per-profile sync state. Deleting only the profile leaves the files on disk; you can re-add the profile to recover.", bundle: .module)
         }
-        .alert(
-            L("Couldn't delete profile"),
-            isPresented: Binding($destination.deleteFailed)
-        ) {
-            Button(L("OK"), role: .cancel) {}
-        } message: {
-            Text(deleteError ?? "")
-        }
+        .messageAlert(L("Couldn't delete profile"), message: $destination.deleteFailed)
     }
 
     private var pendingDelete: AmgiAccount? {
         if case .confirmDelete(let account) = destination { return account }
-        return nil
-    }
-
-    private var deleteError: String? {
-        if case .deleteFailed(let message) = destination { return message }
         return nil
     }
 
