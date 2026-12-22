@@ -27,15 +27,11 @@ final class ReaderDictionarySettingsModel {
     @ObservationIgnored @Dependency(\.dictionaryLookupClient) private var dictionary
 
     var lacksFrequencyDictionary: Bool {
-        !libraryState.frequencyDictionaries.contains(where: \.isEnabled)
+        !libraryState[.frequency].contains(where: \.isEnabled)
     }
 
     var dictionaries: [AppDictionaryInfo] {
-        switch selectedKind {
-        case .term: return libraryState.termDictionaries
-        case .frequency: return libraryState.frequencyDictionaries
-        case .pitch: return libraryState.pitchDictionaries
-        }
+        libraryState[selectedKind]
     }
 
     func refresh() async {

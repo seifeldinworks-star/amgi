@@ -111,9 +111,7 @@ actor DictionaryLookupRuntime {
     private let configStore: DictionaryConfigStore
     private let profileID: String?
     private var activeProfileID: String?
-    private var termDictionaries: [ManagedDictionary] = []
-    private var frequencyDictionaries: [ManagedDictionary] = []
-    private var pitchDictionaries: [ManagedDictionary] = []
+    private var dictionaries: [AppDictionaryKind: [ManagedDictionary]] = [:]
     /// The last saved config. It also lists the dictionaries of other devices,
     /// because the config syncs and the dictionary files do not.
     private var savedConfig = AppDictionaryConfig()
@@ -137,7 +135,7 @@ actor DictionaryLookupRuntime {
             return DictionaryLookupResult(query: text, entries: [])
         }
 
-        guard termDictionaries.contains(where: \.info.isEnabled) else {
+        guard !enabled(.term).isEmpty else {
             return DictionaryLookupResult(query: trimmed, entries: [], noDictionaryIsOn: true)
         }
 
@@ -169,8 +167,8 @@ actor DictionaryLookupRuntime {
 
     private func enabledTermDictionaryOrder() -> [String: Int] {
         var order: [String: Int] = [:]
-        for d in termDictionaries where d.info.isEnabled {
-            if order[d.info.title] == nil { order[d.info.title] = order.count }
+        for d in enabled(.term) where order[d.info.title] == nil {
+            order[d.info.title] = order.count
         }
         return order
     }
@@ -210,20 +208,8 @@ actor DictionaryLookupRuntime {
     func setEnabled(kind: AppDictionaryKind, dictionaryID: String, enabled: Bool) async throws -> AppDictionaryLibraryState {
         try await ensureLoaded()
 
-        switch kind {
-        case .term:
-            guard let i = termDictionaries.firstIndex(where: { $0.info.id == dictionaryID })
-            else { throw RuntimeError.dictionaryNotFound(dictionaryID) }
-            termDictionaries[i].info.isEnabled = enabled
-        case .frequency:
-            guard let i = frequencyDictionaries.firstIndex(where: { $0.info.id == dictionaryID })
-            else { throw RuntimeError.dictionaryNotFound(dictionaryID) }
-            frequencyDictionaries[i].info.isEnabled = enabled
-        case .pitch:
-            guard let i = pitchDictionaries.firstIndex(where: { $0.info.id == dictionaryID })
-            else { throw RuntimeError.dictionaryNotFound(dictionaryID) }
-            pitchDictionaries[i].info.isEnabled = enabled
-        }
+        let index = try self.index(of: dictionaryID, kind: kind)
+        dictionaries[kind]?[index].info.isEnabled = enabled
 
         try await persistAndRebuild()
         return libraryState()
@@ -232,11 +218,7 @@ actor DictionaryLookupRuntime {
     func reorder(kind: AppDictionaryKind, dictionaryIDs: [String]) async throws -> AppDictionaryLibraryState {
         try await ensureLoaded()
 
-        switch kind {
-        case .term: termDictionaries = applyOrder(dictionaryIDs, to: termDictionaries)
-        case .frequency: frequencyDictionaries = applyOrder(dictionaryIDs, to: frequencyDictionaries)
-        case .pitch: pitchDictionaries = applyOrder(dictionaryIDs, to: pitchDictionaries)
-        }
+        dictionaries[kind] = applyOrder(dictionaryIDs, to: dictionaries[kind, default: []])
 
         try await persistAndRebuild()
         return libraryState()
@@ -263,32 +245,26 @@ actor DictionaryLookupRuntime {
     func delete(kind: AppDictionaryKind, dictionaryID: String) async throws -> AppDictionaryLibraryState {
         try await ensureLoaded()
 
-        switch kind {
-        case .term:
-            guard let i = termDictionaries.firstIndex(where: { $0.info.id == dictionaryID })
-            else { throw RuntimeError.dictionaryNotFound(dictionaryID) }
-            try? FileManager.default.removeItem(at: termDictionaries[i].path)
-            let removed = termDictionaries.remove(at: i)
-            savedConfig.termDictionaries.removeAll { $0.fileName == removed.info.fileName }
-            termDictionaries = normalized(termDictionaries)
-        case .frequency:
-            guard let i = frequencyDictionaries.firstIndex(where: { $0.info.id == dictionaryID })
-            else { throw RuntimeError.dictionaryNotFound(dictionaryID) }
-            try? FileManager.default.removeItem(at: frequencyDictionaries[i].path)
-            let removed = frequencyDictionaries.remove(at: i)
-            savedConfig.frequencyDictionaries.removeAll { $0.fileName == removed.info.fileName }
-            frequencyDictionaries = normalized(frequencyDictionaries)
-        case .pitch:
-            guard let i = pitchDictionaries.firstIndex(where: { $0.info.id == dictionaryID })
-            else { throw RuntimeError.dictionaryNotFound(dictionaryID) }
-            try? FileManager.default.removeItem(at: pitchDictionaries[i].path)
-            let removed = pitchDictionaries.remove(at: i)
-            savedConfig.pitchDictionaries.removeAll { $0.fileName == removed.info.fileName }
-            pitchDictionaries = normalized(pitchDictionaries)
-        }
+        let index = try self.index(of: dictionaryID, kind: kind)
+        var remaining = dictionaries[kind, default: []]
+        let removed = remaining.remove(at: index)
+        try? FileManager.default.removeItem(at: removed.path)
+        savedConfig[kind].removeAll { $0.fileName == removed.info.fileName }
+        dictionaries[kind] = normalized(remaining)
 
         try await persistAndRebuild()
         return libraryState()
+    }
+
+    private func index(of dictionaryID: String, kind: AppDictionaryKind) throws -> Int {
+        guard let index = dictionaries[kind]?.firstIndex(where: { $0.info.id == dictionaryID }) else {
+            throw RuntimeError.dictionaryNotFound(dictionaryID)
+        }
+        return index
+    }
+
+    private func enabled(_ kind: AppDictionaryKind) -> [ManagedDictionary] {
+        dictionaries[kind, default: []].filter(\.info.isEnabled)
     }
 
     // MARK: - Engine
@@ -308,14 +284,14 @@ actor DictionaryLookupRuntime {
         // Assigning a fresh box drops the previous one, whose deinit tears
         // the triple down in reverse-construction order.
         engine = LookupEngineBox(
-            termPaths: enabledPaths(termDictionaries),
-            frequencyPaths: enabledPaths(frequencyDictionaries),
-            pitchPaths: enabledPaths(pitchDictionaries)
+            termPaths: enabledPaths(.term),
+            frequencyPaths: enabledPaths(.frequency),
+            pitchPaths: enabledPaths(.pitch)
         )
     }
 
-    private func enabledPaths(_ dictionaries: [ManagedDictionary]) -> [String] {
-        dictionaries.filter(\.info.isEnabled).map { $0.path.path(percentEncoded: false) }
+    private func enabledPaths(_ kind: AppDictionaryKind) -> [String] {
+        enabled(kind).map { $0.path.path(percentEncoded: false) }
     }
 
     @discardableResult
@@ -364,15 +340,15 @@ actor DictionaryLookupRuntime {
     }
 
     private func reloadState(for profileID: String) async throws {
-        let storedTerm = try dictionariesFromStorage(kind: .term, profileID: profileID)
-        let storedFrequency = try dictionariesFromStorage(kind: .frequency, profileID: profileID)
-        let storedPitch = try dictionariesFromStorage(kind: .pitch, profileID: profileID)
+        var stored: [AppDictionaryKind: [ManagedDictionary]] = [:]
+        for kind in AppDictionaryKind.allCases {
+            stored[kind] = try dictionariesFromStorage(kind: kind, profileID: profileID)
+        }
         let config = try await loadConfig(profileID: profileID) ?? AppDictionaryConfig()
 
-        termDictionaries = collect(stored: storedTerm, configured: config.termDictionaries)
-        frequencyDictionaries = collect(stored: storedFrequency, configured: config.frequencyDictionaries)
-        pitchDictionaries = collect(stored: storedPitch, configured: config.pitchDictionaries)
-
+        for kind in AppDictionaryKind.allCases {
+            dictionaries[kind] = collect(stored: stored[kind, default: []], configured: config[kind])
+        }
         savedConfig = config
         activeProfileID = profileID
         rebuildLookupQuery()
@@ -385,11 +361,7 @@ actor DictionaryLookupRuntime {
     }
 
     private func libraryState() -> AppDictionaryLibraryState {
-        AppDictionaryLibraryState(
-            termDictionaries: termDictionaries.map(\.info),
-            frequencyDictionaries: frequencyDictionaries.map(\.info),
-            pitchDictionaries: pitchDictionaries.map(\.info)
-        )
+        AppDictionaryLibraryState(dictionaries.mapValues { $0.map(\.info) })
     }
 
     private func collect(
@@ -480,11 +452,10 @@ actor DictionaryLookupRuntime {
     }
 
     private func saveConfig(profileID: String) async throws {
-        let config = AppDictionaryConfig(
-            termDictionaries: Self.merged(termDictionaries.map(Self.entry), into: savedConfig.termDictionaries),
-            frequencyDictionaries: Self.merged(frequencyDictionaries.map(Self.entry), into: savedConfig.frequencyDictionaries),
-            pitchDictionaries: Self.merged(pitchDictionaries.map(Self.entry), into: savedConfig.pitchDictionaries)
-        )
+        var config = savedConfig
+        for kind in AppDictionaryKind.allCases {
+            config[kind] = Self.merged(dictionaries[kind, default: []].map(Self.entry), into: config[kind])
+        }
         savedConfig = config
         let updatedAt = Date()
         try writeLocalConfig(config, updatedAt: updatedAt, profileID: profileID)

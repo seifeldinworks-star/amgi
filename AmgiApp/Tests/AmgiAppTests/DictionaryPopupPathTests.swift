@@ -168,8 +168,8 @@ extension DictionaryPopupPathTests {
             _ = try await runtime.importArchive(at: archive, kind: .term, requiresSecurityScope: false)
         }
         let state = try await runtime.loadState()
-        #expect(state.termDictionaries.count == 2)
-        let ordered = reversed ? Array(state.termDictionaries.reversed()) : state.termDictionaries
+        #expect(state[.term].count == 2)
+        let ordered = reversed ? Array(state[.term].reversed()) : state[.term]
         _ = try await runtime.reorder(kind: .term, dictionaryIDs: ordered.map(\.id))
 
         let result = try await runtime.lookup("先生は来た", maxResults: 2, scanLength: 16)
