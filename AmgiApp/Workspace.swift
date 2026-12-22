@@ -35,5 +35,7 @@ let workspace = Workspace(
             profileAction: .profileAction(configuration: .release, executable: app),
             analyzeAction: .analyzeAction(configuration: .debug)
         ),
-    ]
+    ],
+    // Without it Xcode asks to "Update to recommended settings", which a new generation would undo.
+    generationOptions: .options(lastXcodeUpgradeCheck: Version(27, 2, 0))
 )
