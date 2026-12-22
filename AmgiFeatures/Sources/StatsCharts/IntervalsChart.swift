@@ -7,6 +7,7 @@
 
 public import SwiftUI
 import Theme
+import UI
 import Charts
 public import AnkiKit
 
@@ -49,28 +50,60 @@ public struct IntervalsChart: View {
         .filter { $0.count > 0 }
     }
 
+    /// The interval in the middle of all cards.
+    var median: Int? { intervals.value(atShare: 0.5) }
+
     public var body: some View {
-        ChartCard(title: L("Review Intervals")) {
+        let buckets = buckets
+        let most = buckets.map(\.count).max() ?? 1
+        ChartCard(
+            title: L("Review Intervals"), icon: .interval,
+            subtitle: median.map { L("Half of your cards come back after \($0) days or later.") }
+        ) {
             if buckets.isEmpty {
                 ChartPlaceholder(text: L("No interval data"))
             } else {
-                Chart(buckets) { bucket in
-                    BarMark(
-                        x: .value(L("Interval"), bucket.label),
-                        y: .value(L("Cards"), bucket.count)
-                    )
-                    .foregroundStyle(palette.fill(.mature).gradient)
-                    .accessibilityLabel(bucket.label)
-                    .accessibilityValue(ChartSpeech.count(bucket.count, .card))
-                }
-                .chartXAxis {
-                    AxisMarks(values: .automatic) { _ in
-                        AxisValueLabel()
+                Chart {
+                    RuleMark(y: .value(L("Cards"), 0))
+                        .foregroundStyle(palette.separator)
+                        .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
+                    ForEach(buckets) { bucket in
+                        PointMark(x: .value(L("Interval"), bucket.label), y: .value(L("Cards"), 0))
+                            // The area, so that twice the cards look like twice as many.
+                            .symbolSize(max(30, 1100 * Double(bucket.count) / Double(most)))
+                            .foregroundStyle(
+                                bucket.order < 4 ? palette.fill(.info)
+                                    : bucket.order < 6 ? palette.fill(.positive) : palette.fill(.mature)
+                            )
+                            .annotation(position: .top, spacing: AmgiSpacing.xs) {
+                                Text(bucket.count.formatted(.number.notation(.compactName)))
+                                    .amgiFont(.micro)
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                            .accessibilityLabel(bucket.label)
+                            .accessibilityValue(ChartSpeech.count(bucket.count, .card))
                     }
                 }
-                .frame(height: ChartSize.height)
+                .chartYScale(domain: -0.6...1)
+                .chartYAxis(.hidden)
+                .chartXAxis { AxisMarks(values: .automatic) { _ in AxisValueLabel() } }
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .frame(height: 110)
             }
         }
+    }
+}
+
+extension IntervalsBuckets {
+    /// The number of days that this share of the cards does not go beyond.
+    func value(atShare share: Double) -> Int? {
+        let total = intervals.values.reduce(0, +)
+        var seen = 0
+        for (days, count) in intervals.sorted(by: { $0.key < $1.key }) {
+            seen += count
+            if Double(seen) >= share * Double(total) { return days }
+        }
+        return nil
     }
 }
 

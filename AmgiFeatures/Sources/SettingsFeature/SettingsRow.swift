@@ -11,7 +11,7 @@ import UI
 
 // MARK: - Icon
 
-/// A settings row's symbol, in a fixed 30pt column so titles line up whether
+/// A settings row's symbol on a coloured tile, in a fixed 30pt column so titles line up whether
 /// the row navigates, toggles, or picks.
 struct SettingsIcon: View {
     @Environment(\.palette) private var palette
@@ -21,11 +21,14 @@ struct SettingsIcon: View {
 
     @Environment(\.settingsTint) private var tint
 
+    private var color: Color { isDestructive ? palette.fill(.danger) : palette[keyPath: tint] }
+
     var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: 17, weight: .regular))
-            .foregroundStyle(isDestructive ? palette.danger : palette[keyPath: tint])
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(palette.label(on: color))
             .frame(width: 30, height: 30)
+            .background(color, in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous))
             .accessibilityHidden(true)
     }
 }

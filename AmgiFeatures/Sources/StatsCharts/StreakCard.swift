@@ -5,15 +5,33 @@
 //  Created by Vladimir Gusev on 18.09.2026.
 //
 
+import Foundation
 public import SwiftUI
 import Theme
 import UI
 
+/// One day of the streak.
+public struct StreakDay: Equatable, Sendable {
+    public enum State: Equatable, Sendable { case studied, frozen, missed }
+
+    /// 0 is today, -1 yesterday.
+    public let offset: Int
+    public let state: State
+
+    public init(offset: Int, state: State) {
+        self.offset = offset
+        self.state = state
+    }
+}
+
 public struct StreakCard: View {
     private let streak: Int
     private let comparison: Int?
+    private let week: [StreakDay]
 
-    public init(streak: Int, comparison: Int?) {
+    /// - Parameter week: the last days, today last. Empty hides them.
+    public init(streak: Int, comparison: Int?, week: [StreakDay] = []) {
+        self.week = week
         self.streak = streak
         self.comparison = comparison
     }
@@ -26,30 +44,82 @@ public struct StreakCard: View {
             cornerRadius: AmgiRadius.inset,
             contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         ) {
-            HStack(spacing: AmgiSpacing.lg) {
-                Image(systemName: "flame.fill")
-                    .amgiFont(.displayHero)
-                    .foregroundStyle(streak > 0 ? palette.warning : palette.textTertiary)
-                VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
-                    Text("Streak", bundle: .module)
-                        .amgiFont(.captionBold)
-                        .foregroundStyle(palette.textSecondary)
-                        .textCase(.uppercase)
-                    Text(streakLabel)
-                        .amgiFont(.displayHero)
-                        .foregroundStyle(palette.textPrimary)
-                    if let comparisonLabel {
-                        Text(comparisonLabel)
+            VStack(alignment: .leading, spacing: AmgiSpacing.md) {
+                HStack(spacing: AmgiSpacing.lg) {
+                    AmgiIconView(.flame, size: 52, relativeTo: .largeTitle)
+                        .saturation(streak > 0 ? 1 : 0)
+                        .opacity(streak > 0 ? 1 : 0.5)
+                    VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                        Text(streakLabel)
+                            .amgiFont(.displayHero)
+                            .foregroundStyle(palette.textPrimary)
+                        if let comparisonLabel {
+                            Text(comparisonLabel)
+                                .amgiFont(.caption)
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L("Review streak"))
+                .accessibilityValue(accessibilityValue)
+                if !week.isEmpty {
+                    HStack(spacing: AmgiSpacing.xs) {
+                        ForEach(week, id: \.offset) { day($0) }
+                    }
+                    if week.contains(where: { $0.state == .frozen }) {
+                        Text("A freeze saved your streak. You get one a week.", bundle: .module)
                             .amgiFont(.caption)
                             .foregroundStyle(palette.textSecondary)
                     }
                 }
-                Spacer(minLength: 0)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L("Review streak"))
-            .accessibilityValue(accessibilityValue)
         }
+    }
+
+    private func day(_ day: StreakDay) -> some View {
+        VStack(spacing: AmgiSpacing.xs) {
+            ZStack {
+                Circle().fill(day.state == .studied ? palette.fill(.warning) : palette.separator)
+                switch day.state {
+                case .studied:
+                    Image(systemName: "checkmark")
+                        .amgiFont(.captionBold)
+                        .foregroundStyle(palette.label(on: palette.fill(.warning)))
+                case .frozen:
+                    AmgiIconView(.freeze, size: 22).dynamicTypeSize(.large)
+                case .missed:
+                    EmptyView()
+                }
+            }
+            .frame(width: 32, height: 32)
+            .overlay {
+                if day.offset == 0 { Circle().stroke(palette.fill(.accent), lineWidth: 2).padding(-3) }
+            }
+            Text(Self.weekday(day.offset))
+                .amgiFont(.micro)
+                .foregroundStyle(palette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(ChartSpeech.day(day.offset))
+        .accessibilityValue(Self.spoken(day.state))
+    }
+
+    private static func spoken(_ state: StreakDay.State) -> String {
+        switch state {
+        case .studied: L("Studied")
+        case .frozen: L("Saved by a freeze")
+        case .missed: L("Not studied")
+        }
+    }
+
+    private static func weekday(_ offset: Int) -> String {
+        let day = Calendar.current.date(byAdding: .day, value: offset, to: .now) ?? .now
+        return day.formatted(.dateTime.weekday(.abbreviated))
     }
 
     private var streakLabel: String {
@@ -84,7 +154,9 @@ public struct StreakCard: View {
 
 #if DEBUG
 #Preview("Ahead") {
-    StreakCard(streak: 36, comparison: 4).padding()
+    StreakCard(streak: 36, comparison: 4, week: (-6...0).map {
+        StreakDay(offset: $0, state: $0 == -3 ? .frozen : $0 == 0 ? .missed : .studied)
+    }).padding()
 }
 
 #Preview("Behind") {

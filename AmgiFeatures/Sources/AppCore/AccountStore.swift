@@ -119,6 +119,7 @@ public final class AccountStore {
                 throw error
             }
             WordSpotlightStore.removeProfile(account.id)
+            ExamPlan.save(nil, profileID: account.id)
         }
         persistAccounts()
     }

@@ -40,13 +40,18 @@ package struct StatsDashboardView: View {
             onOpenMedical: { showsMedical = true },
             streak: model.streak,
             heatmap: model.heatmap,
+            year: model.year,
+            target: model.target,
             isRefreshing: model.isRefreshing
         )
         .scrollContentBackground(.hidden)
         .background(palette.background)
         .navigationTitle(L("Statistics"))
         .navigationDestination(isPresented: $showsMedical) { MedicalStatsView(model: medical) }
-        .task(id: store.generation) { await model.loadDecks() }
+        .task(id: streakQuery) {
+            if model.decks.isEmpty || selectedDeck == nil { await model.loadDecks() }
+            await model.loadTarget(deck: selectedDeck?.id)
+        }
         .task(id: medical.query(at: store.generation)) {
             await medical.load(medical.query(at: store.generation))
         }

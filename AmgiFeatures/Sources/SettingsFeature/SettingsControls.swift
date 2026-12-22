@@ -225,7 +225,7 @@ struct SettingsValueRow: View {
 /// Symbol, title, trailing accessory — the row geometry every non-navigating
 /// row shares with `SettingsRowLink` (44pt minimum, 16pt gutters, 12pt
 /// icon column).
-private struct SettingsRowLayout<Accessory: View>: View {
+struct SettingsRowLayout<Accessory: View>: View {
     @Environment(\.palette) private var palette
 
     let title: String

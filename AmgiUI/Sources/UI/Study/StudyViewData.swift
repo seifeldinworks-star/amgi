@@ -19,6 +19,8 @@ public struct StudySummaryData: Equatable, Sendable {
     public let todayLabel: String
     /// e.g. "Wednesday · 4 decks due"
     public let subtitleLabel: String
+    /// How long the due cards should take; nil while nobody knows.
+    public let minutes: Int?
 
     public init(
         totalDue: Int,
@@ -26,8 +28,10 @@ public struct StudySummaryData: Equatable, Sendable {
         learnCount: Int,
         reviewCount: Int,
         todayLabel: String,
-        subtitleLabel: String
+        subtitleLabel: String,
+        minutes: Int? = nil
     ) {
+        self.minutes = minutes
         self.totalDue = totalDue
         self.newCount = newCount
         self.learnCount = learnCount

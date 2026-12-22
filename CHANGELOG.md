@@ -17,6 +17,14 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: a deck file brings its study progress to cards you already have, on the
   phone and, with the add-on, in Anki on the Mac. It asks first.
 - Feat: open `.apkg` and `.colpkg` files from Files, AirDrop or a share sheet.
+- Feat: Custom Study for forgotten cards, studying ahead, new cards, leeches,
+  one tag, or a cram of everything you started.
+- Feat: an exam plan turns an exam date into new cards a day.
+- Feat: Library, Study and the deck page say how long the waiting cards take.
+- Feat: a weekly streak freeze and an optional daily study reminder.
+- Feat: Statistics answer in plain sentences, with a memory ring, a forgetting
+  curve, a study clock and a radar of the medical systems.
+- Feat: coloured icons in the tab bar, Library, Statistics and Settings.
 - Fix: pictures now show on cards drawn by the native renderer.
 - Fix: a tap on the "All Decks" widget opens the Study tab, not a finished
   session of 0 cards.

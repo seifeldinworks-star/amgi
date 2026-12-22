@@ -26,6 +26,10 @@ final class StatsDashboardModel {
 
     private(set) var streak: StreakSummary?
     private(set) var heatmap: HeatmapCardData?
+    /// The last 365 days, for how things were before the chosen period.
+    private(set) var year: GraphsSnapshot?
+    /// The share of cards the scheduler aims to have remembered.
+    private(set) var target: Double?
 
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
@@ -42,8 +46,35 @@ final class StatsDashboardModel {
             : try? await statsClient.fetchGraphs(search, StreakCalculator.window)
         // A cancelled fetch fails too: the next one is already on its way.
         guard !Task.isCancelled else { return }
+        year = graphs
         streak = graphs.map { StreakSummary(reviews: $0.reviews.count) }
         heatmap = graphs.map { HeatmapCardData(dailyTotals: $0.reviews.count.mapValues(\.total)) }
+    }
+
+    /// - Parameter deck: nil for the whole collection, which has a target only
+    ///   when all of its presets share one.
+    func loadTarget(deck: DeckID?) async {
+        let asked = deck ?? topLevelDecks.first?.id
+        guard let asked, let context = try? await deckClient.fetchDeckConfigContext(asked) else { return }
+        guard !Task.isCancelled else { return }
+        target = Self.target(in: context, ofOneDeck: deck != nil)
+    }
+
+    static func target(in context: DeckConfigsForUpdate, ofOneDeck: Bool) -> Double? {
+        guard context.fsrs else { return nil }
+        let used = context.allConfig.filter { $0.useCount > 0 }
+        let targets: Set<Float> = if ofOneDeck, let deck = context.currentDeck {
+            if let own = deck.limits?.desiredRetention {
+                [own]
+            } else {
+                Set(used.filter { $0.config.id == deck.configID }.map(\.config.config.desiredRetention))
+            }
+        } else {
+            Set(used.map(\.config.config.desiredRetention))
+        }
+        guard targets.count == 1, let target = targets.first, target > 0 else { return nil }
+        // A Float of 0.9 is not quite 0.9.
+        return (Double(target) * 1000).rounded() / 1000
     }
 
     func loadStats(search: String, days: Int) async {

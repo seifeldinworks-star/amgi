@@ -10,6 +10,8 @@ import UI
 /// The card every chart sits on, with its title.
 struct ChartCard<Content: View>: View {
     let title: String
+    var icon: AmgiIcon?
+    /// What the chart shows, in one plain sentence.
     var subtitle: String?
     /// One number for the whole chart, at the end of the title's line.
     var summary: String?
@@ -26,17 +28,20 @@ struct ChartCard<Content: View>: View {
             )
         ) {
             VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-                HStack {
-                    VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
-                        Text(title).amgiFont(.bodyEmphasis)
-                        if let subtitle {
-                            Text(subtitle).amgiFont(.caption).foregroundStyle(palette.textSecondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: AmgiSpacing.sm) {
+                    if let icon { AmgiIconView(icon) }
+                    Text(title).amgiFont(.bodyEmphasis)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
                     if let summary {
                         Text(summary).amgiFont(.captionBold).foregroundStyle(palette.textSecondary)
                     }
+                }
+                if let subtitle {
+                    Text(subtitle)
+                        .amgiFont(.body)
+                        .foregroundStyle(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 content()
             }
@@ -89,6 +94,31 @@ public struct ChartFooter: View {
                 Text(item.label).amgiFont(.micro).foregroundStyle(palette.textSecondary)
             }
             .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// What the colours of a chart stand for, with an optional number each.
+struct ChartLegend: View {
+    let items: [(color: Color, name: String, value: String?)]
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 120), spacing: AmgiSpacing.sm)], spacing: AmgiSpacing.xs
+        ) {
+            ForEach(items, id: \.name) { item in
+                HStack(spacing: AmgiSpacing.xs) {
+                    Circle().fill(item.color).frame(width: 10, height: 10)
+                    Text(item.name).amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let value = item.value {
+                        Text(value).amgiFont(.captionBold).monospacedDigit()
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 }

@@ -21,8 +21,9 @@ struct ImproveCard: View {
         Button(action: onOpen) {
             AmgiCard(cornerRadius: AmgiRadius.inset) {
                 VStack(alignment: .leading, spacing: AmgiSpacing.md) {
-                    HStack {
-                        Label(L("What to Improve"), systemImage: "target")
+                    HStack(spacing: AmgiSpacing.sm) {
+                        AmgiIconView(.target)
+                        Text("What to Improve", bundle: .module)
                             .amgiFont(.bodyEmphasis)
                             .foregroundStyle(palette.textPrimary)
                         Spacer(minLength: 0)

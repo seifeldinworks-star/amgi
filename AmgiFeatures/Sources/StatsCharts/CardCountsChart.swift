@@ -7,6 +7,7 @@
 
 public import SwiftUI
 import Theme
+import UI
 import Charts
 public import AnkiKit
 
@@ -35,32 +36,40 @@ public struct CardCountsChart: View {
     private var total: Int { chartData.reduce(0) { $0 + $1.count } }
 
     public var body: some View {
-        ChartCard(title: L("Card Counts"), summary: L("\(total) total")) {
+        let mature = cardCounts.excludingInactive.mature
+        ChartCard(
+            title: L("Card Counts"), icon: .cards,
+            subtitle: total > 0
+                ? L("\(mature) cards are mature: they come back only after three weeks or more.")
+                : nil
+        ) {
             if chartData.isEmpty {
                 ChartPlaceholder(text: L("No cards"))
             } else {
                 Chart(chartData, id: \.name) { item in
                     SectorMark(
                         angle: .value(L("Count"), item.count),
-                        innerRadius: .ratio(0.5),
-                        angularInset: 1
+                        innerRadius: .ratio(0.68),
+                        angularInset: 1.5
                     )
+                    .cornerRadius(AmgiRadius.small)
                     .foregroundStyle(item.color)
                     .accessibilityLabel(item.name)
                     .accessibilityValue(ChartSpeech.count(item.count, .card))
                 }
+                .overlay {
+                    VStack(spacing: 0) {
+                        Text(total.formatted()).amgiFont(.displayHero, .monospacedDigits)
+                        Text("cards", bundle: .module).amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .frame(maxWidth: 120)
+                    .accessibilityHidden(true)
+                }
                 .frame(height: 200)
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 4) {
-                    ForEach(chartData, id: \.name) { item in
-                        HStack(spacing: 4) {
-                            Circle().fill(item.color).frame(width: 8, height: 8)
-                            Text(item.name).amgiFont(.caption)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Text("\(item.count)").amgiFont(.captionBold).monospacedDigit()
-                        }
-                    }
-                }
+                ChartLegend(items: chartData.map { ($0.color, $0.name, $0.count.formatted()) })
             }
         }
     }

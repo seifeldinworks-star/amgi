@@ -63,9 +63,24 @@ extension DeckClient: DependencyKey {
             },
             fillFilteredDeck: { name, cards in
                 try await backendOffload {
-                    let known = try backend.invoke(.deckTree()).first { $0.isFiltered && $0.fullName == name }
-                    let deck = try backend.invoke(.getOrCreateFilteredDeck(deckId: known?.id ?? DeckID(0)))
-                    return try backend.invoke(.fillFilteredDeck(deck, name: name, cards: cards))
+                    try saveFilteredDeck(name, FilteredSearch(
+                        search: "cid:" + cards.map { String($0.rawValue) }.joined(separator: ","),
+                        limit: cards.count, order: .leastLikelyRemembered, reschedules: true
+                    ), backend)
+                }
+            },
+            buildFilteredDeck: { name, cards in
+                try await backendOffload { try saveFilteredDeck(name, cards, backend) }
+            },
+            setNewLimit: { deckId, limit in
+                try await backendOffload {
+                    guard let deck = try backend.invoke(.deckTree()).find(deckId) else {
+                        throw BackendError(kind: .notFoundError, message: "Deck \(deckId.rawValue) is gone")
+                    }
+                    try writeNewLimit(limit, of: deckId, onlyRaising: false, backend)
+                    for child in deck.flattened() where !child.isFiltered {
+                        try writeNewLimit(limit, of: child.id, onlyRaising: true, backend)
+                    }
                 }
             },
             extendLimits: { deckId, newDelta, reviewDelta in
@@ -131,6 +146,24 @@ extension DeckClient: DependencyKey {
     }()
 }
 
+private func saveFilteredDeck(_ name: String, _ cards: FilteredSearch, _ backend: AnkiBackend) throws -> DeckID {
+    let known = try backend.invoke(.deckTree()).first { $0.isFiltered && $0.fullName == name }
+    let deck = try backend.invoke(.getOrCreateFilteredDeck(deckId: known?.id ?? DeckID(0)))
+    return try backend.invoke(.saveFilteredDeck(deck, name: name, cards))
+}
+
+/// Leaves the preset alone: other decks may use it too.
+private func writeNewLimit(_ limit: Int, of deckId: DeckID, onlyRaising: Bool, _ backend: AnkiBackend) throws {
+    let context = try backend.invoke(.deckConfigsForUpdate(deckId: deckId))
+    guard let deck = context.currentDeck,
+          let preset = context.allConfig.first(where: { $0.config.id == deck.configID })?.config else { return }
+    var limits = deck.limits?.inEffect ?? .init()
+    let current = limits.new ?? preset.config.newPerDay
+    guard onlyRaising ? current < limit : current != limit else { return }
+    limits.new = limit
+    try backend.invoke(.updateDeckConfigs(context.saving([preset], limits: limits, for: deckId)))
+}
+
 private func currentConfig(of deckId: DeckID, _ backend: AnkiBackend) throws -> DeckConfig {
     let context = try backend.invoke(.deckConfigsForUpdate(deckId: deckId))
     if let id = context.currentDeck?.configID, id.rawValue != 0 {
@@ -152,16 +185,24 @@ private func savePresets(
     _ backend: AnkiBackend
 ) throws {
     let context = try backend.invoke(.deckConfigsForUpdate(deckId: deckId))
-    try backend.invoke(.updateDeckConfigs(UpdateDeckConfigsRequest(
-        targetDeckID: deckId,
-        configs: configs,
-        removedConfigIds: removed,
-        mode: applyToChildren ? .applyToChildren : .normal,
-        cardStateCustomizer: context.cardStateCustomizer,
-        limits: context.currentDeck?.limits,
-        newCardsIgnoreReviewLimit: context.newCardsIgnoreReviewLimit,
-        fsrs: context.fsrs,
-        applyAllParentLimits: context.applyAllParentLimits,
-        fsrsHealthCheck: context.fsrsHealthCheck
-    )))
+    var request = context.saving(configs, limits: context.currentDeck?.limits, for: deckId)
+    request.removedConfigIds = removed
+    request.mode = applyToChildren ? .applyToChildren : .normal
+    try backend.invoke(.updateDeckConfigs(request))
+}
+
+private extension DeckConfigsForUpdate {
+    /// Saves these presets and limits and every other option as it is.
+    func saving(_ configs: [DeckConfig], limits: CurrentDeck.Limits?, for deckId: DeckID) -> UpdateDeckConfigsRequest {
+        UpdateDeckConfigsRequest(
+            targetDeckID: deckId,
+            configs: configs,
+            cardStateCustomizer: cardStateCustomizer,
+            limits: limits,
+            newCardsIgnoreReviewLimit: newCardsIgnoreReviewLimit,
+            fsrs: fsrs,
+            applyAllParentLimits: applyAllParentLimits,
+            fsrsHealthCheck: fsrsHealthCheck
+        )
+    }
 }
