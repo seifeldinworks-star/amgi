@@ -92,8 +92,8 @@ package struct CollectionTransition {
         from previous: String,
         to target: String,
         cancelSync: @MainActor () async -> Void,
-        close: @MainActor () throws -> Void,
-        open: (String) throws -> Void,
+        close: @MainActor () async throws -> Void,
+        open: @MainActor (String) async throws -> Void,
         commit: () -> Void
     ) async throws -> Bool {
         guard previous != target, available(), begin(true) else { return false }
@@ -102,12 +102,12 @@ package struct CollectionTransition {
         await drain()
         await cancelSync()
         guard selectedID() == previous, contains(target) else { return false }
-        try close()
+        try await close()
         do {
-            try open(target)
+            try await open(target)
         } catch {
             do {
-                try open(previous)
+                try await open(previous)
             } catch {
                 markUnavailable()
                 throw Failure.rollback

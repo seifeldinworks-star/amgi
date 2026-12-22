@@ -70,8 +70,7 @@ extension DecksService: DependencyKey {
                 try backend.invoke(.deckTree())
             },
             countsForDeck: { deckId in
-                let counts = try? backend.invoke(.deckCounts(for: deckId))
-                return counts.flatMap { $0 } ?? .zero
+                try backend.invoke(.deckCounts(for: deckId)) ?? .zero
             },
             setCurrentDeck: { deckId in
                 try backend.invoke(.setCurrentDeck(deckId: deckId))

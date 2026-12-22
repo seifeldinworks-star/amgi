@@ -15,10 +15,9 @@ import SyncFeature
 
 /// Creates the profile's directory layout if needed and opens its collection
 /// on `backend`. Shared by the bootstrap and in-app profile switching.
-@MainActor
-func openCollection(for profileID: String, backend: AnkiBackend) throws {
+func openCollection(for profileID: String, in root: URL, backend: AnkiBackend) throws {
     try AppSignpost.measure("OpenCollection") {
-        let ankiDir = try CollectionFiles.directory(in: AccountStore.collectionRoot, profileID: profileID)
+        let ankiDir = try CollectionFiles.directory(in: root, profileID: profileID)
         try FileManager.default.createDirectory(at: ankiDir, withIntermediateDirectories: true)
         let mediaPath = ankiDir.appendingPathComponent("media").path
         try FileManager.default.createDirectory(atPath: mediaPath, withIntermediateDirectories: true)
@@ -43,8 +42,12 @@ func switchProfile(to account: AmgiAccount) async {
         _ = try await CollectionTransition.live.switchProfile(
             from: store.selectedID, to: account.id,
             cancelSync: { await syncCoordinator.cancelAndWait() },
-            close: { try backend.closeCollection() },
-            open: { try openCollection(for: $0, backend: backend) },
+            // Off the main thread: a big collection takes seconds to open.
+            close: { [backend] in try await backendOffload { try backend.closeCollection() } },
+            open: { [backend] id in
+                let root = AccountStore.collectionRoot
+                try await backendOffload { try openCollection(for: id, in: root, backend: backend) }
+            },
             commit: {
                 store.select(account)
                 store.switchFailure = nil

@@ -168,7 +168,7 @@ final class DeckConfigModel {
         loadError = nil
         do {
             let config = try await deckClient.getDeckConfig(deckId)
-            let context = (try? await deckClient.fetchDeckConfigContext(deckId)) ?? fallbackContext(from: config)
+            let context = try await deckClient.fetchDeckConfigContext(deckId)
             apply(config: config, context: context)
             isLoading = false
         } catch {
@@ -409,17 +409,6 @@ final class DeckConfigModel {
     }
 
     // MARK: - Helpers
-
-    func fallbackContext(from config: DeckConfig) -> DeckConfigsForUpdate {
-        let cfg = config.config
-        let fsrsBacked = !cfg.fsrsParams6.isEmpty || !cfg.fsrsParams5.isEmpty || !cfg.fsrsParams4.isEmpty
-        return DeckConfigsForUpdate(
-            allConfig: [DeckConfigsForUpdate.ConfigWithExtra(config: config, useCount: 0)],
-            currentDeck: DeckConfigsForUpdate.CurrentDeck(name: deckName, configID: config.id),
-            defaults: config,
-            fsrs: fsrsBacked
-        )
-    }
 
     /// Anki stores learn/relearn steps as Float minutes. Accept "1m 10m 1h 1d"
     /// shorthand on input and emit "1m 10m" on output (matching the FSRS
