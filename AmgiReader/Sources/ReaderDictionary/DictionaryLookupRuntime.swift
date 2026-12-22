@@ -114,6 +114,9 @@ actor DictionaryLookupRuntime {
     private var termDictionaries: [ManagedDictionary] = []
     private var frequencyDictionaries: [ManagedDictionary] = []
     private var pitchDictionaries: [ManagedDictionary] = []
+    /// The last saved config. It also lists the dictionaries of other devices,
+    /// because the config syncs and the dictionary files do not.
+    private var savedConfig = AppDictionaryConfig()
     private var engine: LookupEngineBox?
     /// In-flight profile load, so concurrent callers coalesce onto one
     /// rebuild instead of racing across `reloadState`'s suspension points.
@@ -201,6 +204,7 @@ actor DictionaryLookupRuntime {
         guard didImport else { throw RuntimeError.importFailed(failed) }
 
         try await reloadState(for: currentProfileID())
+        try await persistAndRebuild()
         return libraryState()
     }
 
@@ -265,19 +269,22 @@ actor DictionaryLookupRuntime {
             guard let i = termDictionaries.firstIndex(where: { $0.info.id == dictionaryID })
             else { throw RuntimeError.dictionaryNotFound(dictionaryID) }
             try? FileManager.default.removeItem(at: termDictionaries[i].path)
-            termDictionaries.remove(at: i)
+            let removed = termDictionaries.remove(at: i)
+            savedConfig.termDictionaries.removeAll { $0.fileName == removed.info.fileName }
             termDictionaries = normalized(termDictionaries)
         case .frequency:
             guard let i = frequencyDictionaries.firstIndex(where: { $0.info.id == dictionaryID })
             else { throw RuntimeError.dictionaryNotFound(dictionaryID) }
             try? FileManager.default.removeItem(at: frequencyDictionaries[i].path)
-            frequencyDictionaries.remove(at: i)
+            let removed = frequencyDictionaries.remove(at: i)
+            savedConfig.frequencyDictionaries.removeAll { $0.fileName == removed.info.fileName }
             frequencyDictionaries = normalized(frequencyDictionaries)
         case .pitch:
             guard let i = pitchDictionaries.firstIndex(where: { $0.info.id == dictionaryID })
             else { throw RuntimeError.dictionaryNotFound(dictionaryID) }
             try? FileManager.default.removeItem(at: pitchDictionaries[i].path)
-            pitchDictionaries.remove(at: i)
+            let removed = pitchDictionaries.remove(at: i)
+            savedConfig.pitchDictionaries.removeAll { $0.fileName == removed.info.fileName }
             pitchDictionaries = normalized(pitchDictionaries)
         }
 
@@ -320,6 +327,9 @@ actor DictionaryLookupRuntime {
         }
         defer { if started { url.stopAccessingSecurityScopedResource() } }
 
+        guard DictionaryArchive.hasSafeTitle(at: url) else {
+            throw RuntimeError.importFailed([url.lastPathComponent])
+        }
         let outputDirectory = try dictionaryDirectory(for: kind, profileID: currentProfileID())
         let result = dictionary_importer.import(
             std.string(url.path(percentEncoded: false)),
@@ -364,8 +374,9 @@ actor DictionaryLookupRuntime {
         frequencyDictionaries = collect(stored: storedFrequency, configured: config.frequencyDictionaries)
         pitchDictionaries = collect(stored: storedPitch, configured: config.pitchDictionaries)
 
+        savedConfig = config
         activeProfileID = profileID
-        try await persistAndRebuild()
+        rebuildLookupQuery()
     }
 
     private func persistAndRebuild() async throws {
@@ -471,13 +482,30 @@ actor DictionaryLookupRuntime {
 
     private func saveConfig(profileID: String) async throws {
         let config = AppDictionaryConfig(
-            termDictionaries: termDictionaries.map(Self.entry),
-            frequencyDictionaries: frequencyDictionaries.map(Self.entry),
-            pitchDictionaries: pitchDictionaries.map(Self.entry)
+            termDictionaries: Self.merged(termDictionaries.map(Self.entry), into: savedConfig.termDictionaries),
+            frequencyDictionaries: Self.merged(frequencyDictionaries.map(Self.entry), into: savedConfig.frequencyDictionaries),
+            pitchDictionaries: Self.merged(pitchDictionaries.map(Self.entry), into: savedConfig.pitchDictionaries)
         )
+        savedConfig = config
         let updatedAt = Date()
         try writeLocalConfig(config, updatedAt: updatedAt, profileID: profileID)
         try await writeRemoteConfig(config, updatedAt: updatedAt)
+    }
+
+    /// `current` in place of the entries this device has, with the entries it
+    /// does not have left where they were.
+    static func merged(
+        _ current: [AppDictionaryConfig.Entry], into saved: [AppDictionaryConfig.Entry]
+    ) -> [AppDictionaryConfig.Entry] {
+        let names = Set(current.map(\.fileName))
+        var remaining = current[...]
+        var seen = Set<String>()
+        var result = saved.sorted { $0.order < $1.order }
+            .filter { seen.insert($0.fileName).inserted }
+            .map { names.contains($0.fileName) ? remaining.removeFirst() : $0 }
+        result += remaining
+        for index in result.indices { result[index].order = index }
+        return result
     }
 
     private static func entry(_ d: ManagedDictionary) -> AppDictionaryConfig.Entry {
