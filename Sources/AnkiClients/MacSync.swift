@@ -69,7 +69,8 @@ final class MacSync: Sendable {
                 return MediaSyncStatus(active: false, progress: nil)
             case .running(_, let done, let total):
                 return MediaSyncStatus(active: true, progress: total == 0 ? nil : MediaSyncProgress(
-                    checked: "\(done.formatted()) / \(total.formatted())", added: "", removed: ""
+                    checked: "\(done.formatted()) / \(total.formatted())", added: "", removed: "",
+                    fraction: Double(done) / Double(total)
                 ))
             case .failed(let error):
                 state = .idle

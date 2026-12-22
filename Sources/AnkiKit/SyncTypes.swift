@@ -42,11 +42,14 @@ public struct MediaSyncProgress: Sendable, Equatable {
     public let checked: String
     public let added: String
     public let removed: String
+    /// From 0 to 1, where the total is known.
+    public let fraction: Double?
 
-    public init(checked: String, added: String, removed: String) {
+    public init(checked: String, added: String, removed: String, fraction: Double? = nil) {
         self.checked = checked
         self.added = added
         self.removed = removed
+        self.fraction = fraction
     }
 }
 

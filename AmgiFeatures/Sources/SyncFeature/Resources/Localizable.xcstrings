@@ -253,6 +253,34 @@
         }
       }
     },
+    "Cards, images and sounds" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カード、画像、音声"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드, 이미지 및 소리"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片、图片和声音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片、圖片和聲音"
+          }
+        }
+      }
+    },
     "Change Server" : {
       "localizations" : {
         "ja" : {

@@ -25,7 +25,7 @@ import AppShared
 
     private func makeCoordinator() throws -> SyncCoordinator {
         let defaults = try #require(UserDefaults(suiteName: domain))
-        let coordinator = SyncCoordinator(mediaPollInterval: .zero, progressInterval: nil, lifecycle: CollectionLifecycle(profileID: { "test" }))
+        let coordinator = SyncCoordinator(mediaPollInterval: .zero, progressInterval: nil, lifecycle: CollectionLifecycle(profileID: { "test" }), backgroundRun: nil)
         coordinator.defaults = defaults
         coordinator.clearCredentials = { _ in }
         return coordinator
@@ -127,6 +127,51 @@ import AppShared
     }
 
     @Test @MainActor
+    func syncThatIOSStoppedGoesOnWhenTheUserIsBack() async throws {
+        let syncs = CallCounter()
+        let statuses = MediaStatusQueue()
+        try await withDependencies {
+            $0.appStorageKeyFormatWarningEnabled = false
+            $0.syncClient.sync = { await syncs.increment() }
+            $0.syncClient.mediaSyncStatus = { try await statuses.next() }
+            $0.syncClient.abortMediaSync = {}
+        } operation: {
+            let coordinator = try makeCoordinator()
+            await coordinator.resumeIfInterrupted()
+            #expect(await syncs.count == 0)
+
+            await coordinator.startSync()
+            await statuses.barrier.whilePaused(coordinator) { await coordinator.interrupt() }
+            #expect(coordinator.state == .idle)
+
+            // iOS may have closed the app meanwhile, so this is another one.
+            let reopened = try makeCoordinator()
+            #expect(reopened.isInterrupted)
+            await reopened.resumeIfInterrupted()
+            await reopened.waitForSync()
+            #expect(reopened.state == .success)
+            #expect(await syncs.count == 2)
+            #expect(!reopened.isInterrupted)
+        }
+    }
+
+    @Test @MainActor
+    func syncThatTheUserStoppedStaysStopped() async throws {
+        let statuses = MediaStatusQueue()
+        try await withDependencies {
+            $0.appStorageKeyFormatWarningEnabled = false
+            $0.syncClient.sync = {}
+            $0.syncClient.mediaSyncStatus = { try await statuses.next() }
+            $0.syncClient.abortMediaSync = {}
+        } operation: {
+            let coordinator = try makeCoordinator()
+            await coordinator.startSync()
+            await statuses.barrier.whilePaused(coordinator) { await coordinator.cancelAndWait() }
+            #expect(!coordinator.isInterrupted)
+        }
+    }
+
+    @Test @MainActor
     func syncShowsTheEnginesProgress() async throws {
         let barrier = SyncBarrier()
         try await withDependencies {
@@ -137,7 +182,7 @@ import AppShared
         } operation: {
             let coordinator = SyncCoordinator(
                 mediaPollInterval: .zero, progressInterval: .milliseconds(1),
-                lifecycle: CollectionLifecycle(profileID: { "test" })
+                lifecycle: CollectionLifecycle(profileID: { "test" }), backgroundRun: nil
             )
             coordinator.defaults = try #require(UserDefaults(suiteName: domain))
             await coordinator.startSync()

@@ -24,7 +24,7 @@ import Testing
             $0.syncClient.abortSync = { abort.finish() }
         } operation: {
             let lifecycle = CollectionLifecycle(profileID: { "test" })
-            let coordinator = SyncCoordinator(lifecycle: lifecycle)
+            let coordinator = SyncCoordinator(lifecycle: lifecycle, backgroundRun: nil)
             coordinator.defaults = defaults
             let shortcut = Task { try await coordinator.runShortcut() }
             for await _ in started {}
@@ -55,7 +55,7 @@ import Testing
         try await withDependencies {
             $0.syncClient.sync = {}
         } operation: {
-            let coordinator = SyncCoordinator(lifecycle: CollectionLifecycle(profileID: { "test" }))
+            let coordinator = SyncCoordinator(lifecycle: CollectionLifecycle(profileID: { "test" }), backgroundRun: nil)
             coordinator.defaults = defaults
             try await coordinator.runShortcut()
             #expect(coordinator.lastSuccessfulSync != nil)
@@ -78,7 +78,7 @@ import Testing
             }
             $0.syncClient.abortSync = { finish.finish() }
         } operation: {
-            let coordinator = SyncCoordinator(lifecycle: CollectionLifecycle(profileID: { "test" }))
+            let coordinator = SyncCoordinator(lifecycle: CollectionLifecycle(profileID: { "test" }), backgroundRun: nil)
             coordinator.defaults = defaults
             await coordinator.startSync()
             await coordinator.waitForSync()

@@ -76,6 +76,10 @@ public enum SyncPreferences {
         public static func lastCollectionSyncedAtForCurrentUser() -> String {
             scoped(lastCollectionSyncedAtBase)
         }
+
+        public static func interruptedForCurrentUser() -> String {
+            scoped("sync_pref_interrupted")
+        }
     }
 }
 
