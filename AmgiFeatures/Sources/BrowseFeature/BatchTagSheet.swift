@@ -52,7 +52,7 @@ struct BatchTagSheet: View {
     }
 
     private var form: some View {
-        Form {
+        AmgiForm {
             Section {
                 Picker(L("Tags"), selection: $model.mode) {
                     Text("Add", bundle: .module).tag(BatchTagModel.Mode.add)

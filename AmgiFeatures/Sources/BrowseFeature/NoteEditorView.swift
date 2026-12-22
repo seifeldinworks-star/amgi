@@ -84,10 +84,9 @@ struct NoteEditorContent: View {
     @Bindable var model: NoteEditorModel
 
     var body: some View {
-        Form {
+        AmgiForm {
             NoteDraftSections(fieldNames: model.fieldNames, draft: $model.draft, errorMessage: model.saveError)
         }
-        .amgiScreenBackground()
     }
 }
 

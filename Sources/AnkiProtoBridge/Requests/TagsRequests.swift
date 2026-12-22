@@ -77,6 +77,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.tags,
             methodId: TagsMethod.addNoteTags,
+            changesCards: true,
             encode: {
                 var proto = Anki_Tags_NoteIdsAndTagsRequest()
                 proto.noteIds = noteIds.map(\.rawValue)
@@ -92,6 +93,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.tags,
             methodId: TagsMethod.removeNoteTags,
+            changesCards: true,
             encode: {
                 var proto = Anki_Tags_NoteIdsAndTagsRequest()
                 proto.noteIds = noteIds.map(\.rawValue)
@@ -107,6 +109,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.tags,
             methodId: TagsMethod.removeTags,
+            changesCards: true,
             encode: {
                 var proto = Anki_Generic_String()
                 proto.val = name
@@ -122,6 +125,7 @@ extension Request where Response == Void {
         Self(
             serviceId: ServiceID.tags,
             methodId: TagsMethod.renameTags,
+            changesCards: true,
             encode: {
                 var proto = Anki_Tags_RenameTagsRequest()
                 proto.currentPrefix = oldPrefix

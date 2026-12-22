@@ -154,7 +154,7 @@ struct AddNoteContent: View {
     #endif
 
     var body: some View {
-        Form {
+        AmgiForm {
             Section(L("Deck")) {
                 Picker(L("Deck"), selection: $model.selectedDeckId) {
                     ForEach(model.decks) { deck in
@@ -203,7 +203,6 @@ struct AddNoteContent: View {
                 #endif
             }
         }
-        .amgiScreenBackground()
         .disabled(model.isSaving || model.isLoadingFields)
     }
 }

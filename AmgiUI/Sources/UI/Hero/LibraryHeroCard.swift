@@ -48,6 +48,11 @@ public struct LibraryHeroCard: View {
     }
 }
 
+extension EnvironmentValues {
+    /// How many cards a day the user wants to answer; nil shows no goal.
+    @Entry public var dailyGoal: Int?
+}
+
 private struct LibraryHeroContent: View {
     let data: HeroData
     let activityPending: Bool
@@ -56,6 +61,7 @@ private struct LibraryHeroContent: View {
     let pagePalette: Palette
 
     @Environment(\.palette) private var palette
+    @Environment(\.dailyGoal) private var dailyGoal
 
     var body: some View {
         VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
@@ -84,6 +90,11 @@ private struct LibraryHeroContent: View {
             SparklineBars(values: data.last14Days)
                 .frame(height: 28)
                 .redacted(reason: activityPending ? .placeholder : [])
+
+            if let dailyGoal {
+                GoalRow(done: data.last14Days.last ?? 0, goal: dailyGoal)
+                    .redacted(reason: activityPending ? .placeholder : [])
+            }
 
             StudyButton(
                 title: L("Start today's review"),
@@ -117,6 +128,29 @@ private struct StreakBadge: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Streak: \(days)", bundle: .module))
         }
+    }
+}
+
+// MARK: - Daily goal
+
+private struct GoalRow: View {
+    let done: Int
+    let goal: Int
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: AmgiSpacing.md) {
+            Image(systemName: done >= goal ? "star.fill" : "star")
+                .symbolEffect(.bounce, value: done >= goal)
+            ThickProgressBar(fraction: Double(done) / Double(max(goal, 1)), fill: palette.accent)
+            Text("\(done)/\(goal)").monospacedDigit()
+        }
+        .amgiFont(.captionBold)
+        .foregroundStyle(palette.textPrimary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Daily goal", bundle: .module))
+        .accessibilityValue(Text("\(done) of \(goal) cards", bundle: .module))
     }
 }
 

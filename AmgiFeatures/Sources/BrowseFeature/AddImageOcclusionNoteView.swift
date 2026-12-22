@@ -73,7 +73,7 @@ struct AddImageOcclusionContent: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        Form {
+        AmgiForm {
             Section(L("Deck")) {
                 Picker(L("Deck"), selection: $model.selectedDeckId) {
                     ForEach(model.decks) { deck in
@@ -117,8 +117,6 @@ struct AddImageOcclusionContent: View {
 
             OcclusionFormSections(image: model.selectedImage, draft: $model.draft, errorMessage: model.errorMessage)
         }
-        .scrollContentBackground(.hidden)
-        .background(palette.background)
     }
 }
 

@@ -68,7 +68,7 @@ struct DeckConfigView: View {
 
     @ViewBuilder
     private var formContent: some View {
-        Form {
+        AmgiForm {
             if model.isLoading {
                 Section { ProgressView().frame(maxWidth: .infinity) }
             } else if let loadError = model.loadError {
@@ -80,7 +80,6 @@ struct DeckConfigView: View {
                 loadedSections
             }
         }
-        .amgiScreenBackground()
         .scrollDismissesKeyboard(.immediately)
     }
 

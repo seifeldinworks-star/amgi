@@ -48,7 +48,7 @@ struct RenderModeSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AmgiForm {
                 Section(L("Text size")) { CardTextSizeSlider() }
 
                 Section {
@@ -73,7 +73,6 @@ struct RenderModeSheet: View {
                     }
                 }
             }
-            .amgiScreenBackground()
             .navigationTitle(L("Text Size & Rendering"))
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: globalEngine) { _, _ in onChanged() }

@@ -59,7 +59,6 @@ struct EditImageOcclusionNoteView: View {
 struct EditImageOcclusionContent: View {
     @Bindable var model: EditImageOcclusionModel
 
-    @Environment(\.palette) private var palette
 
     var body: some View {
         if model.isLoading {
@@ -78,11 +77,9 @@ struct EditImageOcclusionContent: View {
     }
 
     private var form: some View {
-        Form {
+        AmgiForm {
             OcclusionFormSections(image: model.uiImage, draft: $model.draft, errorMessage: model.saveError)
         }
-        .scrollContentBackground(.hidden)
-        .background(palette.background)
     }
 }
 

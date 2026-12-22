@@ -34,12 +34,11 @@ struct FindReplaceSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AmgiForm {
                 inputSection
                 optionsSection
                 outcomeSection
             }
-            .amgiScreenBackground()
             .navigationTitle(L("Find & Replace"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

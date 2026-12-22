@@ -50,7 +50,7 @@ struct FsrsSimulatorView: View {
     }
 
     private var formBody: some View {
-        Form {
+        AmgiForm {
             FsrsSimulatorModeSection(mode: $context.mode)
             FsrsSimulatorSettingsSection(
                 daysToSimulate: $daysToSimulate,
@@ -80,7 +80,6 @@ struct FsrsSimulatorView: View {
                 errorMessage: model.errorMessage
             )
         }
-        .amgiScreenBackground()
     }
 
 }

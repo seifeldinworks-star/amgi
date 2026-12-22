@@ -22,8 +22,8 @@ public struct Request<Response: Sendable>: Sendable {
     package let methodId: UInt32
     package let encode: @Sendable () throws -> Data
     package let decode: @Sendable (Data) throws -> Response
-    /// Whether deck counts or statistics can differ once this has run. The
-    /// backend then reports it through `onCardsChanged`.
+    /// Whether deck counts or statistics, also those by tag, can differ once
+    /// this has run. The backend then reports it through `onCardsChanged`.
     package let changesCards: Bool
     package var bypassesLock = false
 

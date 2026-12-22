@@ -25,16 +25,36 @@ struct ReviewSettingsView: View {
 
     @Shared(.showNextReviewTime) private var showNextReviewTime
 
+    @Shared(.dailyGoal) private var dailyGoal
+
+    @Shared(.celebrations) private var celebrations
+
     @Shared(.playAudioInSilentMode) private var playAudioInSilentMode
 
     var body: some View {
         SettingsPage {
+            motivationSection
             cardDisplaySection
             answerButtonsSection
             audioSection
         }
         .navigationTitle(L("Review"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var motivationSection: some View {
+        Group {
+            SettingsSectionHeader(title: L("Motivation"))
+            SettingsGroup {
+                SettingsPickerRow(title: L("Daily goal"), systemImage: "star", selection: Binding($dailyGoal)) {
+                    ForEach(DailyGoal.choices, id: \.self) { Text("\($0) cards", bundle: .module).tag($0) }
+                }
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: L("Celebrations"), systemImage: "party.popper", isOn: Binding($celebrations)
+                )
+            }
+        }
     }
 
     private var cardDisplaySection: some View {

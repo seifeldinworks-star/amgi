@@ -39,7 +39,7 @@ struct ServerSetupSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AmgiForm {
                 MacSetupSection {
                     isPresented = false
                     onConnected()
@@ -84,7 +84,6 @@ struct ServerSetupSheet: View {
                     .disabled(!canConnect)
                 }
             }
-            .amgiScreenBackground()
             .navigationTitle(L("Set Up Sync"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

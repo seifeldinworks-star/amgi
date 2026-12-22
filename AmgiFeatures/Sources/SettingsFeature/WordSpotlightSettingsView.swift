@@ -16,7 +16,7 @@ package struct WordSpotlightSettingsView: View {
     @State private var model = WordSpotlightSettingsModel()
 
     package var body: some View {
-        Form {
+        AmgiForm {
             currentWordSection
             errorSection
             sourceSection
@@ -40,8 +40,6 @@ package struct WordSpotlightSettingsView: View {
             .foregroundStyle(palette.textSecondary)
         }
         .disabled(model.isLoading || model.isSaving || model.isAdvancing)
-        .scrollContentBackground(.hidden)
-        .background(palette.background)
         .navigationTitle(L("Word Spotlight"))
         .task { await model.load() }
         .task(id: model.preferences.notetypeID) { await model.loadFields() }
