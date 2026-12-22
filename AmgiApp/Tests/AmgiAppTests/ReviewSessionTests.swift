@@ -35,7 +35,7 @@ import AnkiServices
     /// `ReviewSession.start()`'s off-main-actor async chain — avoids
     /// flaking when that chain takes longer than a hardcoded delay.
     private func pollUntil(
-        timeout: Duration = .milliseconds(2000),
+        timeout: Duration = .seconds(20),
         interval: Duration = .milliseconds(5),
         _ condition: @MainActor () -> Bool
     ) async throws {

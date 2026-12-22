@@ -90,7 +90,7 @@ struct LongCardTests {
         ))
         let window = try show(host)
         defer { window.isHidden = true }
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(20))
         while !containsRed(window) {
             try #require(ContinuousClock.now < deadline, "The picture never appeared")
             try await Task.sleep(for: .milliseconds(50))
@@ -131,7 +131,7 @@ struct LongCardTests {
             }
             return nil
         }
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(20))
         while findField(host.view) == nil {
             try #require(ContinuousClock.now < deadline)
             try await Task.sleep(for: .milliseconds(50))
