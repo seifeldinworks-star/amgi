@@ -38,7 +38,16 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Connects to a sync server on your own network, if you set one up.</string>
+	<string>Connects to Anki on your Mac, or to a sync server on your own network, if you set one up.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_amgi-sync._tcp</string>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record your pronunciation or other audio directly onto flashcards.</string>
 	<key>UILaunchScreen</key>

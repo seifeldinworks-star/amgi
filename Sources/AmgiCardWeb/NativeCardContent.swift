@@ -89,7 +89,7 @@ public struct NativeCardContent: Sendable, Equatable {
         guard let match = regex.firstMatch(in: tag, range: NSRange(location: 0, length: ns.length)) else {
             return nil
         }
-        return ns.substring(with: match.range(at: 1))
+        return decodeEntities(ns.substring(with: match.range(at: 1)))
     }
 
     // MARK: - Inline text

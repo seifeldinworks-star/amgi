@@ -35,7 +35,8 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 
 ## Sync and accounts
 
-- **Optional sync** — configure a self-hosted or other authorized compatible server for login, incremental sync, full upload/download, media sync, and bidirectional review sync. AnkiWeb is not supported.
+- **Sync with Anki on your Mac** — on the same Wi-Fi, cards, progress, preferences, images and sounds stay the same on both. Needs the [add-on](../mac-addon/README.md), which backs up before every sync. The Mac can keep syncing with AnkiWeb.
+- **Optional sync server** — configure a self-hosted or other authorized compatible server for login, incremental sync, full upload/download, media sync, and bidirectional review sync. AnkiWeb is not supported.
 - **Safe sync merge** — when local and server collections diverge, merge them (keeping the cards and reviews of both sides) instead of being forced to overwrite one. Destructive choices require explicit confirmation.
 - **Multi-profile accounts** — isolated collections per profile, a fast picker in the Library toolbar, and per-profile sync credentials and review history.
 - **Offline-first** — everything works offline; sync when you have a connection.

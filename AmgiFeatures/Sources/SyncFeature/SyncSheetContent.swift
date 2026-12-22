@@ -24,6 +24,8 @@ struct SyncSheetContent: View {
     @Environment(\.palette) private var palette
 
     let state: SyncSheetState
+    /// The Mac to sync with. Replaces the server.
+    var mac: String?
     let endpoint: String?
     let username: String?
     let logEntries: [SyncLogEntry]
@@ -94,10 +96,10 @@ struct SyncSheetContent: View {
     @ViewBuilder
     private var serverConfigSection: some View {
         VStack(spacing: 8) {
-            if let endpoint {
+            if let endpoint = mac ?? endpoint {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Server", bundle: .module)
+                        Text(mac == nil ? L("Server") : L("Mac"))
                             .amgiFont(.caption)
                             .foregroundStyle(palette.textSecondary)
                         Text(endpoint)
@@ -105,7 +107,7 @@ struct SyncSheetContent: View {
                             .foregroundStyle(palette.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        if let username {
+                        if mac == nil, let username {
                             Text(username)
                                 .amgiFont(.caption)
                                 .foregroundStyle(palette.textTertiary)
@@ -169,11 +171,11 @@ struct SyncSheetContent: View {
                 .foregroundStyle(palette.textSecondary)
             Text("Sync Is Not Set Up", bundle: .module)
                 .amgiFont(.sectionHeading)
-            Text(KeychainHelper.migrationNotice ?? L("Set up a sync server to keep your collection in sync across devices."))
+            Text(KeychainHelper.migrationNotice ?? L("Sync with Anki on your Mac or with a sync server."))
                 .amgiFont(.caption)
                 .foregroundStyle(palette.textSecondary)
                 .multilineTextAlignment(.center)
-            Button(L("Set Up Server")) { onChangeServer() }
+            Button(L("Set Up Sync")) { onChangeServer() }
                 .buttonStyle(.borderedProminent)
         }
     }

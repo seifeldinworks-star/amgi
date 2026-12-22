@@ -62,7 +62,7 @@ declare their respective projects. Cross-group edges use project dependencies.
 | **AnkiProtoBridge** | The only sanctioned protobuf ↔ Swift-mirror boundary. Exposes `Request<R>` factories, `ServiceCatalog`, and typed `*Method` dispatch wrappers. |
 | **AnkiServices** | High-level facades: `DecksService`, `SchedulerService`, `SyncService`, `StatsService`, `NotesService`, `NotetypesService`, `CardRenderingService`, `ImportExportService`, `CollectionService`. |
 | **AnkiClients** | `@DependencyClient` structs plus their live values. The UI's preferred entry point. |
-| **AnkiSync** | `KeychainHelper` for sync credentials, scoped per profile. |
+| **AnkiSync** | `KeychainHelper` for sync credentials, scoped per profile. `MacConnection` and `MacBrowser` for Anki on the Mac. |
 | **AmgiCardWeb** | WebKit-based card renderer host. |
 | **AnkiRustLib** | `.xcframework` dependency pointing at `AnkiRustLib.xcframework`. iOS and watchOS only. |
 

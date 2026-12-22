@@ -5,11 +5,10 @@ with it shows who changed what, so work done on both sides survives.
 
 Every row written here gets usn -1, Anki's own mark for "changed locally". The
 next AnkiWeb sync on the Mac therefore sends it like any change made by hand.
-
-Not carried over: the collection's own preferences (table `config`).
 """
 
 import secrets
+import shutil
 
 from anki.decks_pb2 import Deck
 from anki.notetypes_pb2 import Notetype
@@ -30,51 +29,122 @@ NOTE_GRAVE, CARD_GRAVE, DECK_GRAVE = 1, 0, 2
 class MergeRefused(Exception):
     """The merge stopped, and the collection is as it was."""
 
-    def __init__(self, message, reason="refused"):
-        super().__init__(message)
-        self.reason = reason
-
 
 def mark_copy(col, phone_id):
-    """Call before copying `col` for a phone. An older backup lacks the mark, so
-    the next merge can tell it from a collection that only lost cards since."""
-    col.set_config(f"amgiSync-{phone_id}", secrets.token_hex(8))
+    """Call before copying `col` for a phone. The mark names the copy. An older
+    backup has an older mark or none."""
+    col.set_config(f"amgiSync-{phone_id}", secrets.token_hex(16))
 
 
 def merge_phone(col, phone_path, base_path, phone_id):
     """Merges the closed collection at `phone_path` into the open `col`.
 
+    Without a `base_path`, or after an older backup was restored on the Mac,
+    nobody knows what was deleted since. The two are then combined: nothing is
+    deleted, and the newer version of each card wins.
+
     All or nothing: on any error `col` keeps its old content. Close and reopen
-    `col` afterwards, because Anki keeps decks and note types in memory.
+    `col` afterwards, because Anki keeps decks and note types in memory. The
+    file at `phone_path` may change.
     """
+    if not base_path or _went_back(col.db, base_path, phone_id):
+        base_path = f"{phone_path}-base"
+        _with_attached(col.db, {"phone": phone_path}, _shift_days)
+        shutil.copyfile(phone_path, base_path)
+        _with_attached(col.db, {"phone": phone_path, "base": base_path}, _guess_base)
+    _with_attached(col.db, {"phone": phone_path, "base": base_path}, _merge)
+
+
+def _with_attached(db, files, work):
     attached = []
     try:
-        for name, path in (("phone", phone_path), ("base", base_path)):
-            col.db.execute(f"attach database ? as {name}", str(path))
+        for name, path in files.items():
+            db.execute(f"attach database ? as {name}", str(path))
             attached.append(name)
-        col.db.transact(lambda: _merge(col.db, phone_id))
+        db.transact(lambda: work(db))
     finally:
         for name in attached:
-            col.db.execute(f"detach database {name}")
+            db.execute(f"detach database {name}")
 
 
-def _merge(db, phone_id):
-    if len({tuple(db.first(f"select crt, ver from {side}.col")) for side in ("main", "phone", "base")}) > 1:
-        raise MergeRefused("The phone's cards did not start as a copy of this collection.", "mac_replaced")
-    # Merging after an older backup was restored on the Mac would delete the newer
-    # work from the phone. Anki never deletes reviews and records deleted notes in
-    # `graves`, but a full upload to AnkiWeb empties that, so the mark decides.
-    notes = db.scalar("select count() from base.notes where id not in (select id from main.notes) "
-                      "and id not in (select oid from main.graves where type = ?)", NOTE_GRAVE)
-    reviews = db.scalar("select count() from base.revlog where id not in (select id from main.revlog)")
-    mark, base_mark = (db.scalar(f"select val from {side}.config where key = ?", f"amgiSync-{phone_id}") for side in ("main", "base"))
-    if (notes or reviews) and (mark is None or mark != base_mark):
-        raise MergeRefused(f"Anki on the Mac is missing {notes} notes and {reviews} reviews that it had at the last sync. "
-                           "Was an older backup restored?", "mac_replaced")
+def _went_back(db, base_path, phone_id):
+    """Whether an older collection took the place of the Mac's. Merging would
+    then delete the newer work from the phone.
+
+    Anki never deletes reviews and records deleted notes in `graves`. A full
+    upload to AnkiWeb empties that, so the mark decides.
+    """
+    result = []
+
+    def check(db):
+        lost = (db.scalar("select count() from base.notes where id not in (select id from main.notes) "
+                          "and id not in (select oid from main.graves where type = ?)", NOTE_GRAVE)
+                or db.scalar("select count() from base.revlog where id not in (select id from main.revlog)"))
+        mark, base_mark = (db.scalar(f"select val from {side}.config where key = ?", f"amgiSync-{phone_id}") for side in ("main", "base"))
+        crt, base_crt = (db.scalar(f"select crt from {side}.col") for side in ("main", "base"))
+        result.append(crt != base_crt or (lost and (mark is None or mark != base_mark)))
+
+    _with_attached(db, {"base": base_path}, check)
+    return result[0]
+
+
+def _shift_days(db):
+    """Due days count from the day a collection was made. Makes the phone's
+    count from the Mac's."""
+    mine, theirs = (db.scalar(f"select crt from {side}.col") for side in ("main", "phone"))
+    days = round((theirs - mine) / 86400)
+    # A larger number is a time, which learning cards have. A new card has a position.
+    for column in ("due", "odue"):
+        db.execute(f"update phone.cards set {column} = {column} + ? where type != 0 and {column} < 1000000000 "
+                   f"and {'odid = 0' if column == 'due' else 'odid != 0'}", days)
+    db.execute("update phone.col set crt = ?", mine)
+
+
+def _guess_base(db):
+    """Turns `base`, a copy of the phone's collection, into one that makes the
+    merge keep everything. A row missing from it counts as new on the phone. A
+    row equal to one side's lets the other side win."""
+    # Same id, another note.
+    db.execute("delete from base.notes where not exists (select 1 from main.notes m where m.id = notes.id and m.guid = notes.guid)")
+    db.execute("delete from base.cards where nid not in (select id from base.notes) "
+               "or not exists (select 1 from main.cards m where m.id = cards.id and m.nid = cards.nid)")
+    db.execute("delete from base.revlog where not exists (select 1 from main.revlog m where m.id = revlog.id and m.cid = revlog.cid)")
+    db.execute("delete from base.tags where tag not in (select tag from main.tags)")
+    for table in ("decks", "deck_config"):
+        db.execute(f"delete from base.{table} where id not in (select id from main.{table})")
+    db.execute("delete from base.config where key not in (select key from main.config)")
+    # Amgi's own unused note types stay in `base`, so they count as deleted on the Mac.
+    new_types = "ntid not in (select id from main.notetypes) and ntid in (select mid from phone.notes)"
+    for table, (key, *_) in NOTETYPES.items():
+        db.execute(f"delete from base.{table} where {new_types.replace('ntid', key)}")
+
+    same = [id for id in db.list("select id from main.notetypes") if len({
+        str([db.all(f"select ord, name from {side}.{table} where ntid = ? order by ord", id) for table in ("fields", "templates")])
+        for side in ("main", "phone")}) == 1]
+    names = ", ".join(NOTE)
+    db.execute(f"insert or replace into base.notes ({names}, usn) select {', '.join(f'm.{name}' for name in NOTE)}, m.usn "
+               "from main.notes m join base.notes p using (id) "
+               f"where p.mod > m.mod and p.mid = m.mid and m.mid in ({', '.join(map(str, same)) or 'null'})")
+    review = "(select coalesce(max(id), 0) from {}.revlog where cid = m.id)"
+    chosen = ", ".join("p.ord" if name == "ord" else f"m.{name}" for name in CARD)
+    db.execute(f"insert or replace into base.cards ({', '.join(CARD)}, usn) select {chosen}, m.usn "
+               "from main.cards m join phone.cards p using (id) join base.cards b using (id) "
+               f"where ({review.format('phone')}, p.mod) > ({review.format('main')}, m.mod)")
+
+
+def _merge(db):
+    if len({db.scalar(f"select ver from {side}.col") for side in ("main", "phone", "base")}) > 1:
+        raise MergeRefused("Amgi and Anki on the Mac use different collection formats. Update both.")
     _merge_notetypes(db)
     db.execute("insert or replace into main.deck_config select id, name, mtime_secs, -1, config from phone.deck_config p "
                "where not exists (select 1 from base.deck_config b where b.id = p.id and b.config = p.config and b.name = p.name) "
                "and not exists (select 1 from main.deck_config m where m.id = p.id and m.mtime_secs > p.mtime_secs)")
+    # Preferences. How a collection counts its days belongs to that collection.
+    db.execute("insert or replace into main.config (key, usn, mtime_secs, val) select key, -1, mtime_secs, val from phone.config p "
+               "where key not in ('creationOffset', 'schedVer', 'sched2021') and key not like 'amgiSync-%' "
+               "and not exists (select 1 from base.config b where b.key = p.key and b.val = p.val) "
+               "and not exists (select 1 from main.config m where m.key = p.key and m.mtime_secs > p.mtime_secs "
+               "and not exists (select 1 from base.config b where b.key = m.key and b.val = m.val))")
     moved_decks = _merge_decks(db)
     layouts = _layouts(db)
     moved_notes = _merge_notes(db, layouts)
@@ -208,10 +278,8 @@ def _merge_notes(db, layouts):
             twin = db.scalar("select id from main.notes where guid = ?", theirs["guid"])
             theirs["id"] = moved[id] = twin or _free_id(db, "notes", id)
             mine = _row(db, "main", "notes", NOTE, twin) if twin else None
-            if mine and mine["mod"] >= theirs["mod"]:
+            if mine and (mine["mod"] >= theirs["mod"] or mine["mid"] != theirs["mid"]):
                 continue
-            if mine and mine["mid"] != theirs["mid"]:
-                raise MergeRefused("A note has another note type on each side.")
         elif mine:
             theirs = _merge_note(mine, theirs, old)
             if theirs != mine and theirs["mid"] in layouts:

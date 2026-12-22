@@ -19,6 +19,7 @@ import ssl
 import subprocess
 import threading
 import time
+import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -26,6 +27,7 @@ CODE_LIFETIME = 600
 CODE_TRIES = 5
 MAX_SIZE = 4 * 1024**3
 CHUNK = 1024 * 1024
+WAIT = 40  # Longer than a connection that the phone lost stays open here.
 
 
 class Refused(Exception):
@@ -98,7 +100,7 @@ class Phones:
             token = secrets.token_urlsafe(32)
             id = secrets.token_hex(8)
             self._save(self.all() | {id: {"name": name, "token": hashlib.sha256(token.encode()).hexdigest()}})
-            return {"token": token, "proof": self.proof(code, "mac", token)}
+            return {"id": id, "token": token, "proof": self.proof(code, "mac", id, token)}
 
     def identify(self, token):
         digest = hashlib.sha256(token.encode()).hexdigest()
@@ -135,13 +137,63 @@ def check_collection(path):
         raise Refused("damaged", "The phone's collection arrived damaged. Nothing was changed.", 400)
 
 
+def read_mark(path, id):
+    """The name of the copy that a collection file came from."""
+    db = sqlite3.connect(f"{Path(path).as_uri()}?mode=ro", uri=True)
+    try:
+        row = db.execute("select val from config where key = ?", (f"amgiSync-{id}",)).fetchone()
+        mark = json.loads(row[0]) if row else ""
+    finally:
+        db.close()
+    return mark if isinstance(mark, str) and re.fullmatch("[0-9a-f]{32}", mark) else ""
+
+
+class Media:
+    """The Mac's folder of pictures and sounds. Files are only added or replaced
+    by a newer version, never deleted.
+
+    Files travel as one line of JSON, [[name, size, time changed], ...], and
+    then their contents one after another.
+    """
+
+    def __init__(self, folder):
+        self.folder = Path(folder)
+
+    def list(self):
+        files = []
+        for entry in os.scandir(self.folder):
+            if entry.is_file(follow_symlinks=False) and self._allowed(name := unicodedata.normalize("NFC", entry.name)):
+                stat = entry.stat()
+                files.append([name, stat.st_size, int(stat.st_mtime)])
+        return files
+
+    def _allowed(self, name):
+        return isinstance(name, str) and 0 < len(name) <= 255 and name[0] != "." and not re.search(r"[/\\:\0\n]", name)
+
+    def path(self, name):
+        if not self._allowed(name):
+            raise Refused("bad_request", "A media file has a name that is not allowed.", 400)
+        return self.folder / name
+
+    def hashes(self, names):
+        return {name: hashlib.sha1(path.read_bytes()).hexdigest() for name in names if (path := self.path(name)).is_file()}
+
+    def describe(self, names):
+        stats = [(name, path.stat()) for name in names if (path := self.path(name)).is_file()]
+        return [[name, stat.st_size, int(stat.st_mtime)] for name, stat in stats]
+
+    def add(self, name, changed, draft):
+        os.utime(draft, (changed, changed))
+        os.replace(draft, self.path(name))
+
+
 class Server:
     """`exchange(id, phone, base, out)` merges the file `phone` of the phone `id`
-    into the Mac's collection and writes the result to `out`. On a first
-    exchange `phone` and `base` are None."""
+    into the Mac's collection and writes the marked result to `out`. `base` is
+    None when the Mac does not have the copy that the phone started from."""
 
-    def __init__(self, phones, exchange, port=0):
-        self.phones, self.exchange = phones, exchange
+    def __init__(self, phones, exchange, media, port=0):
+        self.phones, self.exchange, self.media = phones, exchange, Media(media)
         self._busy = threading.Lock()
         # Anki replaces Python's class with one that only works for clients.
         original = next(kind for kind in ssl.SSLContext.__mro__ if kind.__module__ == "ssl")
@@ -193,19 +245,19 @@ class Server:
         try:
             if request.path == "/v1/pair":
                 self._send_json(request, 200, self._pair(request))
-            elif request.path == "/v1/sync":
-                self._sync(request)
+            elif request.path in ("/v1/sync", "/v1/media/list", "/v1/media/hash", "/v1/media/get", "/v1/media/put"):
+                self._answer_paired(request)
             else:
                 raise Refused("unknown", "This add-on is older than the app.", 404)
-        except Refused as error:
-            # Closing on a phone that is still sending would lose the reason.
-            while request.unread:
-                self._read(request)
-            self._send_json(request, error.status, {"reason": error.reason, "message": str(error)})
         except (ConnectionError, TimeoutError, ssl.SSLError):
             raise
         except Exception as error:
-            self._send_json(request, 500, {"reason": "failed", "message": str(error)})
+            # Closing on a phone that is still sending would lose the reason.
+            while request.unread:
+                self._read(request)
+            if not isinstance(error, Refused):
+                error = Refused("failed", str(error), 500)
+            self._send_json(request, error.status, {"reason": error.reason, "message": str(error)})
 
     def _send_json(self, request, status, body):
         data = json.dumps(body).encode()
@@ -223,65 +275,125 @@ class Server:
         request.unread = int(size)
         return request.unread
 
-    def _read(self, request):
-        data = request.rfile.read(min(CHUNK, request.unread))
+    def _read(self, request, limit=CHUNK):
+        data = request.rfile.read(min(CHUNK, limit, request.unread))
         if not data:
             raise ConnectionError("The phone stopped sending.")
         request.unread -= len(data)
         return data
 
-    def _pair(self, request):
+    def _read_json(self, request, limit):
         try:
-            self._size(request, 4096)
-            body = json.loads(self._read(request))
-            name, proof = body["name"], body["proof"]
-            if not (isinstance(name, str) and isinstance(proof, str) and 0 < len(name) <= 100):
-                raise ValueError
-        except (ValueError, KeyError, TypeError):
-            raise Refused("bad_request", "The pairing request is not valid.", 400) from None
+            self._size(request, limit)
+            data = b""
+            while request.unread:
+                data += self._read(request)
+            return json.loads(data)
+        except ValueError:
+            raise Refused("bad_request", "The request is not valid.", 400) from None
+
+    def _pair(self, request):
+        body = self._read_json(request, 4096)
+        name, proof = (body.get(key) if isinstance(body, dict) else None for key in ("name", "proof"))
+        if not (isinstance(name, str) and isinstance(proof, str) and 0 < len(name) <= 100):
+            raise Refused("bad_request", "The pairing request is not valid.", 400)
         return self.phones.pair(name, proof)
 
-    def _sync(self, request):
+    def _answer_paired(self, request):
         size = self._size(request, MAX_SIZE)
         id = self.phones.identify(request.headers.get("Authorization", "").removeprefix("Bearer "))
-        if not self._busy.acquire(blocking=False):
+        if not self._busy.acquire(timeout=WAIT):
             raise Refused("busy", "Another sync is running.")
         try:
-            self._sync_one(request, self.phones.copies(id), size)
+            folder = self.phones.copies(id)
+            if shutil.disk_usage(folder).free < 3 * size + 500 * CHUNK:
+                raise Refused("disk_full", "This Mac is almost out of space.")
+            if request.path == "/v1/sync":
+                self._sync(request, id, folder)
+            elif request.path == "/v1/media/list":
+                self._send_json(request, 200, self.media.list())
+            elif request.path == "/v1/media/put":
+                self._receive_media(request, folder)
+            else:
+                names = self._read_json(request, 64 * CHUNK)
+                if not isinstance(names, list):
+                    raise Refused("bad_request", "The request is not valid.", 400)
+                if request.path == "/v1/media/hash":
+                    self._send_json(request, 200, self.media.hashes(names))
+                else:
+                    self._send_media(request, names)
         finally:
             self._busy.release()
 
-    def _sync_one(self, request, folder, size):
+    def _sync(self, request, id, folder):
         """Keeps the copy the phone has and the one it is about to get. If the
         answer is lost, the phone comes back with the older one."""
-        base_id = request.headers.get("X-Amgi-Base", "")
-        base = folder / f"{base_id}.anki2"
-        if size and not (re.fullmatch("[0-9a-f]{32}", base_id) and base.exists()):
-            raise Refused("start_over", "This Mac no longer has the copy this phone started from.")
-        if shutil.disk_usage(folder).free < 3 * size + 500 * CHUNK:
-            raise Refused("disk_full", "This Mac is almost out of space.")
-        for file in folder.iterdir():
-            if file != base:
-                file.unlink()
         phone, draft = folder / "phone.tmp", folder / "new.tmp"
         try:
-            if size:
-                with phone.open("wb") as file:
-                    while request.unread:
-                        file.write(self._read(request))
-                check_collection(phone)
-            self.exchange(folder.name, phone if size else None, base if size else None, draft)
-            new_id = secrets.token_hex(16)
-            new = folder / f"{new_id}.anki2"
+            self._receive(request, phone, request.unread)
+            check_collection(phone)
+            base = folder / f"{read_mark(phone, id)}.anki2"
+            for file in folder.iterdir():
+                if file not in (base, phone):
+                    file.unlink()
+            self.exchange(id, phone, base if base.exists() else None, draft)
+            new = folder / f"{read_mark(draft, id)}.anki2"
             os.replace(draft, new)
         finally:
-            for file in (phone, draft):
-                file.unlink(missing_ok=True)
-        request.send_response(200)
-        request.send_header("Content-Type", "application/octet-stream")
-        request.send_header("Content-Length", str(new.stat().st_size))
-        request.send_header("X-Amgi-Base", new_id)
-        request.send_header("Connection", "close")
-        request.end_headers()
+            for file in folder.glob("*.tmp*"):
+                file.unlink()
+        self._send_file_headers(request, new.stat().st_size)
         with new.open("rb") as file:
             shutil.copyfileobj(file, request.wfile, CHUNK)
+
+    def _receive(self, request, path, size):
+        with path.open("wb") as file:
+            while size:
+                if not request.unread:
+                    raise Refused("bad_request", "The upload is shorter than it says.", 400)
+                data = self._read(request, size)
+                file.write(data)
+                size -= len(data)
+
+    def _send_file_headers(self, request, size):
+        request.send_response(200)
+        request.send_header("Content-Type", "application/octet-stream")
+        request.send_header("Content-Length", str(size))
+        request.send_header("Connection", "close")
+        request.end_headers()
+
+    def _send_media(self, request, names):
+        listing = self.media.describe(names)
+        line = json.dumps(listing).encode() + b"\n"
+        self._send_file_headers(request, len(line) + sum(size for _, size, _ in listing))
+        request.wfile.write(line)
+        try:
+            for name, size, _ in listing:
+                with self.media.path(name).open("rb") as file:
+                    while size:
+                        data = file.read(min(CHUNK, size))
+                        if not data:
+                            raise OSError
+                        request.wfile.write(data)
+                        size -= len(data)
+        except OSError:
+            # Too late for an error message. The phone sees a short answer.
+            raise ConnectionError("A media file changed while it was sent.") from None
+
+    def _receive_media(self, request, folder):
+        line = request.rfile.readline(min(request.unread, 64 * CHUNK))
+        request.unread -= len(line)
+        try:
+            listing = [(self.media.path(name).name, int(size), int(changed)) for name, size, changed in json.loads(line)]
+            if any(size < 0 for _, size, _ in listing):
+                raise ValueError
+        except (ValueError, TypeError):
+            raise Refused("bad_request", "The upload is not valid.", 400) from None
+        draft = folder / "media.tmp"
+        try:
+            for name, size, changed in listing:
+                self._receive(request, draft, size)
+                self.media.add(name, changed, draft)
+        finally:
+            draft.unlink(missing_ok=True)
+        self._send_json(request, 200, {})

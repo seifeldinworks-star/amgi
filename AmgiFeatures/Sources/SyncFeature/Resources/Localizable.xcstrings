@@ -1317,62 +1317,6 @@
         }
       }
     },
-    "Set up a sync server to keep your collection in sync across devices." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同期サーバーを設定すると、コレクションを複数の端末で同期できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "동기화 서버를 설정하면 여러 기기에서 컬렉션을 동기화할 수 있습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置同步服务器，让你的集合在各设备间保持同步。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定同步伺服器，讓你的集合在各裝置間保持同步。"
-          }
-        }
-      }
-    },
-    "Set Up Server" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サーバーを設定"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "서버 설정"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置服务器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定伺服器"
-          }
-        }
-      }
-    },
     "Signed out" : {
       "localizations" : {
         "ja" : {
@@ -2185,34 +2129,6 @@
         }
       }
     },
-    "Study offline or use a compatible server you’re authorized to access." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフラインで学習するか、利用権限のある互換サーバーを使ってください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "오프라인으로 학습하거나 사용 권한이 있는 호환 서버를 이용하세요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "离线学习，或使用你有权访问的兼容服务器。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "離線學習，或使用你有權存取的相容伺服器。"
-          }
-        }
-      }
-    },
     "Connect" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2517,6 +2433,314 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "로그인이 더 이상 유효하지 않습니다. 다시 로그인하세요."
+          }
+        }
+      }
+    },
+    "Anki on Your Mac" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac の Anki"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 Anki"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 上的 Anki"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 上的 Anki"
+          }
+        }
+      }
+    },
+    "Looking for your Mac…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac を探しています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac을 찾는 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找你的 Mac…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在尋找你的 Mac…"
+          }
+        }
+      }
+    },
+    "Amgi can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Amgi in the Settings app." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac を探せません。Wi-Fi をオンにし、「設定」アプリで Amgi のローカルネットワークを許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac을 찾을 수 없습니다. Wi-Fi를 켜고 설정 앱에서 Amgi의 로컬 네트워크를 허용하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amgi 无法查找你的 Mac。请打开 Wi-Fi，并在“设置”App 中允许 Amgi 使用本地网络。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amgi 無法尋找你的 Mac。請開啟 Wi-Fi，並在「設定」App 中允許 Amgi 使用本機網路。"
+          }
+        }
+      }
+    },
+    "Your cards, progress, images and sounds stay the same on both. Open Anki with the Amgi add-on on your Mac, on the same Wi-Fi." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カード、進捗、画像、音声が両方で同じになります。同じ Wi-Fi につないだ Mac で、Amgi アドオンを入れた Anki を開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드, 진행 상황, 이미지, 소리가 양쪽에서 똑같이 유지됩니다. 같은 Wi-Fi에 연결된 Mac에서 Amgi 애드온이 설치된 Anki를 여세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片、进度、图片和声音在两边保持一致。请在同一 Wi-Fi 下的 Mac 上打开装有 Amgi 插件的 Anki。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片、進度、圖片和聲音在兩邊保持一致。請在同一 Wi-Fi 下的 Mac 上打開裝有 Amgi 附加元件的 Anki。"
+          }
+        }
+      }
+    },
+    "Code" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代碼"
+          }
+        }
+      }
+    },
+    "In Anki on your Mac, choose Tools > Amgi Sync > Add a Phone. Type the code it shows." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac の Anki で「Tools > Amgi Sync > Add a Phone」を選び、表示されたコードを入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 Anki에서 Tools > Amgi Sync > Add a Phone을 선택하고 표시된 코드를 입력하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Mac 的 Anki 中选择 Tools > Amgi Sync > Add a Phone，然后输入显示的代码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Mac 的 Anki 中選擇 Tools > Amgi Sync > Add a Phone，然後輸入顯示的代碼。"
+          }
+        }
+      }
+    },
+    "The first sync combines the cards on both. Nothing is deleted." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初の同期では両方のカードをまとめます。何も削除されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 동기화는 양쪽 카드를 합칩니다. 아무것도 삭제되지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次同步会合并两边的卡片，不会删除任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次同步會合併兩邊的卡片，不會刪除任何內容。"
+          }
+        }
+      }
+    },
+    "Set Up Sync" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期を設定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동기화 설정"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定同步"
+          }
+        }
+      }
+    },
+    "Mac" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac"
+          }
+        }
+      }
+    },
+    "Sync with Anki on your Mac or with a sync server." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac の Anki または同期サーバーと同期します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 Anki 또는 동기화 서버와 동기화하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 Mac 上的 Anki 或同步服务器同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與 Mac 上的 Anki 或同步伺服器同步。"
+          }
+        }
+      }
+    },
+    "Study offline, or sync with Anki on your Mac or with a sync server." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインで学習するか、Mac の Anki または同期サーバーと同期します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오프라인으로 학습하거나 Mac의 Anki 또는 동기화 서버와 동기화하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离线学习，或与 Mac 上的 Anki 或同步服务器同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離線學習，或與 Mac 上的 Anki 或同步伺服器同步。"
           }
         }
       }

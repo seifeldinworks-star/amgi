@@ -70,6 +70,10 @@ extension SyncClient: DependencyKey {
 
         return Self(
             sync: {
+                if let mac = KeychainHelper.loadMac() {
+                    logger.info("Starting sync with the Mac")
+                    return try await MacSync.shared.sync(with: mac)
+                }
                 let (endpoint, hostKey) = try syncCredentials()
                 logger.info("Starting sync")
                 try await syncService.sync(endpoint, hostKey)
@@ -78,9 +82,14 @@ extension SyncClient: DependencyKey {
                 let (endpoint, hostKey) = try syncCredentials()
                 try await syncService.fullSync(endpoint, hostKey, direction, true)
             },
-            progress: { try syncService.progress() },
-            mediaSyncStatus: { try await syncService.mediaSyncStatus() },
-            abortMediaSync: { try await syncService.abortMediaSync() },
+            progress: { KeychainHelper.loadMac() == nil ? try syncService.progress() : nil },
+            mediaSyncStatus: {
+                KeychainHelper.loadMac() == nil ? try await syncService.mediaSyncStatus() : try MacSync.shared.mediaStatus()
+            },
+            abortMediaSync: {
+                await MacSync.shared.stopMedia()
+                try await syncService.abortMediaSync()
+            },
             abortSync: { try await syncService.abortSync() },
             merge: { progress in
                 let (endpoint, hostKey) = try syncCredentials()
@@ -167,6 +176,21 @@ extension SyncClient: DependencyKey {
         return (endpoint, key)
     }
 
+    /// Links this profile with the Mac called `name`, which shows `code`.
+    /// From then on it syncs with that Mac and no longer with a server.
+    public static func pair(mac name: String, code: String, phoneName: String) async throws {
+        let profile = ProfileScope.current()
+        guard let address = await MacBrowser.address(of: name) else {
+            throw SyncError(message: "Can't reach \(name). Check that both devices use the same Wi-Fi.")
+        }
+        let pairing = try await MacConnection.pair(
+            name: name, host: address.host, port: address.port, code: code, phoneName: phoneName
+        )
+        try Task.checkCancellation()
+        guard ProfileScope.current() == profile else { throw CancellationError() }
+        try KeychainHelper.saveMac(pairing)
+    }
+
     /// Signs in to `server` and stores it with the credentials. Nothing is
     /// stored unless the server accepts them.
     public static func login(
@@ -188,6 +212,7 @@ extension SyncClient: DependencyKey {
         try KeychainHelper.saveEndpoint(endpoint)
         try KeychainHelper.saveHostKey(hostKey)
         try KeychainHelper.saveUsername(username)
+        KeychainHelper.deleteMac()
         return hostKey
     }
 }

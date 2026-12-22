@@ -19,6 +19,7 @@ public enum KeychainHelper: Sendable {
     private static let usernameAccount = "sync-username"
     private static let endpointAccount = "sync-endpoint"
     private static let currentEndpointAccount = "sync-current-endpoint"
+    private static let macAccount = "sync-mac"
     private static let defaultProfileID = ProfileScope.defaultID
 
     private static func currentProfileID() -> String {
@@ -40,7 +41,7 @@ public enum KeychainHelper: Sendable {
 
     static func removeAll(forProfile profileID: String, removing: (String) throws -> Void) throws {
         var firstFailure: (any Error)?
-        for base in [hostKeyAccount, usernameAccount, endpointAccount, currentEndpointAccount] {
+        for base in [hostKeyAccount, usernameAccount, endpointAccount, currentEndpointAccount, macAccount] {
             for key in removalKeys(base, profile: profileID) {
                 do { try removing(key) }
                 catch { firstFailure = firstFailure ?? error }
@@ -152,6 +153,21 @@ public enum KeychainHelper: Sendable {
 
     public static func deleteCurrentEndpoint() {
         delete(account: currentEndpointAccount)
+    }
+
+    // MARK: - Mac
+
+    public static func saveMac(_ pairing: MacPairing) throws {
+        try save(account: macAccount, value: String(decoding: JSONEncoder().encode(pairing), as: UTF8.self))
+    }
+
+    /// The Mac that this profile syncs with, in place of a server.
+    public static func loadMac() -> MacPairing? {
+        load(account: macAccount).flatMap { try? JSONDecoder().decode(MacPairing.self, from: Data($0.utf8)) }
+    }
+
+    public static func deleteMac() {
+        delete(account: macAccount)
     }
 
     // MARK: - Internal

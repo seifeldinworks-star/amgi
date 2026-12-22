@@ -14,6 +14,7 @@ import SyncFeature
 
 struct SyncSettingsView: View {
     @Dependency(\.syncCoordinator) private var coordinator
+    @State private var mac: String?
     @State private var endpoint: String?
     @State private var username: String?
     @State private var isLoggedIn = false
@@ -25,13 +26,15 @@ struct SyncSettingsView: View {
 
     var body: some View {
         SettingsPage {
-            if let endpoint {
+            if let mac {
+                macSections(mac)
+            } else if let endpoint {
                 configuredSections(endpoint: endpoint)
             } else {
                 disabledSection
             }
         }
-        .navigationTitle(L("Sync Server"))
+        .navigationTitle(L("Sync"))
         .navigationBarTitleDisplayMode(.inline)
         .serverSetupSheet(isPresented: $showServerSetup) {
             refreshAccount()
@@ -48,6 +51,25 @@ struct SyncSettingsView: View {
         } message: {
             Text("Removes the server, credentials, and switches the app to local-only mode.", bundle: .module)
         }
+    }
+
+    // MARK: - Mac
+
+    @ViewBuilder
+    private func macSections(_ mac: String) -> some View {
+        SettingsGroup {
+            SettingsValueRow(title: L("Mac"), value: mac, systemImage: "desktopcomputer")
+            SettingsSeparator()
+            SettingsButtonRow(title: L("Change…"), systemImage: "arrow.triangle.2.circlepath") {
+                showServerSetup = true
+            }
+            SettingsSeparator()
+            SettingsButtonRow(title: L("Disconnect"), systemImage: "iphone.slash", isDestructive: true) {
+                signOut(forgettingServer: false)
+            }
+        }
+        .padding(.top, AmgiSpacing.lg)
+        SettingsFootnote(L("Syncs your cards, progress, images and sounds with Anki on this Mac. Disconnecting deletes nothing."))
     }
 
     // MARK: - Configured
@@ -145,19 +167,20 @@ struct SyncSettingsView: View {
             )
             SettingsSeparator()
             SettingsButtonRow(
-                title: L("Set Up Server…"),
+                title: L("Set Up Sync…"),
                 systemImage: "arrow.triangle.2.circlepath"
             ) {
                 showServerSetup = true
             }
         }
         .padding(.top, AmgiSpacing.lg)
-        SettingsFootnote(KeychainHelper.migrationNotice ?? L("Amgi works offline. To sync across devices, add a compatible server you’re authorized to use."))
+        SettingsFootnote(KeychainHelper.migrationNotice ?? L("Amgi works offline. You can sync with Anki on your Mac or with a sync server."))
     }
 }
 
 private extension SyncSettingsView {
     func refreshAccount() {
+        mac = KeychainHelper.loadMac()?.name
         endpoint = KeychainHelper.loadEndpoint()
         username = KeychainHelper.loadUsername()
         isLoggedIn = KeychainHelper.loadHostKey()?.isEmpty == false

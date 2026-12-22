@@ -10,6 +10,7 @@ import AnkiProtoBridge
 public import AnkiKit
 public import Dependencies
 import DependenciesMacros
+import SQLite3
 public import Foundation
 
 @DependencyClient
@@ -23,6 +24,15 @@ public struct ImportExportService: Sendable {
     /// when the collection is open, as a plain file copy when it is damaged.
     /// Media files are only added, never removed.
     public var restoreCollection: @Sendable (_ path: String, _ safetyFolder: URL) throws -> Void
+
+    /// Copies the collection file to `copy` and returns the version of the copy,
+    /// which `replaceCollection` takes.
+    public var copyCollection: @Sendable (_ copy: URL) throws -> Int64
+
+    /// Puts the collection file `file` in place of the current one, unless that
+    /// is no longer at `version`. Returns whether it did. The old collection
+    /// stays next to it, and returns if the new one does not open.
+    public var replaceCollection: @Sendable (_ file: URL, _ version: Int64) throws -> Bool
 
     /// What the running import or export is doing. Nil when there is nothing to report.
     public var progress: @Sendable () throws -> String?
@@ -83,6 +93,30 @@ extension ImportExportService: DependencyKey {
                 try restored.get()
                 try reopened.get()
             },
+            copyCollection: { copy in
+                try whileClosed(backend) { collection in
+                    try FileManager.default.copyItem(at: collection, to: copy)
+                    return try collectionVersion(copy)
+                }
+            },
+            replaceCollection: { file, version in
+                // Throws when the file is not a collection.
+                _ = try collectionVersion(file)
+                let previous = try whileClosed(backend) { collection -> URL? in
+                    guard try collectionVersion(collection) == version else { return nil }
+                    let previous = collection.deletingLastPathComponent().appendingPathComponent("collection.before-sync.anki2")
+                    try? FileManager.default.removeItem(at: previous)
+                    try FileManager.default.copyItem(at: collection, to: previous)
+                    // One step, so there is a whole collection at any moment.
+                    _ = try FileManager.default.replaceItemAt(collection, withItemAt: file)
+                    return previous
+                } recover: { collection, previous in
+                    guard let previous else { return }
+                    try FileManager.default.removeItem(at: collection)
+                    try FileManager.default.copyItem(at: previous, to: collection)
+                }
+                return previous != nil
+            },
             progress: { try backend.invoke(.packageProgress) },
             abort: { try backend.invoke(.requestAbort) },
             exportCollectionPackage: { outPath, includeMedia in
@@ -121,6 +155,47 @@ extension ImportExportService: DependencyKey {
             }
         )
     }()
+}
+
+/// Runs `work` on the closed collection file and opens it again. When it does
+/// not open, `recover` gets a chance to repair that before the error is thrown.
+private func whileClosed<R>(
+    _ backend: AnkiBackend,
+    _ work: (URL) throws -> R,
+    recover: (URL, R) throws -> Void = { _, _ in }
+) throws -> R {
+    guard let paths = backend.collectionPaths else {
+        throw BackendError(kind: .invalidInput, message: "No collection is open")
+    }
+    let collection = URL(fileURLWithPath: paths.collection)
+    // An answer given meanwhile waits, instead of failing on a closed collection.
+    return try backend.exclusively {
+        try backend.closeCollection()
+        let result = Result { try work(collection) }
+        do {
+            try backend.reopenCollection()
+        } catch {
+            if case .success(let value) = result { try recover(collection, value) }
+            try backend.reopenCollection()
+            throw error
+        }
+        return try result.get()
+    }
+}
+
+/// Anki counts this up with every change.
+private func collectionVersion(_ file: URL) throws -> Int64 {
+    var db: OpaquePointer?
+    var statement: OpaquePointer?
+    defer {
+        sqlite3_finalize(statement)
+        sqlite3_close(db)
+    }
+    guard sqlite3_open_v2(file.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK,
+          sqlite3_prepare_v2(db, "select mod from col", -1, &statement, nil) == SQLITE_OK,
+          sqlite3_step(statement) == SQLITE_ROW
+    else { throw BackendError(kind: .dbError, message: "The file is not an Anki collection") }
+    return sqlite3_column_int64(statement, 0)
 }
 
 /// Leaves the collection closed, which the restore needs.

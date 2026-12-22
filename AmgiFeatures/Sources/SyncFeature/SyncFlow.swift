@@ -8,6 +8,7 @@
 package import SwiftUI
 import AppShared
 import Dependencies
+import UIKit
 
 /// The whole sync flow behind one modifier: the trigger (published as
 /// `EnvironmentValues.startSync` so any toolbar below can fire it), the
@@ -42,9 +43,19 @@ private struct SyncFlowModifier: ViewModifier {
             .onChange(of: SyncToastController.needsAttention(coordinator.state), initial: true) { _, needs in
                 if needs { showSheet = true }
             }
-            .onChange(of: coordinator.state) { _, newState in
+            .onChange(of: coordinator.state) { oldState, newState in
                 toast.handle(newState)
-                if case .success = newState { store.invalidateAll() }
+                // The first sync can copy gigabytes of images, and a locked
+                // phone stops the app.
+                UIApplication.shared.isIdleTimerDisabled = switch newState {
+                case .syncing, .syncingMedia: true
+                default: false
+                }
+                switch (oldState, newState) {
+                // The cards are here. Their images can take minutes more.
+                case (.syncing, .syncingMedia), (_, .success): store.invalidateAll()
+                default: break
+                }
             }
             .syncToastOverlay(toast.toast, onDismiss: { toast.dismiss() })
     }

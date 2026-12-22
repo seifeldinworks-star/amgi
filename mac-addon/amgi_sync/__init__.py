@@ -47,9 +47,8 @@ def _start(phones, id, phone, base, out, result):
 
     def work():
         try:
-            if phone:
-                mw.create_backup_now()
-                merge_phone(mw.col, phone, base, id)
+            mw.create_backup_now()
+            merge_phone(mw.col, phone, base, id)
             mark_copy(mw.col, id)
         finally:
             # Closing also makes Anki read decks and note types again.
@@ -64,7 +63,7 @@ def _start(phones, id, phone, base, out, result):
         except Exception as reopening:
             error = reopening
         if isinstance(error, MergeRefused):
-            error = Refused(error.reason, str(error))
+            error = Refused("refused", str(error))
         if error:
             result.set_exception(error)
         else:
@@ -93,9 +92,9 @@ def _open():
         phones = Phones(Path(__file__).parent / "user_files" / Path(mw.pm.profileFolder()).name)
         exchange = partial(_exchange, phones)
         try:
-            server = Server(phones, exchange, PORT)
+            server = Server(phones, exchange, mw.col.media.dir(), PORT)
         except OSError:
-            server = Server(phones, exchange)  # The port is taken. Bonjour announces the real one.
+            server = Server(phones, exchange, mw.col.media.dir())  # The port is taken. Bonjour announces the real one.
         _running = (phones, server, _announce(server.port))
     except Exception as error:
         showWarning(f"Amgi Sync could not start: {error}")
@@ -113,13 +112,15 @@ def _close():
 
 def _add_phone():
     if _running:
-        phones, server, _ = _running
+        # Only the newest code works.
+        for window in mw.app.topLevelWidgets():
+            if window.objectName() == CODE_WINDOW:
+                window.close()
         window = QMessageBox(mw)
         window.setObjectName(CODE_WINDOW)
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         window.setText(
-            f"In Amgi, choose this Mac and enter:\n\n{phones.new_code()}\n\nThe code works once, for 10 minutes. "
-            f"If the Mac is not listed, use {socket.gethostname()} with port {server.port}."
+            f"In Amgi, choose this Mac and enter:\n\n{_running[0].new_code()}\n\nThe code works once, for 10 minutes."
         )
         window.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         window.show()  # Does not wait, so the phone can sync while the code is still showing.

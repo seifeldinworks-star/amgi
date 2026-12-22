@@ -11,6 +11,10 @@ patch release carries fixes only.
 The engine moves from Anki `26.05` to `26.11`, with the FSRS version official
 Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 
+- Feat: sync cards, progress, preferences, images and sounds with Anki on the
+  Mac over Wi-Fi. Needs the add-on in `mac-addon/`.
+- Fix: pictures now show on cards drawn by the native renderer.
+
 ## 0.2.0 — 2026-09-19
 
 Two things that were quietly broken got fixed: media sync now waits for the

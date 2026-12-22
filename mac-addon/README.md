@@ -17,22 +17,30 @@ phones. Works on macOS only.
 1. The phone sends its collection over the local network. Anki must be open.
 2. Anki makes a backup, merges the phone's work and sends the result back.
 3. The phone replaces its collection with the result.
+4. Both exchange the images and sounds that one of them lacks.
 
 The Mac keeps the copy the phone has and the one it was last sent. The next
-merge compares both sides with that copy. If an answer is lost, the phone sends
-its work again and nothing is counted twice.
+merge compares both sides with that copy, which a mark in the collection names.
+If an answer is lost, the phone sends its work again and nothing is counted
+twice.
+
+On the first sync, or after either side went back to an older backup, there is
+no such copy. Then nothing is deleted, and the newer version of each card wins.
 
 A sync is refused while another Anki window or dialog is open, because it could
 save what it showed before the sync.
 
 | Request | Body | Answer |
 |---|---|---|
-| `POST /v1/pair` | `{"name", "proof"}` | `{"token", "proof"}` |
-| `POST /v1/sync` | The closed collection file, or nothing to get a first copy | The merged collection |
+| `POST /v1/pair` | `{"name", "proof"}` | `{"id", "token", "proof"}` |
+| `POST /v1/sync` | The closed collection file | The merged collection |
+| `POST /v1/media/list` | | `[[name, size, time changed], ...]` |
+| `POST /v1/media/hash` | `[name, ...]` | `{name: SHA-1}` |
+| `POST /v1/media/get` | `[name, ...]` | A list as above on one line, then the contents of the files |
+| `POST /v1/media/put` | The same | `{}` |
 
-`/v1/sync` takes `Authorization: Bearer <token>` and `X-Amgi-Base`, the id of
-the copy the phone has. The answer's `X-Amgi-Base` is the id of the new one.
-Errors are `{"reason", "message"}`.
+All but the first take `Authorization: Bearer <token>`. Errors are
+`{"reason", "message"}`.
 
 ## Security
 
@@ -41,7 +49,7 @@ one-time code of 80 random bits that is never sent. Each side sends an
 HMAC-SHA256, keyed with the code without dashes, of these lines:
 
 - Phone: `phone`, the certificate's SHA-256 in hex, the phone's name.
-- Mac: `mac`, the certificate's SHA-256 in hex, the token.
+- Mac: `mac`, the certificate's SHA-256 in hex, the phone's id, the token.
 
 The phone must check the Mac's proof and then accept only that certificate.
 Tokens are stored hashed. Only private network addresses are answered.
@@ -60,9 +68,11 @@ Tokens are stored hashed. Only private network addresses are answered.
 | Fields or card types rearranged on the Mac | The phone's notes and cards follow |
 | A card in a filtered deck changed on both | The Mac's schedule; reviews of both are kept |
 | Existing note type changed on the phone | The merge stops and changes nothing |
-| The Mac went back to an older backup | The merge stops, so the phone keeps its work |
+| Either side went back to an older backup | The other side's work comes back |
+| A preference changed on both | The newer change |
+| An image or sound changed on both | The newer file |
 
-Collection preferences and media files are not exchanged yet.
+An image or sound deleted on one side stays on the other.
 
 ## Tests
 

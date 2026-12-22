@@ -100,7 +100,9 @@ public struct DownsampledImage<Content: View, Placeholder: View>: View {
     }
 
     public var body: some View {
-        Group {
+        // Not a `Group`: it hands `.task` to its child, and an empty
+        // placeholder never appears, so nothing would load.
+        ZStack {
             if let image {
                 content(Image(decorative: image, scale: 1))
             } else {
