@@ -14,6 +14,7 @@ import AnkiClients
 import AnkiServices
 import Dependencies
 import SwiftUI
+import Theme
 
 /// Field/tag state + load/save logic for editing an existing note. The View
 /// owns the toolbar and the "Saved" toast; the model owns notetype lookup,
@@ -25,10 +26,17 @@ final class NoteEditorModel {
     var fieldValues: [String] = []
     var tags: String = ""
     var isSaving = false
+    var saveError: String?
 
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
     @ObservationIgnored @Dependency(\.notetypesService) private var notetypesService
     @ObservationIgnored private let note: NoteRecord
+    @ObservationIgnored private var savedFieldValues: [String] = []
+    @ObservationIgnored private var savedTags: String = ""
+
+    var hasUnsavedChanges: Bool {
+        fieldValues != savedFieldValues || tags != savedTags
+    }
 
     init(note: NoteRecord) {
         self.note = note
@@ -58,28 +66,30 @@ final class NoteEditorModel {
             .map(String.init)
         while fieldValues.count < fieldNames.count { fieldValues.append("") }
         tags = note.tags.trimmingCharacters(in: .whitespaces)
+        savedFieldValues = fieldValues
+        savedTags = tags
     }
 
-    /// Persist the edited fields/tags. Returns whether the write succeeded.
+    /// Persist the edited fields/tags. Returns whether the write succeeded;
+    /// on failure `saveError` carries the reason.
     func save() async -> Bool {
         isSaving = true
+        saveError = nil
         defer { isSaving = false }
 
-        let newFlds = fieldValues.joined(separator: "\u{1f}")
-        let newSfld = fieldValues.first ?? ""
-        let newCsum = Int64(newSfld.hashValue & 0xFFFFFFFF)
-
+        // The engine derives the sort field and checksum from the fields.
         var updatedNote = note
-        updatedNote.flds = newFlds
-        updatedNote.sfld = newSfld
-        updatedNote.csum = newCsum
+        updatedNote.flds = fieldValues.joined(separator: "\u{1f}")
         updatedNote.tags = " \(tags) "
+        let submitted = (fieldValues, tags)
 
         do {
             try await noteClient.save(updatedNote)
+            (savedFieldValues, savedTags) = submitted
             Task { await WordSpotlightController.shared.refresh() }
             return true
         } catch {
+            saveError = L("Failed to save note: \(error.localizedDescription)")
             return false
         }
     }

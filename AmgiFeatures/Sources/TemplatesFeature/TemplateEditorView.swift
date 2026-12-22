@@ -85,7 +85,7 @@ package struct TemplateEditorView: View {
                 .toolbar { toolbarContent }
                 .modifier(TemplateEditorPresentations(
                     destination: $destination,
-                    errorMessage: model.errorMessage,
+                    errorMessage: model.saveError,
                     onDiscard: { dismiss() },
                     fieldManager: { fieldManagerSheet },
                     preview: { previewSheet }
@@ -113,7 +113,7 @@ package struct TemplateEditorView: View {
     private var mainContent: some View {
         if model.isLoading {
             ProgressView()
-        } else if let errorMessage = model.errorMessage {
+        } else if let errorMessage = model.loadError {
             AmgiStatusMessageView(
                 title: L("Could not load templates"),
                 message: errorMessage,

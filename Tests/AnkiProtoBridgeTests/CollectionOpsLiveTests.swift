@@ -26,7 +26,7 @@ import AnkiKit
             #expect(try backend.invoke(.hasUndoableAction) == true)
             #expect(try backend.invoke(.searchNoteIds(query: "\"undo me\"")).count == 1)
 
-            try backend.invoke(.undoLastAction)
+            #expect(try backend.invoke(.undoLastAction) == "Add Note")
             #expect(try backend.invoke(.searchNoteIds(query: "\"undo me\"")).isEmpty)
         }
     }

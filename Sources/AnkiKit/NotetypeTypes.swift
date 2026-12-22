@@ -10,7 +10,7 @@ public struct NotetypeInfo: Sendable {
     public let name: String
     public let fieldNames: [String]
 
-    package init(id: NotetypeID, name: String, fieldNames: [String]) {
+    public init(id: NotetypeID, name: String, fieldNames: [String]) {
         self.id = id
         self.name = name
         self.fieldNames = fieldNames

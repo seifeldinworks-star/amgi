@@ -14,7 +14,8 @@ import DependenciesMacros
 @DependencyClient
 public struct CollectionService: Sendable {
     public var checkDatabase: @Sendable () throws -> [String]
-    public var undoLast: @Sendable () throws -> Void
+    /// Undoes the last collection operation and returns the engine's name for it.
+    public var undoLast: @Sendable () throws -> String
 }
 
 extension CollectionService: DependencyKey {

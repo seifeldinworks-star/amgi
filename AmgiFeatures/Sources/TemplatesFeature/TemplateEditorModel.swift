@@ -22,7 +22,8 @@ final class TemplateEditorModel {
     var selectedTemplateIndex = 0
     var isLoading = true
     var isSaving = false
-    var errorMessage: String?
+    var loadError: String?
+    var saveError: String?
     var originalNotetype: Notetype?
 
     @ObservationIgnored @Dependency(\.notetypesClient) private var notetypesClient
@@ -41,14 +42,14 @@ final class TemplateEditorModel {
             notetype = try await notetypesClient.get(notetypeId)
             originalNotetype = notetype
             normalizeTemplateIndex(preferred: preferred)
-            errorMessage = nil
+            loadError = nil
         } catch {
-            errorMessage = error.localizedDescription
+            loadError = error.localizedDescription
         }
     }
 
     /// Persists the edited notetype. Returns `true` on success (after running
-    /// `onSaved`) so the view can dismiss; sets `errorMessage` and returns
+    /// `onSaved`) so the view can dismiss; sets `saveError` and returns
     /// `false` otherwise so the view can raise the save-error alert.
     func saveTemplate(onSaved: (@Sendable () async -> Void)?) async -> Bool {
         isSaving = true
@@ -61,7 +62,7 @@ final class TemplateEditorModel {
             }
             return true
         } catch {
-            errorMessage = error.localizedDescription
+            saveError = error.localizedDescription
             return false
         }
     }

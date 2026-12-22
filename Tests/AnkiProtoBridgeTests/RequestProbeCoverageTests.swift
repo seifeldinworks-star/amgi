@@ -16,9 +16,6 @@ struct RequestProbeCoverageTests {
         "syncCollection",
         "syncLogin",
 
-        "addImageOcclusionNotetype",
-        "addImageOcclusionNote",
-        "getImageOcclusionNote",
         "updateImageOcclusionNote",
 
         "computeFsrsParams",

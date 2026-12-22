@@ -8,6 +8,7 @@
 package import SwiftUI
 package import AnkiKit
 import Theme
+import UI
 
 /// Edit Note container: owns the toolbar and the transient "Saved" toast, and
 /// drives a `NoteEditorModel` for the notetype lookup + note write. The form
@@ -49,6 +50,7 @@ package struct NoteEditorView: View {
                 }
             }
             .overlay { savedToast }
+            .confirmsDiscardingChanges(model.hasUnsavedChanges)
             .task { await model.loadNote() }
     }
 
@@ -99,6 +101,13 @@ struct NoteEditorContent: View {
                 TextField(L("Tags (space-separated)"), text: $model.tags)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
+            }
+
+            if let saveError = model.saveError {
+                Section {
+                    Text(saveError)
+                        .amgiStatusText(.danger, font: .caption)
+                }
             }
         }
     }

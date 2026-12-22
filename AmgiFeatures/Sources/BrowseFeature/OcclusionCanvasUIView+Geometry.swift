@@ -30,11 +30,15 @@ extension OcclusionCanvasUIView {
         return CGRect(x: (bounds.width - w) / 2, y: (bounds.height - h) / 2, width: w, height: h)
     }
 
-    func normalizedMask(from r: CGRect, in imgRect: CGRect) -> IOMask {
-        let l = max(0, min(1, (r.minX - imgRect.minX) / imgRect.width))
-        let t = max(0, min(1, (r.minY - imgRect.minY) / imgRect.height))
-        let w = max(0, min(1 - l, r.width / imgRect.width))
-        let h = max(0, min(1 - t, r.height / imgRect.height))
+    func normalizedMask(from r: CGRect, in imgRect: CGRect) -> IOMask? {
+        // Clip first: a drag that starts outside the image must not carry its
+        // outside part into the mask's width.
+        let visible = r.intersection(imgRect)
+        guard !visible.isEmpty else { return nil }
+        let l = (visible.minX - imgRect.minX) / imgRect.width
+        let t = (visible.minY - imgRect.minY) / imgRect.height
+        let w = visible.width / imgRect.width
+        let h = visible.height / imgRect.height
         if shapeType == .ellipse {
             return .ellipse(left: l, top: t, rx: w / 2, ry: h / 2, extras: [:])
         } else {

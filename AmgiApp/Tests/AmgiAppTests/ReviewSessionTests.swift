@@ -719,7 +719,7 @@ import AnkiServices
             stubReviewClients(&deps, gathers: gathers) { gather in
                 gather == 2 ? stubQueue([c2], new: 1) : stubQueue([c1, c2], new: 2)
             }
-            deps.collectionService.undoLast = {}
+            deps.collectionService.undoLast = { "Answer Card" }
         } operation: {
             let s = ReviewSession(deckId: DeckID(1))
             s.start()
@@ -733,6 +733,40 @@ import AnkiServices
             s.requeueAfterCardRemoval()
             try await pollUntil { !s.isAdvancing }
 
+            #expect(s.sessionStats.reviewed == 0)
+            #expect(s.sessionStats.correct == 0)
+            #expect(!s.canUndo)
+        }
+    }
+
+    /// Undo takes back the last collection change, which can be a note edit
+    /// made between two answers. That must not touch the graded counts, and
+    /// the answer before it must still be undoable.
+    @Test func undoingAnEditKeepsTheStatsAndTheAnswerUndoable() async throws {
+        let cards = [stubCard(1, note: 100), stubCard(2, note: 101)]
+        let gathers = Tally()
+        let undos = Tally()
+
+        try await withDependencies { deps in
+            stubReviewClients(&deps, gathers: gathers) { _ in stubQueue(cards, new: 2) }
+            deps.collectionService.undoLast = {
+                undos.bump()
+                return undos.count == 1 ? "Update Note" : "Answer Card"
+            }
+        } operation: {
+            let s = ReviewSession(deckId: DeckID(1))
+            s.start()
+            try await pollUntil { !s.isAdvancing }
+            s.answer(rating: .good)
+            try await pollUntil { !s.isAdvancing }
+
+            s.undo()
+            try await pollUntil { !s.isAdvancing }
+            #expect(s.sessionStats.reviewed == 1)
+            #expect(s.canUndo)
+
+            s.undo()
+            try await pollUntil { !s.isAdvancing }
             #expect(s.sessionStats.reviewed == 0)
             #expect(s.sessionStats.correct == 0)
             #expect(!s.canUndo)

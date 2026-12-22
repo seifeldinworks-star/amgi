@@ -29,7 +29,9 @@ final class DeckConfigModel {
     @ObservationIgnored @Dependency(\.deckClient) var deckClient
 
     var loaded: LoadedConfig?
-    var baseline: DeckConfig?
+    /// What the form showed right after loading, to tell edits from defaults.
+    @ObservationIgnored private var formBaseline: DeckConfig.Config?
+    @ObservationIgnored private var loadedWeightsText = ""
     var isLoading = true
     var isSaving = false
     var loadError: String?
@@ -97,7 +99,7 @@ final class DeckConfigModel {
     var disableAutoplay = false
     var waitForAudio = false
 
-    // Easy Days — per-weekday FSRS workload multipliers (Mon..Sun, 50..150%).
+    // Easy Days — per-weekday FSRS workload (Mon..Sun, 0..100%).
     var easyDayPercentages: [Double] = Array(repeating: 100, count: 7)
 
     struct LoadedConfig {
@@ -230,24 +232,108 @@ final class DeckConfigModel {
         waitForAudio = cfg.waitForAudio
 
         if cfg.easyDaysPercentages.count == 7 {
-            easyDayPercentages = cfg.easyDaysPercentages.map { Double($0) * 100 }
+            // The engine only knows three levels; see `EasyDaysSection`.
+            easyDayPercentages = cfg.easyDaysPercentages.map { $0 == 1 ? 100 : $0 == 0 ? 0 : 50 }
         } else {
             easyDayPercentages = Array(repeating: 100, count: 7)
         }
 
-        baseline = editedConfig(from: config)
+        loadedWeightsText = fsrsWeightsText
+        formBaseline = formConfig(from: config).config
     }
 
     var hasUnsavedChanges: Bool {
-        guard let loaded, let baseline else { return false }
-        return editedConfig(from: loaded.config) != baseline
+        guard let loaded else { return false }
+        return editedConfig(from: loaded.config) != loaded.config
+            || editedDeckRetention != nil
             || newCardsIgnoreReviewLimit != loaded.context.newCardsIgnoreReviewLimit
             || applyAllParentLimits != loaded.context.applyAllParentLimits
             || fsrsHealthCheck != loaded.context.fsrsHealthCheck
             || fsrsEnabled != loaded.context.fsrs
     }
 
+    /// `base` with only the fields the user changed on this screen written in.
+    ///
+    /// The form can show something other than what is stored (a deck's own
+    /// retention, rounded weights, a minimum of 5 seconds), so writing every
+    /// field back changed options nobody touched, and synced them.
     func editedConfig(from base: DeckConfig) -> DeckConfig {
+        guard let formBaseline else { return base }
+        let form = formConfig(from: base).config
+        var updated = base
+        func write<Value: Equatable>(_ field: WritableKeyPath<DeckConfig.Config, Value>) {
+            let edited = form[keyPath: field]
+            if edited != formBaseline[keyPath: field] { updated.config[keyPath: field] = edited }
+        }
+        write(\.newPerDay)
+        write(\.reviewsPerDay)
+        write(\.learnSteps)
+        write(\.relearnSteps)
+        write(\.graduatingIntervalGood)
+        write(\.graduatingIntervalEasy)
+        write(\.leechThreshold)
+        write(\.leechAction)
+        write(\.historicalRetention)
+        write(\.paramSearch)
+        write(\.buryNew)
+        write(\.buryReviews)
+        write(\.buryInterdayLearning)
+        write(\.newCardInsertOrder)
+        write(\.newCardGatherPriority)
+        write(\.newCardSortOrder)
+        write(\.newMix)
+        write(\.reviewOrder)
+        write(\.interdayLearningMix)
+        write(\.showTimer)
+        write(\.capAnswerTimeToSecs)
+        write(\.stopTimerOnAnswer)
+        write(\.secondsToShowQuestion)
+        write(\.secondsToShowAnswer)
+        write(\.questionAction)
+        write(\.answerAction)
+        write(\.maximumReviewInterval)
+        write(\.intervalMultiplier)
+        write(\.hardMultiplier)
+        write(\.easyMultiplier)
+        write(\.disableAutoplay)
+        write(\.waitForAudio)
+        write(\.easyDaysPercentages)
+        // A deck with its own retention edits that one; see `editedDeckRetention`.
+        if deckRetention == nil { write(\.desiredRetention) }
+
+        if fsrsWeightsText != loadedWeightsText {
+            // Newer FSRS revisions write to params6; clear the older slots
+            // so the backend uses the current generation.
+            updated.config.fsrsParams6 = parseFloats(fsrsWeightsText)
+            updated.config.fsrsParams5 = []
+            updated.config.fsrsParams4 = []
+        }
+        return updated
+    }
+
+    var deckHasOwnRetention: Bool { deckRetention != nil }
+
+    /// The deck's own desired retention, when it overrides the preset's.
+    private var deckRetention: Float? {
+        loaded?.context.currentDeck?.limits?.desiredRetention
+    }
+
+    /// The new value for a deck's own retention, or nil when it is unchanged.
+    var editedDeckRetention: Float? {
+        guard deckRetention != nil else { return nil }
+        let edited = Float(desiredRetentionPercent / 100)
+        return edited == formBaseline?.desiredRetention ? nil : edited
+    }
+
+    /// FSRS-4.5, FSRS-5 and FSRS-6 have 17, 19 and 21 weights; empty means the defaults.
+    var hasValidWeights: Bool {
+        let tokens = fsrsWeightsText.split { $0 == "," || $0.isWhitespace }
+        let values = parseFloats(fsrsWeightsText)
+        return values.count == tokens.count && [0, 17, 19, 21].contains(values.count)
+    }
+
+    /// Every form field in config form, as the screen shows it.
+    private func formConfig(from base: DeckConfig) -> DeckConfig {
         var updated = base
         var cfg = updated.config
         cfg.newPerDay = Int(max(0, newCardsPerDay))
@@ -289,22 +375,7 @@ final class DeckConfigModel {
         cfg.disableAutoplay = disableAutoplay
         cfg.waitForAudio = waitForAudio
 
-        cfg.easyDaysPercentages = easyDayPercentages.map { Float(max(50, min(150, $0)) / 100) }
-
-        if fsrsEnabled {
-            let parsed = parseFloats(fsrsWeightsText)
-            if !parsed.isEmpty {
-                // Newer FSRS revisions write to params6; clear the older slots
-                // so the backend uses the current generation.
-                cfg.fsrsParams6 = parsed
-                cfg.fsrsParams5 = []
-                cfg.fsrsParams4 = []
-            }
-        } else {
-            cfg.fsrsParams6 = []
-            cfg.fsrsParams5 = []
-            cfg.fsrsParams4 = []
-        }
+        cfg.easyDaysPercentages = easyDayPercentages.map { Float($0 / 100) }
 
         updated.config = cfg
         return updated
@@ -312,6 +383,10 @@ final class DeckConfigModel {
 
     func saveConfig() async -> Bool {
         guard let loaded else { return false }
+        guard hasValidWeights || fsrsWeightsText == loadedWeightsText else {
+            destination = .alert(.saveFailed(L("FSRS weights must be 17, 19 or 21 numbers. Leave the field empty to use the defaults.")))
+            return false
+        }
         isSaving = true
         defer { isSaving = false }
 
@@ -323,7 +398,8 @@ final class DeckConfigModel {
                 fsrsEnabled,
                 newCardsIgnoreReviewLimit,
                 applyAllParentLimits,
-                fsrsHealthCheck
+                fsrsHealthCheck,
+                editedDeckRetention
             )
             return true
         } catch {

@@ -27,15 +27,15 @@ extension Request where Response == [String] {
 
 // MARK: - undo / hasUndoableAction
 
-extension Request where Response == Void {
-    /// Undoes the last user-visible operation. No-op if the undo stack
-    /// is empty (the backend returns an `undoEmpty` error which the
-    /// service-level code is free to swallow).
+extension Request where Response == String {
+    /// Undoes the last user-visible operation and returns its name, such as
+    /// "Answer Card". The backend returns an `undoEmpty` error if the undo
+    /// stack is empty, which the service-level code is free to swallow.
     public static var undoLastAction: Self {
         .empty(
             serviceId: ServiceID.collection,
             methodId: CollectionOpsMethod.undo,
-            decode: { _ in () }
+            decode: { try Anki_Collection_OpChangesAfterUndo(serializedBytes: $0).operation }
         )
     }
 }

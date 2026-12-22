@@ -1407,6 +1407,34 @@
         }
       }
     },
+    "Couldn't load this image. Choose another one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载此图片。请选择其他图片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入此圖片。請選擇其他圖片。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この画像を読み込めませんでした。別の画像を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 이미지를 불러오지 못했습니다. 다른 이미지를 선택하세요."
+          }
+        }
+      }
+    },
     "Couldn't suspend %lld items: %@" : {
       "localizations" : {
         "en" : {
@@ -2569,6 +2597,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新命名標籤失敗：%@"
+          }
+        }
+      }
+    },
+    "Failed to save note: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存笔记失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存筆記失敗：%@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ノートを保存できませんでした: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노트를 저장하지 못했습니다: %@"
           }
         }
       }

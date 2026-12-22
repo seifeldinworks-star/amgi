@@ -186,8 +186,14 @@ struct OrderSection: View {
                 Text("Deck, then day", bundle: .module).tag(ReviewCardOrder.deckThenDay)
                 Text("Intervals — ascending", bundle: .module).tag(ReviewCardOrder.intervalsAscending)
                 Text("Intervals — descending", bundle: .module).tag(ReviewCardOrder.intervalsDescending)
+                Text("Ease — ascending", bundle: .module).tag(ReviewCardOrder.easeAscending)
+                Text("Ease — descending", bundle: .module).tag(ReviewCardOrder.easeDescending)
+                Text("Retrievability — ascending", bundle: .module).tag(ReviewCardOrder.retrievabilityAscending)
                 Text("Retrievability — descending", bundle: .module).tag(ReviewCardOrder.retrievabilityDescending)
+                Text("Relative overdueness", bundle: .module).tag(ReviewCardOrder.relativeOverdueness)
                 Text("Random", bundle: .module).tag(ReviewCardOrder.random)
+                Text("Order added", bundle: .module).tag(ReviewCardOrder.added)
+                Text("Reverse order added", bundle: .module).tag(ReviewCardOrder.reverseAdded)
             }
             Picker(L("Interday learning mix"), selection: $interdayLearningMix) {
                 Text("Mix with reviews", bundle: .module).tag(ReviewMix.mixWithReviews)
@@ -303,6 +309,7 @@ struct AdvancedSection: View {
 
 struct FsrsSection: View {
     @Binding var fsrsEnabled: Bool
+    let deckHasOwnRetention: Bool
     @Binding var desiredRetentionPercent: Double
     @Binding var historicalRetentionPercent: Double
     @Binding var fsrsHealthCheck: Bool
@@ -318,7 +325,7 @@ struct FsrsSection: View {
         Section(L("FSRS")) {
             Toggle(L("Enable FSRS"), isOn: $fsrsEnabled)
             LabeledSlider(
-                label: L("Desired retention"),
+                label: deckHasOwnRetention ? L("Desired retention (this deck only)") : L("Desired retention"),
                 value: $desiredRetentionPercent,
                 in: 70...97,
                 step: 1,
@@ -388,18 +395,17 @@ struct EasyDaysSection: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        // FSRS interprets these as per-weekday workload multipliers; only
-        // shown when FSRS is enabled, matching Anki desktop's gating.
+        // Only shown when FSRS is enabled, matching Anki desktop's gating.
+        // The same three levels too: the engine treats exactly 100% as normal,
+        // exactly 0% as minimum and everything else as reduced.
         Section {
             if fsrsEnabled {
                 ForEach(0..<7, id: \.self) { idx in
-                    LabeledSlider(
-                        label: Self.weekdayLabel(idx),
-                        value: $easyDayPercentages[idx],
-                        in: 50...150,
-                        step: 5,
-                        valueText: "\(Int(easyDayPercentages[idx]))%"
-                    )
+                    Picker(Self.weekdayLabel(idx), selection: $easyDayPercentages[idx]) {
+                        Text("Normal", bundle: .module).tag(100.0)
+                        Text("Reduced", bundle: .module).tag(50.0)
+                        Text("Minimum", bundle: .module).tag(0.0)
+                    }
                 }
             } else {
                 Text("Enable FSRS to configure Easy Days.", bundle: .module)
@@ -408,7 +414,7 @@ struct EasyDaysSection: View {
         } header: {
             Text("Easy Days", bundle: .module)
         } footer: {
-            Text("Reduce the daily workload on specific weekdays. 100% means a normal day; lower values back off reviews on that day.", bundle: .module)
+            Text("Get fewer reviews on the weekdays you choose. Reviews move to the days around them.", bundle: .module)
         }
     }
 }

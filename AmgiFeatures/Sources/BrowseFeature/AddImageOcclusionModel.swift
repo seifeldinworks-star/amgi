@@ -47,7 +47,7 @@ final class AddImageOcclusionModel {
     /// In Anki's IO notetype, occlusions are the first required field; header
     /// is a later optional field.
     var canSave: Bool {
-        selectedDeckId.rawValue != 0 && selectedImage != nil && imageURL != nil && !masks.isEmpty
+        selectedDeckId.rawValue != 0 && selectedImage != nil && imageURL != nil && IOMask.makesCards(masks)
     }
 
     var hasUnsavedChanges: Bool {
@@ -92,6 +92,7 @@ final class AddImageOcclusionModel {
     func loadImage(from item: PhotosPickerItem?) async {
         guard let item else { return }
         masks = []
+        errorMessage = nil
 
         // Load as UIImage
         if let data = try? await item.loadTransferable(type: Data.self),
@@ -114,7 +115,10 @@ final class AddImageOcclusionModel {
                 }
             }.value
             selectedImage = result.0
-            if result.1 { imageURL = url }
+            imageURL = result.1 ? url : nil
+        }
+        if imageURL == nil || selectedImage == nil {
+            errorMessage = L("Couldn't load this image. Choose another one.")
         }
     }
 
@@ -131,7 +135,7 @@ final class AddImageOcclusionModel {
             errorMessage = L("Image is missing.")
             return false
         }
-        guard !masks.isEmpty else {
+        guard IOMask.makesCards(masks) else {
             errorMessage = L("Add at least one mask before saving.")
             return false
         }
@@ -139,9 +143,7 @@ final class AddImageOcclusionModel {
         errorMessage = nil
         defer { isSaving = false }
 
-        let occlusions = masks.enumerated().map { idx, mask in
-            mask.occlusionText(index: idx)
-        }.joined(separator: "\n")
+        let occlusions = IOMask.occlusionText(for: masks)
         let tags = tagsText.split(separator: " ").map(String.init).filter { !$0.isEmpty }
 
         do {

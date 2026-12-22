@@ -31,7 +31,8 @@ public struct DeckClient: Sendable {
         _ fsrsEnabled: Bool,
         _ newCardsIgnoreReviewLimit: Bool,
         _ applyAllParentLimits: Bool,
-        _ fsrsHealthCheck: Bool
+        _ fsrsHealthCheck: Bool,
+        _ deckRetention: Float?
     ) async throws -> Void
     public var computeFsrsParams: @Sendable (_ request: FsrsOptimizeRequest) async throws -> FsrsOptimizeResult
     public var simulateFsrsReview: @Sendable (_ request: FsrsSimulationRequest) async throws -> FsrsReviewSimulation

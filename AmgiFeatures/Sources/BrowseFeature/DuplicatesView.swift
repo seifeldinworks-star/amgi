@@ -15,6 +15,7 @@ package struct DuplicatesView: View {
 
     @State private var model = DuplicatesModel()
     @State private var expanded: Set<DuplicateGroup.ID> = []
+    @State private var pendingDelete: NoteRecord?
 
     package init() {}
 
@@ -83,10 +84,25 @@ package struct DuplicatesView: View {
                 } label: {
                     DuplicateNoteRow(note: note)
                 }
-                .swipeActions {
+                .swipeActions(allowsFullSwipe: false) {
+                    // No destructive role: it removes the row before the user confirms.
+                    Button(L("Delete")) { pendingDelete = note }
+                        .tint(palette.danger)
+                }
+                .confirmationDialog(
+                    L("Delete this note?"),
+                    isPresented: Binding(
+                        get: { pendingDelete?.id == note.id },
+                        set: { if !$0 { pendingDelete = nil } }
+                    ),
+                    titleVisibility: .visible
+                ) {
                     Button(L("Delete"), role: .destructive) {
                         Task { await model.delete(note, from: group) }
                     }
+                    Button(L("Cancel"), role: .cancel) {}
+                } message: {
+                    Text("This action cannot be undone.", bundle: .module)
                 }
             }
         } label: {

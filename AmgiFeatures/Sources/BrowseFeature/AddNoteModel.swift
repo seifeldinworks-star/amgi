@@ -182,18 +182,33 @@ final class AddNoteModel {
             // A previous async load must not re-map recordings onto stale fields.
             guard fieldLoadRequest == request, selectedNotetypeId == id else { return }
             reconcileAudio(with: notetype.fieldNames)
-            fieldNames = notetype.fieldNames
             // Pre-fill from the incoming draft by mapping
             // `fieldValues[name] → fieldValues[positionalIndex]` against the
             // notetype's actual field-name list. Names not present on this
             // notetype are silently dropped.
-            fieldValues = fieldNames.map { name in
-                initialDraft?.fieldValues[name] ?? ""
-            }
-            baselineFieldValues = fieldValues
+            let blank = notetype.fieldNames.map { initialDraft?.fieldValues[$0] ?? "" }
+            fieldValues = fieldValues == baselineFieldValues
+                ? blank
+                : Self.carryOver(fieldValues, from: fieldNames, to: notetype.fieldNames)
+            fieldNames = notetype.fieldNames
+            baselineFieldValues = blank
         } catch {
             Log.browse.error("Error loading fields: \(error)")
         }
+    }
+
+    /// Typed text after a note-type change, the way Anki does it: fields with
+    /// the same name keep theirs, the rest fill the empty fields in order.
+    static func carryOver(_ values: [String], from old: [String], to new: [String]) -> [String] {
+        var remaining = Array(zip(old, values)).filter { !$0.1.isEmpty }
+        var result = new.map { name -> String in
+            guard let match = remaining.firstIndex(where: { $0.0 == name }) else { return "" }
+            return remaining.remove(at: match).1
+        }
+        for index in result.indices where result[index].isEmpty && !remaining.isEmpty {
+            result[index] = remaining.removeFirst().1
+        }
+        return result
     }
 
     /// Persist the note. Returns whether the write succeeded; on failure
