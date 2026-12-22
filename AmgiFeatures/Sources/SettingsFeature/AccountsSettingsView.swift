@@ -25,6 +25,7 @@ struct AccountsSettingsView: View {
 
     @State private var store = AccountStore.shared
     @State private var destination: Destination?
+    @FocusState private var isNameFocused: Bool
     @Shared(.showProfileInToolbar) private var showProfileInToolbar
 
     /// One axis for the add sheet and both delete alerts. The add sheet's
@@ -164,6 +165,8 @@ struct AccountsSettingsView: View {
                         .labelsHidden()
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
+                        .focused($isNameFocused)
+                        .onAppear { isNameFocused = true }
                         .padding(.horizontal, AmgiSpacing.lg)
                         .padding(.vertical, AmgiSpacing.md)
                         .frame(minHeight: 44)

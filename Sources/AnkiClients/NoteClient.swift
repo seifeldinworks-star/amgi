@@ -16,6 +16,10 @@ public struct NoteClient: Sendable {
     public var fetchAll: @Sendable (_ noteIds: [NoteID]) async throws -> [NoteRecord]
     /// The ids of every match, unsorted without an `order`. Load the notes in pages with `fetchAll`.
     public var search: @Sendable (_ query: String, _ order: NoteSortOrder?) async throws -> [NoteID]
+    /// What a new note starts with: the note type last used in the deck, or
+    /// the last one used at all. A `deckId` becomes the current deck, as it
+    /// does when a deck is picked in Anki.
+    public var defaultsForAdding: @Sendable (_ deckId: DeckID?) async throws -> AddingDefaults
     /// Adds a note of this type. `fields` are in the order of the type.
     public var add: @Sendable (
         _ notetypeId: NotetypeID, _ fields: [String], _ tags: [String], _ deckId: DeckID

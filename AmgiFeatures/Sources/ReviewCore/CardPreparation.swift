@@ -89,18 +89,18 @@ final class CardPreparation {
         )
     }
 
-    private func prepare(_ queued: QueuedReviewCard) async -> (card: PreparedCard, notetype: Notetype?) {
+    private func prepare(_ queued: QueuedReviewCard) async -> ReadCard {
         await prepareCard(
             for: queued, notes: notes, cardRendering: rendering, notetypesClient: notetypes, decks: decks,
             knownNotetypes: knownNotetypes, knownDeckOptions: knownDeckOptions[queued.card.homeDeckID]
         )
     }
 
-    private func remember(_ prepared: (card: PreparedCard, notetype: Notetype?), of queued: QueuedReviewCard) -> PreparedCard {
+    private func remember(_ prepared: ReadCard, of queued: QueuedReviewCard) -> PreparedCard {
         // A dropped card may have been read before an edit.
         guard !Task.isCancelled else { return prepared.card }
         if let notetype = prepared.notetype { knownNotetypes[notetype.id] = notetype }
-        knownDeckOptions[queued.card.homeDeckID] = prepared.card.deckOptions
+        if let options = prepared.deckOptions { knownDeckOptions[queued.card.homeDeckID] = options }
         return prepared.card
     }
 }
@@ -138,6 +138,9 @@ public func currentRenderEnginePreferences(mid: NotetypeID?, ord: Int) -> (globa
     return (global, override)
 }
 
+/// A prepared card, with what was read for it. A part is nil when reading it failed.
+private typealias ReadCard = (card: PreparedCard, notetype: Notetype?, deckOptions: DeckConfig.Config?)
+
 @concurrent
 private func prepareCard(
     for queued: QueuedReviewCard,
@@ -147,7 +150,7 @@ private func prepareCard(
     decks: DeckClient,
     knownNotetypes: [NotetypeID: Notetype],
     knownDeckOptions: DeckConfig.Config?
-) async -> (card: PreparedCard, notetype: Notetype?) {
+) async -> ReadCard {
     var card = PreparedCard()
     do {
         card.note = try await notes.fetch(queued.card.nid)
@@ -176,16 +179,16 @@ private func prepareCard(
         }
     }
 
-    if let knownDeckOptions {
-        card.deckOptions = knownDeckOptions
-    } else {
+    var deckOptions = knownDeckOptions
+    if deckOptions == nil {
         do {
-            card.deckOptions = try await decks.getDeckConfig(queued.card.homeDeckID).config
+            deckOptions = try await decks.getDeckConfig(queued.card.homeDeckID).config
         } catch {
             // The card is still worth studying without its preset.
             Log.review.error("getDeckConfig failed: \(error)")
         }
     }
+    if let deckOptions { card.deckOptions = deckOptions }
 
     do {
         let rendered = try await cardRendering.renderCard(queued.card.id)
@@ -221,5 +224,5 @@ private func prepareCard(
         card.renderedBackHTML = card.renderedFrontHTML
         card.frontHTML = card.renderedFrontHTML
     }
-    return (card, notetype)
+    return (card, notetype, deckOptions)
 }

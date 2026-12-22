@@ -524,6 +524,7 @@ private struct CardActionsMenu: View {
                 )
         }
         .menuStyle(.button)
+        .tint(palette.textPrimary)
         .buttonStyle(OpenMenuStyle(isOpen: $isOpen))
         .accessibilityLabel(L("Card actions"))
     }

@@ -104,7 +104,7 @@ struct ReviewCardArea: View {
 
     private var controls: some View {
         VStack(spacing: 0) {
-            if session.isTypedAnswerCard {
+            if session.requiresTypedAnswerInput {
                 TypedAnswerField(session: session)
             }
 
@@ -145,7 +145,7 @@ struct ReviewCardArea: View {
     }
 
     private var keyboardActive: Bool {
-        shortcutsEnabled && !showRenderModeSheet && !session.isTypedAnswerCard
+        shortcutsEnabled && !showRenderModeSheet && !session.requiresTypedAnswerInput
     }
 
     /// The reveal region. Native cards get the 3D flip (pure SwiftUI, crisp);

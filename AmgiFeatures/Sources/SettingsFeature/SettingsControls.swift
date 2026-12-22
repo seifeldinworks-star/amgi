@@ -77,8 +77,6 @@ struct SettingsFootnote: View {
 /// `Toggle` (hidden, not removed) so VoiceOver still announces what the
 /// switch controls.
 struct SettingsToggleRow: View {
-    @Environment(\.palette) private var palette
-
     let title: String
     let systemImage: String
     @Binding var isOn: Bool
@@ -87,7 +85,6 @@ struct SettingsToggleRow: View {
         SettingsRowLayout(title: title, systemImage: systemImage) {
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
-                .tint(palette.positive)
         }
     }
 }

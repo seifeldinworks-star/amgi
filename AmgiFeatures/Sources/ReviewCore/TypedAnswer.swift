@@ -121,9 +121,14 @@ private func firstTypedAnswerPlaceholder(in html: String, cardOrdinal: UInt32) -
 }
 
 func strippingTypedAnswerPlaceholders(from html: String) -> String {
+    replacingTypedAnswerPlaceholders(in: html, with: "")
+}
+
+/// Puts `replacement` where the answer is typed or compared.
+package func replacingTypedAnswerPlaceholders(in html: String, with replacement: String) -> String {
     guard let regex = try? NSRegularExpression(pattern: #"\[\[type:.+?\]\]"#) else {
         return html
     }
     let range = NSRange(html.startIndex..., in: html)
-    return regex.stringByReplacingMatches(in: html, range: range, withTemplate: "")
+    return regex.stringByReplacingMatches(in: html, range: range, withTemplate: NSRegularExpression.escapedTemplate(for: replacement))
 }

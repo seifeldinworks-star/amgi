@@ -55,6 +55,18 @@ import AnkiKit
         }
     }
 
+    @Test func defaultsForAdding_followTheLastNoteAdded() throws {
+        try withScratchCollection("notes-defaults") { backend, _ in
+            let cloze = try #require(try backend.invoke(.notetypeNames).first { $0.name == "Cloze" }).id
+            #expect(try backend.invoke(.defaultsForAdding).notetypeID != cloze)
+            var template = try backend.invoke(.newNote(notetypeId: cloze))
+            template.fields[0] = "{{c1::one}}"
+            try backend.invoke(.addNote(template: template, deckId: DeckID(1)))
+
+            #expect(try backend.invoke(.defaultsForAdding) == AddingDefaults(deckID: DeckID(1), notetypeID: cloze))
+        }
+    }
+
     @Test func searchNoteIds_narrowsAndWidens() throws {
         try withScratchCollection("notes-search") { backend, _ in
             _ = try addBasicNote(backend, front: "alpha", back: "one")
