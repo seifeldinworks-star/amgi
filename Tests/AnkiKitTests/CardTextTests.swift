@@ -63,6 +63,18 @@ struct CardTextTests {
         #expect(CardText.soundFilenames(in: "[Sound:x.mp3]") == ["x.mp3"])
     }
 
+    @Test("titles are one readable line", arguments: [
+        ("{{c1::Aortic stenosis::valve}} &amp; <b>syncope</b>", "Aortic stenosis & syncope"),
+        ("{{c1::A {{c2::nested::hint}} cloze}}", "A nested cloze"),
+        ("猫<br>犬[sound:a.mp3]\n\n鳥", "猫 犬 鳥"),
+        ("{{c1::image-occlusion:rect:left=.1:top=.2}}<br>{{c2::image-occlusion:rect:left=.3}}", ""),
+        ("<img src=\"paste.jpg\">", ""),
+        ("open {{c1:: bracket", "open {{c1:: bracket"),
+    ])
+    func titles(html: String, expected: String) {
+        #expect(CardText.title(html) == expected)
+    }
+
     @Test("TTS text turns block tags into spaces")
     func ttsBreaksBecomeSpaces() {
         #expect(CardText.plainTextForTTS("猫<br>犬") == "猫 犬")

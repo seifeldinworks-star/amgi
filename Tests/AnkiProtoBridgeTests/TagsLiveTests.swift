@@ -61,7 +61,7 @@ import AnkiKit
 
             #expect(try backend.invoke(.clearUnusedTags) == 0)
 
-            try backend.invoke(.removeNote(id: id))
+            try backend.invoke(.removeNotes(ids: [id]))
             #expect(try backend.invoke(.clearUnusedTags) == 1)
             #expect(try backend.invoke(.allTagPaths) == ["kept"])
         }

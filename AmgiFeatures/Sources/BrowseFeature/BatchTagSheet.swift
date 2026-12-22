@@ -21,6 +21,11 @@ struct BatchTagSheet: View {
     @State private var model = BatchTagModel()
     @State private var checkedTags: Set<String> = []
     @State private var newTagName: String = ""
+    @State private var search = ""
+
+    private var shownTags: [String] {
+        search.isEmpty ? model.allTags : model.allTags.filter { $0.localizedStandardContains(search) }
+    }
 
     var body: some View {
         NavigationStack {
@@ -48,7 +53,7 @@ struct BatchTagSheet: View {
                     if model.allTags.isEmpty {
                         Text("No tags yet", bundle: .module).foregroundStyle(palette.textSecondary)
                     } else {
-                        ForEach(model.allTags, id: \.self) { tag in
+                        ForEach(shownTags, id: \.self) { tag in
                             Button {
                                 if checkedTags.contains(tag) {
                                     checkedTags.remove(tag)
@@ -67,6 +72,7 @@ struct BatchTagSheet: View {
                     }
                 }
             }
+            .searchable(text: $search, prompt: L("Search tags"))
             .navigationTitle(L("Add tags to \(noteIDs.count) notes"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -79,6 +85,14 @@ struct BatchTagSheet: View {
                 }
             }
             .task { await model.loadTags() }
+            .alert(
+                L("Couldn't add the tags"),
+                isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
+            ) {
+                Button(L("OK"), role: .cancel) {}
+            } message: {
+                Text(model.errorMessage ?? "")
+            }
         }
     }
 
@@ -87,7 +101,7 @@ struct BatchTagSheet: View {
 private extension BatchTagSheet {
     func apply() {
         Task {
-            await model.apply(noteIDs: noteIDs, tags: checkedTags)
+            guard await model.apply(noteIDs: noteIDs, tags: checkedTags) else { return }
             onApplied()
             dismiss()
         }

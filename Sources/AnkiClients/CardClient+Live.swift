@@ -58,14 +58,17 @@ extension CardClient: DependencyKey {
                 }
                 return cards
             },
-            suspend: { cardId in
-                try await backend.invoke(.suspendCards(cardIds: [cardId]))
+            idsOfNotes: { noteIds in
+                try await backendOffload { try noteIds.flatMap { try backend.invoke(.cardIDsOfNote(id: $0)) } }
             },
-            bury: { cardId in
-                try await backend.invoke(.buryCards(cardIds: [cardId]))
+            suspend: { cardIds in
+                try await backend.invoke(.suspendCards(cardIds: cardIds))
             },
-            flag: { cardId, value in
-                try await backend.invoke(.setFlag(cardIds: [cardId], flag: value))
+            bury: { cardIds in
+                try await backend.invoke(.buryCards(cardIds: cardIds))
+            },
+            flag: { cardIds, value in
+                try await backend.invoke(.setFlag(cardIds: cardIds, flag: value))
             },
             resetToNew: { cardId in
                 try await backend.invoke(.scheduleCardsAsNew(cardIds: [cardId], log: true))

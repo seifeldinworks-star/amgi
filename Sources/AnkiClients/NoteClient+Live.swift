@@ -19,36 +19,17 @@ extension NoteClient: DependencyKey {
             fetch: { noteId in
                 try await backendOffload { try notes.getNote(noteId) }
             },
-            search: { query, limit in
-                try await backendOffload {
-                    let ids = try notes.searchNoteIds(query)
-                    let bounded = Array(ids.prefix(limit ?? 5000))
-
-                    let firstPageSize = min(bounded.count, 50)
-                    var results: [NoteRecord] = []
-                    results.reserveCapacity(bounded.count)
-
-                    for nid in bounded.prefix(firstPageSize) {
-                        if let note = try? notes.getNote(nid) {
-                            results.append(note)
-                        }
-                    }
-
-                    for nid in bounded.dropFirst(firstPageSize) {
-                        results.append(NoteRecord(
-                            id: nid, guid: "", mid: NotetypeID(0), mod: 0,
-                            tags: "", flds: "", sfld: "Loading...", csum: 0
-                        ))
-                    }
-
-                    return results
-                }
+            fetchAll: { noteIds in
+                try await backendOffload { noteIds.compactMap { try? notes.getNote($0) } }
+            },
+            search: { query, order in
+                try await backendOffload { try notes.sortedNoteIds(query, order) }
             },
             save: { note in
                 try await backendOffload { try notes.saveNote(note) }
             },
-            delete: { noteId in
-                try await backendOffload { try notes.deleteNote(noteId) }
+            delete: { noteIds in
+                try await backendOffload { try notes.deleteNotes(noteIds) }
             },
             findDuplicates: {
                 try await backendOffload { try notes.findDuplicates() }

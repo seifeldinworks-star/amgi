@@ -19,6 +19,7 @@ import Foundation
 final class BatchTagModel {
     var allTags: [String] = []
     var isApplying = false
+    var errorMessage: String?
 
     @ObservationIgnored @Dependency(\.tagClient) private var tagClient
 
@@ -28,13 +29,16 @@ final class BatchTagModel {
         }
     }
 
-    func apply(noteIDs: Set<NoteID>, tags: Set<String>) async {
+    /// False when a tag could not be added; `errorMessage` then says why.
+    func apply(noteIDs: Set<NoteID>, tags: Set<String>) async -> Bool {
         isApplying = true
-        let ids = Array(noteIDs)
-        let tagClient = tagClient
-        for tag in tags {
-            try? await tagClient.addTagToNotes(tag, ids)
+        defer { isApplying = false }
+        do {
+            for tag in tags { try await tagClient.addTagToNotes(tag, Array(noteIDs)) }
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
         }
-        isApplying = false
     }
 }

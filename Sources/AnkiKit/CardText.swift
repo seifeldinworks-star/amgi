@@ -72,6 +72,33 @@ public enum CardText {
         return out.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private static let clozeRegex = try? NSRegularExpression(
+        pattern: #"\{\{c[0-9,]+::((?:(?!\{\{c[0-9]|\}\}|::).)*)(?:::(?:(?!\{\{c[0-9]|\}\}).)*)?\}\}"#,
+        options: .dotMatchesLineSeparators
+    )
+
+    /// One line for a list: a note field without markup, sound markers or
+    /// cloze brackets. Empty when the field holds only a picture, a sound or
+    /// the shapes of an image occlusion.
+    public static func title(_ html: String) -> String {
+        var out = html
+        // Inner clozes first, so a nested one leaves its outer one readable.
+        while let clozeRegex, out.contains("{{c") {
+            let next = clozeRegex.stringByReplacingMatches(
+                in: out, range: NSRange(location: 0, length: (out as NSString).length), withTemplate: "$1"
+            )
+            guard next != out else { break }
+            out = next
+        }
+        if out.hasPrefix("image-occlusion:") { return "" }
+        if let soundRegex {
+            out = soundRegex.stringByReplacingMatches(
+                in: out, range: NSRange(location: 0, length: (out as NSString).length), withTemplate: " "
+            )
+        }
+        return plainTextForTTS(out).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
     private static let ttsBreakRegex = try? NSRegularExpression(
         pattern: #"</?(?:br|address|article|aside|blockquote|canvas|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|noscript|ol|output|p|pre|section|table|tfoot|ul|video)(?:\s[^>]*)?/?>"#,
         options: .caseInsensitive

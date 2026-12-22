@@ -20,9 +20,16 @@ public enum DeckSearch: Sendable {
     /// `My "Korean" Deck` produced a malformed query and silently returned
     /// wrong stats and deck counts.
     public static func term(_ name: String) -> String {
-        let escaped = name
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-        return "deck:\"\(escaped)\""
+        "deck:\"\(escaped(name))\""
+    }
+
+    /// Builds a `tag:"..."` term, which also matches the tags below `name`.
+    public static func tagTerm(_ name: String) -> String {
+        "tag:\"\(escaped(name))\""
+    }
+
+    /// `*` and `_` are wildcards in a search, and `_` is common in tag names.
+    private static func escaped(_ name: String) -> String {
+        String(name.flatMap { "\\\"*_".contains($0) ? ["\\", $0] : [$0] })
     }
 }

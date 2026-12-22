@@ -8,21 +8,19 @@
 package import SwiftUI
 import AppCore
 import AppShared
+import AnkiClients
 import AnkiKit
+import AnkiServices
+import Dependencies
 import Theme
 import SwiftUINavigation
 
-enum BrowseSortOrder: String, CaseIterable, Sendable {
-    case dateDesc = "Date (newest)"
-    case titleAsc = "Title (A→Z)"
-    case templateAsc = "Type (A→Z)"
-
-    /// The order's display name; `rawValue` stays the stable identifier.
+private extension NoteSortOrder {
     var title: String {
         switch self {
-        case .dateDesc: L("Date (newest)")
-        case .titleAsc: L("Title (A→Z)")
-        case .templateAsc: L("Type (A→Z)")
+        case .newest: L("Date (newest)")
+        case .title: L("Title (A→Z)")
+        case .notetype: L("Type (A→Z)")
         }
     }
 }
@@ -57,10 +55,10 @@ package struct BrowseView: View {
             .searchable(text: $model.searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: L("Search notes..."))
             .searchFocused($searchFocused)
             .task { await model.loadInitial() }
-            // Keyed on the assembled query so text, deck, and tag changes all
-            // restart one search — SwiftUI cancels the previous run, which is
-            // what debounces the typing and keeps a stale result from landing.
-            .task(id: model.searchQuery) { await model.performSearch() }
+            // Keyed on the query and its order, so every change restarts one
+            // search — SwiftUI cancels the previous run, which is what
+            // debounces the typing and keeps a stale result from landing.
+            .task(id: model.searchKey) { await model.performSearch() }
             .sensoryFeedback(trigger: selectionState.isSelectMode) { _, entered in
                 entered ? .selection : nil
             }
@@ -87,7 +85,7 @@ package struct BrowseView: View {
                 presenting: pendingSwipeDelete
             ) { note in
                 Button(L("Delete"), role: .destructive) {
-                    Task { await model.delete(note.id) }
+                    Task { await model.delete([note.id]) }
                 }
                 Button(L("Cancel"), role: .cancel) {}
             } message: { _ in
@@ -111,20 +109,24 @@ package struct BrowseView: View {
         return nil
     }
 
+    @ViewBuilder
     private var sheetContent: some View {
+        @Bindable var model = model
         BrowseContent(
             model: model,
             selectionState: $selectionState,
-            onSwipeDelete: { destination = .deleteNote($0) }
+            onSwipeDelete: { destination = .deleteNote($0) },
+            onPickDeck: { destination = .pickDeck },
+            onPickTag: { destination = .pickTag }
         )
         .sheet(isPresented: $destination.addNote) {
             AddNoteView {
-                Task { await model.performSearch() }
+                Task { await model.refresh() }
             }
         }
         #if canImport(UIKit)
         .sheet(isPresented: $destination.addImageOcclusion) {
-            AddImageOcclusionNoteView { Task { await model.performSearch() } }
+            AddImageOcclusionNoteView { Task { await model.refresh() } }
         }
         #endif
         .alert(
@@ -140,21 +142,27 @@ package struct BrowseView: View {
         }
         .sheet(isPresented: $destination.findReplaceSelected) {
             FindReplaceSheet(noteIDs: Array(selectionState.selectedNoteIDs)) {
-                Task { await model.performSearch() }
+                Task { await model.refresh() }
             }
         }
         .sheet(isPresented: $destination.findReplaceAll) {
             FindReplaceSheet(noteIDs: []) {
-                Task { await model.performSearch() }
+                Task { await model.refresh() }
             }
         }
         .sheet(isPresented: $destination.batchTag) {
             BatchTagSheet(noteIDs: selectionState.selectedNoteIDs) {
                 Task {
                     selectionState.exitSelectMode()
-                    await model.performSearch()
+                    await model.refresh()
                 }
             }
+        }
+        .sheet(isPresented: $destination.pickDeck) {
+            FilterPicker(title: L("Deck"), allTitle: L("All Decks"), names: model.deckNames, selection: $model.activeDeck)
+        }
+        .sheet(isPresented: $destination.pickTag) {
+            FilterPicker(title: L("Tag"), allTitle: L("All Tags"), names: model.tagNames, selection: $model.activeTag)
         }
     }
 
@@ -193,7 +201,7 @@ package struct BrowseView: View {
                         }
                         Section {
                             Picker(L("Sort By"), selection: $model.sortOrder) {
-                                ForEach(BrowseSortOrder.allCases, id: \.self) { order in
+                                ForEach(NoteSortOrder.allCases, id: \.self) { order in
                                     Text(order.title).tag(order)
                                 }
                             }
@@ -282,19 +290,19 @@ package struct BrowseView: View {
     private func suspendSelected() {
         let ids = selectionState.selectedNoteIDs
         selectionState.exitSelectMode()
-        Task { await model.suspendSelected(ids) }
+        Task { await model.suspend(ids) }
     }
 
     private func applyFlag(_ value: UInt32) {
         let ids = selectionState.selectedNoteIDs
         selectionState.exitSelectMode()
-        Task { await model.flagSelected(ids, value: value) }
+        Task { await model.flag(ids, value: value) }
     }
 
     private func deleteSelected() {
         let ids = selectionState.selectedNoteIDs
         selectionState.exitSelectMode()
-        Task { await model.deleteSelected(ids) }
+        Task { await model.delete(ids) }
     }
 }
 
@@ -307,16 +315,16 @@ package struct BrowseView: View {
 struct BrowseContent: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.palette) private var palette
-    @Bindable var model: BrowseModel
+    let model: BrowseModel
     @Binding var selectionState: BrowseSelectionState
     let onSwipeDelete: (NoteRecord) -> Void
+    let onPickDeck: () -> Void
+    let onPickTag: () -> Void
 
     var body: some View {
         statefulContent
             .safeAreaInset(edge: .top) {
-                if !model.allDecks.isEmpty || !model.allTags.isEmpty {
-                    filterBar
-                }
+                filterBar
             }
     }
 
@@ -350,7 +358,7 @@ struct BrowseContent: View {
 
     private var noteList: some View {
         List(selection: listSelection) {
-            ForEach(model.sortedNotes, id: \.id) { note in
+            ForEach(model.notes, id: \.id) { note in
                 noteRow(note)
                     .listRowBackground(
                         NoteMark.rowBackground(
@@ -368,11 +376,12 @@ struct BrowseContent: View {
                     }
             }
 
-            if model.isLoading {
+            if model.isLoading || model.isLoadingPage {
                 ProgressView()
                     .frame(maxWidth: .infinity)
             }
         }
+        .contentMargins(.top, AmgiSpacing.xs, for: .scrollContent)
         #if os(iOS)
         .environment(\.editMode, $selectionState.listEditMode)
         #endif
@@ -412,15 +421,15 @@ struct BrowseContent: View {
             } else {
                 HStack {
                     NavigationLink {
-                        NoteEditingDestinationView(note: model.resolved(note)) {
-                            Task { await model.performSearch() }
+                        NoteEditingDestinationView(note: note) {
+                            Task { await model.refresh() }
                         }
                     } label: {
                         NoteRowView(note: note, notetypeName: model.notetypeNames[note.mid])
                             .onAppear { onRowAppear(note) }
                     }
                     NoteContextMenuButton(model: model, noteId: note.id) {
-                        Task { await model.performSearch() }
+                        Task { await model.refresh() }
                     }
                 }
                 .contentShape(Rectangle())
@@ -439,12 +448,8 @@ struct BrowseContent: View {
         }
     }
 
-    /// Lazy-load stub notes when they scroll on screen, and page in the next
-    /// batch as the last row appears.
+    /// Pages in the next batch as the last row appears.
     private func onRowAppear(_ note: NoteRecord) {
-        if note.sfld == "Loading..." {
-            Task { await model.fetchNoteDetails(id: note.id) }
-        }
         if note.id == model.notes.last?.id {
             Task { await model.loadNextPage() }
         }
@@ -452,110 +457,32 @@ struct BrowseContent: View {
 
     // MARK: - Filter Bar
 
+    /// Two buttons instead of a strip of chips: a big shared deck brings
+    /// thousands of tags, which only a searchable list can handle.
     private var filterBar: some View {
-        VStack(spacing: 0) {
-            if !model.allDecks.isEmpty {
-                deckFilterBar
-            }
-            if !model.allTags.isEmpty {
-                tagChipRow
-            }
+        HStack(spacing: AmgiSpacing.sm) {
+            filterButton(model.activeDeck, all: L("All Decks"), systemImage: "rectangle.stack", action: onPickDeck)
+            filterButton(model.activeTag, all: L("All Tags"), systemImage: "tag", action: onPickTag)
+            Spacer(minLength: 0)
         }
-        .background(.bar)
+        .padding(.horizontal)
+        .padding(.vertical, AmgiSpacing.sm)
     }
 
-    private var tagChipRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 8) {
-                chipButton(label: L("All"), isSelected: model.activeTag == nil) {
-                    model.activeTag = nil
-                }
-                ForEach(model.allTags, id: \.self) { tag in
-                    chipButton(label: tag, isSelected: model.activeTag == tag) {
-                        model.activeTag = (model.activeTag == tag) ? nil : tag
-                    }
-                }
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var deckFilterBar: some View {
-        VStack(spacing: 0) {
-            // Top-level deck chips
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    chipButton(label: L("All"), isSelected: model.activeDeck == nil) {
-                        model.parentDeck = nil
-                        model.activeDeck = nil
-                    }
-                    ForEach(model.topLevelDecks) { deck in
-                        chipButton(
-                            label: deck.name,
-                            isSelected: model.parentDeck?.id == deck.id && model.activeDeck?.id == deck.id
-                        ) {
-                            model.parentDeck = deck
-                            model.activeDeck = deck
-                        }
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-            }
-
-            // Subdeck row — stays visible as long as a parent with children is selected
-            if !model.childDecks.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        // "All" chip = parent deck (includes subdecks)
-                        chipButton(
-                            label: L("All"),
-                            isSelected: model.activeDeck?.id == model.parentDeck?.id,
-                            small: true
-                        ) {
-                            model.activeDeck = model.parentDeck
-                        }
-                        ForEach(model.childDecks) { child in
-                            chipButton(
-                                label: shortName(child.name),
-                                isSelected: model.activeDeck?.id == child.id,
-                                small: true
-                            ) {
-                                model.activeDeck = child
-                            }
-                        }
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
-                }
-            }
-        }
-    }
-}
-
-private extension BrowseContent {
-    func chipButton(
-        label: String,
-        isSelected: Bool,
-        small: Bool = false,
-        action: @escaping () -> Void
+    private func filterButton(
+        _ name: String?, all: String, systemImage: String, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(label)
-                .amgiFont(small ? .caption : .body)
-                .padding(.horizontal, small ? 10 : 12)
-                .padding(.vertical, small ? 4 : 6)
-                .background(isSelected ? palette.accent : palette.surface)
-                .foregroundStyle(isSelected ? palette.onAccent : palette.textPrimary)
-                .clipShape(Capsule())
+            Label(name.map { $0.components(separatedBy: "::").last ?? $0 } ?? all, systemImage: systemImage)
+                .amgiFont(.body)
+                .lineLimit(1)
+                .foregroundStyle(name == nil ? palette.textPrimary : palette.onAccent)
+                .padding(.horizontal, AmgiSpacing.md)
+                .padding(.vertical, AmgiSpacing.sm)
+                .background(name == nil ? palette.surface : palette.accent, in: Capsule())
         }
         .buttonStyle(.pressScale)
-    }
-
-    func shortName(_ fullName: String) -> String {
-        String(fullName.split(separator: "::").last ?? Substring(fullName))
+        .accessibilityLabel(name ?? all)
     }
 }
 
@@ -603,11 +530,14 @@ struct NoteRowView: View {
     let note: NoteRecord
     let notetypeName: String?
 
+    private var title: String { CardText.title(note.sfld) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(note.sfld)
+            Text(title.isEmpty ? L("No text") : title)
                 .amgiFont(.body)
-                .lineLimit(1)
+                .foregroundStyle(title.isEmpty ? palette.textSecondary : palette.textPrimary)
+                .lineLimit(2)
             if let subtitle = composeNoteSubtitle(notetypeName: notetypeName, tags: note.tags) {
                 Text(subtitle)
                     .amgiFont(.caption)
@@ -624,29 +554,20 @@ struct NoteRowView: View {
 
 #if DEBUG
 #Preview {
-    // Seed the model directly: BrowseContent has no `.task`, so the sample
-    // notes aren't overwritten by a load, and no live backend is touched.
-    let model = BrowseModel()
-    model.notes = [
-        NoteRecord(id: NoteID(1), guid: "g1", mid: NotetypeID(1), mod: 1_700_000_300,
-                   tags: "vocab", flds: "", sfld: "안녕하세요 — hello", csum: 0),
-        NoteRecord(id: NoteID(2), guid: "g2", mid: NotetypeID(1), mod: 1_700_000_200,
-                   tags: "marked grammar", flds: "", sfld: "Bonjour le monde", csum: 0),
-        NoteRecord(id: NoteID(3), guid: "g3", mid: NotetypeID(2), mod: 1_700_000_100,
-                   flds: "", sfld: "The quick brown fox jumps over the lazy dog", csum: 0),
-    ]
-    model.allNotes = model.notes
-    model.hasMorePages = false
-    model.notetypeNames = [NotetypeID(1): "Basic", NotetypeID(2): "Cloze"]
-    model.allTags = ["vocab", "grammar", "marked"]
-    return NavigationStack {
-        BrowseContent(
-            model: model,
-            selectionState: .constant(BrowseSelectionState()),
-            onSwipeDelete: { _ in }
-        )
-        .navigationTitle("Browse")
-        .navigationBarTitleDisplayMode(.inline)
+    let _ = prepareDependencies {
+        $0.noteClient.search = { _, _ in [NoteID(1), NoteID(2)] }
+        $0.noteClient.fetchAll = { _ in
+            [
+                NoteRecord(id: NoteID(1), guid: "g1", mid: NotetypeID(1), mod: 0,
+                           tags: "cardio::murmurs", flds: "", sfld: "{{c1::Aortic stenosis}} radiates to the carotids", csum: 0),
+                NoteRecord(id: NoteID(2), guid: "g2", mid: NotetypeID(1), mod: 0,
+                           tags: "marked", flds: "", sfld: "Bonjour<br>le monde", csum: 0),
+            ]
+        }
+        $0.deckClient.fetchAll = { [] }
+        $0.tagClient.getAllTags = { ["cardio::murmurs", "marked"] }
+        $0.notetypesService.getNotetypeNames = { [] }
     }
+    return NavigationStack { BrowseView() }
 }
 #endif

@@ -9,8 +9,8 @@ import Foundation
 import CasePaths
 import AnkiKit
 
-/// Single source of truth for every modal axis on the browse screen: the two
-/// add-note sheets, the batch-tag sheet, and the two delete dialogs.
+/// Single source of truth for every modal axis on the browse screen: its
+/// sheets and the two delete dialogs.
 ///
 /// Replaces four independent flags (`showAddNote`, `showAddImageOcclusion`,
 /// `showTagSheet`, `showDeleteConfirm`) plus a loose `pendingSwipeDelete`,
@@ -28,6 +28,8 @@ enum BrowseDestination {
     case batchTag
     case findReplaceSelected
     case findReplaceAll
+    case pickDeck
+    case pickTag
     case deleteSelected
     case deleteNote(NoteRecord)
 }

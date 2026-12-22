@@ -42,11 +42,11 @@ public final class CardContextMenuModel {
     // MARK: - Actions (return shouldAdvance on success, nil on failure)
 
     func suspend(_ cardId: CardID) async -> Bool? {
-        await run(L("Suspend failed")) { try await cardClient.suspend(cardId); return true }
+        await run(L("Suspend failed")) { try await cardClient.suspend([cardId]); return true }
     }
 
     func bury(_ cardId: CardID) async -> Bool? {
-        await run(L("Bury failed")) { try await cardClient.bury(cardId); return true }
+        await run(L("Bury failed")) { try await cardClient.bury([cardId]); return true }
     }
 
     func resetToNew(_ cardId: CardID) async -> Bool? {
@@ -63,7 +63,7 @@ public final class CardContextMenuModel {
     }
 
     func deleteNote(_ noteId: NoteID) async -> Bool? {
-        await run(L("Delete note failed")) { try await noteClient.delete(noteId); return true }
+        await run(L("Delete note failed")) { try await noteClient.delete([noteId]); return true }
     }
 
     func toggleMarked(_ noteId: NoteID) async -> Bool? {
@@ -88,7 +88,7 @@ public final class CardContextMenuModel {
 
     func flag(_ cardId: CardID, _ value: UInt32) async -> Bool? {
         await run(L("Flag failed")) {
-            try await cardClient.flag(cardId, value)
+            try await cardClient.flag([cardId], value)
             currentFlag = value
             return false
         }
@@ -127,12 +127,9 @@ public final class CardContextMenuModel {
         }
     }
 
-    private func noteAction(_ noteId: NoteID, _ prefix: String, _ action: (CardID) async throws -> Void) async -> Bool? {
+    private func noteAction(_ noteId: NoteID, _ prefix: String, _ action: ([CardID]) async throws -> Void) async -> Bool? {
         await run(prefix) {
-            let cards = try await cardClient.fetchByNote(noteId)
-            for card in cards {
-                try await action(card.id)
-            }
+            try await action(cardClient.idsOfNotes([noteId]))
             return true
         }
     }

@@ -68,6 +68,32 @@ import AnkiKit
         }
     }
 
+    @Test func searchNoteIds_sortsAllMatches() throws {
+        try withScratchCollection("notes-sort") { backend, _ in
+            let b = try addBasicNote(backend, front: "Bravo", back: "1")
+            let c = try addBasicNote(backend, front: "charlie", back: "2")
+            let a = try addBasicNote(backend, front: "alpha", back: "3")
+
+            #expect(try backend.invoke(.searchNoteIds(query: "", order: .title)) == [a, b, c])
+            #expect(try Set(backend.invoke(.searchNoteIds(query: "", order: .newest))) == [a, b, c])
+            #expect(try Set(backend.invoke(.searchNoteIds(query: "", order: .notetype))) == [a, b, c])
+
+            try backend.invoke(.removeNotes(ids: [a, b]))
+            #expect(try backend.invoke(.searchNoteIds(query: "")) == [c])
+            _ = try backend.invoke(.undoLastAction)
+            #expect(try backend.invoke(.searchNoteIds(query: "")).count == 3)
+        }
+    }
+
+    @Test func tagTerm_treatsWildcardsAsText() throws {
+        try withScratchCollection("notes-tag-term") { backend, _ in
+            let id = try addBasicNote(backend, front: "alpha", back: "1")
+            try backend.invoke(.addNoteTags(noteIds: [id], tags: "step_1 stepX1"))
+            #expect(try backend.invoke(.searchNoteIds(query: DeckSearch.tagTerm("step_1"))) == [id])
+            #expect(try backend.invoke(.searchNoteIds(query: DeckSearch.tagTerm("step_"))).isEmpty)
+        }
+    }
+
     @Test func findAndReplace_scopesByNotesAndFieldAndUndoes() throws {
         try withScratchCollection("notes-find-replace") { backend, _ in
             let a = try addBasicNote(backend, front: "cat sat", back: "cat")
@@ -139,7 +165,7 @@ import AnkiKit
             #expect(reloaded.tags.contains("probed"))
             #expect(try backend.invoke(.searchNoteIds(query: "after")).count == 1)
 
-            try backend.invoke(.removeNote(id: id))
+            try backend.invoke(.removeNotes(ids: [id]))
             #expect(try backend.invoke(.searchNoteIds(query: "after")).isEmpty)
         }
     }
