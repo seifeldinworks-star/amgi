@@ -61,6 +61,13 @@ extension DeckClient: DependencyKey {
                 try await backend.invoke(.emptyFilteredDeck(deckId: deckId))
                 logger.info("Emptied filtered deck \(deckId)")
             },
+            fillFilteredDeck: { name, cards in
+                try await backendOffload {
+                    let known = try backend.invoke(.deckTree()).first { $0.isFiltered && $0.fullName == name }
+                    let deck = try backend.invoke(.getOrCreateFilteredDeck(deckId: known?.id ?? DeckID(0)))
+                    return try backend.invoke(.fillFilteredDeck(deck, name: name, cards: cards))
+                }
+            },
             extendLimits: { deckId, newDelta, reviewDelta in
                 try await backend.invoke(.extendLimits(deckId: deckId, newDelta: newDelta, reviewDelta: reviewDelta))
                 logger.info("Extended limits for deck \(deckId): new+\(newDelta) review+\(reviewDelta)")

@@ -24,6 +24,7 @@ struct CardTopicBar: View {
             ForEach(topic.sources) { source in
                 Button { opened = source } label: {
                     CardTopicTag(title: source.bank.rawValue, symbol: "questionmark.circle.fill", color: palette.info)
+                        .labelStyle(.titleAndIcon)
                 }
                 .buttonStyle(.plain)
                 .popover(item: Binding(
@@ -35,10 +36,18 @@ struct CardTopicBar: View {
                 .accessibilityHint(L("Shows the question numbers"))
             }
             Spacer(minLength: 0)
-            if let system = topic.system {
-                CardTopicTag(title: system.title, symbol: system.symbol, color: palette.cardStateMature)
-                    .opacity(showsSystem ? 1 : 0)
-                    .accessibilityHidden(!showsSystem)
+            if let system = topic.systems.first {
+                HStack(spacing: AmgiSpacing.xs) {
+                    CardTopicTag(title: system.title, symbol: system.symbol, color: palette.cardStateMature)
+                        .labelStyle(.titleAndIcon)
+                    // A card can serve more than one organ system.
+                    ForEach(topic.systems.dropFirst().filter { $0.kind == .organ }.prefix(2)) { system in
+                        CardTopicTag(title: system.title, symbol: system.symbol, color: palette.cardStateMature)
+                            .labelStyle(.iconOnly)
+                    }
+                }
+                .opacity(showsSystem ? 1 : 0)
+                .accessibilityHidden(!showsSystem)
             }
         }
         .padding(.horizontal)
@@ -58,7 +67,6 @@ private struct CardTopicTag: View {
     var body: some View {
         let color = chromeForeground ?? color
         Label(title, systemImage: symbol)
-            .labelStyle(.titleAndIcon)
             .amgiFont(.captionBold)
             .lineLimit(1)
             .foregroundStyle(color)

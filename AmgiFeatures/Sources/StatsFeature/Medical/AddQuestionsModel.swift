@@ -72,11 +72,12 @@ final class AddQuestionsModel {
     static func systems(of ids: [String], bank: QuestionBank, in notes: [NoteRecord]) -> [String: MedicalSystem] {
         let asked = Set(ids)
         var votes: [String: [MedicalSystem]] = [:]
+        var sorter = MedicalSorter()
         for note in notes {
             let tags = note.tags.split(separator: " ").map(String.init)
             let questions = Set(tags.compactMap(bank.id(in:))).intersection(asked)
             guard !questions.isEmpty else { continue }
-            let system = MedicalSystem.main(tags: tags, deckName: nil)
+            let system = sorter.sort(tags: tags, deckName: nil).systems.first
             for question in questions { votes[question, default: []] += [system].compactMap(\.self) }
         }
         return votes.compactMapValues { systems in

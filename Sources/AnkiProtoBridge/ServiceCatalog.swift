@@ -34,6 +34,7 @@ enum AuxMethod {
     static let findDuplicates: UInt32 = 0
     static let mergeReviews: UInt32 = 1
     static let deckFileProgress: UInt32 = 2
+    static let studyData: UInt32 = 3
 }
 
 enum CollectionOpsMethod {
@@ -60,6 +61,8 @@ enum DecksMethod {
     static let getDeckNames: UInt32 = 13
     static let removeDecks: UInt32 = 16
     static let renameDeck: UInt32 = 18
+    static let getOrCreateFilteredDeck: UInt32 = 19
+    static let addOrUpdateFilteredDeck: UInt32 = 20
     static let setCurrentDeck: UInt32 = 22
     static let getCurrentDeck: UInt32 = 23
 }

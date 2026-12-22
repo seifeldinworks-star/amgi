@@ -42,7 +42,7 @@ struct StreakSummaryTests {
     func streakFetchIgnoresThePeriod() async {
         let requested = LockIsolated<[Int]>([])
         let model = withDependencies {
-            $0.statsClient = StatsClient { _, days in
+            $0.statsClient.fetchGraphs = { _, days in
                 requested.withValue { $0.append(days) }
                 return GraphsSnapshot()
             }
@@ -60,7 +60,7 @@ struct StreakSummaryTests {
     func failedFetchClearsTheStreak() async {
         let shouldThrow = LockIsolated(false)
         let (model, store) = withDependencies {
-            $0.statsClient = StatsClient { _, _ in
+            $0.statsClient.fetchGraphs = { _, _ in
                 if shouldThrow.value { throw Boom() }
                 return GraphsSnapshot(reviews: ReviewCountsAndTimes(
                     count: [0: ReviewCountsAndTimes.Reviews(learn: 4)]

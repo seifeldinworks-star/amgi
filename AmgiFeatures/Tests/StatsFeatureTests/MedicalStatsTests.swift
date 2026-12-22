@@ -14,44 +14,37 @@ import Testing
 
 @MainActor
 struct MedicalStatsTests {
-    @Test func theWeakestSystemsHaveEnoughAnswers() async {
-        let model = withDependencies {
-            $0.statsClient.fetchGraphs = { search, _ in
-                var graphs = GraphsSnapshot()
-                graphs.cardCounts.includingInactive.newCards = 6
-                graphs.cardCounts.includingInactive.mature = 4
-                // again, hard, good, easy
-                if search == MedicalSystem.renal.search { graphs.buttons.allTime.mature = [15, 0, 15, 0] }
-                if search == MedicalSystem.surgery.search { graphs.buttons.allTime.young = [5, 0, 0, 0] }
-                if search == MedicalSystem.neurology.search { graphs.buttons.allTime.learning = [2, 0, 18, 0] }
-                return graphs
-            }
-        } operation: { MedicalStatsModel() }
-        await model.load(model.query(at: 1))
-
-        #expect(model.rows.map(\.system) == MedicalSystem.allCases)
-        #expect(model.rows.first?.cards == 10)
-        #expect(model.rows.first?.started == 4)
-        #expect(model.weakest.map(\.system) == [.renal, .neurology])
-        #expect(model.weakest.first?.accuracy == 0.5)
-    }
-
-    @Test func aKnownQueryIsNotReadAgain() async {
+    @Test func anotherPeriodIsCountedWithoutReadingAgain() async {
         let reads = LockIsolated(0)
         let model = withDependencies {
-            $0.statsClient.fetchGraphs = { _, _ in
+            $0.statsClient.studyData = {
                 reads.withValue { $0 += 1 }
-                return GraphsSnapshot()
+                return StudyData(cards: [], reviews: [])
             }
         } operation: { MedicalStatsModel() }
         await model.load(model.query(at: 1))
         model.track = .usmle
+        model.period = .week
         await model.load(model.query(at: 1))
-        model.track = nil
-        await model.load(model.query(at: 1))
-        #expect(reads.value == 2 * MedicalSystem.allCases.count)
+        #expect(model.report?.days == 7)
+        #expect(reads.value == 1)
         await model.load(model.query(at: 2))
-        #expect(reads.value == 3 * MedicalSystem.allCases.count)
+        #expect(reads.value == 2)
+        #expect(!model.isLoading)
+    }
+
+    @Test func studyingBringsSuspendedCardsBackFirst() async {
+        let calls = LockIsolated<[String]>([])
+        let model = withDependencies {
+            $0.cardClient.unsuspend = { ids in calls.withValue { $0.append("unsuspend \(ids.map(\.rawValue))") } }
+            $0.deckClient.fillFilteredDeck = { name, ids in
+                calls.withValue { $0.append("\(name) \(ids.map(\.rawValue))") }
+                return DeckID(9)
+            }
+        } operation: { MedicalStatsModel() }
+        let cards = [StudyData.Card(id: CardID(1), note: 0, isSuspended: true), .init(id: CardID(2), note: 0)]
+        #expect(await model.prepareToStudy(cards, deckName: "Focus") == DeckID(9))
+        #expect(calls.value == ["unsuspend [1]", "Focus [1, 2]"])
     }
 
     @Test func aQuestionTakesTheSystemOfMostOfItsCards() {
@@ -87,7 +80,7 @@ struct MedicalStatsTests {
         model.unsuspendsCards = true
         await model.save(correct: false)
 
-        #expect(log.value.scores() == [.renal: .init(solved: 2)])
+        #expect(log.value.solved.map(\.answer.system) == [.renal, .renal])
         #expect(unsuspended.value == [CardID(7)])
         #expect(model.savedCount == 2)
         #expect(model.text.isEmpty)

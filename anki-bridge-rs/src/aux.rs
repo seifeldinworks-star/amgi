@@ -23,12 +23,15 @@ use serde::Deserialize;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::fs::File;
+use std::time::SystemTime;
+use std::time::UNIX_EPOCH;
 
 pub const SERVICE: u32 = 200;
 
 const FIND_DUPLICATES: u32 = 0;
 const MERGE_REVIEWS: u32 = 1;
 const DECK_FILE_PROGRESS: u32 = 2;
+const STUDY_DATA: u32 = 3;
 
 /// Upstream's scheduler service, by number because its methods are private.
 const SCHEDULER: u32 = 13;
@@ -43,6 +46,7 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         FIND_DUPLICATES => find_duplicates(backend),
         MERGE_REVIEWS => merge_reviews(backend, input),
         DECK_FILE_PROGRESS => deck_file_progress(backend, input),
+        STUDY_DATA => study_data(backend),
         other => Err(error(
             ErrorKind::InvalidInput,
             format!("unknown aux method {other}"),
@@ -268,6 +272,140 @@ fn query(backend: &Backend, sql: &str, args: serde_json::Value) -> Result<Vec<u8
     backend.run_db_command_bytes(request.to_string().as_bytes())
 }
 
+// MARK: - studyData
+
+/// Everything the medical statistics are counted from. The lists of numbers
+/// are flat, because a big collection has a million of them.
+#[derive(Default, Serialize)]
+struct StudyData {
+    /// Every tag in use, once.
+    tags: Vec<String>,
+    decks: Vec<String>,
+    /// For each note: its id, how many tags it has, and their places in `tags`.
+    notes: Vec<i64>,
+    /// For each card: see `study_card`.
+    cards: Vec<i64>,
+    /// For each answer: the place of its card, days ago, the button, whether it
+    /// tested the memory, and the milliseconds it took.
+    reviews: Vec<i64>,
+}
+
+/// Reads the notes in parts, since their tags alone can take 40 MB.
+const NOTES_AT_ONCE: usize = 5000;
+
+fn study_data(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
+    let timing = backend.run_service_method(SCHEDULER, SCHED_TIMING_TODAY, &[])?;
+    let timing = SchedTimingTodayResponse::decode(timing.as_slice())
+        .map_err(|e| error(ErrorKind::ProtoError, format!("aux: decoding the day: {e}")))?;
+    let mut data = StudyData::default();
+
+    let mut tag_places: HashMap<String, i64> = HashMap::new();
+    let mut note_places: HashMap<i64, i64> = HashMap::new();
+    let mut last = 0;
+    loop {
+        let part = query(
+            backend,
+            "select id, tags from notes where id > ? order by id limit ?",
+            serde_json::json!([last, NOTES_AT_ONCE]),
+        )?;
+        let part = rows::<(i64, String)>(&part)?;
+        for (id, tags) in &part {
+            note_places.insert(*id, note_places.len() as i64);
+            let start = data.notes.len();
+            data.notes.extend([*id, 0]);
+            for tag in tags.split_whitespace() {
+                let place = match tag_places.get(tag) {
+                    Some(place) => *place,
+                    None => {
+                        let place = data.tags.len() as i64;
+                        data.tags.push(tag.to_string());
+                        tag_places.insert(tag.to_string(), place);
+                        place
+                    }
+                };
+                data.notes.push(place);
+            }
+            data.notes[start + 1] = (data.notes.len() - start - 2) as i64;
+        }
+        match part.last() {
+            Some((id, _)) if part.len() == NOTES_AT_ONCE => last = *id,
+            _ => break,
+        }
+    }
+
+    let mut deck_places: HashMap<i64, i64> = HashMap::new();
+    let decks = query(backend, "select id, name from decks", serde_json::json!([]))?;
+    for (id, name) in rows::<(i64, String)>(&decks)? {
+        deck_places.insert(id, data.decks.len() as i64);
+        data.decks.push(name.replace('\u{1f}', "::"));
+    }
+
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs());
+    // A card in a filtered deck keeps its own deck and day in odid and odue.
+    let cards = query(
+        backend,
+        "select id, nid, case when odid != 0 then odid else did end, type, queue, ivl, lapses, \
+                case when odue != 0 then odue else due end, \
+                extract_fsrs_retrievability(data, case when odue != 0 then odue else due end, ivl, ?1, ?2, ?3) \
+           from cards",
+        serde_json::json!([timing.days_elapsed, timing.next_day_at, now]),
+    )?;
+    let mut card_places: HashMap<i64, i64> = HashMap::new();
+    for card in rows::<CardRow>(&cards)? {
+        let (Some(note), Some(deck)) = (note_places.get(&card.1), deck_places.get(&card.2)) else {
+            continue;
+        };
+        card_places.insert(card.0, card_places.len() as i64);
+        data.cards.extend(study_card(&card, *note, *deck, i64::from(timing.days_elapsed)));
+    }
+
+    // The rule of `calculate_true_retention`: answers after at least a day.
+    // Cramming and changes made by hand do not count as answers.
+    let reviews = query(
+        backend,
+        "select cid, (?1 - 1 - id / 1000) / 86400, ease, \
+                type = 1 or lastIvl <= -86400 or lastIvl >= 1, time \
+           from revlog where ease > 0 and not (type = 3 and factor = 0) and id / 1000 < ?1",
+        serde_json::json!([timing.next_day_at]),
+    )?;
+    for (card, day, ease, is_test, millis) in rows::<(i64, i64, i64, i64, i64)>(&reviews)? {
+        if let Some(place) = card_places.get(&card) {
+            data.reviews.extend([*place, day, ease, is_test, millis]);
+        }
+    }
+
+    serde_json::to_vec(&data).map_err(|e| error(ErrorKind::JsonError, format!("aux: encoding response: {e}")))
+}
+
+/// id, note, deck, type, queue, interval, lapses, due, retrievability
+#[derive(Deserialize)]
+struct CardRow(i64, i64, i64, i64, i64, i64, i64, i64, Option<f64>);
+
+/// The id, the places of the note and the deck, the type (0 is new), whether
+/// it is suspended, whether it is due, the interval, the lapses, and the chance
+/// in thousandths that it is remembered now, or -1 when nobody can tell.
+fn study_card(card: &CardRow, note: i64, deck: i64, today: i64) -> [i64; 9] {
+    let CardRow(id, _, _, kind, queue, interval, lapses, due, recall) = *card;
+    let is_review = kind == 2;
+    let recall = recall.or_else(|| {
+        // Without FSRS a card is taken to be at 90% when its interval ends.
+        let elapsed = (today - (due - interval)).max(0);
+        (is_review && interval > 0).then(|| 0.9f64.powf(elapsed as f64 / interval as f64))
+    });
+    let recall = if kind == 0 { None } else { recall };
+    [
+        id,
+        note,
+        deck,
+        kind,
+        i64::from(queue == -1),
+        i64::from(is_review && due <= today),
+        interval,
+        lapses,
+        recall.map_or(-1, |recall| (recall * 1000.0).round() as i64),
+    ]
+}
+
 // MARK: - Errors
 
 type ErrorKind = anki_proto::backend::backend_error::Kind;
@@ -322,6 +460,19 @@ mod tests {
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].value, "shared");
         assert_eq!(groups[0].note_ids, vec![3, 4]);
+    }
+
+    #[test]
+    fn the_chance_to_remember_falls_with_the_days() {
+        let recall = |kind, interval, due, known| {
+            study_card(&CardRow(1, 0, 0, kind, 0, interval, 0, due, known), 0, 0, 100)[8]
+        };
+        assert_eq!(recall(2, 10, 100, None), 900);
+        assert_eq!(recall(2, 10, 110, None), 1000);
+        assert_eq!(recall(2, 10, 90, None), 810);
+        assert_eq!(recall(2, 10, 90, Some(0.5)), 500);
+        assert_eq!(recall(1, 0, 1_700_000_000, None), -1);
+        assert_eq!(recall(0, 0, 5, Some(0.5)), -1);
     }
 
     #[test]

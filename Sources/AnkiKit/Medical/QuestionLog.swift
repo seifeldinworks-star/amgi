@@ -55,13 +55,26 @@ public struct QuestionLog: Codable, Equatable, Sendable {
         public var accuracy: Double? { solved > 0 ? Double(correct) / Double(solved) : nil }
     }
 
-    /// The score of each system; nil holds the questions without one.
-    public func scores() -> [MedicalSystem?: Score] {
-        var scores: [MedicalSystem?: Score] = [:]
-        for answer in answers.values.flatMap(\.values) {
-            scores[answer.system, default: Score()].solved += 1
-            if answer.isCorrect { scores[answer.system, default: Score()].correct += 1 }
+    public struct Solved: Equatable, Sendable {
+        public let bank: QuestionBank
+        public let question: String
+        public let answer: Answer
+    }
+
+    /// Every solved question, the last one first.
+    public var solved: [Solved] {
+        QuestionBank.allCases.flatMap { bank in
+            (answers[bank.rawValue] ?? [:]).map { Solved(bank: bank, question: $0.key, answer: $0.value) }
         }
-        return scores
+        .sorted { ($1.answer.date, $0.question) < ($0.answer.date, $1.question) }
+    }
+}
+
+extension Sequence<QuestionLog.Solved> {
+    public var score: QuestionLog.Score {
+        reduce(into: .init()) { score, solved in
+            score.solved += 1
+            if solved.answer.isCorrect { score.correct += 1 }
+        }
     }
 }

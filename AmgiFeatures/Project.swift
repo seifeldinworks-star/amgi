@@ -88,6 +88,7 @@ let project = AmgiModule.project(
                 .target(name: "AppCore"),
                 .target(name: "AppShared"),
                 .target(name: "BrowseFeature"),
+                .target(name: "ReviewFeature"),
                 .target(name: "StatsCharts"),
                 .project(target: "AnkiKit", path: .relativeToRoot(".")),
                 .project(target: "AnkiClients", path: .relativeToRoot(".")),

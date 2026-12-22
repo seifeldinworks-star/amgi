@@ -44,6 +44,8 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 ## Statistics
 
 - **Dashboard** — all-time and windowed summaries (reviewed, time, young, mature, new, relearn), future-due forecast with backlog toggle, stacked review history, and card count breakdown.
+- **What to improve** — the weakest medical systems and topics, learned cards that are fading, cards you keep forgetting, missed questions, and high-yield topics never seen. Each opens its numbers, its notes, and a study session of the cards that help most.
+- **Medical systems and question banks** — retention, recall and coverage for each system, for all of medicine or one exam, and how ready the cards make you for UWorld, AMBOSS and NBME questions. Read from AnKing tags, deck names, and the preset tags you give your own notes. A card counts in every system it serves.
 - **Review heatmap** — full-year contribution-style heatmap that auto-scrolls to today, with a streak counter.
 - **Streak card** — current streak against the same point last month, at the top of the dashboard.
 - **VoiceOver** — every chart is readable as an audio summary, not an unlabelled image.
@@ -58,7 +60,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 
 ## Maintenance and appearance
 
-- **Guided first run** — a three-step welcome tour before the sync choice, skippable at any point.
+- **Guided first run** — a hello, a daily goal, and where your decks come from.
 - **Multi-theme system** — Vivid and Muted palettes with Light/Dark/Follow-System, shared with the widgets through an App Group. Every bundled palette meets WCAG AA contrast, and a test keeps it that way.
 - **Database tools** — check database, find empty cards, media check, and backups that can be restored, also when the collection no longer opens. A restore keeps a copy of the current collection first.
 

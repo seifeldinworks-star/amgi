@@ -22,6 +22,9 @@ public struct DeckClient: Sendable {
     public var delete: @Sendable (_ deckId: DeckID) async throws -> Void
     public var rebuildFilteredDeck: @Sendable (_ deckId: DeckID) async throws -> Int
     public var emptyFilteredDeck: @Sendable (_ deckId: DeckID) async throws -> Void
+    /// Puts these cards into the filtered deck of that name, which is made when
+    /// there is none, and returns it. Suspended cards stay out.
+    public var fillFilteredDeck: @Sendable (_ name: String, _ cards: [CardID]) async throws -> DeckID
     /// Raises today's new/review limits for a deck by the given deltas —
     /// Anki's "custom study → increase today's limit".
     public var extendLimits: @Sendable (_ deckId: DeckID, _ newDelta: Int32, _ reviewDelta: Int32) async throws -> Void

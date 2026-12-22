@@ -141,6 +141,34 @@
         }
       }
     },
+    "Anatomy & Embryology" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解剖学・発生学"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해부학 및 발생학"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解剖与胚胎学"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解剖與胚胎學"
+          }
+        }
+      }
+    },
     "Biochemistry & Genetics" : {
       "localizations" : {
         "ja" : {
@@ -1425,6 +1453,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "藥理"
+          }
+        }
+      }
+    },
+    "Physiology" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生理学"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "생리학"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生理学"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生理學"
           }
         }
       }

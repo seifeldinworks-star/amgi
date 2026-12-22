@@ -30,7 +30,7 @@ enum AppIconOption: CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .standard: L("Premium")
+        case .standard: L("Default")
         case .dojang: L("Dojang")
         case .handwritten: L("Handwritten")
         case .deepTeal: L("Deep Teal")

@@ -218,7 +218,7 @@ import AnkiClients
             let session = ReviewSession(deckId: DeckID(1))
             session.start()
             try await pollUntil { session.currentNote != nil }
-            #expect(session.topic.system == .cardiovascular)
+            #expect(session.topic.systems.first == .cardiovascular)
             #expect(session.topic.sources.map(\.questions) == [["17247"]])
         }
     }

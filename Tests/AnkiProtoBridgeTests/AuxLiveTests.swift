@@ -254,6 +254,55 @@ import AnkiProto
         }
     }
 
+    // MARK: - studyData
+
+    @Test func studyData_countsTheAnswersOfTrueRetention() throws {
+        try withScratchCollection("study-data") { backend, dir in
+            try addNote(backend, front: "alpha")
+            let beta = try addNote(backend, front: "beta")
+            try backend.invoke(.addNoteTags(noteIds: [beta], tags: "Renal Shared"))
+            try answer("alpha", .easy, in: backend)
+            let id = try card("alpha", in: backend).id.rawValue
+            try backend.closeCollection()
+
+            // A review 3 days ago, one 40 days ago, a learning step, a
+            // relearning step after a day, one while cramming, a change by hand.
+            let day = 86_400_000
+            let rows = [(3, 1, 1, 30, 0), (40, 3, 1, 5, 0), (3, 3, 0, -600, 0), (4, 3, 2, -90000, 0), (5, 3, 3, 30, 0), (6, 0, 4, 30, 9)]
+            let reviews = rows.enumerated().map { index, row in
+                "insert into revlog select id - \(row.0 * day + index), cid, -1, \(row.1), 10, \(row.3), \(row.4), 2500, \(row.2) from first"
+            }
+            try change(
+                "create table first as select * from revlog; \(reviews.joined(separator: ";")); drop table first;"
+                    + "update cards set queue = -1, lapses = 4 where id = \(id)",
+                in: dir.appendingPathComponent("collection.anki2")
+            )
+            try backend.openCollection(in: dir)
+
+            let data = try backend.invoke(.studyData)
+            let retention = try backend.invoke(.graphs(search: "deck:*", days: 365)).trueRetention
+            let tests = data.reviews.filter(\.isTest)
+            #expect(data.reviews.count == 5)
+            #expect(tests.count == 3)
+            #expect(tests.map(\.daysAgo).sorted() == [3, 4, 40])
+            #expect(tests.count(where: \.isCorrect)
+                == Int(retention.allTime.youngPassed + retention.allTime.maturePassed))
+            #expect(tests.count { !$0.isCorrect }
+                == Int(retention.allTime.youngFailed + retention.allTime.matureFailed))
+            #expect(tests.first?.seconds == 2.5)
+
+            let started = try #require(data.cards.first { $0.id.rawValue == id })
+            #expect(started.isStarted && started.isSuspended)
+            #expect(started.lapses == 4)
+            #expect(try #require(started.recall) > 0.9)
+            let other = try #require(data.cards.first { $0.id.rawValue != id })
+            #expect(!other.isStarted && other.recall == nil)
+            #expect(data.notes[other.note].id == beta)
+            #expect(Set(data.notes[other.note].tags.map { data.tags[$0] }) == ["Renal", "Shared"])
+            #expect(data.decks[other.deck] == "Default")
+        }
+    }
+
     // MARK: - deckFileProgress
 
     private func exportDefaultDeck(of backend: AnkiBackend, to file: URL, scheduling: Bool = true, legacy: Bool = false) throws -> String {

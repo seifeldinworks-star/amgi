@@ -218,3 +218,47 @@ extension DeckTreeNode {
         )
     }
 }
+
+// MARK: - Filtered decks
+
+extension Request where Response == Anki_Decks_FilteredDeckForUpdate {
+    /// An existing filtered deck, or with id 0 one that is not saved yet.
+    package static func getOrCreateFilteredDeck(deckId: DeckID) -> Self {
+        Self(
+            serviceId: ServiceID.decks,
+            methodId: DecksMethod.getOrCreateFilteredDeck,
+            encode: {
+                var proto = Anki_Decks_DeckId()
+                proto.did = deckId.rawValue
+                return try proto.serializedData()
+            },
+            decode: { try Anki_Decks_FilteredDeckForUpdate(serializedBytes: $0) }
+        )
+    }
+}
+
+extension Request where Response == DeckID {
+    /// Saves a filtered deck that holds these cards, the ones most likely to
+    /// be forgotten first. Their answers count as normal reviews.
+    package static func fillFilteredDeck(
+        _ deck: Anki_Decks_FilteredDeckForUpdate, name: String, cards: [CardID]
+    ) -> Self {
+        Self(
+            serviceId: ServiceID.decks,
+            methodId: DecksMethod.addOrUpdateFilteredDeck,
+            changesCards: true,
+            encode: {
+                var term = Anki_Decks_Deck.Filtered.SearchTerm()
+                term.search = "cid:" + cards.map { String($0.rawValue) }.joined(separator: ",")
+                term.limit = UInt32(cards.count)
+                term.order = .retrievabilityAscending
+                var proto = deck
+                proto.name = name
+                proto.config.reschedule = true
+                proto.config.searchTerms = [term]
+                return try proto.serializedData()
+            },
+            decode: { DeckID(try Anki_Collection_OpChangesWithId(serializedBytes: $0).id) }
+        )
+    }
+}

@@ -69,6 +69,8 @@ struct DispatchTableTests {
         Method(ServiceID.decks, DecksMethod.getDeckNames, "get_deck_names"),
         Method(ServiceID.decks, DecksMethod.removeDecks, "remove_decks"),
         Method(ServiceID.decks, DecksMethod.renameDeck, "rename_deck"),
+        Method(ServiceID.decks, DecksMethod.getOrCreateFilteredDeck, "get_or_create_filtered_deck"),
+        Method(ServiceID.decks, DecksMethod.addOrUpdateFilteredDeck, "add_or_update_filtered_deck"),
         Method(ServiceID.decks, DecksMethod.setCurrentDeck, "set_current_deck"),
         Method(ServiceID.decks, DecksMethod.getCurrentDeck, "get_current_deck"),
         // backend_scheduler_service (13)
@@ -237,9 +239,9 @@ struct DispatchTableTests {
 
     @Test("no dispatch constant is left unpinned")
     func everyConstantIsPinned() throws {
-        // `ServiceID.aux` and the three `AuxMethod`s are ours, not
+        // `ServiceID.aux` and the four `AuxMethod`s are ours, not
         // upstream's: service 200 never reaches `run_service_method`.
-        let auxConstants = 4
+        let auxConstants = 5
 
         let catalog = try Self.constantCount(
             in: "Sources/AnkiProtoBridge/ServiceCatalog.swift"
