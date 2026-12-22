@@ -45,7 +45,7 @@ package struct OnboardingView: View {
                 .amgiFont(.displayHero)
                 .foregroundStyle(palette.textPrimary)
 
-            Text("Study offline or use a compatible server you’re authorized to access.", bundle: .module)
+            Text("Study offline, or sync with Anki on your Mac or with a sync server.", bundle: .module)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
                 .amgiFont(.body)
@@ -53,7 +53,7 @@ package struct OnboardingView: View {
 
             VStack(spacing: AmgiSpacing.md) {
                 Button { showServerSetup = true } label: {
-                    Label(L("Set Up Server"), systemImage: "server.rack")
+                    Label(L("Set Up Sync"), systemImage: "arrow.triangle.2.circlepath")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(AmgiPrimaryButtonStyle())

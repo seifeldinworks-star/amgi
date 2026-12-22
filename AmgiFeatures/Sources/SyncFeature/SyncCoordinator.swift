@@ -44,6 +44,7 @@ package final class SyncCoordinator {
     @ObservationIgnored private var shortcutTask: Task<Void, Error>?
     @ObservationIgnored var defaults = UserDefaults.standard
     @ObservationIgnored var clearCredentials: @MainActor (_ forgettingServer: Bool) -> Void = { forgettingServer in
+        guard KeychainHelper.loadMac() == nil else { return KeychainHelper.deleteMac() }
         if forgettingServer { KeychainHelper.deleteEndpoint() }
         KeychainHelper.deleteCurrentEndpoint()
         KeychainHelper.deleteHostKey()
@@ -272,7 +273,7 @@ package final class SyncCoordinator {
 
     /// Starts a sync, or asks for the server and sign-in it needs.
     package func startOrSetUp() async {
-        guard KeychainHelper.loadEndpoint() != nil, KeychainHelper.loadHostKey() != nil else {
+        guard KeychainHelper.loadMac() != nil || (KeychainHelper.loadEndpoint() != nil && KeychainHelper.loadHostKey() != nil) else {
             state = .notSetUp
             return
         }
@@ -419,6 +420,7 @@ private extension SyncCoordinator {
 
     static func mediaProgressMessage(_ progress: MediaSyncProgress?) -> String {
         guard let progress else { return L("Syncing media\u{2026}") }
+        guard !progress.added.isEmpty else { return "\(L("Syncing media\u{2026}")) \(progress.checked)" }
         return "\(progress.checked) \u{00B7} \(progress.added)"
     }
 

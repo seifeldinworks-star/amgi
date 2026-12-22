@@ -6,6 +6,7 @@ uv run --python 3.13 --with anki==26.9.4 --with truststore --with pytest pytest 
 import os
 import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 import time
@@ -377,7 +378,7 @@ def test_a_note_type_deleted_on_the_mac_while_the_phone_used_it(pair, work):
 
 
 @pytest.mark.parametrize("change", [lambda col, note: add(col, "epsilon"), study])
-def test_an_older_backup_on_the_mac_does_not_wipe_the_phone(pair, change):
+def test_an_older_backup_on_the_mac_gets_the_work_back(pair, change):
     pair.phone.close(downgrade=False)
     pair.mac.close(downgrade=False)
     shutil.copy(pair.folder / "mac.anki2", pair.folder / "backup.anki2")
@@ -387,9 +388,91 @@ def test_an_older_backup_on_the_mac_does_not_wipe_the_phone(pair, change):
     pair.mac.close(downgrade=False)
     shutil.copy(pair.folder / "backup.anki2", pair.folder / "mac.anki2")
     pair.mac = Collection(str(pair.folder / "mac.anki2"))
-    with pytest.raises(MergeRefused) as error:
-        pair.merge()
-    assert error.value.reason == "mac_replaced"
+    expected = everything(pair.phone)
+    pair.merge()
+    assert everything(pair.mac) == expected
+
+
+def everything(col):
+    return {(id, *col.get_note(id).fields, *schedule(card(col, id)), len(col.card_stats_data(card(col, id).id).revlog))
+            for id in col.find_notes("")}
+
+
+@pytest.fixture
+def strangers(tmp_path):
+    """A Mac and a phone whose collections were made separately, ten days apart."""
+    pair = object.__new__(Pair)
+    pair.folder = tmp_path
+    pair.mac, pair.phone = (Collection(str(tmp_path / f"{name}.anki2")) for name in ("mac", "phone"))
+    crt = pair.phone.crt - 10 * 86400
+    pair.phone.close(downgrade=False)
+    db = sqlite3.connect(tmp_path / "phone.anki2")
+    db.execute("update col set crt = ?", (crt,))
+    db.commit()
+    db.close()
+    pair.phone = Collection(str(tmp_path / "phone.anki2"))
+    pair.first = lambda: link(pair)
+    yield pair
+    pair.mac.close()
+
+
+def link(pair):
+    pair.phone.close(downgrade=False)
+    merge_phone(pair.mac, pair.folder / "phone.anki2", None, "id")
+    pair.mac.close(downgrade=False)
+    pair.mac = Collection(str(pair.folder / "mac.anki2"))
+    problems, ok = pair.mac.fix_integrity()
+    assert ok, problems
+
+
+def test_first_link_keeps_the_work_of_both(strangers):
+    ours, theirs = add(strangers.mac, "mac", "Heart"), add(strangers.phone, "phone", "Heart")
+    study(strangers.mac, ours)
+    study(strangers.phone, theirs, 4)
+    due = strangers.phone.sched.today - card(strangers.phone, theirs).due
+    strangers.first()
+    assert {strangers.mac.get_note(id).fields[0] for id in strangers.mac.find_notes("deck:Heart")} == {"mac", "phone"}
+    assert reviews(strangers.mac) == 2
+    assert strangers.mac.sched.today - card(strangers.mac, theirs).due == due
+
+
+def test_first_link_of_an_empty_phone_adds_nothing(strangers):
+    add(strangers.mac, "mac", "Heart")
+    before = everything(strangers.mac), [d.name for d in strangers.mac.decks.all_names_and_ids()]
+    types = [t.name for t in strangers.mac.models.all_names_and_ids()]
+    strangers.first()
+    assert (everything(strangers.mac), [d.name for d in strangers.mac.decks.all_names_and_ids()]) == before
+    assert [t.name for t in strangers.mac.models.all_names_and_ids()] == types
+
+
+def test_first_link_takes_the_newer_version_of_shared_cards(pair):
+    study(pair.mac, pair.ids["alpha"])
+    study(pair.phone, pair.ids["beta"])
+    for col, word in ((pair.mac, "gamma"), (pair.phone, "delta")):
+        time.sleep(1.1)
+        note = col.get_note(pair.ids[word])
+        note["Back"] = "newer"
+        col.update_note(note)
+    pair.phone.remove_notes([pair.ids["gamma"]])
+    link(pair)
+    assert card(pair.mac, pair.ids["alpha"]).reps == card(pair.mac, pair.ids["beta"]).reps == 1
+    assert pair.mac.get_note(pair.ids["gamma"])["Back"] == pair.mac.get_note(pair.ids["delta"])["Back"] == "newer"
+
+
+def test_preferences_go_both_ways(pair):
+    pair.mac.set_config("ours", 1)
+    pair.phone.set_config("theirs", 2)
+    pair.phone.set_config("rollover", 7)
+    pair.merge()
+    assert [pair.mac.get_config(key) for key in ("ours", "theirs", "rollover")] == [1, 2, 7]
+
+
+def test_first_link_keeps_the_preferences_of_the_mac(pair):
+    pair.mac.set_config("rollover", 5)
+    pair.phone.set_config("rollover", 7)
+    pair.phone.set_config("theirs", 2)
+    link(pair)
+    assert [pair.mac.get_config(key) for key in ("theirs", "rollover")] == [2, 5]
 
 
 def test_deleting_on_the_mac_before_a_full_upload_still_deletes(pair):

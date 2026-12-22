@@ -3,7 +3,7 @@ import Testing
 
 @Suite struct CredentialRemovalTests {
     @Test func defaultRemovesLegacyAndScopedKeysOnly() throws {
-        let bases = ["sync-host-key", "sync-username", "sync-endpoint", "sync-current-endpoint"]
+        let bases = ["sync-host-key", "sync-username", "sync-endpoint", "sync-current-endpoint", "sync-mac"]
         var keys = Set(bases + bases.map { $0 + "__default" } + ["sync-host-key__other"])
         try KeychainHelper.removeAll(forProfile: "default") { keys.remove($0) }
         #expect(keys == ["sync-host-key__other"])
@@ -18,6 +18,6 @@ import Testing
                 if key == "sync-host-key__other" { throw Failure.denied }
             }
         }
-        #expect(Set(attempts) == ["sync-host-key__other", "sync-username__other", "sync-endpoint__other", "sync-current-endpoint__other"])
+        #expect(Set(attempts) == ["sync-host-key__other", "sync-username__other", "sync-endpoint__other", "sync-current-endpoint__other", "sync-mac__other"])
     }
 }

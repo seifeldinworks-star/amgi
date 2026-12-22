@@ -4,6 +4,7 @@ import AnkiProtoBridge
 import AnkiServices
 import Dependencies
 import Foundation
+import SQLite3
 import Testing
 
 @Suite struct ImportExportServiceTests {
@@ -52,6 +53,42 @@ import Testing
         }
     }
 
+    @Test func replacingTheCollectionStopsWhenItChangedMeanwhile() async throws {
+        try await withScratchCollection("replace") { backend, dir in
+            let (first, second) = (dir.appendingPathComponent("first.anki2"), dir.appendingPathComponent("second.anki2"))
+            try await addNote("alpha", to: backend)
+            let old = try use(backend) { try $0.copyCollection(first) }
+            try await addNote("beta", to: backend)
+
+            #expect(try use(backend) { try $0.replaceCollection(first, old) } == false)
+            #expect(try await count("beta", in: backend) == 1)
+
+            let current = try use(backend) { try $0.copyCollection(second) }
+            #expect(try use(backend) { try $0.replaceCollection(first, current) })
+            #expect(try await count("alpha", in: backend) == 1)
+            #expect(try await count("beta", in: backend) == 0)
+        }
+    }
+
+    @Test func fileThatDoesNotOpenLeavesTheOldCollection() async throws {
+        try await withScratchCollection("replace-bad") { backend, dir in
+            try await addNote("alpha", to: backend)
+            let copy = dir.appendingPathComponent("copy.anki2")
+            let version = try use(backend) { try $0.copyCollection(copy) }
+            let junk = dir.appendingPathComponent("junk.anki2")
+            try Data("junk".utf8).write(to: junk)
+            #expect(throws: (any Error).self) { try use(backend) { try $0.replaceCollection(junk, version) } }
+
+            // Reads as a collection, but from an Anki of the future.
+            var db: OpaquePointer?
+            sqlite3_open(copy.path, &db)
+            sqlite3_exec(db, "update col set ver = 99", nil, nil, nil)
+            sqlite3_close(db)
+            #expect(throws: (any Error).self) { try use(backend) { try $0.replaceCollection(copy, version) } }
+            #expect(try await count("alpha", in: backend) == 1)
+        }
+    }
+
     @Test func failedRestoreLeavesTheOldCollectionOpen() async throws {
         try await withScratchCollection("restore-bad") { backend, dir in
             try await addNote("alpha", to: backend)
@@ -93,7 +130,7 @@ import Testing
     }
 
     /// `liveValue` is shared, so it only sees this backend while the call runs.
-    private func use(_ backend: AnkiBackend, _ body: (ImportExportService) throws -> Void) throws {
+    private func use<T>(_ backend: AnkiBackend, _ body: (ImportExportService) throws -> T) throws -> T {
         try withDependencies { $0.ankiBackend = backend } operation: { try body(.liveValue) }
     }
 

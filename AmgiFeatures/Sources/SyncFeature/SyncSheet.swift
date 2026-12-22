@@ -68,6 +68,7 @@ struct SyncSheet: View {
     var body: some View {
         SyncSheetContent(
             state: syncState,
+            mac: KeychainHelper.loadMac()?.name,
             endpoint: KeychainHelper.loadEndpoint(),
             username: KeychainHelper.loadUsername(),
             logEntries: coordinator.logEntries,

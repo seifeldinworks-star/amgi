@@ -43,7 +43,8 @@ Amgi wraps the official [ankitects/anki](https://github.com/ankitects/anki) Rust
 
 - **The real FSRS engine** — scheduling, templates, search and sync are the upstream Rust code, not a reimplementation.
 - **Offline-first** — everything works without a connection; sync when you have one.
-- **Optional sync** — study offline or configure a self-hosted or other compatible server you’re authorized to use. Amgi no longer supports AnkiWeb. If you previously synced with AnkiWeb, your local collection stays on this device. To resume syncing, set up another server and sign in.
+- **Sync with Anki on your Mac** — over your own Wi-Fi, with the [add-on](mac-addon/README.md).
+- **Optional sync server** — study offline or configure a self-hosted or other compatible server you’re authorized to use. Amgi no longer supports AnkiWeb. If you previously synced with AnkiWeb, your local collection stays on this device. To resume syncing, set up another server and sign in.
 - **Offline dictionary** — tap a word on a card for a Yomitan-compatible lookup, without leaving the review.
 - **Beyond the phone** — home-screen widgets, an Apple Watch app that runs the engine on-device, and Shortcuts/Siri actions.
 - **Image occlusion, card templates, FSRS simulator** — the power-user surface, not a cut-down mobile client.

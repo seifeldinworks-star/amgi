@@ -25,7 +25,7 @@ CLIENT = ssl._create_unverified_context()
 
 class Phone:
     def __init__(self, server):
-        self.server, self.token, self.base = server, "", ""
+        self.server, self.token = server, ""
 
     def post(self, path, body=b"", headers=None):
         connection = http.client.HTTPSConnection("127.0.0.1", self.server.port, context=CLIENT, timeout=20)
@@ -45,17 +45,15 @@ class Phone:
         body = json.loads(body)
         if status == 200:
             self.token = body["token"]
-            assert body["proof"] == phones.proof(code.replace("-", ""), "mac", self.token)
+            assert body["proof"] == phones.proof(code.replace("-", ""), "mac", body["id"], self.token)
         return status, body
 
-    def sync(self, data=b"", remember=True):
-        headers = {"Authorization": f"Bearer {self.token}", "X-Amgi-Base": self.base}
-        status, headers, body = self.post("/v1/sync", data, headers)
-        if status != 200:
-            return status, json.loads(body)
-        if remember:
-            self.base = headers["X-Amgi-Base"]
-        return status, body
+    def ask(self, path, data=b""):
+        status, _, body = self.post(path, data, {"Authorization": f"Bearer {self.token}"})
+        return status, body if status == 200 and path in ("/v1/sync", "/v1/media/get") else json.loads(body)
+
+    def sync(self, data):
+        return self.ask("/v1/sync", data)
 
 
 def add(path, *words):
@@ -85,14 +83,14 @@ def mac(tmp_path, monkeypatch):
     def exchange(id, phone, base, out):
         col = Collection(str(path))
         try:
-            if phone:
-                merge_phone(col, phone, base, id)
+            merge_phone(col, phone, base, id)
             mark_copy(col, id)
         finally:
             col.close(downgrade=False)
         shutil.copyfile(path, out)
 
-    server = Server(Phones(tmp_path / "state"), exchange)
+    (tmp_path / "media").mkdir()
+    server = Server(Phones(tmp_path / "state"), exchange, tmp_path / "media")
     server.path = path
     yield server
     server.stop()
@@ -105,29 +103,34 @@ def phone(mac):
     return phone
 
 
-def test_both_sides_end_up_the_same(mac, phone, tmp_path):
+@pytest.fixture
+def file(tmp_path):
+    """The phone's own collection, which the Mac has never seen."""
     file = tmp_path / "phone.anki2"
-    file.write_bytes(phone.sync()[1])
-    for turn in range(3):
-        add(file, f"phone{turn}")
-        add(mac.path, f"mac{turn}")
+    add(file, "phone")
+    return file
+
+
+def test_both_sides_end_up_the_same(mac, phone, file):
+    for turn in range(4):
         status, body = phone.sync(file.read_bytes())
         assert status == 200, body
         file.write_bytes(body)
         assert words(file) == words(mac.path)
-    assert len(words(file)) == 10
+        add(file, f"phone{turn}")
+        add(mac.path, f"mac{turn}")
+    assert len(words(file)) == 4 + 1 + 6 + 1
     assert len(list(mac.phones.folder.glob("*/*.anki2"))) == 2
 
 
-def test_lost_answer_is_repeated_safely(mac, phone, tmp_path):
-    file = tmp_path / "phone.anki2"
-    file.write_bytes(phone.sync()[1])
+def test_lost_answer_is_repeated_safely(mac, phone, file):
+    file.write_bytes(phone.sync(file.read_bytes())[1])
     add(file, "new")
-    assert phone.sync(file.read_bytes(), remember=False)[0] == 200
+    assert phone.sync(file.read_bytes())[0] == 200
     add(file, "newer")
     status, body = phone.sync(file.read_bytes())
     file.write_bytes(body)
-    assert status == 200 and words(file) == words(mac.path) == {"alpha", "Élan", "عين", "ßeta", "new", "newer"}
+    assert status == 200 and words(file) == words(mac.path) == {"alpha", "Élan", "عين", "ßeta", "phone", "new", "newer"}
 
 
 def test_certificate_is_the_one_shown_and_stays(mac, phone):
@@ -166,9 +169,10 @@ def test_secrets_are_private(mac, phone):
     assert phone.token not in (folder / "phones.json").read_text()
 
 
-def test_unpaired_and_removed_phones_get_nothing(mac, phone):
-    assert Phone(mac).sync()[1]["reason"] == "not_paired"
-    phone.sync()
+def test_unpaired_and_removed_phones_get_nothing(mac, phone, file):
+    for path in ("/v1/sync", "/v1/media/list", "/v1/media/hash", "/v1/media/get", "/v1/media/put"):
+        assert Phone(mac).ask(path)[1]["reason"] == "not_paired"
+    phone.sync(file.read_bytes())
     [id] = mac.phones.all()
     mac.phones.remove(id)
     # Large, so the reason must survive an upload that is still running.
@@ -176,15 +180,16 @@ def test_unpaired_and_removed_phones_get_nothing(mac, phone):
     assert not list(mac.phones.folder.glob("*/*.anki2"))
 
 
-@pytest.mark.parametrize("base", ["", "0" * 32, "../../mac"])
-def test_unknown_copy_starts_over(mac, phone, base):
-    phone.sync()
-    phone.base = base
-    assert phone.sync(b"x" * 30_000_000)[1]["reason"] == "start_over"
+def test_a_mark_cannot_name_another_file(mac, phone, file):
+    [id] = mac.phones.all()
+    col = Collection(str(file))
+    col.set_config(f"amgiSync-{id}", "../../mac")
+    col.close(downgrade=False)
+    assert phone.sync(file.read_bytes())[0] == 200
 
 
-def test_damaged_upload_changes_nothing(mac, phone, tmp_path):
-    good = phone.sync()[1]
+def test_damaged_upload_changes_nothing(mac, phone, file, tmp_path):
+    good = phone.sync(file.read_bytes())[1]
     before = mac.path.read_bytes()
     trigger = tmp_path / "trigger.anki2"
     trigger.write_bytes(good)
@@ -193,26 +198,64 @@ def test_damaged_upload_changes_nothing(mac, phone, tmp_path):
     db.commit()
     db.close()
     middle = len(good) // 2
-    for bad in (b"junk", good[:middle], good[:middle] + b"\xff" * 4096 + good[middle + 4096:], trigger.read_bytes()):
+    for bad in (b"", b"junk", good[:middle], good[:middle] + b"\xff" * 4096 + good[middle + 4096:], trigger.read_bytes()):
         assert phone.sync(bad)[1]["reason"] == "damaged"
     assert mac.path.read_bytes() == before
     assert phone.sync(good)[0] == 200
 
 
-def test_reasons_and_failures_reach_the_phone(mac, phone):
+def test_reasons_and_failures_reach_the_phone(mac, phone, file):
     def refuse(*_):
         raise Refused("busy", "Anki is busy.")
 
     mac.exchange = refuse
-    assert phone.sync() == (409, {"reason": "busy", "message": "Anki is busy."})
+    assert phone.sync(file.read_bytes()) == (409, {"reason": "busy", "message": "Anki is busy."})
     mac.exchange = lambda *_: 1 / 0
-    assert phone.sync()[1]["reason"] == "failed"
+    assert phone.sync(file.read_bytes())[1]["reason"] == "failed"
     assert phone.post("/v1/other")[0] == 404
     assert phone.post("/v1/pair", b"[]")[0] == 400
 
 
-def test_one_sync_at_a_time(mac, phone):
+def test_one_sync_at_a_time(mac, phone, file):
     inner = []
-    mac.exchange = lambda id, phone_file, base, out: (inner.append(phone.sync(remember=False)), out.write_bytes(b""))
-    assert phone.sync()[0] == 200
+
+    def refuse(*_):
+        inner.append(phone.ask("/v1/media/list"))
+        raise Refused("done", "")
+
+    mac.exchange = refuse
+    assert phone.sync(file.read_bytes())[1]["reason"] == "done"
     assert inner[0][1]["reason"] == "busy"
+
+
+def pack(*files):
+    listing = [[name, len(data), changed] for name, data, changed in files]
+    return json.dumps(listing).encode() + b"\n" + b"".join(data for _, data, _ in files)
+
+
+def test_media_goes_both_ways(mac, phone):
+    folder = mac.media.folder
+    files = [("قلب.jpg", b"heart", 1_700_000_000), ("empty.mp3", b"", 1_700_000_001), ("big.png", b"x" * 3_000_000, 1_700_000_002)]
+    assert phone.ask("/v1/media/put", pack(*files)) == (200, {})
+    (folder / ".DS_Store").write_bytes(b"x")
+    listing = phone.ask("/v1/media/list")[1]
+    assert sorted(listing) == sorted([name, len(data), changed] for name, data, changed in files)
+    assert phone.ask("/v1/media/get", json.dumps([name for name, _, _ in files] + ["gone.jpg"]).encode())[1] == pack(*files)
+    assert phone.ask("/v1/media/hash", json.dumps(["قلب.jpg", "gone.jpg"]).encode())[1] == {"قلب.jpg": hashlib.sha1(b"heart").hexdigest()}
+    assert not list(mac.phones.folder.glob("**/*.tmp"))
+
+
+@pytest.mark.parametrize("name", ["../mac.anki2", "/etc/hosts", "..", ".hidden", "", "a\nb", 5, None])
+def test_media_stays_in_its_folder(mac, phone, name):
+    before = mac.path.read_bytes()
+    body = json.dumps([[name, 1, 0]]).encode() + b"\nx"
+    assert phone.ask("/v1/media/put", body)[1]["reason"] == "bad_request"
+    assert phone.ask("/v1/media/get", json.dumps([name]).encode())[0] == 400
+    assert mac.path.read_bytes() == before and not list(mac.media.folder.iterdir())
+
+
+@pytest.mark.parametrize("body", [b"", b"junk", b"{}", b'[["a", 9, 0]]\nshort', b'[["a", -1, 0]]\n', b'[["a"]]\n'])
+def test_broken_media_upload_is_refused(mac, phone, body):
+    status, answer = phone.ask("/v1/media/put", body)
+    assert (status, answer.get("reason")) == (400, "bad_request") or answer == {}
+    assert not list(mac.media.folder.iterdir())

@@ -19,6 +19,20 @@ are in [ARCHITECTURE.md](ARCHITECTURE.md), and the wire mechanics in
 An empty local collection reports `FULL_DOWNLOAD`, which must be acted on rather
 than reported as "already complete".
 
+## Sync with Anki on the Mac
+
+```
+1. Find the Mac with Bonjour, accept only the certificate it was paired with
+2. Close the collection, copy the file, open it again
+3. POST /v1/sync with the copy → the add-on backs up, merges, returns the result
+4. Swap the file in, unless a review came in since step 2. Then repeat from there
+5. In the background: compare media lists, copy what one side lacks
+```
+
+`MacSync` drives this without the engine's sync RPCs. The previous collection
+stays as `collection.before-sync.anki2`. The merge rules and requests are in
+[`mac-addon/README.md`](../mac-addon/README.md).
+
 ## Study session
 
 ```

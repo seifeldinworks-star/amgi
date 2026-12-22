@@ -11,8 +11,8 @@ import SwiftUI
 import Theme
 import UI
 
-/// The one form for the server address and the sign-in. Nothing is stored
-/// until the server accepts them.
+/// The one form that sets up sync: with a Mac, or with a server address and a
+/// sign-in. Nothing is stored until the other side accepts.
 struct ServerSetupSheet: View {
     @Binding var isPresented: Bool
     let onConnected: () -> Void
@@ -31,6 +31,11 @@ struct ServerSetupSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                MacSetupSection {
+                    isPresented = false
+                    onConnected()
+                }
+
                 Section {
                     TextField(L("Server address"), text: $server)
                         .textContentType(.URL)
@@ -43,6 +48,8 @@ struct ServerSetupSheet: View {
                         .textContentType(.password)
                         .submitLabel(.go)
                         .onSubmit { if canConnect { isConnecting = true } }
+                } header: {
+                    Text("Sync Server", bundle: .module)
                 } footer: {
                     Text("Use the address, username and password you set on your own Anki sync server.", bundle: .module)
                 }
@@ -68,7 +75,7 @@ struct ServerSetupSheet: View {
                     .disabled(!canConnect)
                 }
             }
-            .navigationTitle(L("Sync Server"))
+            .navigationTitle(L("Set Up Sync"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
