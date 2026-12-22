@@ -27,13 +27,21 @@ package final class CollectionLifecycle {
         return Token(profileID: profileID(), generation: presentationID)
     }
 
-    package func beginAccess(_ token: Token) -> Bool {
+    /// Runs work that a profile switch or a replaced collection must wait
+    /// for. Compare the token with `current` before publishing anything.
+    package func access<R>(_ work: @MainActor (Token) async throws -> R) async throws -> R {
+        guard let token = current, beginAccess(token) else { throw CancellationError() }
+        defer { endAccess() }
+        return try await work(token)
+    }
+
+    func beginAccess(_ token: Token) -> Bool {
         guard current == token else { return false }
         accesses += 1
         return true
     }
 
-    package func endAccess() {
+    func endAccess() {
         precondition(accesses > 0)
         accesses -= 1
         resumeIfDrained()

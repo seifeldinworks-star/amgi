@@ -102,23 +102,6 @@ import Testing
         #expect(model.phase == .failed("The file is damaged"))
     }
 
-    @Test func replacingTheCollectionRefreshesTheAppOnlyWhenItWorked() async throws {
-        struct Failure: Error {}
-        let lifecycle = CollectionLifecycle(profileID: { "A" })
-        lifecycle.markUnavailable()
-        await #expect(throws: Failure.self) {
-            try await CollectionTransition.replaceCollection(lifecycle: lifecycle, revokeSnapshots: {}) { throw Failure() }
-        }
-        #expect(lifecycle.current == nil)
-        let shown = lifecycle.presentationID
-
-        try await CollectionTransition.replaceCollection(lifecycle: lifecycle, revokeSnapshots: {}) {
-            #expect(!lifecycle.beginTransition())
-        }
-        #expect(lifecycle.current != nil)
-        #expect(lifecycle.presentationID == shown + 1)
-    }
-
     @Test func leftoversOfAnOldImportGoAndEverythingElseStays() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("leftovers-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

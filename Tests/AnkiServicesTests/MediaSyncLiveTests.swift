@@ -185,7 +185,7 @@ private struct CollectionSnapshot {
 private func closedSnapshot(_ backend: AnkiBackend, _ directory: URL) throws -> CollectionSnapshot {
     try backend.closeCollection()
     let snapshot = try readSnapshot(directory.appendingPathComponent("collection.anki2"))
-    try backend.reopenCollection()
+    try backend.openCollection(in: directory)
     return snapshot
 }
 

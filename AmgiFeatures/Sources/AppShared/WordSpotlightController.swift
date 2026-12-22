@@ -25,45 +25,35 @@ package final class WordSpotlightController {
     package var notificationsDenied: Bool { notifications.notificationsDenied }
     private let notifications = WordSpotlightNotifications()
 
-    private var generation = 0
-    private var profileGeneration = 0
-    private var switchingProfile = false
+    private let lifecycle: CollectionLifecycle
     private var pendingAdvance = 0
     private var updateTask: Task<Bool, Never>?
     private var publishedPreferences: WordSpotlightPreferences?
     private var savingPreferences = false
 
+    package init(lifecycle: CollectionLifecycle = .shared) {
+        self.lifecycle = lifecycle
+    }
+
     package func installNotificationDelegate() {
         notifications.installDelegate()
     }
 
-    package func beginProfileSwitch() {
-        switchingProfile = true
-        pendingAdvance = 0
-        generation += 1
-        profileGeneration += 1
+    /// The words of the profile being left must not stay on the Home Screen.
+    func clearForProfileSwitch() {
         pendingLink = nil
         clear()
     }
 
-    package func finishProfileSwitch() {
-        switchingProfile = false
-        Task { await refresh() }
-    }
-
     /// Drops a profile's Word Spotlight state; for the active profile also clears the widget and reminders.
     package func reset(profileID: String) {
-        if profileID == AccountStore.shared.selectedID {
-            generation += 1
-            profileGeneration += 1
-            clear()
-        }
+        if profileID == AccountStore.shared.selectedID { clear() }
         WordSpotlightStore.removeProfile(profileID)
     }
 
     @discardableResult
     package func save(_ preferences: WordSpotlightPreferences, profileID: String) async -> Bool {
-        guard profileID == AccountStore.shared.selectedID, !switchingProfile else { return false }
+        guard profileID == lifecycle.current?.profileID else { return false }
         return await enqueue { try await self.savePreferences(preferences, profileID: profileID) }
     }
 
@@ -134,16 +124,14 @@ package final class WordSpotlightController {
 
     /// Save and advance must finish before foreground refresh can publish another schedule.
     private func enqueue(_ operation: @escaping @MainActor () async throws -> Bool) async -> Bool {
+        guard let token = lifecycle.current else { return false }
         let previous = updateTask
-        let profileID = AccountStore.shared.selectedID
-        let revision = profileGeneration
         let task = Task {
             _ = await previous?.value
-            guard !switchingProfile, revision == profileGeneration,
-                  profileID == AccountStore.shared.selectedID else { return false }
+            guard lifecycle.current == token else { return false }
             do { return try await operation() }
             catch {
-                if revision == profileGeneration { self.updateError = error.localizedDescription }
+                if lifecycle.current == token { self.updateError = error.localizedDescription }
                 return false
             }
         }
@@ -152,10 +140,9 @@ package final class WordSpotlightController {
     }
 
     private func update(advance: Bool) async -> Bool {
+        guard let token = lifecycle.current else { return false }
         if advance { pendingAdvance += 1 }
-        generation += 1
-        let revision = generation
-        let profileID = AccountStore.shared.selectedID
+        let profileID = token.profileID
         updateError = nil
         notifications.error = nil
         let preferences: WordSpotlightPreferences
@@ -171,13 +158,13 @@ package final class WordSpotlightController {
         }
         do {
             let words = try await preview(preferences, profileID: profileID)
-            guard isCurrent(revision, profileID: profileID) else { return false }
+            guard lifecycle.current == token else { return false }
             let schedule = try prepareSchedule(from: words, preferences: preferences, profileID: profileID)
             try publish(schedule, wordCount: words.count, preferences: preferences)
             updateError = nil
             return true
         } catch {
-            guard isCurrent(revision, profileID: profileID) else { return false }
+            guard lifecycle.current == token else { return false }
             pendingAdvance = 0
             Log.widget.error("Word Spotlight update failed: \(String(describing: error))")
             // A source that no longer exists must not keep serving its old words for two weeks.
@@ -214,11 +201,11 @@ package final class WordSpotlightController {
 
     /// Reads a draft source without changing the active widget or its reminders.
     package func preview(_ preferences: WordSpotlightPreferences, profileID: String) async throws -> [SpotlightWord] {
-        let revision = profileGeneration
+        let token = lifecycle.current
         func checkProfile() throws {
             try Task.checkCancellation()
-            guard !switchingProfile, revision == profileGeneration,
-                  profileID == AccountStore.shared.selectedID else { throw WordSpotlightError.differentProfile }
+            guard let token, token.profileID == profileID, lifecycle.current == token
+            else { throw WordSpotlightError.differentProfile }
         }
         try checkProfile()
         guard preferences.isConfigured else { throw WordSpotlightError.invalidSource }
@@ -226,29 +213,22 @@ package final class WordSpotlightController {
     }
 
     package func loadWord(_ link: WordSpotlightLink) async throws -> SpotlightWord {
-        guard link.profileID == AccountStore.shared.selectedID, !switchingProfile else {
+        guard let token = lifecycle.current, token.profileID == link.profileID else {
             throw WordSpotlightError.differentProfile
         }
-        let revision = profileGeneration
         @Dependency(\.noteClient) var noteClient
         @Dependency(\.notetypesClient) var notetypesClient
         guard let note = try await noteClient.fetch(NoteID(link.noteID)) else {
             throw WordSpotlightError.missingWord
         }
-        guard revision == profileGeneration, link.profileID == AccountStore.shared.selectedID,
-              !switchingProfile else { throw WordSpotlightError.differentProfile }
+        guard lifecycle.current == token else { throw WordSpotlightError.differentProfile }
         let preferences = WordSpotlightStore.preferences(profileID: link.profileID)
         guard note.mid.rawValue == preferences.notetypeID else { throw WordSpotlightError.invalidSource }
         let notetype = try await notetypesClient.get(note.mid)
-        guard revision == profileGeneration, link.profileID == AccountStore.shared.selectedID,
-              !switchingProfile else { throw WordSpotlightError.differentProfile }
+        guard lifecycle.current == token else { throw WordSpotlightError.differentProfile }
         guard let word = WordSpotlightSource.word(from: note, fields: notetype.fields.map(\.name), preferences: preferences)
         else { throw WordSpotlightError.missingWord }
         return word
-    }
-
-    private func isCurrent(_ revision: Int, profileID: String) -> Bool {
-        generation == revision && AccountStore.shared.selectedID == profileID && !switchingProfile
     }
 
     private func clear() {

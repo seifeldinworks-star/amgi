@@ -35,9 +35,15 @@ public func writeWidgetSnapshot() async {
 func writeWidgetSnapshot(
     lifecycle: CollectionLifecycle, store: WidgetSnapshotStore, reload: () -> Void
 ) async {
-    guard let token = lifecycle.current, lifecycle.beginAccess(token) else { return }
-    defer { lifecycle.endAccess() }
+    try? await lifecycle.access { token in
+        await writeWidgetSnapshot(token, lifecycle: lifecycle, store: store, reload: reload)
+    }
+}
 
+@MainActor
+private func writeWidgetSnapshot(
+    _ token: CollectionLifecycle.Token, lifecycle: CollectionLifecycle, store: WidgetSnapshotStore, reload: () -> Void
+) async {
     @Dependency(\.deckClient) var deckClient
     @Dependency(\.statsClient) var statsClient
 

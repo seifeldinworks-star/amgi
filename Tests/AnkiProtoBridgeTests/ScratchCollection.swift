@@ -18,11 +18,7 @@ func withScratchCollection<T>(
     defer { try? FileManager.default.removeItem(at: dir) }
 
     let backend = try AnkiBackend()
-    try backend.openCollection(
-        collectionPath: dir.appendingPathComponent("collection.anki2").path,
-        mediaFolderPath: dir.appendingPathComponent("media").path,
-        mediaDbPath: dir.appendingPathComponent("media.db").path
-    )
+    try backend.openCollection(in: dir)
     defer { try? backend.closeCollection() }
 
     return try body(backend, dir)

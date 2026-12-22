@@ -9,7 +9,6 @@ import SwiftUI
 import Theme
 import AppCore
 import AppShared
-import AnkiBackend
 import AnkiServices
 import Dependencies
 import CasePaths
@@ -132,25 +131,9 @@ private extension BackupView {
         isCreating = true
         defer { isCreating = false }
         do {
-            try FileManager.default.createDirectory(at: library.folder, withIntermediateDirectories: true)
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-            let timestamp = formatter.string(from: .now)
-            let destURL = library.folder.appendingPathComponent("\(timestamp).colpkg")
-            // Export through the engine rather than copying collection.anki2.
-            // The collection is open in WAL mode, so a raw file copy captured
-            // neither the -wal sidecar nor a checkpoint — the backup could be
-            // a torn or stale snapshot that fails to open, discovered exactly
-            // when the user needs it. .colpkg is also what Anki itself uses,
-            // so these restore by import on desktop too.
-            let outPath = destURL.path
-            let service = importExportService
-            try await backendOffload {
-                try service.exportCollectionPackage(outPath, true)
-            }
+            let file = try await CollectionLifecycle.shared.access { _ in try await library.create(with: importExportService) }
             loadBackups()
-            destination = .success(L("Saved \(destURL.lastPathComponent)."))
+            destination = .success(L("Saved \(file.lastPathComponent)."))
         } catch {
             destination = .failure(error.localizedDescription)
         }
@@ -158,7 +141,7 @@ private extension BackupView {
 
     func deleteBackup(_ entry: BackupLibrary.Entry) {
         do {
-            try FileManager.default.removeItem(at: entry.url)
+            try library.delete(entry)
         } catch {
             destination = .failure(error.localizedDescription)
         }

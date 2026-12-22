@@ -10,7 +10,8 @@ package struct CollectionTransition {
     var begin: (_ switching: Bool) -> Bool
     var revokeSnapshots: () throws -> Void
     var drain: @MainActor () async -> Void
-    var finish: (_ switching: Bool) -> Void
+    var finish: (_ replaced: Bool) -> Void
+    var markAvailable: () -> Void
     var markUnavailable: () -> Void
     var selectedID: () -> String
     var contains: (String) -> Bool
@@ -24,16 +25,17 @@ package struct CollectionTransition {
             available: { lifecycle.current != nil },
             begin: { switching in
                 guard lifecycle.beginTransition() else { return false }
-                if switching { WordSpotlightController.shared.beginProfileSwitch() }
+                if switching { WordSpotlightController.shared.clearForProfileSwitch() }
                 return true
             },
             revokeSnapshots: invalidateWidgetSnapshots,
             drain: { await lifecycle.drain() },
-            finish: { switching in
+            finish: { replaced in
                 collectionStore.invalidateAll()
-                lifecycle.finishTransition(collectionUnchanged: !switching)
-                if switching, lifecycle.current != nil { WordSpotlightController.shared.finishProfileSwitch() }
+                lifecycle.finishTransition(collectionUnchanged: !replaced)
+                if replaced, lifecycle.current != nil { Task { await WordSpotlightController.shared.refresh() } }
             },
+            markAvailable: { lifecycle.markAvailable() },
             markUnavailable: { lifecycle.markUnavailable() },
             selectedID: { AccountStore.shared.selectedID },
             contains: { id in AccountStore.shared.accounts.contains { $0.id == id } },
@@ -44,22 +46,17 @@ package struct CollectionTransition {
         )
     }
 
-    package func recoverAtStartup(profileID: String, clearCredentials: (String) throws -> Void) async throws {
-        try await reset(profileID: profileID, cancelSync: {}, close: {}, clearCredentials: clearCredentials)
-    }
-
+    /// Deletes the collection and sign-in of the active profile. It never
+    /// closes a collection that could not be opened.
     package func reset(
         profileID: String,
-        cancelSync: @MainActor () async -> Void,
         close: @MainActor () async throws -> Void,
         clearCredentials: (String) throws -> Void
     ) async throws {
         let needsClose = available()
         guard selectedID() == profileID, begin(false) else { throw CancellationError() }
         defer { finish(false) }
-        try revokeSnapshots()
-        await drain()
-        await cancelSync()
+        try await stopActivity()
         guard selectedID() == profileID, contains(profileID) else { throw CancellationError() }
         if needsClose { try await close() }
         markUnavailable()
@@ -71,40 +68,26 @@ package struct CollectionTransition {
 
     /// Puts another collection in place of the open one, in the same profile.
     /// A failed `replace` must leave the previous collection open.
-    static func replaceCollection(
-        lifecycle: CollectionLifecycle = .shared,
-        revokeSnapshots: @MainActor () throws -> Void = invalidateWidgetSnapshots,
-        replace: @MainActor () async throws -> Void
-    ) async throws {
-        guard lifecycle.beginTransition() else { throw CancellationError() }
-        @Dependency(\.collectionStore) var collectionStore
+    func replaceCollection(_ replace: @MainActor () async throws -> Void) async throws {
+        guard begin(false) else { throw CancellationError() }
         var replaced = false
-        defer {
-            if replaced {
-                lifecycle.markAvailable()
-                collectionStore.invalidateAll()
-            }
-            lifecycle.finishTransition(collectionUnchanged: !replaced)
-        }
-        try revokeSnapshots()
-        await lifecycle.drain()
+        defer { finish(replaced) }
+        try await stopActivity()
         try await replace()
+        markAvailable()
         replaced = true
     }
 
     package func switchProfile(
         from previous: String,
         to target: String,
-        cancelSync: @MainActor () async -> Void,
         close: @MainActor () async throws -> Void,
         open: @MainActor (String) async throws -> Void,
         commit: () -> Void
     ) async throws -> Bool {
         guard previous != target, available(), begin(true) else { return false }
         defer { finish(true) }
-        try revokeSnapshots()
-        await drain()
-        await cancelSync()
+        try await stopActivity()
         guard selectedID() == previous, contains(target) else { return false }
         try await close()
         do {
@@ -120,5 +103,10 @@ package struct CollectionTransition {
         }
         commit()
         return true
+    }
+
+    private func stopActivity() async throws {
+        try revokeSnapshots()
+        await drain()
     }
 }

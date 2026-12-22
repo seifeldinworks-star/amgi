@@ -65,18 +65,7 @@ struct WatchApp: App {
                 for: .applicationSupportDirectory, in: .userDomainMask
             ).first ?? URL.applicationSupportDirectory
             let ankiDir = appSupport.appendingPathComponent("AnkiCollection", isDirectory: true)
-            try FileManager.default.createDirectory(at: ankiDir, withIntermediateDirectories: true)
-            let collectionPath = ankiDir.appendingPathComponent("collection.anki2").path
-            let mediaPath = ankiDir.appendingPathComponent("media").path
-            let mediaDbPath = ankiDir.appendingPathComponent("media.db").path
-            try FileManager.default.createDirectory(
-                atPath: mediaPath, withIntermediateDirectories: true
-            )
-            try backend.openCollection(
-                collectionPath: collectionPath,
-                mediaFolderPath: mediaPath,
-                mediaDbPath: mediaDbPath
-            )
+            try backend.openCollection(in: ankiDir)
             $0.ankiBackend = backend
         }
     }

@@ -151,19 +151,15 @@ import Testing
             let safety = dir.appendingPathComponent("Backups")
             try use(source) { try $0.exportCollectionPackage(backup, false) }
 
-            let damaged = dir.appendingPathComponent("damaged.anki2")
+            let folder = dir.appendingPathComponent("damaged")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let damaged = folder.appendingPathComponent("collection.anki2")
             let junk = Data(repeating: 7, count: 8192)
             try junk.write(to: damaged)
             try junk.write(to: URL(fileURLWithPath: damaged.path + "-wal"))
             let backend = try AnkiBackend()
             defer { try? backend.closeCollection() }
-            #expect(throws: (any Error).self) {
-                try backend.openCollection(
-                    collectionPath: damaged.path,
-                    mediaFolderPath: dir.appendingPathComponent("media").path,
-                    mediaDbPath: dir.appendingPathComponent("other.db").path
-                )
-            }
+            #expect(throws: (any Error).self) { try backend.openCollection(in: folder) }
 
             try use(backend) { try $0.restoreCollection(backup, safety) }
             #expect(try await count("alpha", in: backend) == 1)

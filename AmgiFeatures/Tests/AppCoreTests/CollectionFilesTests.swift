@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import AppShared
+@testable import AppCore
 
 @Suite struct CollectionFilesTests {
     @Test func resetOnlyRemovesCollectionArtifactsAndAllowsRetry() throws {
@@ -33,5 +33,24 @@ import Testing
             #expect(throws: (any Error).self) { try CollectionFiles.remove(in: root, profileID: id) }
         }
         #expect(try Data(contentsOf: db) == Data([7]))
+    }
+
+    @Test func aCollectionFromBeforeProfilesMovesOnlyWhenTheProfileHasNone() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let target = root.appendingPathComponent("default")
+        try fm.createDirectory(at: root.appendingPathComponent("media"), withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        for name in ["collection.anki2", "media.db", "media/picture"] {
+            try Data([1]).write(to: root.appendingPathComponent(name))
+        }
+        CollectionFiles.migrateUnprofiled(from: root, to: target)
+        #expect(try fm.contentsOfDirectory(atPath: root.path) == ["default"])
+        #expect(try fm.subpathsOfDirectory(atPath: target.path).sorted()
+            == ["collection.anki2", "media", "media.db", "media/picture"])
+
+        try Data([2]).write(to: root.appendingPathComponent("collection.anki2"))
+        CollectionFiles.migrateUnprofiled(from: root, to: target)
+        #expect(try Data(contentsOf: target.appendingPathComponent("collection.anki2")) == Data([1]))
     }
 }

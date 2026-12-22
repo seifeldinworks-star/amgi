@@ -26,9 +26,8 @@ For work that belongs to a profile:
 1. Use `CollectionLifecycle.shared` as `lifecycle`.
 2. Capture the token from `CollectionLifecycle.shared.current`. The token identifies the profile and generation.
 3. If the token is `nil`, do not start the operation.
-4. If a switch must wait for this operation, call `lifecycle.beginAccess(token)`. Stop if it returns `false`.
-5. After successful admission, register `defer { lifecycle.endAccess() }` in the scope that covers the operation.
-6. After each suspension, compare the token with `lifecycle.current` before publishing results. Discard stale results.
+4. If a switch must wait for this operation, run it inside `lifecycle.access { token in }`. It throws `CancellationError` if the operation may not start.
+5. After each suspension, compare the token with `lifecycle.current` before publishing results. Discard stale results.
 
 Use the injected `SyncCoordinator` for interactive sync and Shortcuts.
 `SyncIntentRunner` calls `runShortcut()`. Both paths use `beginSync` and `endSync`.
@@ -43,9 +42,8 @@ Preserve this sequence:
 1. Block new operations.
 2. Revoke widget ownership. Stop if this fails.
 3. Await `drain()` to cancel sync and wait for active operations.
-4. Await `cancelAndWait()` on the sync coordinator when available.
-5. Check that the original profile remains selected. Check that the target profile still exists. Stop if either condition fails.
-6. Close the collection if it is open. Stop if the close fails.
+4. Check that the original profile remains selected. Check that the target profile still exists. Stop if either condition fails.
+5. Close the collection if it is open. Stop if the close fails.
 
 For a switch, open the target before changing the selection.
 If the target fails to open, reopen the previous collection.

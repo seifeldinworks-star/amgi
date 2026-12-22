@@ -113,8 +113,8 @@ struct StartupErrorView: View {
         Task {
             defer { isResetting = false }
             do {
-                try await CollectionTransition.live.recoverAtStartup(
-                    profileID: profileID, clearCredentials: KeychainHelper.removeAll(forProfile:)
+                try await CollectionTransition.live.reset(
+                    profileID: profileID, close: {}, clearCredentials: KeychainHelper.removeAll(forProfile:)
                 )
                 didReset = true
             } catch {

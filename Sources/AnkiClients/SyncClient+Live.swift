@@ -11,7 +11,7 @@ import AnkiServices
 import AnkiSync
 public import Dependencies
 import DependenciesMacros
-import Foundation
+public import Foundation
 import Logging
 
 private let logger = Logger(label: "com.ankiapp.sync.client")
@@ -21,8 +21,8 @@ private let logger = Logger(label: "com.ankiapp.sync.client")
 /// generous enough to cover that while preventing indefinite accumulation.
 private let mergeBackupRetention: TimeInterval = 7 * 24 * 60 * 60
 
-/// Path for a merge-flow backup .apkg. Lives in Documents/MergeBackups/ so
-/// it survives across app launches if the merge fails partway.
+/// Path for a merge-flow backup .apkg. Lives in Documents so it survives
+/// across app launches if the merge fails partway.
 private func makeMergeBackupURL(in folder: URL, now: Date) throws -> URL {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     sweepStaleMergeBackups(in: folder, now: now)
@@ -94,14 +94,8 @@ extension SyncClient: DependencyKey {
             merge: { progress in
                 let (endpoint, hostKey) = try syncCredentials()
 
-                let documents = try FileManager.default.url(
-                    for: .documentDirectory,
-                    in: .userDomainMask,
-                    appropriateFor: nil,
-                    create: true
-                )
                 try await runMerge(
-                    in: documents.appendingPathComponent("MergeBackups", isDirectory: true),
+                    in: mergeBackupsFolder,
                     progress: progress,
                     exportBackup: { path in
                         try await backendOffload { try importExportService.exportApkgForMerge(path) }
@@ -116,6 +110,11 @@ extension SyncClient: DependencyKey {
             }
         )
     }()
+
+    /// Holds the copy a merge starts from. It stays when the merge fails.
+    public static var mergeBackupsFolder: URL {
+        .documentsDirectory.appendingPathComponent("MergeBackups", isDirectory: true)
+    }
 
     static func runMerge(
         in folder: URL,
