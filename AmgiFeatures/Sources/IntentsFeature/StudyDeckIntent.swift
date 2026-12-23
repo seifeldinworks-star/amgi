@@ -9,13 +9,13 @@ public import AppIntents
 import AppCore
 import Foundation
 
-/// "Study Korean in Axon" — opens the app straight into the reviewer.
+/// "Study Korean in Ranvier" — opens the app straight into the reviewer.
 public struct StudyDeckIntent: AppIntent {
     public init() {}
 
     public static let title: LocalizedStringResource = "Study Deck"
     public static let description = IntentDescription(
-        "Opens Axon and starts reviewing a deck.",
+        "Opens Ranvier and starts reviewing a deck.",
         categoryName: "Review"
     )
     public static let openAppWhenRun = true

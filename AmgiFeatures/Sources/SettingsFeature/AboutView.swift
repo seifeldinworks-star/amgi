@@ -18,7 +18,7 @@ struct AboutView: View {
 
     var body: some View {
         SettingsPage {
-            SettingsSectionHeader(title: "Axon")
+            SettingsSectionHeader(title: "Ranvier")
             SettingsGroup {
                 SettingsValueRow(
                     title: L("Version"),
@@ -62,8 +62,8 @@ struct AboutView: View {
                 }
                 .buttonStyle(.plain)
             }
-            SettingsFootnote(L("Axon is free software under AGPL-3.0, based on the original Amgi (github.com/antigluten/amgi). It uses the official Anki Rust backend, which remains the work of its authors."))
-            SettingsFootnote(L("Anki is a registered trademark of Anki Software LLC. Axon is not affiliated with or endorsed by Anki Software LLC."))
+            SettingsFootnote(L("Ranvier is free software under AGPL-3.0, based on the original Amgi (github.com/antigluten/amgi). It uses the official Anki Rust backend, which remains the work of its authors."))
+            SettingsFootnote(L("Anki is a registered trademark of Anki Software LLC. Ranvier is not affiliated with or endorsed by Anki Software LLC."))
         }
         .navigationTitle(L("About"))
         .navigationBarTitleDisplayMode(.inline)

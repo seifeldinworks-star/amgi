@@ -34,8 +34,8 @@ package struct WordSpotlightSettingsView: View {
                 }
             }
             Section {
-                Text("Home Screen: touch and hold → Edit → Add Widget → Axon → Word Spotlight.", bundle: .module)
-                Text("Lock Screen: touch and hold → Customize → Lock Screen → Add Widgets → Axon.", bundle: .module)
+                Text("Home Screen: touch and hold → Edit → Add Widget → Ranvier → Word Spotlight.", bundle: .module)
+                Text("Lock Screen: touch and hold → Customize → Lock Screen → Add Widgets → Ranvier.", bundle: .module)
             }
             .foregroundStyle(palette.textSecondary)
         }
@@ -178,7 +178,7 @@ package struct WordSpotlightSettingsView: View {
                 #endif
             }
         } footer: {
-            Text("Optional, silent reminders. Open Axon at least every two weeks to prepare more words. Time-zone changes take effect next time you open the app.", bundle: .module)
+            Text("Optional, silent reminders. Open Ranvier at least every two weeks to prepare more words. Time-zone changes take effect next time you open the app.", bundle: .module)
         }
     }
 

@@ -222,7 +222,7 @@ package struct SettingsView: View {
             SettingsSectionHeader(title: L("About"))
             SettingsGroup {
                 SettingsRowLink(
-                    title: L("About Axon"),
+                    title: L("About Ranvier"),
                     systemImage: "info.circle",
                     detail: appVersion
                 ) {
@@ -234,7 +234,7 @@ package struct SettingsView: View {
     }
 
     private var footer: some View {
-        Text("Axon · v\(appVersion) · Built with care", bundle: .module)
+        Text("Ranvier · v\(appVersion) · Built with care", bundle: .module)
             .amgiFont(.micro)
             .foregroundStyle(palette.textTertiary)
             .frame(maxWidth: .infinity, alignment: .center)

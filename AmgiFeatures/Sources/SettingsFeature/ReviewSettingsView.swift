@@ -81,7 +81,7 @@ struct ReviewSettingsView: View {
             }
             SettingsFootnote(
                 reminder.isBlocked
-                    ? L("Notifications are off for Axon. Turn them on in the Settings app to be reminded.")
+                    ? L("Notifications are off for Ranvier. Turn them on in the Settings app to be reminded.")
                     : L("A freeze keeps your streak when you miss one day in a week. The reminder stays quiet once your daily goal is reached.")
             )
         }

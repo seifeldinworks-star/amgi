@@ -1,6 +1,6 @@
 # Features
 
-What Axon does today. For how it is put together, see [ARCHITECTURE.md](ARCHITECTURE.md).
+What Ranvier does today. For how it is put together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Studying
 
@@ -22,7 +22,7 @@ What Axon does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Exam plan** — an exam date and a deck give the new cards needed each day, with days kept at the end for reviews only. Suspended cards are not counted, and one tap sets the daily limit.
 - **Time estimate** — how long the waiting cards should take, from your own answer times.
 - **Limits and filtered decks** — extend today's new-card and review limits per deck, and rebuild or empty a filtered deck to return its cards to their home decks.
-- **Import** — `.apkg` and `.colpkg` import, including from Files, AirDrop and share sheets, with progress and a way to stop. The learning progress inside a package is an option; if it has other progress for cards you already have, Axon asks whether to use the newest of both. Big files are read in place instead of copied first.
+- **Import** — `.apkg` and `.colpkg` import, including from Files, AirDrop and share sheets, with progress and a way to stop. The learning progress inside a package is an option; if it has other progress for cards you already have, Ranvier asks whether to use the newest of both. Big files are read in place instead of copied first.
 
 ## Notes
 
@@ -64,7 +64,7 @@ What Axon does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 ## Beyond the phone
 
 - **Home-screen widgets** — small, medium, and large families driven by a precomputed forecast timeline, configurable per deck through AppIntents, with no background refresh required.
-- **Word Spotlight** — words from your vocabulary deck on Home and Lock Screen widgets, with configurable rotation, a Next word action, and optional daily local reminders. Opening Axon replenishes the two-week schedule; viewing a word does not grade its card.
+- **Word Spotlight** — words from your vocabulary deck on Home and Lock Screen widgets, with configurable rotation, a Next word action, and optional daily local reminders. Opening Ranvier replenishes the two-week schedule; viewing a word does not grade its card.
 - **Apple Watch app** — deck list, card review with audio playback, stats, and sync, with the Anki engine running on-device.
 - **Shortcuts and Siri** — study a deck, sync the collection, or ask how many cards are due, from Shortcuts, Spotlight, or by voice.
 

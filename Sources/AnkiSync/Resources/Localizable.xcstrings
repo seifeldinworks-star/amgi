@@ -1,58 +1,58 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Axon no longer supports AnkiWeb sync. Your local collection is safe. Choose another sync server or study offline." : {
+    "Ranvier no longer supports AnkiWeb sync. Your local collection is safe. Choose another sync server or study offline." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Axon は AnkiWeb との同期に対応しなくなりました。端末のコレクションには影響ありません。別の同期サーバーを選ぶか、オフラインで学習してください。"
+            "value" : "Ranvier は AnkiWeb との同期に対応しなくなりました。端末のコレクションには影響ありません。別の同期サーバーを選ぶか、オフラインで学習してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Axon은 더 이상 AnkiWeb 동기화를 지원하지 않습니다. 기기의 컬렉션은 안전합니다. 다른 동기화 서버를 선택하거나 오프라인으로 학습하세요."
+            "value" : "Ranvier는 더 이상 AnkiWeb 동기화를 지원하지 않습니다. 기기의 컬렉션은 안전합니다. 다른 동기화 서버를 선택하거나 오프라인으로 학습하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Axon 不再支持与 AnkiWeb 同步。本地集合不受影响。请选择其他同步服务器或离线学习。"
+            "value" : "Ranvier 不再支持与 AnkiWeb 同步。本地集合不受影响。请选择其他同步服务器或离线学习。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Axon 不再支援與 AnkiWeb 同步。本機集合不受影響。請選擇其他同步伺服器或離線學習。"
+            "value" : "Ranvier 不再支援與 AnkiWeb 同步。本機集合不受影響。請選擇其他同步伺服器或離線學習。"
           }
         }
       }
     },
-    "Can’t reach %@. Check that the computer is on and on the same network, and that Axon is allowed in Settings > Privacy & Security > Local Network." : {
+    "Can’t reach %@. Check that the computer is on and on the same network, and that Ranvier is allowed in Settings > Privacy & Security > Local Network." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ に接続できません。コンピュータの電源が入っていて同じネットワークにあること、「設定」>「プライバシーとセキュリティ」>「ローカルネットワーク」で Axon が許可されていることを確認してください。"
+            "value" : "%@ に接続できません。コンピュータの電源が入っていて同じネットワークにあること、「設定」>「プライバシーとセキュリティ」>「ローカルネットワーク」で Ranvier が許可されていることを確認してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@에 연결할 수 없습니다. 컴퓨터가 켜져 있고 같은 네트워크에 있는지, 설정 > 개인정보 보호 및 보안 > 로컬 네트워크에서 Axon이 허용되어 있는지 확인하세요."
+            "value" : "%@에 연결할 수 없습니다. 컴퓨터가 켜져 있고 같은 네트워크에 있는지, 설정 > 개인정보 보호 및 보안 > 로컬 네트워크에서 Ranvier가 허용되어 있는지 확인하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接到 %@。请确认电脑已开机并在同一网络中，且已在“设置”>“隐私与安全性”>“本地网络”中允许 Axon。"
+            "value" : "无法连接到 %@。请确认电脑已开机并在同一网络中，且已在“设置”>“隐私与安全性”>“本地网络”中允许 Ranvier。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法連線到 %@。請確認電腦已開機並在同一網路中，且已在「設定」>「隱私權與安全性」>「區域網路」中允許 Axon。"
+            "value" : "無法連線到 %@。請確認電腦已開機並在同一網路中，且已在「設定」>「隱私權與安全性」>「區域網路」中允許 Ranvier。"
           }
         }
       }
@@ -365,30 +365,30 @@
         }
       }
     },
-    "The server has no cards yet. Open Axon and tap Sync to upload yours." : {
+    "The server has no cards yet. Open Ranvier and tap Sync to upload yours." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバーにはまだカードがありません。Axon を開いて「同期」をタップし、カードをアップロードしてください。"
+            "value" : "サーバーにはまだカードがありません。Ranvier を開いて「同期」をタップし、カードをアップロードしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "서버에 아직 카드가 없습니다. Axon을 열고 동기화를 탭하여 카드를 업로드하세요."
+            "value" : "서버에 아직 카드가 없습니다. Ranvier를 열고 동기화를 탭하여 카드를 업로드하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "服务器上还没有卡片。请打开 Axon 并轻点“同步”，上传您的卡片。"
+            "value" : "服务器上还没有卡片。请打开 Ranvier 并轻点“同步”，上传您的卡片。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "伺服器上還沒有卡片。請打開 Axon 並點一下「同步」，上傳你的卡片。"
+            "value" : "伺服器上還沒有卡片。請打開 Ranvier 並點一下「同步」，上傳你的卡片。"
           }
         }
       }
@@ -449,30 +449,30 @@
         }
       }
     },
-    "This device and the server no longer match. Open Axon and tap Sync to choose what to keep." : {
+    "This device and the server no longer match. Open Ranvier and tap Sync to choose what to keep." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この端末とサーバーの内容が一致しなくなりました。Axon を開いて「同期」をタップし、残す内容を選んでください。"
+            "value" : "この端末とサーバーの内容が一致しなくなりました。Ranvier を開いて「同期」をタップし、残す内容を選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기와 서버의 내용이 더 이상 일치하지 않습니다. Axon을 열고 동기화를 탭하여 유지할 내용을 선택하세요."
+            "value" : "이 기기와 서버의 내용이 더 이상 일치하지 않습니다. Ranvier를 열고 동기화를 탭하여 유지할 내용을 선택하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备与服务器的内容不再一致。请打开 Axon 并轻点“同步”，选择要保留的内容。"
+            "value" : "此设备与服务器的内容不再一致。请打开 Ranvier 并轻点“同步”，选择要保留的内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置與伺服器的內容不再一致。請打開 Axon 並點一下「同步」，選擇要保留的內容。"
+            "value" : "此裝置與伺服器的內容不再一致。請打開 Ranvier 並點一下「同步」，選擇要保留的內容。"
           }
         }
       }

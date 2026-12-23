@@ -135,7 +135,7 @@ private struct ImprovePage: View {
         [
             L("Fading cards: the memory model of Anki, FSRS, gives you less than a \(StudyTally.fadingRecall.formatted(.percent)) chance to know them today."),
             L("Cards you keep forgetting: you answered Again on them at least \(StudyTally.lapsesOfHardCard) times after you had learned them."),
-            L("Cards of missed questions: you added these questions as wrong. AnKing tags cards with the numbers of the UWorld and AMBOSS questions they help with, and that is how Axon finds them."),
+            L("Cards of missed questions: you added these questions as wrong. AnKing tags cards with the numbers of the UWorld and AMBOSS questions they help with, and that is how Ranvier finds them."),
         ]
     }
 
@@ -280,7 +280,7 @@ private struct QuestionsPage: View {
             ContentUnavailableView {
                 Label(L("No Questions Yet"), systemImage: "checklist")
             } description: {
-                Text("Paste the numbers of the UWorld or AMBOSS questions you solved. Axon finds their cards and shows how each system goes.", bundle: .module)
+                Text("Paste the numbers of the UWorld or AMBOSS questions you solved. Ranvier finds their cards and shows how each system goes.", bundle: .module)
             } actions: {
                 Button(L("Add Questions"), action: onAdd).buttonStyle(AmgiPrimaryButtonStyle())
             }

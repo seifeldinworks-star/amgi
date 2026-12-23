@@ -10,7 +10,7 @@ public import AppIntents
 import Dependencies
 import Foundation
 
-/// "Sync Axon" — a headless collection sync.
+/// "Sync Ranvier" — a headless collection sync.
 public struct SyncCollectionIntent: AppIntent {
     public init() {}
 

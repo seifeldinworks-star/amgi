@@ -22,7 +22,7 @@ struct MacSetupSection: View {
             }
             if macs.isEmpty {
                 if isBlocked {
-                    Text("Axon can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Axon in the Settings app.", bundle: .module)
+                    Text("Ranvier can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Ranvier in the Settings app.", bundle: .module)
                         .amgiStatusText(.warning, font: .caption)
                 } else {
                     HStack {
@@ -35,7 +35,7 @@ struct MacSetupSection: View {
         } header: {
             Text("Anki on Your Mac", bundle: .module)
         } footer: {
-            Text("Your cards, progress, images and sounds stay the same on both. Open Anki with the Axon Sync add-on on your Mac, on the same Wi-Fi.", bundle: .module)
+            Text("Your cards, progress, images and sounds stay the same on both. Open Anki with the Ranvier Sync add-on on your Mac, on the same Wi-Fi.", bundle: .module)
         }
         .task {
             for await names in MacBrowser.names() {
@@ -66,7 +66,7 @@ private struct MacCodeForm: View {
                     .onSubmit(connect)
                     .disabled(isConnecting)
             } footer: {
-                Text("In Anki on your Mac, choose Tools > Axon Sync > Add a Phone. Type the code it shows.", bundle: .module)
+                Text("In Anki on your Mac, choose Tools > Ranvier Sync > Add a Phone. Type the code it shows.", bundle: .module)
             }
 
             if let errorMessage {

@@ -75,7 +75,7 @@ final class PackageImportModel {
         case .success(let next):
             phase = next
         case .failure where ranOutOfBackgroundTime:
-            phase = .failed(L("Axon was in the background for too long, so the import stopped. Import the file again and keep Axon open. Pictures that were already copied are skipped."))
+            phase = .failed(L("Ranvier was in the background for too long, so the import stopped. Import the file again and keep Ranvier open. Pictures that were already copied are skipped."))
         case .failure(is CancellationError):
             phase = .ready
         case .failure(let error):

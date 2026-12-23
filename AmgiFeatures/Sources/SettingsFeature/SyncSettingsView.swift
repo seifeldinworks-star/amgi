@@ -169,7 +169,7 @@ struct SyncSettingsView: View {
             }
         }
         .padding(.top, AmgiSpacing.lg)
-        SettingsFootnote(coordinator.account.notice ?? L("Axon works offline. You can sync with Anki on your Mac or with a sync server."))
+        SettingsFootnote(coordinator.account.notice ?? L("Ranvier works offline. You can sync with Anki on your Mac or with a sync server."))
     }
 }
 
