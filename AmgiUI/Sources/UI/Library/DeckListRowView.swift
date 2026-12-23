@@ -34,29 +34,13 @@ public struct DeckListRowView: View {
 
     public var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 12) {
-                DeckColorStrip(index: data.colorIndex)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(data.name)
-                        .amgiFont(.body)
-                        .bold()
-                        .foregroundStyle(palette.textPrimary)
-                    Text(metaLine)
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                    if data.isFiltered {
-                        FilteredDeckLabel()
-                    }
+            DeckCard(data: data)
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: AmgiRadius.hero, style: .continuous)
+                        .strokeBorder(palette.textPrimary, lineWidth: 3)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                trailingContent
-                Image(systemName: "chevron.forward")
-                    .amgiFont(.micro)
-                    .foregroundStyle(palette.textTertiary)
-                    .accessibilityHidden(true)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 14)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -77,28 +61,6 @@ public struct DeckListRowView: View {
             Button(L("Cancel"), role: .cancel) {}
         } message: {
             DeleteDeckMessage(isFiltered: data.isFiltered)
-        }
-    }
-
-    private var metaLine: String {
-        switch (data.totalCount, data.subdeckCount) {
-        case (0, _):           return L("Up to date")
-        case (let n, 0):       return L("\(n) due")
-        case (let n, let s):   return L("\(n) due · \(s) subdecks")
-        }
-    }
-
-    @ViewBuilder
-    private var trailingContent: some View {
-        if data.totalCount == 0 {
-            Image(systemName: "checkmark")
-                .foregroundStyle(palette.textTertiary)
-        } else {
-            DeckCountBadges(
-                newCount: data.newCount,
-                learnCount: data.learnCount,
-                reviewCount: data.reviewCount
-            )
         }
     }
 }

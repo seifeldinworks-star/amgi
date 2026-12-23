@@ -124,20 +124,9 @@ public struct StudyLandingContent: View {
             VStack(alignment: .leading, spacing: 0) {
                 sectionHeader(L("Up Next"))
                     .padding(.bottom, 4)
-                AmgiCard(
-                    background: .surface,
-                    cornerRadius: AmgiRadius.inset,
-                    contentInsets: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
-                ) {
-                    VStack(spacing: 0) {
-                        ForEach(decks) { deck in
-                            StudyDeckRow(data: deck) { onSelectDeck(deck.id) }
-                                .padding(.horizontal, 12)
-                            if deck.id != decks.last?.id {
-                                Divider()
-                                    .padding(.leading, 12)
-                            }
-                        }
+                VStack(spacing: AmgiSpacing.md) {
+                    ForEach(decks) { deck in
+                        StudyDeckRow(data: deck) { onSelectDeck(deck.id) }
                     }
                 }
             }

@@ -33,6 +33,8 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: a weekly streak freeze and an optional daily study reminder.
 - Feat: Statistics answer in plain sentences, with a memory ring, a forgetting
   curve, a study clock and a radar of the medical systems.
+- Feat: decks in the Library list and the Study tab are cards in the deck's
+  colour, with one total and named counts.
 - Feat: coloured icons in the tab bar, Library, Statistics and Settings.
 - Feat: What to Improve shows rings, bars and tiles with an icon for each medical
   system, and says what every list is based on.
