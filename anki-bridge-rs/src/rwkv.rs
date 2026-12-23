@@ -7,7 +7,8 @@
 //! nothing: a date is only saved when the card is answered with it.
 
 use crate::aux::{error, query, rows, timing, ErrorKind};
-use crate::memory_trial::{is_answer, is_learning, kept, name, LogRow};
+use crate::memory_trial::name;
+use crate::study_log::{self, kept, Entry, Home, Part};
 use anki::backend::Backend;
 use anki::scheduler::fsrs::memory_state::OTHER_INTERVAL;
 use anki_proto::deck_config::UpdateDeckConfigsRequest;
@@ -54,7 +55,7 @@ fn ready(backend: &Backend, weights: String) -> Result<MutexGuard<'static, Optio
         *engine = Some(Engine::start(backend, weights, past)?);
     }
     if let Some(engine) = engine.as_mut() {
-        engine.follow(&log(backend, &engine.past, "r.id >= ?2", engine.past.end)?);
+        engine.follow(&log(backend, &engine.past, Part::Since(engine.past.end))?);
     }
     Ok(engine)
 }
@@ -83,7 +84,7 @@ pub fn states(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     {
         return Ok(Vec::new());
     }
-    engine.follow(&log(backend, &engine.past, "r.id >= ?2", engine.past.end)?);
+    engine.follow(&log(backend, &engine.past, Part::Since(engine.past.end))?);
     let Some(card) = engine.card(backend, request.card)? else { return Ok(Vec::new()) };
     let taken = request.taken.unwrap_or(engine.usual_time);
     let mut is_fsrs_on = false;
@@ -136,9 +137,9 @@ fn since_last_answers(backend: &Backend) -> Result<HashMap<i64, Curve>, Vec<u8>>
     };
     let places: HashMap<i64, usize> =
         engine.numbers.cards.0.iter().map(|(id, place)| (*id, *place as usize)).collect();
-    let log: Vec<LogRow> = log(backend, &engine.past, "r.id >= ?2", 0)?.iter().map(Row::entry).collect();
+    let log = log(backend, &engine.past, Part::Since(0))?;
     let mut answers: HashMap<u32, usize> = HashMap::new();
-    for (_, card) in kept(&places, &log) {
+    for (_, card) in kept(&places, log.iter().map(|(entry, _)| entry)) {
         *answers.entry(card).or_default() += 1;
     }
     let since = engine.numbers.cards.0.iter().filter_map(|(id, card)| {
@@ -157,7 +158,7 @@ struct Engine {
     /// An answer of each card that has been answered, by its id.
     cards: HashMap<i64, Review>,
     /// What happened today, with what it takes to forget it again.
-    today: Vec<(Row, Option<Before>)>,
+    today: Vec<(Logged, Option<Before>)>,
     /// Half of all answers took longer, in milliseconds.
     usual_time: u32,
 }
@@ -169,8 +170,7 @@ struct Engine {
 struct Past {
     /// In milliseconds.
     end: i64,
-    answers: i64,
-    ids: f64,
+    mark: (i64, f64),
     /// "Ignore reviews before a date" in the options of a deck, in
     /// milliseconds.
     ignored_before: HashMap<i64, i64>,
@@ -179,11 +179,10 @@ struct Past {
 impl Past {
     fn of(backend: &Backend) -> Result<Self, Vec<u8>> {
         let end = (timing(backend)?.next_day_at - 86_400) * 1000;
-        let found = query(backend, "select count(*), total(id) from revlog where id < ?", json!([end]))?;
-        let (answers, ids) = rows::<(i64, f64)>(&found)?.first().copied().unwrap_or_default();
+        let mark = study_log::mark(backend, end)?;
         let options = backend.deck_options().map_err(|e| error(ErrorKind::InvalidInput, format!("{e:?}")))?;
         let ignored = options.iter().filter(|deck| deck.ignored_before > 0);
-        Ok(Self { end, answers, ids, ignored_before: ignored.map(|deck| (deck.id, deck.ignored_before)).collect() })
+        Ok(Self { end, mark, ignored_before: ignored.map(|deck| (deck.id, deck.ignored_before)).collect() })
     }
 }
 
@@ -193,14 +192,13 @@ impl Engine {
             .map_err(|e| error(ErrorKind::IoError, format!("aux: reading the weights: {e}")))?;
         let model = Model::read(&model)
             .ok_or_else(|| error(ErrorKind::InvalidInput, "aux: this is no RWKV weight file".into()))?;
-        let log = log(backend, &past, "r.id >= ?2", 0)?;
+        let log = log(backend, &past, Part::Since(0))?;
         let mut numbers = Numbers::default();
         let reviews: Vec<Review> = log.iter().map(|row| numbers.review(row)).collect();
         let places = numbers.cards.0.iter().map(|(id, place)| (*id, *place as usize)).collect();
-        let known: Vec<LogRow> = log.iter().map(Row::entry).collect();
-        let known: Vec<usize> = kept(&places, &known).into_iter().map(|(row, _)| row).collect();
-        let cards = known.iter().map(|row| (log[*row].card(), reviews[*row])).collect();
-        let reviews: Vec<Review> = known.into_iter().map(|row| reviews[row]).collect();
+        let known = kept(&places, log.iter().map(|(entry, _)| entry));
+        let cards = known.iter().map(|(place, _)| (log[*place].0.card, reviews[*place])).collect();
+        let reviews: Vec<Review> = known.into_iter().map(|(place, _)| reviews[place]).collect();
         let (duel, replay) = duel::run(&reviews, Arc::new(model), 0);
         let mut times: Vec<u32> = reviews.iter().map(|review| review.taken).collect();
         times.sort_unstable();
@@ -209,8 +207,8 @@ impl Engine {
     }
 
     /// Learns what was answered today and forgets what was taken back.
-    fn follow(&mut self, today: &[Row]) {
-        let same = self.today.iter().zip(today).take_while(|((known, _), row)| known.0 == row.0).count();
+    fn follow(&mut self, today: &[Logged]) {
+        let same = self.today.iter().zip(today).take_while(|((known, _), row)| known.0.time == row.0.time).count();
         for (_, before) in self.today.drain(same..).rev() {
             if let Some(before) = before {
                 self.replay.undo(before);
@@ -218,10 +216,10 @@ impl Engine {
         }
         for row in &today[same..] {
             let review = self.numbers.review(row);
-            let entry = row.entry();
-            let counts = is_answer(&entry) && (is_learning(&entry) || self.replay.answers(review.card) > 0);
+            let entry = &row.0;
+            let counts = entry.is_answer() && (entry.is_learning() || self.replay.answers(review.card) > 0);
             let before = counts.then(|| {
-                self.cards.insert(row.card(), review);
+                self.cards.insert(entry.card, review);
                 self.replay.learn(&review)
             });
             self.today.push((*row, before));
@@ -237,9 +235,9 @@ impl Engine {
             json!([id]),
         )?;
         let Some(&(note, deck, kind)) = rows::<(i64, i64, i64)>(&home)?.first() else { return Ok(None) };
-        let review = self.numbers.review(&Row(now(), id, note, deck, 0, 0, 0, 0, 0));
-        let log: Vec<LogRow> = log(backend, &self.past, "r.cid = ?2", id)?.iter().map(Row::entry).collect();
-        let known = kept(&HashMap::from([(id, 0)]), &log).len();
+        let review = self.numbers.review(&(Entry { time: now(), card: id, ..Entry::default() }, Home { note, deck }));
+        let log = log(backend, &self.past, Part::Card(id))?;
+        let known = kept(&HashMap::from([(id, 0)]), log.iter().map(|(entry, _)| entry)).len();
         Ok((known == self.replay.answers(review.card) && (known > 0 || kind == 0)).then_some(review))
     }
 
@@ -255,8 +253,8 @@ impl Engine {
     /// The chance for each card to be recalled now. As tested: what today was
     /// like says nothing about the other cards yet.
     fn recall(&mut self) -> Vec<(i64, f32)> {
-        let today: Vec<Row> = self.today.iter().map(|(row, _)| *row).collect();
-        let studied: HashSet<i64> = today.iter().map(Row::card).collect();
+        let today: Vec<Logged> = self.today.iter().map(|(row, _)| *row).collect();
+        let studied: HashSet<i64> = today.iter().map(|(entry, _)| entry.card).collect();
         let (studied, others): (Vec<_>, Vec<_>) =
             self.cards.iter().map(|(id, last)| (*id, *last)).partition(|(id, _)| studied.contains(id));
         let ask = |replay: &Replay, cards: Vec<(i64, Review)>| -> Vec<(i64, f32)> {
@@ -297,31 +295,12 @@ impl Engine {
 
 // MARK: - The study log
 
-/// time, card, note, deck, days ago, button, milliseconds taken, kind, factor
-#[derive(Clone, Copy, Deserialize)]
-struct Row(i64, i64, i64, i64, i32, u8, i64, u8, i64);
+type Logged = (Entry, Home);
 
-impl Row {
-    fn card(&self) -> i64 {
-        self.1
-    }
-
-    fn entry(&self) -> LogRow {
-        LogRow(self.1, self.4, self.5, self.7, self.8)
-    }
-}
-
-/// The entries of the study log for which `condition` holds, if their card
-/// still exists and its deck does not ignore them. A card in a filtered deck counts for its own deck.
-fn log(backend: &Backend, past: &Past, condition: &str, value: i64) -> Result<Vec<Row>, Vec<u8>> {
-    let sql = format!(
-        "select r.id, r.cid, c.nid, case c.odid when 0 then c.did else c.odid end, \
-                (?1 - 1 - r.id / 1000) / 86400, r.ease, r.time, r.type, r.factor \
-           from revlog r join cards c on c.id = r.cid \
-          where r.id / 1000 < ?1 and {condition} order by r.id"
-    );
-    let mut log: Vec<Row> = rows(&query(backend, &sql, json!([past.end / 1000 + 86_400, value]))?)?;
-    log.retain(|Row(time, _, _, deck, ..)| past.ignored_before.get(deck).is_none_or(|before| time >= before));
+/// Leaves out what the deck of a card ignores.
+fn log(backend: &Backend, past: &Past, part: Part) -> Result<Vec<Logged>, Vec<u8>> {
+    let mut log = study_log::of_known_cards(backend, past.end / 1000 + 86_400, part)?;
+    log.retain(|(entry, home)| past.ignored_before.get(&home.deck).is_none_or(|before| entry.time >= *before));
     Ok(log)
 }
 
@@ -344,15 +323,15 @@ impl Places {
 }
 
 impl Numbers {
-    fn review(&mut self, &Row(time, card, note, deck, days, rating, taken, _, _): &Row) -> Review {
+    fn review(&mut self, (entry, home): &Logged) -> Review {
         Review {
-            card: self.cards.number(card),
-            note: self.notes.number(note),
-            deck: self.decks.number(deck),
-            day: -days,
-            time,
-            taken: taken.clamp(0, i64::from(u32::MAX)) as u32,
-            rating,
+            card: self.cards.number(entry.card),
+            note: self.notes.number(home.note),
+            deck: self.decks.number(home.deck),
+            day: -entry.days_ago,
+            time: entry.time,
+            taken: entry.taken.clamp(0, i64::from(u32::MAX)) as u32,
+            rating: entry.rating(),
         }
     }
 }

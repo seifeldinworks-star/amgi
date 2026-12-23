@@ -92,6 +92,15 @@ of the network are for personal use and research only. Never add them to this
 repository or to a build: `RwkvWeightsClient` downloads one pinned version, checks
 its SHA-256, and keeps it in the app's own folder.
 
+### The study log
+
+`anki-bridge-rs/src/study_log.rs` is the only place that reads the table `revlog`
+of the open collection. It decides what counts as an answer, what is cramming, and
+where the history of a card starts. The statistics, both tests, RWKV and the study
+time ask it, so they cannot disagree about the user. Add a new question there
+instead of a new query. Merging the logs of two collections is separate:
+`progress.sql` does that.
+
 ### RWKV at work
 
 `anki-bridge-rs/src/rwkv.rs` keeps one replay of all past answers while the app
@@ -119,6 +128,7 @@ and the simulator still use FSRS.
 anki-bridge-rs/
 ├── src/lib.rs          — C FFI exports
 ├── src/aux.rs          — app-only JSON RPCs (service 200)
+├── src/study_log.rs    — reads past answers, for all of those below
 ├── src/memory_trial.rs — the study log as input for the test of the layers
 ├── src/rwkv.rs         — RWKV against FSRS, and the dates it sets
 ├── src/times.rs        — how long cards take
