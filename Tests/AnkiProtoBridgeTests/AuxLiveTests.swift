@@ -303,6 +303,19 @@ import AnkiProto
         }
     }
 
+    /// What is learned today has to come back today.
+    @Test func studyData_saysThatACardInLearningIsDue() throws {
+        try withScratchCollection("study-data-learning") { backend, _ in
+            try addNote(backend, front: "alpha")
+            try addNote(backend, front: "beta")
+            #expect(try backend.invoke(.studyData).cards.allSatisfy { !$0.isDue })
+            try answer("alpha", .good, in: backend)
+            try answer("beta", .easy, in: backend)
+            let alpha = try card("alpha", in: backend).id
+            #expect(try backend.invoke(.studyData).cards.filter(\.isDue).map(\.id) == [alpha])
+        }
+    }
+
     // MARK: - memoryTrial
 
     @Test func memoryTrial_predictsPastAnswersAndChangesNothing() throws {

@@ -365,7 +365,7 @@ fn study_data(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
             continue;
         };
         card_places.insert(card.0, card_places.len() as i64);
-        data.cards.extend(study_card(&card, *note, *deck, i64::from(timing.days_elapsed)));
+        data.cards.extend(study_card(&card, *note, *deck, &timing));
     }
 
     // The rule of `calculate_true_retention`: answers after at least a day.
@@ -391,11 +391,15 @@ fn study_data(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
 struct CardRow(i64, i64, i64, i64, i64, i64, i64, i64, Option<f64>);
 
 /// The id, the places of the note and the deck, the type (0 is new), whether
-/// it is suspended, whether it is due, the interval, the lapses, and the chance
-/// in thousandths that it is remembered now, or -1 when nobody can tell.
-fn study_card(card: &CardRow, note: i64, deck: i64, today: i64) -> [i64; 9] {
+/// it is suspended, whether it is still to come today, the interval, the
+/// lapses, and the chance in thousandths that it is remembered now, or -1 when
+/// nobody can tell.
+fn study_card(card: &CardRow, note: i64, deck: i64, timing: &SchedTimingTodayResponse) -> [i64; 9] {
     let CardRow(id, _, _, kind, queue, interval, lapses, due, recall) = *card;
+    let today = i64::from(timing.days_elapsed);
     let is_review = kind == 2;
+    // A learning step of less than a day ends at a time and not on a day.
+    let is_due = kind != 0 && if due > 365_000 { due < timing.next_day_at } else { due <= today };
     let recall = recall.or_else(|| {
         // Without FSRS a card is taken to be at 90% when its interval ends.
         let elapsed = (today - (due - interval)).max(0);
@@ -408,7 +412,7 @@ fn study_card(card: &CardRow, note: i64, deck: i64, today: i64) -> [i64; 9] {
         deck,
         kind,
         i64::from(queue == -1),
-        i64::from(is_review && due <= today),
+        i64::from(is_due),
         interval,
         lapses,
         recall.map_or(-1, |recall| (recall * 1000.0).round() as i64),
@@ -498,11 +502,26 @@ mod tests {
         assert_eq!(groups[0].note_ids, vec![3, 4]);
     }
 
+    /// A card on day 100 of a collection.
+    fn study(kind: i64, interval: i64, due: i64, known: Option<f64>) -> [i64; 9] {
+        let timing = SchedTimingTodayResponse { days_elapsed: 100, next_day_at: 1_700_000_000 };
+        study_card(&CardRow(1, 0, 0, kind, 0, interval, 0, due, known), 0, 0, &timing)
+    }
+
+    #[test]
+    fn a_card_in_learning_is_due_when_its_step_ends_today() {
+        let is_due = |kind, due| study(kind, 0, due, None)[5] == 1;
+        assert!(is_due(2, 100) && !is_due(2, 101));
+        for learning in [1, 3] {
+            assert!(is_due(learning, 1_699_999_999) && !is_due(learning, 1_700_000_000));
+            assert!(is_due(learning, 100) && !is_due(learning, 101));
+        }
+        assert!(!is_due(0, 5));
+    }
+
     #[test]
     fn the_chance_to_remember_falls_with_the_days() {
-        let recall = |kind, interval, due, known| {
-            study_card(&CardRow(1, 0, 0, kind, 0, interval, 0, due, known), 0, 0, 100)[8]
-        };
+        let recall = |kind, interval, due, known| study(kind, interval, due, known)[8];
         assert_eq!(recall(2, 10, 100, None), 900);
         assert_eq!(recall(2, 10, 110, None), 1000);
         assert_eq!(recall(2, 10, 90, None), 810);
