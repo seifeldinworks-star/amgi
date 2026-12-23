@@ -37,14 +37,15 @@ struct EngineDuelView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
                 if let duel = model.duel {
-                    VerdictCard(verdict: duel.verdict, detail: detail(of: duel))
-                    if duel.verdict != .tooEarly {
-                        PeriodsChart(periods: duel.periods)
+                    VerdictCard(verdict: duel.known.verdict, detail: detail(of: duel))
+                    if duel.known.verdict != .tooEarly {
+                        jobs(duel)
+                        PeriodsChart(periods: duel.known.periods)
                         if duel.comingBack.answers > 0 { ComingBackChart(back: duel.comingBack) }
                     }
-                    rules(duel.checks)
+                    rules(L("Knowing What You Remember"), duel.known.checks)
+                    rules(L("Setting the Next Date"), duel.dates.checks)
                     StatsSection(L("Your Result")) {
-                        ResultRow(L("Less error than FSRS alone"), duel.gain)
                         ResultRow(L("Answers predicted"), duel.predictions.formatted())
                         if duel.sure.answers > 0 {
                             ResultRow(
@@ -55,7 +56,7 @@ struct EngineDuelView: View {
                     }
                 } else {
                     explanation
-                    rules(nil)
+                    rules(L("What Counts as Passing"), nil)
                 }
                 button
                 Text("RWKV was made by the open-spaced-repetition community and trained on the reviews of many Anki users. Its authors allow personal use and research.", bundle: .module)
@@ -71,9 +72,9 @@ struct EngineDuelView: View {
     }
 
     private func detail(of duel: EngineDuel) -> String {
-        switch duel.verdict {
-        case .passed: L("RWKV predicts your memory better, so Known Now, the fading cards and the cards picked for you use it. It is tested again after every change and FSRS takes over if it falls behind.")
-        case .failed: L("FSRS predicts your memory at least as well, so nothing changes.")
+        switch duel.known.verdict {
+        case .passed: L("RWKV predicts your memory better. It is tested again every day, and FSRS takes over if it falls behind.")
+        case .failed: L("FSRS predicts your memory at least as well.")
         case .unclear: L("There may be a difference, but it could still be luck. FSRS stays until it is clear.")
         case .tooEarly: L("So far there are \(duel.predictions) answers to predict on \(duel.days) days.")
         }
@@ -83,14 +84,35 @@ struct EngineDuelView: View {
         VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
             Text("FSRS sums up a card in a few numbers. RWKV is a small neural network that also remembers your other cards, your days and your breaks. This compares how well both would have predicted your past answers.", bundle: .module)
                 .foregroundStyle(palette.textPrimary)
-            Text("The network comes from GitHub. Your reviews stay on this device, and no card and no date changes.", bundle: .module)
+            Text("Where RWKV proves better, it takes over: it says what you know now and sets the next date of each card you answer. Remove it and FSRS does both again.", bundle: .module)
+                .foregroundStyle(palette.textPrimary)
+            Text("The network comes from GitHub. Your reviews stay on this device.", bundle: .module)
                 .foregroundStyle(palette.textSecondary)
         }
         .amgiFont(.body)
     }
 
-    private func rules(_ checks: EngineDuel.Checks?) -> some View {
-        StatsSection(L("What Counts as Passing")) {
+    /// Each job goes to the engine that is proven to be better at it.
+    private func jobs(_ duel: EngineDuel) -> some View {
+        func winner(_ contest: EngineDuel.Contest) -> String { contest.verdict == .passed ? "RWKV" : "FSRS" }
+        return StatsSection(L("Who Does What")) {
+            ResultRow(
+                L("Knows what you remember now"), winner(duel.known),
+                detail: L("For the medical statistics and the cards picked for you.")
+            )
+            ResultRow(L("Less error than FSRS alone"), duel.known.gain)
+            ResultRow(
+                L("Sets the next date of a card"), duel.isFsrsOn ? winner(duel.dates) : L("Neither"),
+                detail: duel.isFsrsOn
+                    ? L("Whenever you answer a card, in every deck and with its deck options. The dates your cards have already stay.")
+                    : L("FSRS is off in the deck options, so Anki's older rules set all dates.")
+            )
+            ResultRow(L("Less error than FSRS alone"), duel.dates.gain)
+        }
+    }
+
+    private func rules(_ title: String, _ checks: EngineDuel.Checks?) -> some View {
+        StatsSection(title) {
             RuleRow(text: L("At least 1,000 answers to predict, on 30 different days"), isMet: checks?.isEnough)
             RuleRow(text: L("At least 0.3% less error than FSRS alone"), isMet: checks?.isBetter)
             RuleRow(text: L("A gain too steady to be luck"), isMet: checks?.isSteady)

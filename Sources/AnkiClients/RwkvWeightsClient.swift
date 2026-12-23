@@ -20,19 +20,19 @@ public struct RwkvWeightsClient: Sendable {
 }
 
 extension RwkvWeightsClient: DependencyKey {
-    public static let testValue = RwkvWeightsClient()
-    public static let previewValue = RwkvWeightsClient(file: { nil }, download: {}, remove: {})
+    /// Without the file, as for most users.
+    public static let testValue = RwkvWeightsClient(file: { nil }, download: {}, remove: {})
 
     public static let liveValue = live(
         in: .applicationSupportDirectory.appending(path: "RWKV", directoryHint: .isDirectory),
         fetch: { try await URLSession.shared.data(from: $0).0 }
     )
 
-    /// The model "sm113" of 2026-11-16, exactly as it was tested.
+    /// The model "sm118" of 2026-12-17, exactly as it was tested.
     static let source = URL(
-        string: "https://raw.githubusercontent.com/JSchoreels/anki/fd2ec2dba48d927e0461f81840c0ed88fd881270/qt/aqt/rwkv_inference/sm113/weights.f32.bin"
+        string: "https://raw.githubusercontent.com/JSchoreels/anki/fd2ec2dba48d927e0461f81840c0ed88fd881270/qt/aqt/rwkv_inference/sm118/weights.f32.bin"
     )!
-    static let digest = "cc87f080eb5f25405aa2afc85fe532b9f59888aa6bbf1464e1a445cb92c42388"
+    static let digest = "379168c80e8d546ebac892adda49e9a012b71c92b44cf8c9f94d4202f2530c3c"
 
     static func live(
         in folder: URL, digest: String = digest, fetch: @escaping @Sendable (URL) async throws -> Data
@@ -46,6 +46,8 @@ extension RwkvWeightsClient: DependencyKey {
                 guard SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == digest else {
                     throw URLError(.cannotDecodeContentData)
                 }
+                // An older version is of no use any more.
+                try? FileManager.default.removeItem(at: folder)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try data.write(to: file, options: .atomic)
             },

@@ -10,6 +10,7 @@ import AppCore
 import AppShared
 import Theme
 import UI
+import AnkiClients
 import AnkiKit
 import Dependencies
 import Foundation
@@ -35,6 +36,7 @@ public struct RootView: View {
     @Shared(.appFont) private var appFont
 
     @Dependency(\.collectionStore) private var store
+    @Dependency(\.schedulerClient) private var schedulerClient
     @Bindable private var accountStore = AccountStore.shared
 
     @State private var tab = MainTab.library
@@ -66,6 +68,11 @@ public struct RootView: View {
             .task(id: store.generation) {
                 guard AmgiRoot.startupError == nil else { return }
                 await StudyReminder.shared.refresh()
+            }
+            .task(id: store.generation, priority: .utility) {
+                guard AmgiRoot.startupError == nil else { return }
+                // The comparison in the statistics shows what went wrong.
+                try? await schedulerClient.prepareDates()
             }
             .onChange(of: wordSpotlight.pendingLink, initial: true) { _, link in
                 guard let link else { return }

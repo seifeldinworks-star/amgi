@@ -28,7 +28,7 @@ package final class MedicalStatsModel {
     package init() {}
 
     /// Whether the chances to know a card come from RWKV and not from FSRS.
-    var usesRwkv: Bool { duel?.verdict == .passed }
+    var usesRwkv: Bool { duel?.known.verdict == .passed }
 
     /// What is known now by RWKV, in one deck with its subdecks or in all of
     /// them. Nil while FSRS is the one to say it.
@@ -116,10 +116,8 @@ package final class MedicalStatsModel {
 
     // MARK: - RWKV
 
-    /// Tested again whenever the collection has changed, so it is out by itself
-    /// as soon as FSRS does better. The same if it cannot be tested.
-    /// shortcut: replays all answers, about 2 seconds for 23,000 of them; keep
-    /// the memories of the network once that is too slow.
+    /// Tested again every day and when past answers have changed, so it is out
+    /// by itself as soon as FSRS does better. The same if it cannot be tested.
     private func testRwkv() async -> EngineDuel? {
         guard let file = rwkvWeightsClient.file() else { return nil }
         do {

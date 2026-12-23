@@ -8,12 +8,14 @@
 
 use std::collections::HashMap;
 use std::f32::consts::{E, PI};
+use std::sync::Arc;
 
 const FEATURES: usize = 92;
 const WIDTH: usize = 64;
 const HIDDEN: usize = 128;
 const HEADS: usize = 4;
 const HEAD: usize = 16;
+const CURVE_PARTS: usize = 3;
 const LAYER_EPSILON: f32 = 1e-5;
 const GROUP_EPSILON: f32 = 6.4e-4;
 
@@ -108,6 +110,9 @@ pub struct Model {
     leave_norm: Norm<WIDTH>,
     head: Linear<WIDTH, HIDDEN>,
     ratings: Linear<HIDDEN, 4>,
+    curve: (Linear<WIDTH, WIDTH>, Norm<WIDTH>, Linear<WIDTH, HIDDEN>),
+    /// The shares, times and falls of the parts of a curve.
+    curve_parts: [Linear<HIDDEN, CURVE_PARTS>; 3],
 }
 
 /// The tensors of a weight file by name.
@@ -146,11 +151,20 @@ impl Tensors {
     }
 
     fn linear<const I: usize, const O: usize>(&self, name: &str) -> Option<Linear<I, O>> {
-        let weights = self.0.get(&format!("{name}.weight")).filter(|weights| weights.len() == I * O)?;
+        // Some have no bias.
+        let bias = format!("{name}.bias");
+        let bias = if self.0.contains_key(&bias) { self.row(&bias)? } else { [0.0; O] };
+        self.columns(&format!("{name}.weight"), bias)
+    }
+
+    /// The same for the few that are named another way.
+    fn pair<const I: usize, const O: usize>(&self, name: &str) -> Option<Linear<I, O>> {
+        self.columns(&format!("{name}_weight"), self.row(&format!("{name}_bias"))?)
+    }
+
+    fn columns<const I: usize, const O: usize>(&self, name: &str, bias: [f32; O]) -> Option<Linear<I, O>> {
+        let weights = self.0.get(name).filter(|weights| weights.len() == I * O)?;
         let columns = (0..I).map(|i| std::array::from_fn(|o| weights[o * I + i])).collect();
-        // Some have none.
-        let name = format!("{name}.bias");
-        let bias = if self.0.contains_key(&name) { self.row(&name)? } else { [0.0; O] };
         Some(Linear { columns, bias })
     }
 
@@ -209,6 +223,8 @@ impl Model {
             leave_norm: tensors.norm("prehead_norm")?,
             head: tensors.linear("head_p.0")?,
             ratings: tensors.linear("p_linear")?,
+            curve: (tensors.linear("head_w.0")?, tensors.norm("head_w.2")?, tensors.linear("head_w.4")?),
+            curve_parts: [tensors.pair("gru_w")?, tensors.pair("gru_s")?, tensors.pair("gru_d")?],
         })
     }
 }
@@ -341,6 +357,48 @@ impl Step {
     }
 }
 
+// MARK: - Forgetting
+
+/// How the chance to recall a card falls while it rests: a mixture of three
+/// falls, each with its share, its time in seconds and its speed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Curve([(f64, f64, f64); CURVE_PARTS]);
+
+impl Curve {
+    const LONGEST: f64 = 36_500.0;
+
+    pub fn recall(&self, days: f64) -> f64 {
+        let seconds = (days * 86_400.0).max(1.0);
+        self.0.iter().map(|(share, time, speed)| share * (1.0 + seconds / time).powf(-speed)).sum()
+    }
+
+    /// How many days until the chance has fallen to `recall`.
+    pub fn days(&self, recall: f64) -> f64 {
+        let (mut early, mut late) = (0.0, Self::LONGEST);
+        if self.recall(late) >= recall {
+            return late;
+        }
+        for _ in 0..60 {
+            let middle = (early + late) / 2.0;
+            if self.recall(middle) > recall { early = middle } else { late = middle }
+        }
+        late
+    }
+}
+
+impl Model {
+    fn curve(&self, x: &Vector) -> Curve {
+        let (enter, norm, leave) = &self.curve;
+        let x = leave.of(&norm.of(&enter.of(x).map(|value| value.max(0.0)), WIDTH, LAYER_EPSILON));
+        let [shares, times, speeds] = self.curve_parts.each_ref().map(|part| part.of(&x).map(f64::from));
+        let most = shares.iter().copied().fold(f64::MIN, f64::max);
+        let shares = shares.map(|share| (share - most).exp());
+        let sum: f64 = shares.iter().sum();
+        let size = |x: f64| x.clamp(-25.0, 25.0).exp();
+        Curve(std::array::from_fn(|i| (shares[i] / sum, size(times[i]) + 1e-7, size(speeds[i]))))
+    }
+}
+
 // MARK: - Going through the answers
 
 /// One answer. Cards, notes and decks are numbered from 0 without gaps.
@@ -371,13 +429,22 @@ struct Past {
     /// How many answers and how many cards there were in all.
     answers: i64,
     cards: i64,
+    /// How many answers this card had.
+    own: usize,
+    /// How it is forgotten since the last one.
+    curve: Curve,
 }
 
 /// Walks through the answers in the order they were given.
-pub struct Replay<'a> {
-    model: &'a Model,
+pub struct Replay {
+    model: Arc<Model>,
     kept: Vec<HashMap<u32, Kept>>,
     cards: HashMap<u32, Past>,
+    count: Count,
+}
+
+#[derive(Clone, Copy)]
+struct Count {
     answers: i64,
     first_day: Option<i32>,
     today: i32,
@@ -385,17 +452,21 @@ pub struct Replay<'a> {
     cards_today: i64,
 }
 
-impl<'a> Replay<'a> {
-    pub fn new(model: &'a Model) -> Self {
+/// What an answer replaced.
+pub struct Before {
+    answer: Review,
+    kept: Vec<Option<Kept>>,
+    past: Option<Past>,
+    count: Count,
+}
+
+impl Replay {
+    pub fn new(model: Arc<Model>) -> Self {
         Self {
             model,
             kept: STEPS.iter().map(|_| HashMap::new()).collect(),
             cards: HashMap::new(),
-            answers: 0,
-            first_day: None,
-            today: i32::MIN,
-            answers_today: 0,
-            cards_today: 0,
+            count: Count { answers: 0, first_day: None, today: i32::MIN, answers_today: 0, cards_today: 0 },
         }
     }
 
@@ -409,36 +480,72 @@ impl<'a> Replay<'a> {
         1.0 - shares[0] / shares.iter().sum::<f32>()
     }
 
-    pub fn learn(&mut self, review: &Review) {
-        let (_, kept) = self.pass(review, false);
-        for ((kept, step), places) in kept.into_iter().zip(STEPS).zip(&mut self.kept) {
-            places.insert(place(review, step.0), kept);
+    /// How many answers of this card are remembered.
+    pub fn answers(&self, card: u32) -> usize {
+        self.cards.get(&card).map_or(0, |past| past.own)
+    }
+
+    /// When the card was answered last, in milliseconds, and how the chance to
+    /// recall it falls since.
+    pub fn since(&self, card: u32) -> Option<(i64, Curve)> {
+        self.cards.get(&card).map(|past| (past.time, past.curve))
+    }
+
+    /// How the chance to recall the card would fall after this answer.
+    pub fn curve(&mut self, answer: &Review) -> Curve {
+        let before = self.learn(answer);
+        let curve = self.cards[&answer.card].curve;
+        self.undo(before);
+        curve
+    }
+
+    /// Takes back the last answer.
+    pub fn undo(&mut self, before: Before) {
+        for ((kept, step), places) in before.kept.into_iter().zip(STEPS).zip(&mut self.kept) {
+            put(places, place(&before.answer, step.0), kept);
         }
-        if review.day != self.today {
-            (self.today, self.answers_today, self.cards_today) = (review.day, 0, 0);
+        put(&mut self.cards, before.answer.card, before.past);
+        self.count = before.count;
+    }
+
+    /// Returns what it takes to undo this.
+    pub fn learn(&mut self, review: &Review) -> Before {
+        let (x, kept) = self.pass(review, false);
+        let before = Before {
+            answer: *review,
+            kept: (kept.into_iter().zip(STEPS).zip(&mut self.kept))
+                .map(|((kept, step), places)| places.insert(place(review, step.0), kept))
+                .collect(),
+            past: self.cards.get(&review.card).copied(),
+            count: self.count,
+        };
+        let count = &mut self.count;
+        if review.day != count.today {
+            (count.today, count.answers_today, count.cards_today) = (review.day, 0, 0);
         }
-        self.first_day.get_or_insert(review.day);
+        count.first_day.get_or_insert(review.day);
+        count.cards_today += i64::from(before.past.is_none());
+        let answers = count.answers;
+        count.answers += 1;
+        count.answers_today += 1;
         let (days, seconds) = self.gap(review, false);
-        let known = self.cards.get(&review.card).copied();
-        self.cards_today += i64::from(known.is_none());
-        self.cards.insert(
-            review.card,
-            Past {
-                first_day: known.map_or(review.day, |past| past.first_day),
-                day: review.day,
-                time: review.time,
-                days: known.map_or(0, |past| past.days) + days,
-                seconds: known.map_or(0, |past| past.seconds) + seconds,
-                answers: self.answers,
-                cards: self.cards.len() as i64 + i64::from(known.is_none()),
-            },
-        );
-        self.answers += 1;
-        self.answers_today += 1;
+        let past = Past {
+            first_day: before.past.map_or(review.day, |past| past.first_day),
+            day: review.day,
+            time: review.time,
+            days: before.past.map_or(0, |past| past.days) + days,
+            seconds: before.past.map_or(0, |past| past.seconds) + seconds,
+            answers,
+            cards: self.cards.len() as i64 + i64::from(before.past.is_none()),
+            own: before.past.map_or(0, |past| past.own) + 1,
+            curve: self.model.curve(&x),
+        };
+        self.cards.insert(review.card, past);
+        before
     }
 
     fn pass(&self, review: &Review, is_question: bool) -> (Vector, Vec<Kept>) {
-        let model = self.model;
+        let model = &self.model;
         let x = model.enter.of(&self.features(review, is_question)).map(swish);
         let mut x = model.narrow.of(&model.enter_norm.of(&x, HIDDEN, LAYER_EPSILON)).map(swish);
         let mut first_values = [[0.0; WIDTH]; STREAMS];
@@ -463,10 +570,10 @@ impl<'a> Replay<'a> {
         let (days, seconds) = self.gap(review, is_question);
         let all_days = past.map_or(0, |past| past.days) + days;
         let all_seconds = past.map_or(0, |past| past.seconds) + seconds;
-        let is_new_day = review.day != self.today;
-        let first_day = self.first_day.unwrap_or(review.day);
+        let is_new_day = review.day != self.count.today;
+        let first_day = self.count.first_day.unwrap_or(review.day);
         let day = i64::from(review.day - first_day);
-        let day_before = if self.first_day.is_some() { i64::from(self.today - first_day) } else { 0 };
+        let day_before = if self.count.first_day.is_some() { i64::from(self.count.today - first_day) } else { 0 };
         let cards = self.cards.len() as i64;
 
         let gap = |x: i64| if x <= -1 { 0.0 } else { (1.0 + 1e-5 + x as f32).ln() };
@@ -489,10 +596,10 @@ impl<'a> Replay<'a> {
         features[16] = (E + (day - day_before) as f32).ln().ln();
         features[17] = (day.rem_euclid(7) as f32 - 3.0) / 3.0;
         features[18] = (count(past.map_or(0, |past| cards - past.cards)) - 2.945) / 2.011;
-        features[19] = (count(past.map_or(0, |past| self.answers - past.answers - 1)) - 4.64) / 2.59;
-        let cards_today = if is_new_day { 0 } else { self.cards_today };
+        features[19] = (count(past.map_or(0, |past| self.count.answers - past.answers - 1)) - 4.64) / 2.59;
+        let cards_today = if is_new_day { 0 } else { self.count.cards_today };
         features[20] = (count(cards_today + i64::from(past.is_none())) - 2.55) / 1.41;
-        features[21] = (count(if is_new_day { 0 } else { self.answers_today }) - 4.59) / 1.30;
+        features[21] = (count(if is_new_day { 0 } else { self.count.answers_today }) - 4.59) / 1.30;
         features[23] = f32::from(u8::from(is_question));
         let mut at = 24;
         for (stream, length) in [(0, 12), (2, 12), (1, 8), (3, 8)] {
@@ -511,6 +618,13 @@ impl<'a> Replay<'a> {
         }
         features
     }
+}
+
+fn put<T>(places: &mut HashMap<u32, T>, place: u32, value: Option<T>) {
+    match value {
+        Some(value) => places.insert(place, value),
+        None => places.remove(&place),
+    };
 }
 
 /// The number of the answer's card, deck or note. All decks count as one
@@ -551,7 +665,13 @@ pub(crate) mod tests {
         linear(&mut add, "features2card.3".into(), 64, 128, true);
         linear(&mut add, "head_p.0".into(), 128, 64, true);
         linear(&mut add, "p_linear".into(), 4, 128, true);
-        for (name, size) in [("features2card.2", 128), ("prehead_norm", 64)] {
+        linear(&mut add, "head_w.0".into(), 64, 64, true);
+        linear(&mut add, "head_w.4".into(), 128, 64, true);
+        for name in ["gru_w", "gru_s", "gru_d"] {
+            add(format!("{name}_weight"), &[3, 128]);
+            add(format!("{name}_bias"), &[3]);
+        }
+        for (name, size) in [("features2card.2", 128), ("prehead_norm", 64), ("head_w.2", 64)] {
             add(format!("{name}.weight"), &[size]);
             add(format!("{name}.bias"), &[size]);
         }
@@ -601,6 +721,10 @@ pub(crate) mod tests {
         file
     }
 
+    pub(crate) fn model() -> Arc<Model> {
+        Arc::new(Model::read(&weight_file()).unwrap())
+    }
+
     fn review(card: u32, day: i32, rating: u8) -> Review {
         let time = i64::from(day) * 86_400_000 + i64::from(card) * 20_000;
         Review { card, note: card / 2, deck: card % 3, day, time, taken: 6_500, rating }
@@ -613,8 +737,8 @@ pub(crate) mod tests {
             .collect()
     }
 
-    fn guesses(model: &Model, reviews: &[Review]) -> Vec<f32> {
-        let mut replay = Replay::new(model);
+    fn guesses(reviews: &[Review]) -> Vec<f32> {
+        let mut replay = Replay::new(model());
         reviews
             .iter()
             .map(|review| {
@@ -627,23 +751,23 @@ pub(crate) mod tests {
 
     #[test]
     fn a_guess_knows_nothing_of_its_answer_or_of_later_ones() {
-        let model = Model::read(&weight_file()).unwrap();
         let reviews = history();
-        let guesses = self::guesses(&model, &reviews);
+        let guesses = self::guesses(&reviews);
         assert!(guesses.iter().all(|guess| (0.0..=1.0).contains(guess)));
         let half = reviews.len() / 2;
         let mut changed = reviews.clone();
         changed[half..].iter_mut().for_each(|review| review.rating = 5 - review.rating);
-        let same = self::guesses(&model, &changed);
+        let same = self::guesses(&changed);
         assert_eq!(guesses[..=half], same[..=half]);
         assert_ne!(guesses[half + 1..], same[half + 1..]);
     }
 
     #[test]
     fn a_question_leaves_no_trace_and_counts_the_time_since_the_answer() {
-        let model = Model::read(&weight_file()).unwrap();
-        let mut replay = Replay::new(&model);
-        history().iter().for_each(|review| replay.learn(review));
+        let mut replay = Replay::new(model());
+        for review in &history() {
+            replay.learn(review);
+        }
         let next = review(4, 60, 3);
         let guess = replay.expected(&next);
         assert_ne!(guess, replay.expected(&review(4, 400, 3)));
@@ -652,8 +776,7 @@ pub(crate) mod tests {
 
     #[test]
     fn what_the_network_sees_is_on_the_scales_of_the_training() {
-        let model = Model::read(&weight_file()).unwrap();
-        let mut replay = Replay::new(&model);
+        let mut replay = Replay::new(model());
         let first = replay.features(&review(0, 100, 3), false);
         // The first answer of all: no gap, on the first day.
         assert_eq!(first[0], (0.0 - 1.51) / 1.62);
@@ -674,6 +797,41 @@ pub(crate) mod tests {
         assert!((asked[19] - (4.0_f32.ln() - 4.64) / 2.59).abs() < 1e-6);
         assert_eq!(asked[23], 1.0);
         assert!(asked.iter().all(|feature| feature.is_finite()));
+    }
+
+    /// Undo has to bring back every memory, also of a card never seen before.
+    #[test]
+    fn what_was_taken_back_leaves_no_trace() {
+        let (reviews, asked) = (history(), review(4, 60, 3));
+        let mut replay = Replay::new(model());
+        for review in &reviews {
+            replay.learn(review);
+        }
+        let guess = replay.expected(&asked);
+        let answers = [review(4, 41, 1), review(4, 41, 3), review(90, 41, 3), review(5, 42, 2)];
+        let taken_back: Vec<_> = answers.iter().map(|answer| replay.learn(answer)).collect();
+        assert_ne!(guess, replay.expected(&asked));
+        assert_eq!((replay.answers(90), replay.answers(4)), (1, 10));
+        taken_back.into_iter().rev().for_each(|before| replay.undo(before));
+        assert_eq!(guess, replay.expected(&asked));
+        assert_eq!((replay.answers(90), replay.answers(4)), (0, 8));
+
+        let curve = replay.curve(&answers[0]);
+        assert_eq!(guess, replay.expected(&asked));
+        replay.learn(&answers[0]);
+        assert_eq!(replay.since(4), Some((answers[0].time, curve)));
+        assert_eq!(replay.since(90), None);
+    }
+
+    #[test]
+    fn a_curve_tells_when_a_card_has_to_come_back() {
+        let curve = Curve([(0.5, 86_400.0, 0.5), (0.3, 8_640_000.0, 1.0), (0.2, 1e9, 0.1)]);
+        assert!(curve.recall(0.0) > 0.99);
+        let days = curve.days(0.9);
+        assert!((curve.recall(days) - 0.9).abs() < 1e-9 && (0.4..0.6).contains(&days), "{days}");
+        assert!(curve.days(0.8) > days);
+        // Never forgotten: some end there has to be.
+        assert_eq!(Curve([(1.0, 1e12, 0.1), (0.0, 1.0, 1.0), (0.0, 1.0, 1.0)]).days(0.9), 36_500.0);
     }
 
     #[test]

@@ -1,0 +1,151 @@
+diff --git a/rslib/src/scheduler/answering/mod.rs b/rslib/src/scheduler/answering/mod.rs
+index 2c6b0ae74..5f0f99014 100644
+--- a/rslib/src/scheduler/answering/mod.rs
++++ b/rslib/src/scheduler/answering/mod.rs
+@@ -30,6 +30,8 @@ use crate::card::CardType;
+ use crate::config::BoolKey;
+ use crate::deckconfig::DeckConfig;
+ use crate::deckconfig::LeechAction;
++use crate::decks::limits::current_new_limit;
++use crate::decks::limits::current_review_limit;
+ use crate::decks::Deck;
+ use crate::prelude::*;
+ use crate::scheduler::fsrs::memory_state::fsrs_item_for_memory_state;
+@@ -225,6 +227,65 @@ impl Rating {
+     }
+ }
+ 
++/// What the options of a deck ask for.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct DeckOptions {
++    pub id: i64,
++    /// How many cards may be shown today.
++    pub new_limit: u32,
++    pub review_limit: u32,
++    pub desired_retention: f32,
++    /// Answers before this do not count, in milliseconds.
++    pub ignored_before: i64,
++}
++
++impl crate::backend::Backend {
++    /// The options of every deck that is not filtered.
++    pub fn deck_options(&self) -> Result<Vec<DeckOptions>> {
++        self.with_col(|col| {
++            let today = col.timing_today()?.days_elapsed;
++            let new_ignores_reviews = col.get_config_bool(BoolKey::NewCardsIgnoreReviewLimit);
++            let configs = col.storage.get_deck_config_map()?;
++            let mut options = Vec::new();
++            for deck in col.storage.get_all_decks()? {
++                let Ok(normal) = deck.normal() else { continue };
++                let config = deck.config_id().and_then(|id| configs.get(&id));
++                let config = config.cloned().unwrap_or_default();
++                let review_limit =
++                    current_review_limit(normal, today).unwrap_or(config.inner.reviews_per_day);
++                let new_limit =
++                    current_new_limit(normal, today).unwrap_or(config.inner.new_per_day);
++                options.push(DeckOptions {
++                    id: deck.id.0,
++                    new_limit: if new_ignores_reviews {
++                        new_limit
++                    } else {
++                        new_limit.min(review_limit)
++                    },
++                    review_limit,
++                    desired_retention: deck.effective_desired_retention(&config),
++                    ignored_before: ignore_revlogs_before_ms_from_config(&config)?.0,
++                });
++            }
++            Ok(options)
++        })
++    }
++
++    /// The next states of a card as always, but with other days than those of
++    /// FSRS. Learning steps, limits, fuzz and load balancing still apply.
++    pub fn scheduling_states_with_intervals(
++        &self,
++        card: i64,
++        intervals: impl FnOnce(f32, u32) -> Option<[f32; 4]>,
++    ) -> Result<anki_proto::scheduler::SchedulingStates> {
++        self.with_col(|col| {
++            let card = col.storage.get_card(CardId(card))?.or_not_found(card)?;
++            let (states, _) = col.scheduling_states_with_intervals(card, intervals)?;
++            Ok(states.into())
++        })
++    }
++}
++
+ impl Collection {
+     /// Return the next states that will be applied for each answer button.
+     pub fn get_scheduling_states(&mut self, cid: CardId) -> Result<SchedulingStates> {
+@@ -235,9 +296,29 @@ impl Collection {
+     pub(crate) fn get_scheduling_states_inner(
+         &mut self,
+         card: Card,
++    ) -> Result<(SchedulingStates, Card)> {
++        self.scheduling_states_with_intervals(card, |_, _| None)
++    }
++
++    /// `intervals` may replace the days of FSRS for the four buttons. It gets
++    /// the desired retention and the longest time an answer counts for.
++    fn scheduling_states_with_intervals(
++        &mut self,
++        card: Card,
++        intervals: impl FnOnce(f32, u32) -> Option<[f32; 4]>,
+     ) -> Result<(SchedulingStates, Card)> {
+         let note_id = card.note_id;
+-        let ctx = self.card_state_updater(card)?;
++        let mut ctx = self.card_state_updater(card)?;
++        if let (Some(states), Some(retention)) = (&mut ctx.fsrs_next_states, ctx.desired_retention)
++        {
++            let longest_secs = ctx.config.inner.cap_answer_time_to_secs;
++            if let Some([again, hard, good, easy]) = intervals(retention, longest_secs) {
++                states.again.interval = again;
++                states.hard.interval = hard;
++                states.good.interval = good;
++                states.easy.interval = easy;
++            }
++        }
+         let current = ctx.current_card_state();
+ 
+         let load_balancer_ctx = if let Some(load_balancer) = self
+diff --git a/rslib/src/scheduler/fsrs/memory_state.rs b/rslib/src/scheduler/fsrs/memory_state.rs
+index 2549ebedd..10e2aeb33 100644
+--- a/rslib/src/scheduler/fsrs/memory_state.rs
++++ b/rslib/src/scheduler/fsrs/memory_state.rs
+@@ -28,6 +28,11 @@ use crate::search::Node;
+ use crate::search::SearchNode;
+ use crate::search::StateKind;
+ 
++/// May say after how many days a card is due instead of FSRS when the options of
++/// its deck change. It gets the card and its desired retention.
++pub static OTHER_INTERVAL: std::sync::OnceLock<fn(i64, f32) -> Option<f32>> =
++    std::sync::OnceLock::new();
++
+ #[derive(Debug, Clone, Copy, Default)]
+ pub struct ComputeMemoryProgress {
+     pub current_cards: u32,
+@@ -195,16 +200,22 @@ impl Collection {
+                     let days_elapsed = timing.next_day_at.elapsed_days_since(*last_review) as i32;
+                     let original_interval = card.interval;
+                     let previous_interval = last_info.previous_interval.unwrap_or(0);
++                    let desired_retention = card
++                        .desired_retention
++                        .expect("We set it before this function is called");
+                     let interval = fsrs.next_interval(
+                         Some(
+                             card.memory_state
+                                 .expect("We set it before this function is called")
+                                 .stability,
+                         ),
+-                        card.desired_retention
+-                            .expect("We set it before this function is called"),
++                        desired_retention,
+                         0,
+                     );
++                    let interval = OTHER_INTERVAL
++                        .get()
++                        .and_then(|other| other(card.id.0, desired_retention))
++                        .unwrap_or(interval);
+                     let min_interval =
+                         minimum_review_fuzz_interval(interval, previous_interval, req.max_interval)
+                             .max(1);

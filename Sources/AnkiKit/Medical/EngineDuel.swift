@@ -57,31 +57,48 @@ public struct EngineDuel: Equatable, Sendable {
         }
     }
 
+    /// How RWKV did at one job.
+    public struct Contest: Equatable, Sendable {
+        /// How much less error RWKV makes than FSRS.
+        public let gain: MemoryTrial.Gain
+        /// The same for each stretch of the past alone, the newest last.
+        public let periods: [Double]
+        public let checks: Checks
+        public let verdict: MemoryTrial.Verdict
+
+        public init(gain: MemoryTrial.Gain, periods: [Double], checks: Checks, verdict: MemoryTrial.Verdict) {
+            self.gain = gain
+            self.periods = periods
+            self.checks = checks
+            self.verdict = verdict
+        }
+    }
+
     public let predictions: Int
     public let days: Int
-    /// How much less error RWKV makes than FSRS.
-    public let gain: MemoryTrial.Gain
-    /// The same for each stretch of the past alone, the newest last.
-    public let periods: [Double]
+    /// Saying what the user remembers today.
+    public let known: Contest
+    /// Saying at an answer when the card will be forgotten, as a date needs it.
+    public let dates: Contest
     public let comingBack: ComingBack
     public let sure: Sure
-    public let checks: Checks
-    public let verdict: MemoryTrial.Verdict
+    /// Whether the deck options have FSRS on. Without it Anki's older rules set
+    /// the dates and neither engine does.
+    public let isFsrsOn: Bool
     /// What RWKV expects of each card now. Empty unless it has passed.
     public let recall: [CardID: Double]
 
     public init(
-        predictions: Int, days: Int, gain: MemoryTrial.Gain, periods: [Double], comingBack: ComingBack,
-        sure: Sure, checks: Checks, verdict: MemoryTrial.Verdict, recall: [CardID: Double] = [:]
+        predictions: Int, days: Int, known: Contest, dates: Contest, comingBack: ComingBack,
+        sure: Sure, isFsrsOn: Bool = true, recall: [CardID: Double] = [:]
     ) {
         self.predictions = predictions
         self.days = days
-        self.gain = gain
-        self.periods = periods
+        self.known = known
+        self.dates = dates
         self.comingBack = comingBack
         self.sure = sure
-        self.checks = checks
-        self.verdict = verdict
+        self.isFsrsOn = isFsrsOn
         self.recall = recall
     }
 }

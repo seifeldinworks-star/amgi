@@ -288,6 +288,21 @@ import AnkiClients
         }
     }
 
+    /// The dates of RWKV depend on how long the user thought.
+    @Test func theButtonsSayTheirDatesAnewWithTheAnswer() async throws {
+        try await withDependencies {
+            stubReviewClients(&$0, gathers: Tally()) { _ in stubQueue([stubCard(1, note: 100)], new: 1) }
+            $0.schedulerClient.nextIntervals = { card, _ in card == CardID(1) ? [.good: "12d"] : nil }
+        } operation: {
+            let session = ReviewSession(deckId: DeckID(1))
+            session.start()
+            try await pollUntil { !session.isAdvancing }
+            #expect(session.nextIntervals[.good] != "12d")
+            session.revealAnswer()
+            try await pollUntil { session.nextIntervals == [.good: "12d"] }
+        }
+    }
+
     // MARK: - Full audio/chrome round-trip (Task 11)
 
     @Test func fullAudioAndChromeRoundTrip() async throws {

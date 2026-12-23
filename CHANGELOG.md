@@ -17,8 +17,9 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: a test on your past reviews of whether FSRS would predict your memory
   better if it knew your weak systems and topics. It changes no card and no date.
 - Feat: FSRS or RWKV compares both on your past answers. Where the RWKV network
-  is better, the medical statistics and the cards picked for you use it. You
-  download it once, it is tested again after every change, and no date changes.
+  is better, it takes over: for what you know now, and for the next date of
+  every card you answer in the app. You download it once. It is tested again
+  every day, and FSRS takes over if it falls behind.
 - Feat: Your Session on the Study tab. Say how many minutes you have, and Amgi
   fills them: due and forgotten cards, the cards of questions you got wrong, and
   new high-yield cards last. Suspended cards come back a session at a time.

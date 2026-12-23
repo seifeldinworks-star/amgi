@@ -5517,62 +5517,6 @@
         }
       }
     },
-    "RWKV predicts your memory better, so Known Now, the fading cards and the cards picked for you use it. It is tested again after every change and FSRS takes over if it falls behind." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "RWKV のほうが記憶を正確に予測するため、「現在の記憶」、薄れているカード、おすすめのカードは RWKV を使います。変更のたびに再テストし、劣るようになれば FSRS に戻ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "RWKV가 기억을 더 정확하게 예측하므로 ‘현재 기억’, 잊혀 가는 카드, 추천 카드가 RWKV를 사용합니다. 변경될 때마다 다시 테스트하며, 뒤처지면 FSRS로 돌아갑니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "RWKV 对您记忆的预测更准确，因此“目前掌握”、正在遗忘的卡片和为您挑选的卡片都使用它。每次更改后都会重新测试，一旦落后就换回 FSRS。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "RWKV 對您記憶的預測更準確，因此「目前掌握」、正在遺忘的卡片和為您挑選的卡片都使用它。每次變更後都會重新測試，一旦落後就換回 FSRS。"
-          }
-        }
-      }
-    },
-    "FSRS predicts your memory at least as well, so nothing changes." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FSRS も同等以上に記憶を予測できるため、何も変わりません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FSRS도 기억을 그만큼 또는 더 잘 예측하므로 아무것도 바뀌지 않습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FSRS 对您记忆的预测至少同样准确，因此一切保持不变。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FSRS 對您記憶的預測至少同樣準確，因此一切保持不變。"
-          }
-        }
-      }
-    },
     "There may be a difference, but it could still be luck. FSRS stays until it is clear." : {
       "localizations" : {
         "ja" : {
@@ -5625,34 +5569,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FSRS 用幾個數字概括一張卡片。RWKV 是一個小型神經網路，還會記住您的其他卡片、學習的日子和中斷的時間。這裡比較兩者對您過去回答的預測有多準確。"
-          }
-        }
-      }
-    },
-    "The network comes from GitHub. Your reviews stay on this device, and no card and no date changes." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ネットワークは GitHub からダウンロードします。復習記録はこのデバイスから出ることはなく、カードも日付も変わりません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "신경망은 GitHub에서 받습니다. 복습 기록은 이 기기에만 남고, 카드와 날짜는 바뀌지 않습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该网络从 GitHub 下载。您的复习记录留在本设备上，卡片和日期都不会改变。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "該網路從 GitHub 下載。您的複習記錄留在本裝置上，卡片和日期都不會改變。"
           }
         }
       }
@@ -6549,6 +6465,370 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還有 %lld 張已遺忘的卡片會在之後的學習時段中出現。"
+          }
+        }
+      }
+    },
+    "RWKV predicts your memory better. It is tested again every day, and FSRS takes over if it falls behind." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV のほうが記憶を正確に予測します。毎日テストし直し、劣るようになれば FSRS に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV가 기억을 더 정확하게 예측합니다. 매일 다시 테스트하며, 뒤처지면 FSRS로 돌아갑니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 对您记忆的预测更准确。每天都会重新测试，一旦落后就换回 FSRS。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 對您記憶的預測更準確。每天都會重新測試，一旦落後就換回 FSRS。"
+          }
+        }
+      }
+    },
+    "FSRS predicts your memory at least as well." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS も同じかそれ以上に正確に予測します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS가 적어도 그만큼 잘 예측합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 的预测至少同样准确。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 的預測至少同樣準確。"
+          }
+        }
+      }
+    },
+    "Who Does What" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "役割分担"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "역할 분담"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各自负责什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各自負責什麼"
+          }
+        }
+      }
+    },
+    "Knows what you remember now" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今覚えているカードを見きわめる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 기억하는 것을 판단"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判断您现在记得什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判斷您現在記得什麼"
+          }
+        }
+      }
+    },
+    "For the medical statistics and the cards picked for you." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "医学の統計とおすすめのカードに使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "의학 통계와 추천 카드에 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于医学统计和为您挑选的卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於醫學統計和為您挑選的卡片。"
+          }
+        }
+      }
+    },
+    "Sets the next date of a card" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カードの次の日付を決める"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드의 다음 날짜를 정함"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "决定卡片的下次日期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "決定卡片的下次日期"
+          }
+        }
+      }
+    },
+    "Whenever you answer a card, in every deck and with its deck options. The dates your cards have already stay." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのデッキでも、そのデッキオプションに従って、カードに答えるたびに決めます。すでに決まっている日付は変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 덱에서 덱 설정에 맞춰 카드에 답할 때마다 정합니다. 이미 정해진 날짜는 그대로입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在所有牌组中，每次回答卡片时按该牌组的选项决定。卡片已有的日期保持不变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在所有牌組中，每次回答卡片時依該牌組的選項決定。卡片已有的日期保持不變。"
+          }
+        }
+      }
+    },
+    "FSRS is off in the deck options, so Anki's older rules set all dates." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デッキオプションで FSRS がオフなので、すべての日付は Anki の従来の方式で決まります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "덱 설정에서 FSRS가 꺼져 있어 모든 날짜는 Anki의 이전 방식으로 정해집니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "牌组选项中关闭了 FSRS，因此所有日期都由 Anki 的旧算法决定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "牌組選項中關閉了 FSRS，因此所有日期都由 Anki 的舊演算法決定。"
+          }
+        }
+      }
+    },
+    "Neither" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どちらでもない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "둘 다 아님"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "都不是"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "都不是"
+          }
+        }
+      }
+    },
+    "Knowing What You Remember" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "覚えているかの判断"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기억하는 것 판단"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判断您记得什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判斷您記得什麼"
+          }
+        }
+      }
+    },
+    "Setting the Next Date" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の日付の決定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 날짜 정하기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "决定下次日期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "決定下次日期"
+          }
+        }
+      }
+    },
+    "Where RWKV proves better, it takes over: it says what you know now and sets the next date of each card you answer. Remove it and FSRS does both again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV のほうが優れていると確かめられた役割は RWKV が引き継ぎます。今の記憶を示し、答えたカードの次の日付を決めます。削除すると、どちらも FSRS に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV가 더 낫다고 입증된 일은 RWKV가 맡습니다. 지금 아는 것을 알려 주고 답한 카드의 다음 날짜를 정합니다. 제거하면 둘 다 다시 FSRS가 맡습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "凡是证明 RWKV 更好的工作都由它接手：说明您现在记得什么，并决定您回答的每张卡片的下次日期。移除后，两者都交还给 FSRS。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "凡是證明 RWKV 更好的工作都由它接手：說明您現在記得什麼，並決定您回答的每張卡片的下次日期。移除後，兩者都交還給 FSRS。"
+          }
+        }
+      }
+    },
+    "The network comes from GitHub. Your reviews stay on this device." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ネットワークは GitHub から取得します。復習記録はこのデバイスから出ません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신경망은 GitHub에서 받습니다. 복습 기록은 이 기기에 남습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络来自 GitHub。您的复习记录留在本设备上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網路來自 GitHub。您的複習記錄留在本裝置上。"
           }
         }
       }

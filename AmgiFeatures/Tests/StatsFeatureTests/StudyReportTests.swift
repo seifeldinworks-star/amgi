@@ -303,6 +303,32 @@ struct StudyReportTests {
         #expect(plan(notes, minutes: 2).cards.isEmpty)
     }
 
+    @Test func theSessionKeepsToTheOptionsOfEachDeck() {
+        var notes = Notes()
+        notes.data.options = [0: .init(newLimit: 2, reviewLimit: 4, desiredRetention: 0.97), 1: .init(newLimit: 0)]
+        // One review and one new card were done today, the new one in two steps.
+        notes.add([], right: 1, daysAgo: 9)
+        notes.data.reviews.append(.init(card: 0, daysAgo: 0, isCorrect: true))
+        notes.add([], right: 2)
+        for _ in 0..<9 { notes.add([], recall: 0.5, isDue: true) }
+        for deck in [0, 0, 1] { notes.add([rated, topic("Topic \(notes.data.cards.count)")], deck: deck, isStarted: false) }
+        // What the user asked for by name comes anyway.
+        notes.add([question(1)], recall: 0.2, isSuspended: true)
+        notes.add([question(2)], deck: 1, isStarted: false)
+        var log = QuestionLog()
+        for id in ["1", "2"] {
+            log.record(.init(isCorrect: false, date: .now, system: nil), bank: .uworld, question: id)
+        }
+        #expect(plan(notes, log: log, minutes: 60).counts == [.due: 2, .missed: 2, .new: 1])
+
+        // Sure enough for most decks, but this one wants to be surer.
+        var sure = Notes()
+        sure.data.options = notes.data.options
+        for deck in [1, 0, 1] { sure.add([], deck: deck, recall: 0.96, isDue: true) }
+        #expect(plan(sure).cards.map(\.id.rawValue) == [0, 1])
+        #expect(plan(sure).waiting == 1)
+    }
+
     @Test func manyDueCardsDoNotKeepSuspendedOnesAway() {
         var notes = Notes()
         for _ in 0..<100 { notes.add([], recall: 0.5, isDue: true) }

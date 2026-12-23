@@ -8,6 +8,8 @@
 import Foundation
 public import AnkiBackend
 public import AnkiKit
+import AnkiProto
+import SwiftProtobuf
 
 // MARK: - findDuplicates
 
@@ -92,6 +94,7 @@ extension Request where Response == Int {
 private struct StudyDataResponse: Decodable {
     let tags: [String]
     let decks: [String]
+    let options: [[Int]?]
     let notes: [Int]
     let cards: [Int]
     let reviews: [Int]
@@ -100,6 +103,11 @@ private struct StudyDataResponse: Decodable {
 extension StudyData {
     fileprivate init(_ response: StudyDataResponse) {
         self.init(tags: response.tags, decks: response.decks)
+        for case let (deck, numbers?) in response.options.enumerated() {
+            options[deck] = DeckOptions(
+                newLimit: numbers[0], reviewLimit: numbers[1], desiredRetention: Double(numbers[2]) / 1000
+            )
+        }
 
         var place = 0
         while place < response.notes.count {
@@ -204,22 +212,41 @@ extension Request where Response == MemoryTrial {
 
 // MARK: - engineDuel
 
-private struct EngineDuelRequest: Encodable {
+private struct RwkvRequest: Encodable {
     let weights: String
 }
 
-/// `run` in `engine_duel.rs` has the order of the lists.
+/// `response` in `rwkv.rs` has the order of the lists.
 private struct EngineDuelResponse: Decodable {
+    struct Contest: Decodable {
+        let gain: [Double]
+        let periods: [Double]
+        let checks: [Bool]
+        let verdict: MemoryTrial.Verdict
+    }
+
     let predictions: Int
     let days: Int
-    let gain: [Double]
-    let periods: [Double]
+    let known: Contest
+    let dates: Contest
     let comingBack: EngineDuel.ComingBack
     let sure: EngineDuel.Sure
-    let checks: [Bool]
-    let verdict: MemoryTrial.Verdict
+    let isFsrsOn: Bool
     let cards: [Int64]
     let recall: [Double]
+}
+
+extension EngineDuel.Contest {
+    fileprivate init(_ response: EngineDuelResponse.Contest) {
+        self.init(
+            gain: .init(response.gain), periods: response.periods,
+            checks: .init(
+                isEnough: response.checks[0], isBetter: response.checks[1],
+                isSteady: response.checks[2], isCurrent: response.checks[3]
+            ),
+            verdict: response.verdict
+        )
+    }
 }
 
 extension Request where Response == EngineDuel {
@@ -229,19 +256,55 @@ extension Request where Response == EngineDuel {
         Self(
             serviceId: ServiceID.aux,
             methodId: AuxMethod.engineDuel,
-            encode: { try JSONEncoder().encode(EngineDuelRequest(weights: weights)) },
+            encode: { try JSONEncoder().encode(RwkvRequest(weights: weights)) },
             decode: {
                 let response = try JSONDecoder().decode(EngineDuelResponse.self, from: $0)
                 return EngineDuel(
-                    predictions: response.predictions, days: response.days, gain: .init(response.gain),
-                    periods: response.periods, comingBack: response.comingBack, sure: response.sure,
-                    checks: .init(
-                        isEnough: response.checks[0], isBetter: response.checks[1],
-                        isSteady: response.checks[2], isCurrent: response.checks[3]
-                    ),
-                    verdict: response.verdict,
+                    predictions: response.predictions, days: response.days,
+                    known: .init(response.known), dates: .init(response.dates),
+                    comingBack: response.comingBack, sure: response.sure, isFsrsOn: response.isFsrsOn,
                     recall: Dictionary(zip(response.cards.map { CardID($0) }, response.recall)) { $1 }
                 )
+            }
+        )
+    }
+}
+
+// MARK: - RWKV at work
+
+private struct RwkvStatesRequest: Encodable {
+    let weights: String
+    let card: Int64
+    let taken: UInt32?
+}
+
+extension Request where Response == Void {
+    /// Lets the RWKV network go through all past answers, so that it can set
+    /// dates from then on. Takes seconds the first time and after a sync.
+    public static func startRwkv(weights: String) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.startRwkv,
+            encode: { try JSONEncoder().encode(RwkvRequest(weights: weights)) },
+            decode: { _ in () }
+        )
+    }
+}
+
+extension Request where Response == ReviewSchedulingStates? {
+    /// What each button does to a card if RWKV sets its next date. Nil while
+    /// FSRS does. Without the time an answer took, the usual one counts.
+    public static func rwkvStates(weights: String, cardId: CardID, timeSpentMs: UInt32?) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.rwkvStates,
+            encode: {
+                try JSONEncoder().encode(
+                    RwkvStatesRequest(weights: weights, card: cardId.rawValue, taken: timeSpentMs)
+                )
+            },
+            decode: { bytes in
+                bytes.isEmpty ? nil : try ReviewSchedulingStates(Anki_Scheduler_SchedulingStates(serializedBytes: bytes))
             }
         )
     }

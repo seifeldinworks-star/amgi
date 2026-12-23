@@ -211,6 +211,15 @@ public final class ReviewSession {
         answerShownTime = .now
         restartAutoAdvance()
         Task { await compareTypedAnswer() }
+        Task { await updateIntervals() }
+    }
+
+    /// How long the user thought changes the dates RWKV sets, so the buttons
+    /// say it anew once the answer is shown.
+    private func updateIntervals() async {
+        guard let cardId = currentCardId, let labels = await scheduler.nextIntervals(cardId, timeSpent),
+              cardId == currentCardId, showAnswer else { return }
+        nextIntervals = labels
     }
 
     private func compareTypedAnswer() async {
@@ -222,10 +231,8 @@ public final class ReviewSession {
         backHTML = html
     }
 
-    public func answer(rating: Rating) {
-        guard !isAdvancing, let queued = currentQueuedCard else { return }
-        isAdvancing = true
-
+    /// Milliseconds on the card so far.
+    private var timeSpent: UInt32 {
         // ContinuousClock, not Date: a backwards wall-clock adjustment
         // (NTP correction, manual change) mid-review made this negative,
         // and UInt32(negative) traps. Clamped as well, since a card left
@@ -233,7 +240,14 @@ public final class ReviewSession {
         let elapsed = reviewStartTime.duration(to: .now)
         let elapsedMs = elapsed.components.seconds * 1000
             + elapsed.components.attoseconds / 1_000_000_000_000_000
-        let timeSpent = UInt32(min(max(elapsedMs, 0), Int64(UInt32.max)))
+        return UInt32(min(max(elapsedMs, 0), Int64(UInt32.max)))
+    }
+
+    public func answer(rating: Rating) {
+        guard !isAdvancing, let queued = currentQueuedCard else { return }
+        isAdvancing = true
+
+        let timeSpent = timeSpent
         let cardId = queued.card.id
         let states = queued.states
 

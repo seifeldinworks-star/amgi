@@ -10,7 +10,8 @@ import AppCore
 /// due, what was forgotten and the cards of missed questions take turns, so
 /// that many due cards do not keep the suspended ones away. Cards that are
 /// still being learned come first, so leaving a session early loses none. New
-/// high-yield cards fill what is left.
+/// high-yield cards fill what is left. The daily limits of each deck hold for
+/// all but the cards being learned and those of missed questions.
 struct TodayPlan: Equatable, Sendable {
     enum Part: CaseIterable, Sendable {
         case due, forgotten, missed, new
@@ -61,7 +62,8 @@ struct TodayPlan: Equatable, Sendable {
         var due: [Int] = [], forgotten: [Int] = []
         for (index, card) in data.cards.enumerated() where card.isStarted && !elsewhere.contains(card.note) {
             if card.isDue, !card.isSuspended {
-                let isSure = canWait && card.recall ?? 0 >= EngineDuel.Sure.chance
+                let sure = max(EngineDuel.Sure.chance, data.options[card.deck]?.desiredRetention ?? 0)
+                let isSure = canWait && card.recall ?? 0 >= sure
                 if isSure, card.id.rawValue % Self.checkedOneOf != 0 { waiting += 1 } else { due.append(index) }
             } else if let recall = card.recall, recall < StudyTally.fadingRecall {
                 forgotten.append(index)
@@ -80,10 +82,14 @@ struct TodayPlan: Equatable, Sendable {
             parts.compactMap { part, cards in cards.indices.contains(turn) ? (part, cards[turn]) : nil }
         }
         notes.subtract(learning.map { data.cards[$0].note })
-        for (part, index) in learning.map({ (Part.due, $0) }) + inTurn + new.map({ (Part.new, $0) }) {
+        var limits = DailyLimits(data)
+        let all = learning.map { (Part.due, $0) } + inTurn + new.map { (Part.new, $0) }
+        for (place, (part, index)) in all.enumerated() {
             guard cards.count < room else { break }
             let card = data.cards[index]
-            guard notes.insert(card.note).inserted else { continue }
+            let isFree = place < learning.count || part == .missed
+            guard !notes.contains(card.note), limits.take(card) || isFree else { continue }
+            notes.insert(card.note)
             cards.append(card)
             counts[part, default: 0] += 1
         }
@@ -97,5 +103,31 @@ struct TodayPlan: Equatable, Sendable {
         let sittings = Set(reviews.map { [$0.card, $0.daysAgo] }).count
         guard sittings >= StudyTally.testsToJudge else { return 25 }
         return max(5, reviews.reduce(0) { $0 + $1.seconds } / Double(sittings))
+    }
+}
+
+/// How many cards each deck may still show today, wherever they were studied.
+private struct DailyLimits {
+    /// By deck.
+    private var new: [Int: Int]
+    private var reviews: [Int: Int]
+
+    init(_ data: StudyData) {
+        new = data.options.mapValues(\.newLimit)
+        reviews = data.options.mapValues(\.reviewLimit)
+        let studied = Set(data.reviews.lazy.filter { $0.daysAgo == 0 }.map(\.card))
+        let old = Set(data.reviews.lazy.filter { $0.daysAgo > 0 && studied.contains($0.card) }.map(\.card))
+        for index in studied { count(data.cards[index], isNew: !old.contains(index)) }
+    }
+
+    /// Counts the card and says whether there was room for it.
+    mutating func take(_ card: StudyData.Card) -> Bool {
+        let left = (card.isStarted ? reviews : new)[card.deck] ?? 1
+        count(card, isNew: !card.isStarted)
+        return left > 0
+    }
+
+    private mutating func count(_ card: StudyData.Card, isNew: Bool) {
+        if isNew { new[card.deck]? -= 1 } else { reviews[card.deck]? -= 1 }
     }
 }
