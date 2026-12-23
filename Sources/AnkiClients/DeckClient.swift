@@ -24,7 +24,9 @@ public struct DeckClient: Sendable {
     public var emptyFilteredDeck: @Sendable (_ deckId: DeckID) async throws -> Void
     /// Puts these cards into the filtered deck of that name, which is made when
     /// there is none, and returns it. Suspended cards stay out.
-    public var fillFilteredDeck: @Sendable (_ name: String, _ cards: [CardID]) async throws -> DeckID
+    public var fillFilteredDeck: @Sendable (
+        _ name: String, _ cards: [CardID], _ order: FilteredSearch.Order
+    ) async throws -> DeckID
     /// The same for the cards a search finds.
     public var buildFilteredDeck: @Sendable (_ name: String, _ cards: FilteredSearch) async throws -> DeckID
     /// Gives a deck its own daily limit of new cards, and raises the limits of

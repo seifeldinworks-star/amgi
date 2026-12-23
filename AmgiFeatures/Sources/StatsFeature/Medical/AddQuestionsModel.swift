@@ -215,7 +215,7 @@ final class AddQuestionsModel {
         defer { isChangingCards = false }
         do {
             try await unsuspend(ids)
-            return try await deckClient.fillFilteredDeck(L("Focus Study"), ids)
+            return try await deckClient.fillFilteredDeck(L("Focus Study"), ids, .leastLikelyRemembered)
         } catch {
             errorMessage = error.localizedDescription
             return nil

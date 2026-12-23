@@ -7,6 +7,10 @@
 public struct FilteredSearch: Equatable, Sendable {
     public enum Order: Sendable {
         case random, added, due, mostForgotten, leastLikelyRemembered
+        /// For a search that is a list of cards (`cid:3,1,2`): shown as listed,
+        /// also when the session goes on later. Cards in learning steps still
+        /// come at their own times.
+        case listed
     }
 
     public var search: String

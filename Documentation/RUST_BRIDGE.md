@@ -122,6 +122,16 @@ puts them ready before it passes `UpdateDeckConfigs` on. The build script applie
 the patch to `anki-upstream/`, like the others. The review orders by retrievability
 and the simulator still use FSRS.
 
+### Sessions in a planned order
+
+Your Session and the weak topics decide which card comes when. Anki sorts a
+filtered deck by itself, without an order for a given list, and mixes new cards in
+evenly. `scripts/patches/anki-listed-order.patch` makes the queue follow the list
+when a filtered deck asks for nothing but cards by number (`cid:3,1,2`) in the
+order "added", which is what `FilteredSearch.Order.listed` sends. The list is part
+of the deck, so the order holds after a pause and after a rebuild. Other filtered
+decks are as in Anki. Anki on the Mac shows such a deck in its own order.
+
 ## Build pipeline
 
 ```
