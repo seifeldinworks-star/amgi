@@ -249,30 +249,30 @@
         }
       }
     },
-    "Allow the microphone for Meynert in the Settings app, then try again." : {
+    "Allow the microphone for Axon in the Settings app, then try again." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「設定」アプリでMeynertのマイクを許可してから、もう一度お試しください。"
+            "value" : "「設定」アプリでAxonのマイクを許可してから、もう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "설정 앱에서 Meynert의 마이크 사용을 허용한 다음 다시 시도하세요."
+            "value" : "설정 앱에서 Axon의 마이크 사용을 허용한 다음 다시 시도하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“设置”App 中允许 Meynert 使用麦克风，然后重试。"
+            "value" : "请在“设置”App 中允许 Axon 使用麦克风，然后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在「設定」App 中允許 Meynert 使用麥克風，然後再試一次。"
+            "value" : "請在「設定」App 中允許 Axon 使用麥克風，然後再試一次。"
           }
         }
       }

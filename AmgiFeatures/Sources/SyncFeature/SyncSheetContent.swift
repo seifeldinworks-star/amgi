@@ -309,7 +309,7 @@ struct SyncSheetContent: View {
     private func destructiveDialogMessage(_ choice: SyncDirection) -> String {
         switch choice {
         case .download:
-            return L("The server's copy will replace the cards on this device. Meynert first saves a copy of your cards in Settings > Backups. If that fails, nothing is downloaded.")
+            return L("The server's copy will replace the cards on this device. Axon first saves a copy of your cards in Settings > Backups. If that fails, nothing is downloaded.")
         case .upload:
             return L("The server's collection will be permanently overwritten with your local copy. Any cards or reviews that exist only on the server will be lost.")
         }

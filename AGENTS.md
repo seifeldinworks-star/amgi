@@ -1,9 +1,9 @@
-# Meynert
+# Axon
 
-Meynert is an offline-first iOS flashcard app compatible with Anki.
+Axon is an offline-first iOS flashcard app compatible with Anki.
 It is a modified version of [Amgi](https://github.com/antigluten/amgi).
 
-**Two names, on purpose.** Everything a person reads says Meynert. Everything a
+**Two names, on purpose.** Everything a person reads says Axon. Everything a
 person's data or a Mac depends on still says `amgi`: bundle and App Group ids,
 the `amgi://` links, `AmgiWidget`, the `amgi.*` settings, the `#Amgi::` tags, the
 `amgiSync-*` marks in a collection, `_amgi-sync._tcp` and the `amgi_sync`

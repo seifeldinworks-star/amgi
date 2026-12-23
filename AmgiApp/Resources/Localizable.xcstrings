@@ -204,60 +204,60 @@
         }
       }
     },
-    "Open Meynert once so it can publish its deck counts, then try again." : {
+    "Open Axon once so it can publish its deck counts, then try again." : {
       "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "デッキの枚数を反映するため一度 Meynert を開いてから、もう一度お試しください。"
+            "value" : "デッキの枚数を反映するため一度 Axon を開いてから、もう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "덱 수를 반영하도록 Meynert를 한 번 연 다음 다시 시도하세요."
+            "value" : "덱 수를 반영하도록 Axon을 한 번 연 다음 다시 시도하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先打开一次 Meynert 以发布牌组数量，然后重试。"
+            "value" : "请先打开一次 Axon 以发布牌组数量，然后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請先開啟一次 Meynert 以釋出牌組數量，然後重試。"
+            "value" : "請先開啟一次 Axon 以釋出牌組數量，然後重試。"
           }
         }
       }
     },
-    "Opens Meynert and starts reviewing a deck." : {
+    "Opens Axon and starts reviewing a deck." : {
       "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert を開いてデッキの復習を始めます。"
+            "value" : "Axon を開いてデッキの復習を始めます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert를 열고 덱 복습을 시작합니다."
+            "value" : "Axon을 열고 덱 복습을 시작합니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Meynert 并开始复习一个牌组。"
+            "value" : "打开 Axon 并开始复习一个牌组。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Meynert 並開始複習一個牌組。"
+            "value" : "開啟 Axon 並開始複習一個牌組。"
           }
         }
       }

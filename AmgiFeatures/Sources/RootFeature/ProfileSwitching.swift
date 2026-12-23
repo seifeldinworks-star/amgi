@@ -48,7 +48,7 @@ func switchProfile(to account: AmgiAccount) async {
     } catch CollectionTransition.Failure.rollback {
         store.switchFailure = L("""
             Couldn't open either profile's collection. Quit and reopen \
-            Meynert. If that doesn't help, reset the collection from \
+            Axon. If that doesn't help, reset the collection from \
             Settings > Maintenance.
             """)
     } catch {

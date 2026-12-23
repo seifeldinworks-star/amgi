@@ -2629,30 +2629,30 @@
         }
       }
     },
-    "Paste the numbers of the UWorld or AMBOSS questions you solved. Meynert finds their cards and shows how each system goes." : {
+    "Paste the numbers of the UWorld or AMBOSS questions you solved. Axon finds their cards and shows how each system goes." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解いたUWorldやAMBOSSの問題番号を貼り付けてください。Meynertが対応するカードを見つけ、器官系ごとの成績を表示します。"
+            "value" : "解いたUWorldやAMBOSSの問題番号を貼り付けてください。Axonが対応するカードを見つけ、器官系ごとの成績を表示します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "푼 UWorld 또는 AMBOSS 문제 번호를 붙여넣으세요. Meynert가 해당 카드를 찾고 계통별 성적을 보여 줍니다."
+            "value" : "푼 UWorld 또는 AMBOSS 문제 번호를 붙여넣으세요. Axon이 해당 카드를 찾고 계통별 성적을 보여 줍니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粘贴你做过的 UWorld 或 AMBOSS 题号。Meynert 会找到对应的卡片，并显示每个系统的表现。"
+            "value" : "粘贴你做过的 UWorld 或 AMBOSS 题号。Axon 会找到对应的卡片，并显示每个系统的表现。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "貼上你做過的 UWorld 或 AMBOSS 題號。Meynert 會找到對應的卡片，並顯示每個系統的表現。"
+            "value" : "貼上你做過的 UWorld 或 AMBOSS 題號。Axon 會找到對應的卡片，並顯示每個系統的表現。"
           }
         }
       }
@@ -4317,30 +4317,30 @@
         }
       }
     },
-    "Cards of missed questions: you added these questions as wrong. AnKing tags cards with the numbers of the UWorld and AMBOSS questions they help with, and that is how Meynert finds them." : {
+    "Cards of missed questions: you added these questions as wrong. AnKing tags cards with the numbers of the UWorld and AMBOSS questions they help with, and that is how Axon finds them." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "間違えた問題のカード：あなたが不正解として追加した問題です。AnKing は役立つ UWorld と AMBOSS の問題番号をカードにタグ付けしており、Meynert はそれを使ってカードを見つけます。"
+            "value" : "間違えた問題のカード：あなたが不正解として追加した問題です。AnKing は役立つ UWorld と AMBOSS の問題番号をカードにタグ付けしており、Axon はそれを使ってカードを見つけます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "틀린 문제의 카드: 직접 오답으로 추가한 문제입니다. AnKing은 도움이 되는 UWorld 및 AMBOSS 문제 번호를 카드에 태그로 달아 두며, Meynert는 이를 이용해 카드를 찾습니다."
+            "value" : "틀린 문제의 카드: 직접 오답으로 추가한 문제입니다. AnKing은 도움이 되는 UWorld 및 AMBOSS 문제 번호를 카드에 태그로 달아 두며, Axon은 이를 이용해 카드를 찾습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "错题的卡片：这些题目由你标记为答错。AnKing 用相关的 UWorld 和 AMBOSS 题号为卡片加标签，Meynert 据此找到卡片。"
+            "value" : "错题的卡片：这些题目由你标记为答错。AnKing 用相关的 UWorld 和 AMBOSS 题号为卡片加标签，Axon 据此找到卡片。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "錯題的卡片：這些題目由你標記為答錯。AnKing 用相關的 UWorld 和 AMBOSS 題號為卡片加標籤，Meynert 據此找到卡片。"
+            "value" : "錯題的卡片：這些題目由你標記為答錯。AnKing 用相關的 UWorld 和 AMBOSS 題號為卡片加標籤，Axon 據此找到卡片。"
           }
         }
       }
@@ -4485,30 +4485,30 @@
         }
       }
     },
-    "Step 1: Meynert does not decide what is high yield. Members of the AnKing team rated cards from 1 to 5 by how much you need them to answer practice questions. Meynert counts their levels 1 and 2." : {
+    "Step 1: Axon does not decide what is high yield. Members of the AnKing team rated cards from 1 to 5 by how much you need them to answer practice questions. Axon counts their levels 1 and 2." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Step 1：何が重要かを決めているのは Meynert ではありません。AnKing チームのメンバーが、練習問題を解くのにどれだけ必要かでカードを 1 から 5 で評価しました。Meynert はそのレベル 1 と 2 を数えます。"
+            "value" : "Step 1：何が重要かを決めているのは Axon ではありません。AnKing チームのメンバーが、練習問題を解くのにどれだけ必要かでカードを 1 から 5 で評価しました。Axon はそのレベル 1 と 2 を数えます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Step 1: 무엇이 고빈출인지는 Meynert가 정하지 않습니다. AnKing 팀원들이 연습 문제를 푸는 데 얼마나 필요한지에 따라 카드를 1~5로 평가했습니다. Meynert는 그중 1단계와 2단계를 셉니다."
+            "value" : "Step 1: 무엇이 고빈출인지는 Axon이 정하지 않습니다. AnKing 팀원들이 연습 문제를 푸는 데 얼마나 필요한지에 따라 카드를 1~5로 평가했습니다. Axon은 그중 1단계와 2단계를 셉니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Step 1：什么是高频考点并非由 Meynert 决定。AnKing 团队成员按照做练习题时对卡片的需要程度，将卡片评为 1 到 5 级。Meynert 统计其中的 1 级和 2 级。"
+            "value" : "Step 1：什么是高频考点并非由 Axon 决定。AnKing 团队成员按照做练习题时对卡片的需要程度，将卡片评为 1 到 5 级。Axon 统计其中的 1 级和 2 级。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Step 1：什麼是高頻考點並非由 Meynert 決定。AnKing 團隊成員按照做練習題時對卡片的需要程度，將卡片評為 1 到 5 級。Meynert 統計其中的 1 級和 2 級。"
+            "value" : "Step 1：什麼是高頻考點並非由 Axon 決定。AnKing 團隊成員按照做練習題時對卡片的需要程度，將卡片評為 1 到 5 級。Axon 統計其中的 1 級和 2 級。"
           }
         }
       }
@@ -4727,30 +4727,30 @@
         }
       }
     },
-    "Step 2 and Step 3: AnKing did not rate cards for these exams. Meynert lists the ones that AnKing tags with NBME practice exams: the forms of each step, the subject forms (CMS) for Step 2 and the CCS cases of UWorld for Step 3." : {
+    "Step 2 and Step 3: AnKing did not rate cards for these exams. Axon lists the ones that AnKing tags with NBME practice exams: the forms of each step, the subject forms (CMS) for Step 2 and the CCS cases of UWorld for Step 3." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Step 2 と Step 3：AnKing はこれらの試験のカードを評価していません。Meynert は、AnKing が NBME 模擬試験のタグを付けたカードを表示します。各ステップのフォームに加え、Step 2 は科目別フォーム（CMS）、Step 3 は UWorld の CCS 症例です。"
+            "value" : "Step 2 と Step 3：AnKing はこれらの試験のカードを評価していません。Axon は、AnKing が NBME 模擬試験のタグを付けたカードを表示します。各ステップのフォームに加え、Step 2 は科目別フォーム（CMS）、Step 3 は UWorld の CCS 症例です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Step 2와 Step 3: AnKing은 이 시험들의 카드를 평가하지 않았습니다. Meynert는 AnKing이 NBME 모의고사 태그를 단 카드를 보여 줍니다. 각 단계의 폼과 함께 Step 2는 과목별 폼(CMS), Step 3는 UWorld의 CCS 증례입니다."
+            "value" : "Step 2와 Step 3: AnKing은 이 시험들의 카드를 평가하지 않았습니다. Axon은 AnKing이 NBME 모의고사 태그를 단 카드를 보여 줍니다. 각 단계의 폼과 함께 Step 2는 과목별 폼(CMS), Step 3는 UWorld의 CCS 증례입니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Step 2 和 Step 3：AnKing 没有为这些考试的卡片评级。Meynert 列出 AnKing 标记为 NBME 模拟考试的卡片：各阶段的模拟卷，Step 2 另有分科模拟卷（CMS），Step 3 另有 UWorld 的 CCS 病例。"
+            "value" : "Step 2 和 Step 3：AnKing 没有为这些考试的卡片评级。Axon 列出 AnKing 标记为 NBME 模拟考试的卡片：各阶段的模拟卷，Step 2 另有分科模拟卷（CMS），Step 3 另有 UWorld 的 CCS 病例。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Step 2 和 Step 3：AnKing 沒有為這些考試的卡片評級。Meynert 列出 AnKing 標記為 NBME 模擬考試的卡片：各階段的模擬卷，Step 2 另有分科模擬卷（CMS），Step 3 另有 UWorld 的 CCS 病例。"
+            "value" : "Step 2 和 Step 3：AnKing 沒有為這些考試的卡片評級。Axon 列出 AnKing 標記為 NBME 模擬考試的卡片：各階段的模擬卷，Step 2 另有分科模擬卷（CMS），Step 3 另有 UWorld 的 CCS 病例。"
           }
         }
       }

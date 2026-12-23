@@ -45,7 +45,7 @@ struct AutomaticBackupView: View {
                     ForEach(AutomaticBackupInterval.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }
-            SettingsFootnote(L("Meynert saves your cards and reviews when you leave the app, if anything changed. Pictures and sounds are not included."))
+            SettingsFootnote(L("Axon saves your cards and reviews when you leave the app, if anything changed. Pictures and sounds are not included."))
         }
     }
 
@@ -59,7 +59,7 @@ struct AutomaticBackupView: View {
                 SettingsSeparator()
                 limitRow(L("Monthly"), systemImage: "calendar.badge.clock", \.monthly, of: limits)
             }
-            SettingsFootnote(L("Everything from today and yesterday stays. Before that, Meynert keeps one backup per day, then per week, then per month, up to these numbers, and deletes the rest. Anki on your computer uses the same numbers."))
+            SettingsFootnote(L("Everything from today and yesterday stays. Before that, Axon keeps one backup per day, then per week, then per month, up to these numbers, and deletes the rest. Anki on your computer uses the same numbers."))
         }
     }
 

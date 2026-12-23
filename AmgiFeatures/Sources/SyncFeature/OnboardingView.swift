@@ -114,7 +114,7 @@ package struct OnboardingView: View {
     private var welcome: some View {
         VStack(spacing: AmgiSpacing.xl) {
             WelcomeIcon()
-            title(L("Meynert"), L("Remember everything you learn, a few minutes a day."))
+            title(L("Axon"), L("Remember everything you learn, a few minutes a day."))
         }
     }
 

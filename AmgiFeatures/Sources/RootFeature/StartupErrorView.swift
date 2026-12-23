@@ -49,7 +49,7 @@ struct StartupErrorView: View {
                 .multilineTextAlignment(.center)
 
             if didReset {
-                Text("Collection removed. Quit and reopen Meynert, then sync to restore your cards.", bundle: .module)
+                Text("Collection removed. Quit and reopen Axon, then sync to restore your cards.", bundle: .module)
                     .amgiStatusText(.info, font: .caption)
                     .multilineTextAlignment(.center)
             } else {

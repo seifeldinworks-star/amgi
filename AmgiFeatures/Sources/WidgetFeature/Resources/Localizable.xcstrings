@@ -119,7 +119,7 @@
         }
       }
     },
-    "Meynert" : {
+    "Axon" : {
       "shouldTranslate" : false
     },
     "cards due" : {
@@ -150,30 +150,30 @@
         }
       }
     },
-    "Choose a vocabulary deck in Meynert." : {
+    "Choose a vocabulary deck in Axon." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert で単語デッキを選んでください。"
+            "value" : "Axon で単語デッキを選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert에서 단어 덱을 고르세요."
+            "value" : "Axon에서 단어 덱을 고르세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Meynert 中选择一个词汇牌组。"
+            "value" : "在 Axon 中选择一个词汇牌组。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Meynert 中選擇一個詞彙牌組。"
+            "value" : "在 Axon 中選擇一個詞彙牌組。"
           }
         }
       }
@@ -346,86 +346,86 @@
         }
       }
     },
-    "Open Meynert to choose your words." : {
+    "Open Axon to choose your words." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert を開いて単語を選んでください。"
+            "value" : "Axon を開いて単語を選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert를 열어 단어를 고르세요."
+            "value" : "Axon을 열어 단어를 고르세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Meynert 选择你的单词。"
+            "value" : "打开 Axon 选择你的单词。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Meynert 選擇你的單詞。"
+            "value" : "開啟 Axon 選擇你的單詞。"
           }
         }
       }
     },
-    "Open Meynert to refresh." : {
+    "Open Axon to refresh." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert を開いて更新してください。"
+            "value" : "Axon を開いて更新してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert를 열어 새로 고치세요."
+            "value" : "Axon을 열어 새로 고치세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Meynert 以刷新。"
+            "value" : "打开 Axon 以刷新。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Meynert 以重新整理。"
+            "value" : "開啟 Axon 以重新整理。"
           }
         }
       }
     },
-    "Open Meynert to refresh your words." : {
+    "Open Axon to refresh your words." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert を開いて単語を更新してください。"
+            "value" : "Axon を開いて単語を更新してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert를 열어 단어를 새로 고치세요."
+            "value" : "Axon을 열어 단어를 새로 고치세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Meynert 刷新你的单词。"
+            "value" : "打开 Axon 刷新你的单词。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Meynert 重新整理你的單詞。"
+            "value" : "開啟 Axon 重新整理你的單詞。"
           }
         }
       }

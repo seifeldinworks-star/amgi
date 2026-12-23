@@ -57,30 +57,30 @@
         }
       }
     },
-    "Meynert" : {
+    "Axon" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert"
+            "value" : "Axon"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert"
+            "value" : "Axon"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert"
+            "value" : "Axon"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert"
+            "value" : "Axon"
           }
         }
       }
@@ -1961,30 +1961,30 @@
         }
       }
     },
-    "The server's copy will replace the cards on this device. Meynert first saves a copy of your cards in Settings > Backups. If that fails, nothing is downloaded." : {
+    "The server's copy will replace the cards on this device. Axon first saves a copy of your cards in Settings > Backups. If that fails, nothing is downloaded." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この端末のカードはサーバーのコピーに置き換えられます。その前に、Meynert がカードのコピーを「設定」>「バックアップ」に保存します。保存できない場合は、何もダウンロードしません。"
+            "value" : "この端末のカードはサーバーのコピーに置き換えられます。その前に、Axon がカードのコピーを「設定」>「バックアップ」に保存します。保存できない場合は、何もダウンロードしません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기의 카드가 서버의 사본으로 교체됩니다. 그 전에 Meynert가 카드의 사본을 설정 > 백업에 저장합니다. 저장하지 못하면 아무것도 다운로드하지 않습니다."
+            "value" : "이 기기의 카드가 서버의 사본으로 교체됩니다. 그 전에 Axon이 카드의 사본을 설정 > 백업에 저장합니다. 저장하지 못하면 아무것도 다운로드하지 않습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备上的卡片将被服务器上的副本替换。Meynert 会先在“设置”>“备份”中保存一份卡片副本。如果保存失败，则不会下载任何内容。"
+            "value" : "此设备上的卡片将被服务器上的副本替换。Axon 会先在“设置”>“备份”中保存一份卡片副本。如果保存失败，则不会下载任何内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置上的卡片將被伺服器上的副本取代。Meynert 會先在「設定」>「備份」中儲存一份卡片副本。如果儲存失敗，則不會下載任何內容。"
+            "value" : "此裝置上的卡片將被伺服器上的副本取代。Axon 會先在「設定」>「備份」中儲存一份卡片副本。如果儲存失敗，則不會下載任何內容。"
           }
         }
       }
@@ -2549,58 +2549,58 @@
         }
       }
     },
-    "Meynert can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Meynert in the Settings app." : {
+    "Axon can’t look for your Mac. Turn on Wi-Fi, and allow Local Network for Axon in the Settings app." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac を探せません。Wi-Fi をオンにし、「設定」アプリで Meynert のローカルネットワークを許可してください。"
+            "value" : "Mac を探せません。Wi-Fi をオンにし、「設定」アプリで Axon のローカルネットワークを許可してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac을 찾을 수 없습니다. Wi-Fi를 켜고 설정 앱에서 Meynert의 로컬 네트워크를 허용하세요."
+            "value" : "Mac을 찾을 수 없습니다. Wi-Fi를 켜고 설정 앱에서 Axon의 로컬 네트워크를 허용하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 无法查找你的 Mac。请打开 Wi-Fi，并在“设置”App 中允许 Meynert 使用本地网络。"
+            "value" : "Axon 无法查找你的 Mac。请打开 Wi-Fi，并在“设置”App 中允许 Axon 使用本地网络。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 無法尋找你的 Mac。請開啟 Wi-Fi，並在「設定」App 中允許 Meynert 使用本機網路。"
+            "value" : "Axon 無法尋找你的 Mac。請開啟 Wi-Fi，並在「設定」App 中允許 Axon 使用本機網路。"
           }
         }
       }
     },
-    "Your cards, progress, images and sounds stay the same on both. Open Anki with the Meynert Sync add-on on your Mac, on the same Wi-Fi." : {
+    "Your cards, progress, images and sounds stay the same on both. Open Anki with the Axon Sync add-on on your Mac, on the same Wi-Fi." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "カード、進捗、画像、音声が両方で同じになります。同じ Wi-Fi につないだ Mac で、Meynert Sync アドオンを入れた Anki を開いてください。"
+            "value" : "カード、進捗、画像、音声が両方で同じになります。同じ Wi-Fi につないだ Mac で、Axon Sync アドオンを入れた Anki を開いてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "카드, 진행 상황, 이미지, 소리가 양쪽에서 똑같이 유지됩니다. 같은 Wi-Fi에 연결된 Mac에서 Meynert Sync 애드온이 설치된 Anki를 여세요."
+            "value" : "카드, 진행 상황, 이미지, 소리가 양쪽에서 똑같이 유지됩니다. 같은 Wi-Fi에 연결된 Mac에서 Axon Sync 애드온이 설치된 Anki를 여세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "卡片、进度、图片和声音在两边保持一致。请在同一 Wi-Fi 下的 Mac 上打开装有 Meynert Sync 插件的 Anki。"
+            "value" : "卡片、进度、图片和声音在两边保持一致。请在同一 Wi-Fi 下的 Mac 上打开装有 Axon Sync 插件的 Anki。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "卡片、進度、圖片和聲音在兩邊保持一致。請在同一 Wi-Fi 下的 Mac 上打開裝有 Meynert Sync 附加元件的 Anki。"
+            "value" : "卡片、進度、圖片和聲音在兩邊保持一致。請在同一 Wi-Fi 下的 Mac 上打開裝有 Axon Sync 附加元件的 Anki。"
           }
         }
       }
@@ -2633,30 +2633,30 @@
         }
       }
     },
-    "In Anki on your Mac, choose Tools > Meynert Sync > Add a Phone. Type the code it shows." : {
+    "In Anki on your Mac, choose Tools > Axon Sync > Add a Phone. Type the code it shows." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac の Anki で「Tools > Meynert Sync > Add a Phone」を選び、表示されたコードを入力してください。"
+            "value" : "Mac の Anki で「Tools > Axon Sync > Add a Phone」を選び、表示されたコードを入力してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac의 Anki에서 Tools > Meynert Sync > Add a Phone을 선택하고 표시된 코드를 입력하세요."
+            "value" : "Mac의 Anki에서 Tools > Axon Sync > Add a Phone을 선택하고 표시된 코드를 입력하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Mac 的 Anki 中选择 Tools > Meynert Sync > Add a Phone，然后输入显示的代码。"
+            "value" : "在 Mac 的 Anki 中选择 Tools > Axon Sync > Add a Phone，然后输入显示的代码。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Mac 的 Anki 中選擇 Tools > Meynert Sync > Add a Phone，然後輸入顯示的代碼。"
+            "value" : "在 Mac 的 Anki 中選擇 Tools > Axon Sync > Add a Phone，然後輸入顯示的代碼。"
           }
         }
       }

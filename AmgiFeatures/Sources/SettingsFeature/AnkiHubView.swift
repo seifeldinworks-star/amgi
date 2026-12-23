@@ -33,7 +33,7 @@ struct AnkiHubView: View {
                 .buttonStyle(.plain)
             }
             .padding(.top, AmgiSpacing.lg)
-            SettingsFootnote(L("AnkiHub lets only its own Anki add-on download its decks, so Meynert cannot sign in there. The deck comes over from Anki on your computer. You need your own AnkiHub membership."))
+            SettingsFootnote(L("AnkiHub lets only its own Anki add-on download its decks, so Axon cannot sign in there. The deck comes over from Anki on your computer. You need your own AnkiHub membership."))
 
             SettingsSectionHeader(title: L("On Your Computer"))
             SettingsFootnote(L("1. Subscribe to the AnKing deck on ankihub.net."))
@@ -46,8 +46,8 @@ struct AnkiHubView: View {
                     SyncSettingsView()
                 }
             }
-            SettingsFootnote(L("Cards, images and progress come along, and later updates too: sync Anki first, then Meynert."))
-            SettingsFootnote(L("Without a Mac, export the deck in Anki as an .apkg file with its images, send it to this phone and open it with Meynert."))
+            SettingsFootnote(L("Cards, images and progress come along, and later updates too: sync Anki first, then Axon."))
+            SettingsFootnote(L("Without a Mac, export the deck in Anki as an .apkg file with its images, send it to this phone and open it with Axon."))
         }
         .navigationTitle(L("AnKing Deck"))
         .navigationBarTitleDisplayMode(.inline)

@@ -269,30 +269,30 @@
         }
       }
     },
-    "About Meynert" : {
+    "About Axon" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert について"
+            "value" : "Axon について"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 정보"
+            "value" : "Axon 정보"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关于 Meynert"
+            "value" : "关于 Axon"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關於 Meynert"
+            "value" : "關於 Axon"
           }
         }
       }
@@ -437,30 +437,30 @@
         }
       }
     },
-    "Meynert saves your cards and reviews when you leave the app, if anything changed. Pictures and sounds are not included." : {
+    "Axon saves your cards and reviews when you leave the app, if anything changed. Pictures and sounds are not included." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "変更があれば、アプリを離れるときに Meynert がカードと復習記録を保存します。画像と音声は含まれません。"
+            "value" : "変更があれば、アプリを離れるときに Axon がカードと復習記録を保存します。画像と音声は含まれません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "변경 사항이 있으면 앱을 나갈 때 Meynert가 카드와 복습 기록을 저장합니다. 이미지와 소리는 포함되지 않습니다."
+            "value" : "변경 사항이 있으면 앱을 나갈 때 Axon이 카드와 복습 기록을 저장합니다. 이미지와 소리는 포함되지 않습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果有更改，Meynert 会在您离开应用时保存卡片和复习记录。不包含图片和声音。"
+            "value" : "如果有更改，Axon 会在您离开应用时保存卡片和复习记录。不包含图片和声音。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如有變更，Meynert 會在您離開 App 時儲存卡片和複習記錄。不包含圖片和聲音。"
+            "value" : "如有變更，Axon 會在您離開 App 時儲存卡片和複習記錄。不包含圖片和聲音。"
           }
         }
       }
@@ -633,7 +633,7 @@
         }
       }
     },
-    "Everything from today and yesterday stays. Before that, Meynert keeps one backup per day, then per week, then per month, up to these numbers, and deletes the rest. Anki on your computer uses the same numbers." : {
+    "Everything from today and yesterday stays. Before that, Axon keeps one backup per day, then per week, then per month, up to these numbers, and deletes the rest. Anki on your computer uses the same numbers." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -1277,58 +1277,58 @@
         }
       }
     },
-    "Meynert is free software under AGPL-3.0, based on the original Amgi (github.com/antigluten/amgi). It uses the official Anki Rust backend, which remains the work of its authors." : {
+    "Axon is free software under AGPL-3.0, based on the original Amgi (github.com/antigluten/amgi). It uses the official Anki Rust backend, which remains the work of its authors." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert は AGPL-3.0 のフリーソフトウェアで、オリジナルの Amgi（github.com/antigluten/amgi）をもとにしています。公式の Anki Rust バックエンドを使用しており、その著作権は作者に帰属します。"
+            "value" : "Axon は AGPL-3.0 のフリーソフトウェアで、オリジナルの Amgi（github.com/antigluten/amgi）をもとにしています。公式の Anki Rust バックエンドを使用しており、その著作権は作者に帰属します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert는 AGPL-3.0 자유 소프트웨어이며, 원본 Amgi(github.com/antigluten/amgi)를 기반으로 합니다. 공식 Anki Rust 백엔드를 사용하며, 그 저작권은 원저작자에게 있습니다."
+            "value" : "Axon은 AGPL-3.0 자유 소프트웨어이며, 원본 Amgi(github.com/antigluten/amgi)를 기반으로 합니다. 공식 Anki Rust 백엔드를 사용하며, 그 저작권은 원저작자에게 있습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 是基于 AGPL-3.0 的自由软件，以原版 Amgi（github.com/antigluten/amgi）为基础开发。它使用官方的 Anki Rust 后端，后端仍归其作者所有。"
+            "value" : "Axon 是基于 AGPL-3.0 的自由软件，以原版 Amgi（github.com/antigluten/amgi）为基础开发。它使用官方的 Anki Rust 后端，后端仍归其作者所有。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 是基於 AGPL-3.0 的自由軟體，以原版 Amgi（github.com/antigluten/amgi）為基礎開發。它使用官方的 Anki Rust 後端，後端仍歸其作者所有。"
+            "value" : "Axon 是基於 AGPL-3.0 的自由軟體，以原版 Amgi（github.com/antigluten/amgi）為基礎開發。它使用官方的 Anki Rust 後端，後端仍歸其作者所有。"
           }
         }
       }
     },
-    "Meynert · v%@ · Built with care" : {
+    "Axon · v%@ · Built with care" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert · v%@ · 心を込めて制作"
+            "value" : "Axon · v%@ · 心を込めて制作"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert · v%@ · 정성껏 만들었습니다"
+            "value" : "Axon · v%@ · 정성껏 만들었습니다"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert · v%@ · 用心打造"
+            "value" : "Axon · v%@ · 用心打造"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert · v%@ · 用心打造"
+            "value" : "Axon · v%@ · 用心打造"
           }
         }
       }
@@ -4085,30 +4085,30 @@
         }
       }
     },
-    "Home Screen: touch and hold → Edit → Add Widget → Meynert → Word Spotlight." : {
+    "Home Screen: touch and hold → Edit → Add Widget → Axon → Word Spotlight." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ホーム画面: 長押し → 編集 → ウィジェットを追加 → Meynert → 今日の単語。"
+            "value" : "ホーム画面: 長押し → 編集 → ウィジェットを追加 → Axon → 今日の単語。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "홈 화면: 길게 누르기 → 편집 → 위젯 추가 → Meynert → 단어 스포트라이트."
+            "value" : "홈 화면: 길게 누르기 → 편집 → 위젯 추가 → Axon → 단어 스포트라이트."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主屏幕：按住 → 编辑 → 添加小组件 → Meynert → 单词聚焦。"
+            "value" : "主屏幕：按住 → 编辑 → 添加小组件 → Axon → 单词聚焦。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主螢幕：按住 → 編輯 → 新增小工具 → Meynert → 單詞聚焦。"
+            "value" : "主螢幕：按住 → 編輯 → 新增小工具 → Axon → 單詞聚焦。"
           }
         }
       }
@@ -4169,30 +4169,30 @@
         }
       }
     },
-    "Lock Screen: touch and hold → Customize → Lock Screen → Add Widgets → Meynert." : {
+    "Lock Screen: touch and hold → Customize → Lock Screen → Add Widgets → Axon." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ロック画面: 長押し → カスタマイズ → ロック画面 → ウィジェットを追加 → Meynert。"
+            "value" : "ロック画面: 長押し → カスタマイズ → ロック画面 → ウィジェットを追加 → Axon。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "잠금 화면: 길게 누르기 → 사용자화 → 잠금 화면 → 위젯 추가 → Meynert."
+            "value" : "잠금 화면: 길게 누르기 → 사용자화 → 잠금 화면 → 위젯 추가 → Axon."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "锁定屏幕：按住 → 自定 → 锁定屏幕 → 添加小组件 → Meynert。"
+            "value" : "锁定屏幕：按住 → 自定 → 锁定屏幕 → 添加小组件 → Axon。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鎖定螢幕：按住 → 自定 → 鎖定螢幕 → 新增小工具 → Meynert。"
+            "value" : "鎖定螢幕：按住 → 自定 → 鎖定螢幕 → 新增小工具 → Axon。"
           }
         }
       }
@@ -5065,30 +5065,30 @@
         }
       }
     },
-    "Optional, silent reminders. Open Meynert at least every two weeks to prepare more words. Time-zone changes take effect next time you open the app." : {
+    "Optional, silent reminders. Open Axon at least every two weeks to prepare more words. Time-zone changes take effect next time you open the app." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意の、音の鳴らないリマインダーです。単語を補充するため、少なくとも 2 週間に 1 回は Meynert を開いてください。タイムゾーンの変更は次にアプリを開いたときに反映されます。"
+            "value" : "任意の、音の鳴らないリマインダーです。単語を補充するため、少なくとも 2 週間に 1 回は Axon を開いてください。タイムゾーンの変更は次にアプリを開いたときに反映されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "선택 사항인 무음 알림입니다. 단어를 더 준비하려면 최소 2주에 한 번은 Meynert를 여세요. 시간대 변경은 다음에 앱을 열 때 적용됩니다."
+            "value" : "선택 사항인 무음 알림입니다. 단어를 더 준비하려면 최소 2주에 한 번은 Axon을 여세요. 시간대 변경은 다음에 앱을 열 때 적용됩니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可选的静音提醒。请至少每两周打开一次 Meynert，以便准备更多单词。时区变更会在下次打开应用时生效。"
+            "value" : "可选的静音提醒。请至少每两周打开一次 Axon，以便准备更多单词。时区变更会在下次打开应用时生效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可選的靜音提醒。請至少每兩週開啟一次 Meynert，以便準備更多單詞。時區變更會在下次開啟應用時生效。"
+            "value" : "可選的靜音提醒。請至少每兩週開啟一次 Axon，以便準備更多單詞。時區變更會在下次開啟應用時生效。"
           }
         }
       }
@@ -7361,30 +7361,30 @@
         }
       }
     },
-    "Anki is a registered trademark of Anki Software LLC. Meynert is not affiliated with or endorsed by Anki Software LLC." : {
+    "Anki is a registered trademark of Anki Software LLC. Axon is not affiliated with or endorsed by Anki Software LLC." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki は Anki Software LLC の登録商標です。Meynert は Anki Software LLC と提携しておらず、同社の公認も受けていません。"
+            "value" : "Anki は Anki Software LLC の登録商標です。Axon は Anki Software LLC と提携しておらず、同社の公認も受けていません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki는 Anki Software LLC의 등록 상표입니다. Meynert는 Anki Software LLC와 제휴 관계가 없으며 해당 회사의 보증을 받지 않습니다."
+            "value" : "Anki는 Anki Software LLC의 등록 상표입니다. Axon은 Anki Software LLC와 제휴 관계가 없으며 해당 회사의 보증을 받지 않습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki 是 Anki Software LLC 的注册商标。Meynert 与 Anki Software LLC 无关联，也未获得其认可。"
+            "value" : "Anki 是 Anki Software LLC 的注册商标。Axon 与 Anki Software LLC 无关联，也未获得其认可。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anki 是 Anki Software LLC 的註冊商標。Meynert 與 Anki Software LLC 無關聯，也未獲其認可。"
+            "value" : "Anki 是 Anki Software LLC 的註冊商標。Axon 與 Anki Software LLC 無關聯，也未獲其認可。"
           }
         }
       }
@@ -7669,58 +7669,58 @@
         }
       }
     },
-    "Meynert works offline. You can sync with Anki on your Mac or with a sync server." : {
+    "Axon works offline. You can sync with Anki on your Mac or with a sync server." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert はオフラインで使えます。Mac の Anki または同期サーバーと同期できます。"
+            "value" : "Axon はオフラインで使えます。Mac の Anki または同期サーバーと同期できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert는 오프라인으로 작동합니다. Mac의 Anki 또는 동기화 서버와 동기화할 수 있습니다."
+            "value" : "Axon은 오프라인으로 작동합니다. Mac의 Anki 또는 동기화 서버와 동기화할 수 있습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 可离线使用。你可以与 Mac 上的 Anki 或同步服务器同步。"
+            "value" : "Axon 可离线使用。你可以与 Mac 上的 Anki 或同步服务器同步。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 可離線使用。你可以與 Mac 上的 Anki 或同步伺服器同步。"
+            "value" : "Axon 可離線使用。你可以與 Mac 上的 Anki 或同步伺服器同步。"
           }
         }
       }
     },
-    "Notifications are off for Meynert. Turn them on in the Settings app to be reminded." : {
+    "Notifications are off for Axon. Turn them on in the Settings app to be reminded." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert の通知がオフです。リマインダーを受け取るには、設定アプリでオンにしてください。"
+            "value" : "Axon の通知がオフです。リマインダーを受け取るには、設定アプリでオンにしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 알림이 꺼져 있습니다. 알림을 받으려면 설정 앱에서 켜세요."
+            "value" : "Axon 알림이 꺼져 있습니다. 알림을 받으려면 설정 앱에서 켜세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 的通知已关闭。要接收提醒，请在“设置”App 中打开。"
+            "value" : "Axon 的通知已关闭。要接收提醒，请在“设置”App 中打开。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meynert 的通知已關閉。要接收提醒，請在「設定」App 中開啟。"
+            "value" : "Axon 的通知已關閉。要接收提醒，請在「設定」App 中開啟。"
           }
         }
       }
@@ -7921,30 +7921,30 @@
         }
       }
     },
-    "AnkiHub lets only its own Anki add-on download its decks, so Meynert cannot sign in there. The deck comes over from Anki on your computer. You need your own AnkiHub membership." : {
+    "AnkiHub lets only its own Anki add-on download its decks, so Axon cannot sign in there. The deck comes over from Anki on your computer. You need your own AnkiHub membership." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AnkiHub のデッキは AnkiHub 自身の Anki アドオンでしかダウンロードできないため、Meynert からはサインインできません。デッキはコンピュータの Anki から移します。ご自身の AnkiHub 会員登録が必要です。"
+            "value" : "AnkiHub のデッキは AnkiHub 自身の Anki アドオンでしかダウンロードできないため、Axon からはサインインできません。デッキはコンピュータの Anki から移します。ご自身の AnkiHub 会員登録が必要です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AnkiHub는 자체 Anki 애드온으로만 덱을 내려받게 하므로 Meynert에서는 로그인할 수 없습니다. 덱은 컴퓨터의 Anki에서 옮겨 옵니다. 본인의 AnkiHub 멤버십이 필요합니다."
+            "value" : "AnkiHub는 자체 Anki 애드온으로만 덱을 내려받게 하므로 Axon에서는 로그인할 수 없습니다. 덱은 컴퓨터의 Anki에서 옮겨 옵니다. 본인의 AnkiHub 멤버십이 필요합니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AnkiHub 只允许用它自己的 Anki 插件下载牌组，因此 Meynert 无法在那里登录。牌组需从电脑上的 Anki 传过来。你需要有自己的 AnkiHub 会员。"
+            "value" : "AnkiHub 只允许用它自己的 Anki 插件下载牌组，因此 Axon 无法在那里登录。牌组需从电脑上的 Anki 传过来。你需要有自己的 AnkiHub 会员。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AnkiHub 只允許用它自己的 Anki 附加元件下載牌組，因此 Meynert 無法在那裡登入。牌組需從電腦上的 Anki 傳過來。你需要有自己的 AnkiHub 會員。"
+            "value" : "AnkiHub 只允許用它自己的 Anki 附加元件下載牌組，因此 Axon 無法在那裡登入。牌組需從電腦上的 Anki 傳過來。你需要有自己的 AnkiHub 會員。"
           }
         }
       }
@@ -8033,30 +8033,30 @@
         }
       }
     },
-    "Cards, images and progress come along, and later updates too: sync Anki first, then Meynert." : {
+    "Cards, images and progress come along, and later updates too: sync Anki first, then Axon." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "カード、画像、進捗が移り、その後の更新も届きます。先に Anki、次に Meynert を同期してください。"
+            "value" : "カード、画像、進捗が移り、その後の更新も届きます。先に Anki、次に Axon を同期してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "카드, 이미지, 진행 상황이 함께 오며 이후 업데이트도 옵니다. Anki를 먼저, 그다음 Meynert를 동기화하세요."
+            "value" : "카드, 이미지, 진행 상황이 함께 오며 이후 업데이트도 옵니다. Anki를 먼저, 그다음 Axon을 동기화하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "卡片、图片和进度都会传过来，以后的更新也一样：先同步 Anki，再同步 Meynert。"
+            "value" : "卡片、图片和进度都会传过来，以后的更新也一样：先同步 Anki，再同步 Axon。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "卡片、圖片和進度都會傳過來，以後的更新也一樣：先同步 Anki，再同步 Meynert。"
+            "value" : "卡片、圖片和進度都會傳過來，以後的更新也一樣：先同步 Anki，再同步 Axon。"
           }
         }
       }
@@ -8173,30 +8173,30 @@
         }
       }
     },
-    "Without a Mac, export the deck in Anki as an .apkg file with its images, send it to this phone and open it with Meynert." : {
+    "Without a Mac, export the deck in Anki as an .apkg file with its images, send it to this phone and open it with Axon." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac がない場合は、Anki でデッキを画像付きの .apkg ファイルとして書き出し、この iPhone に送って Meynert で開いてください。"
+            "value" : "Mac がない場合は、Anki でデッキを画像付きの .apkg ファイルとして書き出し、この iPhone に送って Axon で開いてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac이 없으면 Anki에서 덱을 이미지가 포함된 .apkg 파일로 내보내 이 iPhone으로 보낸 다음 Meynert로 여세요."
+            "value" : "Mac이 없으면 Anki에서 덱을 이미지가 포함된 .apkg 파일로 내보내 이 iPhone으로 보낸 다음 Axon으로 여세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果没有 Mac，请在 Anki 中将牌组连同图片导出为 .apkg 文件，发送到这部手机并用 Meynert 打开。"
+            "value" : "如果没有 Mac，请在 Anki 中将牌组连同图片导出为 .apkg 文件，发送到这部手机并用 Axon 打开。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果沒有 Mac，請在 Anki 中將牌組連同圖片匯出為 .apkg 檔案，傳送到這部手機並用 Meynert 打開。"
+            "value" : "如果沒有 Mac，請在 Anki 中將牌組連同圖片匯出為 .apkg 檔案，傳送到這部手機並用 Axon 打開。"
           }
         }
       }

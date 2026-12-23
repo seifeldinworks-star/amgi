@@ -1,7 +1,7 @@
-<h1 align="center">Meynert</h1>
+<h1 align="center">Axon</h1>
 
 <p align="center">
-  <em>Named after the nucleus of Meynert, a part of the brain that memory depends on</em>
+  <em>Named after the axon, the long fiber that carries a nerve cell's signal</em>
 </p>
 
 <p align="center">
@@ -18,9 +18,9 @@
 
 ---
 
-Meynert is a modified version of [Amgi](https://github.com/antigluten/amgi) by Vladimir Gusev and its contributors, changed since December 2026. It is not affiliated with Amgi or with Anki. Folders, modules and identifiers in the code still say Amgi.
+Axon is a modified version of [Amgi](https://github.com/antigluten/amgi) by Vladimir Gusev and its contributors, changed since December 2026. It is not affiliated with Amgi or with Anki. Folders, modules and identifiers in the code still say Amgi.
 
-Meynert wraps the official [ankitects/anki](https://github.com/ankitects/anki) Rust backend via C FFI, giving you a native SwiftUI experience backed by the same battle-tested engine that powers Anki Desktop and AnkiDroid. Sync your decks with a compatible server you configure, study with FSRS scheduling, and keep your review history in perfect sync across all your devices.
+Axon wraps the official [ankitects/anki](https://github.com/ankitects/anki) Rust backend via C FFI, giving you a native SwiftUI experience backed by the same battle-tested engine that powers Anki Desktop and AnkiDroid. Sync your decks with a compatible server you configure, study with FSRS scheduling, and keep your review history in perfect sync across all your devices.
 
 ## Screenshots
 
@@ -46,7 +46,7 @@ Meynert wraps the official [ankitects/anki](https://github.com/ankitects/anki) R
 - **The real FSRS engine** — scheduling, templates, search and sync are the upstream Rust code, not a reimplementation.
 - **Offline-first** — everything works without a connection; sync when you have one.
 - **Sync with Anki on your Mac** — over your own Wi-Fi, with the [add-on](mac-addon/README.md).
-- **Optional sync server** — study offline or configure a self-hosted or other compatible server you’re authorized to use. Meynert does not support AnkiWeb. If you previously synced with AnkiWeb, your local collection stays on this device. To resume syncing, set up another server and sign in.
+- **Optional sync server** — study offline or configure a self-hosted or other compatible server you’re authorized to use. Axon does not support AnkiWeb. If you previously synced with AnkiWeb, your local collection stays on this device. To resume syncing, set up another server and sign in.
 - **Offline dictionary** — tap a word on a card for a Yomitan-compatible lookup, without leaving the review.
 - **Beyond the phone** — home-screen widgets, an Apple Watch app that runs the engine on-device, and Shortcuts/Siri actions.
 - **Image occlusion, card templates, FSRS simulator** — the power-user surface, not a cut-down mobile client.
@@ -55,7 +55,7 @@ The full list is in **[Documentation/FEATURES.md](Documentation/FEATURES.md)**.
 
 ## Quick start
 
-Meynert has no releases yet, so build it from source.
+Axon has no releases yet, so build it from source.
 
 ### Build from source
 
@@ -133,7 +133,7 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
 
 ## Acknowledgments
 
-- **[Vladimir Gusev](https://github.com/antigluten)** and the [Amgi contributors](CONTRIBUTORS.md) for the app that Meynert is built on
+- **[Vladimir Gusev](https://github.com/antigluten)** and the [Amgi contributors](CONTRIBUTORS.md) for the app that Axon is built on
 - **[Damien Elmes](https://github.com/dae)** and the [ankitects/anki](https://github.com/ankitects/anki) contributors for the Rust backend that powers this app
 - **[DreamAfar](https://github.com/DreamAfar)** for the v0.0.3 fork that contributed Image Occlusion, the multi-theme system, the Settings tab, the card template editor, retrievability stats, tag management, the rich note editor, and the GitHub Actions IPA workflow
 - **[AnkiDroid](https://github.com/ankidroid/Anki-Android)** for pioneering the Rust backend bridge pattern on mobile

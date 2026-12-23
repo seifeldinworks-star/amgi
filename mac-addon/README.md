@@ -1,13 +1,13 @@
 # Mac add-on
 
-Lets Meynert and Anki on the Mac exchange study progress. The Mac keeps syncing
-with AnkiWeb as before; Meynert never contacts AnkiWeb.
+Lets Axon and Anki on the Mac exchange study progress. The Mac keeps syncing
+with AnkiWeb as before; Axon never contacts AnkiWeb.
 
 ## Install
 
     cd mac-addon/amgi_sync && zip -r ../../build/amgi_sync.ankiaddon . -x '*__pycache__*'
 
-Open the file with Anki and restart Anki. Tools > Meynert Sync adds and removes
+Open the file with Anki and restart Anki. Tools > Axon Sync adds and removes
 phones. Works on macOS only.
 
 The add-on used to be called Amgi Sync. Its package is still `amgi_sync`, so the
@@ -83,7 +83,7 @@ An image or sound deleted on one side stays on the other.
 
 Anki's own import leaves the progress of cards you already have as it is. With
 the add-on, Anki first asks whether to use the newest progress of the `.apkg`
-file and your collection, makes a backup and then opens its normal import. Meynert
+file and your collection, makes a backup and then opens its normal import. Axon
 does the same with the same rules, in `amgi_sync/progress.sql`:
 
 - All reviews of both are kept, and the side that studied a card last sets its

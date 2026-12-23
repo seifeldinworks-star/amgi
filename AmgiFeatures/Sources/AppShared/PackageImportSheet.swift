@@ -74,7 +74,7 @@ struct PackageImportSheet: View {
                         .monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
-                Text("Keep Meynert open until this is done. A deck with many pictures can take several minutes.", bundle: .module)
+                Text("Keep Axon open until this is done. A deck with many pictures can take several minutes.", bundle: .module)
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
             }

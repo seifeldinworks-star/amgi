@@ -1,4 +1,4 @@
-"""Meynert Sync: exchanges study progress with Meynert on the same network, or in deck files."""
+"""Axon Sync: exchanges study progress with Axon on the same network, or in deck files."""
 
 import ctypes
 import shutil
@@ -71,14 +71,14 @@ def _start(phones, id, phone, base, out, result):
             result.set_exception(error)
         else:
             result.set_result(None)
-            tooltip("Synced with Meynert")
+            tooltip("Synced with Axon")
 
     gui_hooks.collection_will_temporarily_close(mw.col)
-    mw.taskman.with_progress(work, done, label="Syncing with Meynert...")
+    mw.taskman.with_progress(work, done, label="Syncing with Axon...")
 
 
 def _announce(port):
-    """Lists this Mac in Meynert through Bonjour, for as long as Anki runs."""
+    """Lists this Mac in Axon through Bonjour, for as long as Anki runs."""
     registration = ctypes.c_void_p()
     ctypes.CDLL(None).DNSServiceRegister(
         ctypes.byref(registration), 0, 0, None, b"_amgi-sync._tcp", None, None,
@@ -100,7 +100,7 @@ def _open():
             server = Server(phones, exchange, mw.col.media.dir())  # The port is taken. Bonjour announces the real one.
         _running = (phones, server, _announce(server.port))
     except Exception as error:
-        showWarning(f"Meynert Sync could not start: {error}")
+        showWarning(f"Axon Sync could not start: {error}")
 
 
 def _close():
@@ -123,7 +123,7 @@ def _add_phone():
         window.setObjectName(CODE_WINDOW)
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         window.setText(
-            f"In Meynert, choose this Mac and enter:\n\n{_running[0].new_code()}\n\nThe code works once, for 10 minutes."
+            f"In Axon, choose this Mac and enter:\n\n{_running[0].new_code()}\n\nThe code works once, for 10 minutes."
         )
         window.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         window.show()  # Does not wait, so the phone can sync while the code is still showing.
@@ -168,7 +168,7 @@ def _import_deck(import_deck, mw, path):
 
 
 def _add_menu():
-    menu = QMenu("Meynert Sync", mw)
+    menu = QMenu("Axon Sync", mw)
     for label, action in (("Add a Phone...", _add_phone), ("Remove a Phone...", _remove_phone)):
         item = QAction(label, menu)
         qconnect(item.triggered, action)

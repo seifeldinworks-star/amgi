@@ -25,7 +25,7 @@ public enum SyncEndpoint: Sendable {
             case .empty:
                 return text("Enter a server address.")
             case .unsupportedServer:
-                return text("Meynert no longer supports AnkiWeb sync. Your local collection is safe. Choose another sync server or study offline.")
+                return text("Axon no longer supports AnkiWeb sync. Your local collection is safe. Choose another sync server or study offline.")
             case .insecureScheme:
                 return text("http:// is only allowed for local or VPN addresses (e.g. 192.168.x.x, 100.x.x.x, *.local). Use https:// for anything else.")
             case .malformed:
