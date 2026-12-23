@@ -14,6 +14,8 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: sync cards, progress, preferences, images and sounds with Anki on the
   Mac over Wi-Fi. Needs the add-on in `mac-addon/`. On iOS 26 the copy goes on
   after you leave the app or lock the phone.
+- Feat: a test on your past reviews of whether FSRS would predict your memory
+  better if it knew your weak systems and topics. It changes no card and no date.
 - Feat: a deck file brings its study progress to cards you already have, on the
   phone and, with the add-on, in Anki on the Mac. It asks first.
 - Feat: open `.apkg` and `.colpkg` files from Files, AirDrop or a share sheet.

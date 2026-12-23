@@ -126,6 +126,7 @@ private struct ImprovePage: View {
             }
         }
         UnseenTopics(report: report, model: model)
+        MemoryTrialLink(digest: report.digest)
         Explanation()
     }
 

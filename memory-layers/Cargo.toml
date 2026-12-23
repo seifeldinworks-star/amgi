@@ -1,0 +1,13 @@
+[package]
+name = "memory-layers"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Only FSRS itself. Nothing here comes from Anki's engine or from Amgi, so the
+# owner can use it in another app too.
+[dependencies]
+fsrs = "6.6.2"
+
+[lints.clippy]
+unwrap_used = "warn"

@@ -19,6 +19,9 @@ extension StatsClient: DependencyKey {
             },
             studyData: {
                 try await backendOffload { try backend.invoke(.studyData) }
+            },
+            memoryTrial: { cards in
+                try await backendOffload { try backend.invoke(.memoryTrial(of: cards)) }
             }
         )
     }()
