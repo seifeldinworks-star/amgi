@@ -107,6 +107,7 @@ struct MedicalStatsTests {
                 )
             }
             $0.statsClient.engineDuel = { _ in Self.duel(.passed, recall: [CardID(1): 0.99], holds: holds) }
+            $0.statsClient.studyPace = { StudyPace() }
             $0.rwkvWeightsClient.file = { URL(filePath: "/weights") }
             $0.questionLogClient.load = { QuestionLog() }
         } operation: { MedicalStatsModel() }

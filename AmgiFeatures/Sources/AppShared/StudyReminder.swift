@@ -99,7 +99,7 @@ package final class StudyReminder {
         let counts = tree.flattened().topLevelCounts
         return Day(
             due: counts.total,
-            minutes: StudyPace(graphs.reviews)?.minutes(for: counts),
+            minutes: await store.pace()?.minutes(for: counts),
             answered: graphs.reviews.count[0]?.total ?? 0,
             goal: goal,
             streak: StreakCalculator.streak(reviews: graphs.reviews.count),

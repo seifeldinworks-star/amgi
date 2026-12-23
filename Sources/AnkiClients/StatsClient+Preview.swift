@@ -18,6 +18,7 @@ extension StatsClient {
             GraphsSnapshot.sample
         },
         studyData: { StudyData() },
+        studyPace: { StudyPace(perCard: .init(new: 45, learning: 25, review: 15), secondsToday: 600) },
         memoryTrial: { _ in
             MemoryTrial(
                 predictions: 14_598, days: 161, gain: .init(share: 0.012, low: 0.009, high: 0.016),

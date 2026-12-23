@@ -30,16 +30,21 @@ struct TodayPlan: Equatable, Sendable {
     /// would notice when the engine gets it wrong.
     static let checkedOneOf: Int64 = 10
 
+    /// Until the user's own pace is known.
+    private static let usual = StudyPace.PerCard(new: 50, learning: 25, review: 25)
+
     /// - Parameters:
     ///   - report: everything, whatever track and period the user looks at.
     ///   - minutes: for the whole day.
     ///   - canWait: whether being sure of a card has proven right.
-    init(_ report: StudyReport, log: QuestionLog, exam: StepExam, minutes: Int, canWait: Bool) {
+    init(
+        _ report: StudyReport, log: QuestionLog, exam: StepExam, minutes: Int, pace: StudyPace, canWait: Bool
+    ) {
         let data = report.digest.data
         let today = data.reviews.filter { $0.daysAgo == 0 }
-        let left = Double(minutes) * 60 - today.reduce(0) { $0 + $1.seconds }
-        minutesDone = Int((today.reduce(0) { $0 + $1.seconds } / 60).rounded())
-        let room = Int((left / Self.secondsPerCard(data.reviews)).rounded())
+        minutesDone = Int((pace.secondsToday / 60).rounded())
+        var left = Double(minutes) * 60 - pace.secondsToday
+        let perCard = pace.perCard ?? Self.usual
 
         // Got wrong last time, or due again on the day it was answered.
         let latest = Dictionary(data.reviews.map { ($0.card, $0) }, uniquingKeysWith: { $1 })
@@ -85,24 +90,18 @@ struct TodayPlan: Equatable, Sendable {
         var limits = DailyLimits(data)
         let all = learning.map { (Part.due, $0) } + inTurn + new.map { (Part.new, $0) }
         for (place, (part, index)) in all.enumerated() {
-            guard cards.count < room else { break }
             let card = data.cards[index]
-            let isFree = place < learning.count || part == .missed
+            let isLearning = place < learning.count
+            let seconds = isLearning ? perCard.learning : card.isStarted ? perCard.review : perCard.new
+            guard left >= seconds / 2 else { break }
+            let isFree = isLearning || part == .missed
             guard !notes.contains(card.note), limits.take(card) || isFree else { continue }
             notes.insert(card.note)
+            left -= seconds
             cards.append(card)
             counts[part, default: 0] += 1
         }
         forgottenLeft = forgotten.count - counts[.forgotten, default: 0]
-    }
-
-    /// What a card takes on one day, with every answer it needs, from all the
-    /// days so far. The plan is made again after each session, so a wrong guess
-    /// evens out over the day.
-    static func secondsPerCard(_ reviews: [StudyData.Review]) -> Double {
-        let sittings = Set(reviews.map { [$0.card, $0.daysAgo] }).count
-        guard sittings >= StudyTally.testsToJudge else { return 25 }
-        return max(5, reviews.reduce(0) { $0 + $1.seconds } / Double(sittings))
     }
 }
 

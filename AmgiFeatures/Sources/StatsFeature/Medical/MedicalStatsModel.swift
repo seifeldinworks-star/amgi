@@ -96,8 +96,9 @@ package final class MedicalStatsModel {
         do {
             let sorted = try await sorted(at: generation)
             let log = try await questionLogClient.load()
+            let pace = try await statsClient.studyPace()
             let canWait = usesRwkv && duel?.sure.holds == true
-            let plan = await Self.plan(sorted, log: log, exam: exam, minutes: minutes, canWait: canWait)
+            let plan = await Self.plan(sorted, log: log, exam: exam, minutes: minutes, pace: pace, canWait: canWait)
             try Task.checkCancellation()
             today = plan
         } catch {
@@ -107,10 +108,11 @@ package final class MedicalStatsModel {
 
     @concurrent
     private static func plan(
-        _ digest: StudyDigest, log: QuestionLog, exam: StepExam, minutes: Int, canWait: Bool
+        _ digest: StudyDigest, log: QuestionLog, exam: StepExam, minutes: Int, pace: StudyPace, canWait: Bool
     ) async -> TodayPlan {
         TodayPlan(
-            StudyReport(digest, track: nil, period: .all), log: log, exam: exam, minutes: minutes, canWait: canWait
+            StudyReport(digest, track: nil, period: .all),
+            log: log, exam: exam, minutes: minutes, pace: pace, canWait: canWait
         )
     }
 

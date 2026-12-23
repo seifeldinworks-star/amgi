@@ -38,7 +38,8 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: Custom Study for forgotten cards, studying ahead, new cards, leeches,
   one tag, or a cram of everything you started.
 - Feat: an exam plan turns an exam date into new cards a day.
-- Feat: Library, Study and the deck page say how long the waiting cards take.
+- Feat: Library, Study and the deck page say how long the waiting cards take,
+  from the time that really passes between your answers.
 - Feat: a weekly streak freeze and an optional daily study reminder.
 - Feat: Statistics answer in plain sentences, with a memory ring, a forgetting
   curve, a study clock and a radar of the medical systems.

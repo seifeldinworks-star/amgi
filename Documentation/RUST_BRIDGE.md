@@ -67,7 +67,7 @@ Service 200 is ours rather than upstream's, for work upstream has no RPC for:
 today, finding notes that share a first field, adding the progress of another
 copy of the collection or of a deck file, reading every card and answer for
 the statistics by medical system, testing on past answers whether systems and
-topics would help FSRS, and running RWKV.
+topics would help FSRS, measuring how long cards take, and running RWKV.
 `anki-bridge-rs/src/aux.rs` dispatches it before a call reaches the engine's own
 router, and the wire format is JSON via `serde` rather than protobuf, so there is
 no `.proto` involved. Only the RWKV states come back as Anki's own
@@ -121,6 +121,7 @@ anki-bridge-rs/
 ├── src/aux.rs          — app-only JSON RPCs (service 200)
 ├── src/memory_trial.rs — the study log as input for the test of the layers
 ├── src/rwkv.rs         — RWKV against FSRS, and the dates it sets
+├── src/times.rs        — how long cards take
 ├── Cargo.toml          — depends on the vendored anki-upstream/rslib
 └── targets:
     aarch64-apple-ios              (device)

@@ -16,6 +16,7 @@
 
 use crate::memory_trial;
 use crate::rwkv;
+use crate::times;
 use anki::backend::Backend;
 use anki::text::strip_html_preserving_media_filenames;
 use anki_proto::scheduler::SchedTimingTodayResponse;
@@ -37,6 +38,7 @@ const STUDY_DATA: u32 = 3;
 const MEMORY_TRIAL: u32 = 4;
 const ENGINE_DUEL: u32 = 5;
 const RWKV_STATES: u32 = 6;
+const STUDY_TIMES: u32 = 7;
 const START_RWKV: u32 = 8;
 
 /// Upstream's scheduler service, by number because its methods are private.
@@ -56,6 +58,7 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         MEMORY_TRIAL => memory_trial(backend, input),
         ENGINE_DUEL => rwkv::duel(backend, input),
         RWKV_STATES => rwkv::states(backend, input),
+        STUDY_TIMES => study_times(backend),
         START_RWKV => rwkv::start(backend, input),
         other => Err(error(
             ErrorKind::InvalidInput,
@@ -440,6 +443,14 @@ fn memory_trial(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
         .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
     let log = query(backend, memory_trial::LOG, serde_json::json!([timing(backend)?.next_day_at]))?;
     Ok(memory_trial::run(&request, &rows(&log)?).to_string().into_bytes())
+}
+
+// MARK: - studyTimes
+
+/// How long the user's cards take, and how long they studied today.
+fn study_times(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
+    let log = query(backend, times::LOG, serde_json::json!([timing(backend)?.next_day_at]))?;
+    Ok(times::run(&rows(&log)?).to_string().into_bytes())
 }
 
 // MARK: - Errors
