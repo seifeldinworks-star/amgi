@@ -21,7 +21,7 @@ struct WatchDeckListModelTests {
     private func model(
         account: SyncAccount = SyncAccount(server: "https://example.com", isSignedIn: true),
         sync: @escaping @Sendable () async throws -> Void = {},
-        fullSync: @escaping @Sendable (SyncDirection) async throws -> Void = { _ in }
+        fullSync: @escaping @Sendable (SyncDirection, URL?) async throws -> Void = { _, _ in }
     ) -> WatchDeckListModel {
         withDependencies {
             $0.deckClient.fetchTree = { [tree] in tree }
@@ -72,7 +72,7 @@ struct WatchDeckListModelTests {
         let directions = LockIsolated<[SyncDirection]>([])
         let model = model(
             sync: { throw SyncError.fullSyncRequired },
-            fullSync: { direction in directions.withValue { $0.append(direction) } }
+            fullSync: { direction, _ in directions.withValue { $0.append(direction) } }
         )
         await model.sync()
         #expect(model.confirmsReplacing)

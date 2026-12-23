@@ -36,6 +36,7 @@ struct ReviewCardArea: View {
     let showNextReviewTime: Bool
     let lookupHighlight: LookupHighlight
     let shortcutsEnabled: Bool
+    let cardActions: CardContextMenuModel
     @Binding var destination: ReviewDestination?
     @Binding var showRenderModeSheet: Bool
 
@@ -44,6 +45,8 @@ struct ReviewCardArea: View {
     @Shared(.cardTextScale) private var cardTextScale
     @Shared(.plainCardsOnAppBackground) private var plainCardsOnAppBackground
     @Shared(.showVoiceBar) private var showVoiceBar
+    @Shared(.usesCardGestures) private var usesCardGestures
+    @Shared(.cardGestureMap) private var cardGestureMap
     @State private var nativeAudioPlayer = NativeCardAudioPlayer()
     @State private var controlsHeight: CGFloat = 0
 
@@ -205,7 +208,10 @@ struct ReviewCardArea: View {
                 textScale: cardTextScale,
                 alignment: cardContentAlignment,
                 onImage: { handle(.image($0)) },
-                onReplay: (isBack ? back : front).audioFiles.isEmpty ? nil : { session.bumpReplayRequest() }
+                onReplay: (isBack ? back : front).audioFiles.isEmpty ? nil : { session.bumpReplayRequest() },
+                gestures: gestures,
+                bottomInset: controlsHeight,
+                onGesture: perform
             )
         case .html:
             VStack(spacing: 0) {
@@ -227,6 +233,7 @@ struct ReviewCardArea: View {
                     bottomContentInset: controlsHeight,
                     textScale: cardTextScale,
                     plainCardsOnAppBackground: plainCardsOnAppBackground,
+                    gestures: gestures,
                     onEvent: handle
                 )
             }
@@ -244,6 +251,30 @@ struct ReviewCardArea: View {
         case .lookup(let word, let sentence): if canLookUp { destination = .lookup(word, sentence: sentence) }
         case .image(let url): if let file = CardPicture.file(for: url, in: mediaFolder) { destination = .image(file) }
         case .showAnswer: session.revealAnswer()
+        case .gesture(let gesture): perform(gesture)
+        }
+    }
+
+    private var gestures: Set<CardGesture> {
+        usesCardGestures ? Set(CardGesture.allCases.filter { cardGestureMap[$0] != .nothing }) : []
+    }
+
+    private func perform(_ gesture: CardGesture) {
+        // Held while anything is in front of the card.
+        guard !session.isAutoAdvanceHeld, session.isSideSettled else { return }
+        switch cardGestureMap[gesture] {
+        case .nothing: break
+        case .showAnswer: session.revealAnswer()
+        case .again: session.rateByGesture(.again)
+        case .hard: session.rateByGesture(.hard)
+        case .good: session.rateByGesture(.good)
+        case .easy: session.rateByGesture(.easy)
+        case .undo: session.undo()
+        case .replayAudio: session.bumpReplayRequest()
+        case .editNote: destination = session.currentNote.map(ReviewDestination.editNote)
+        case .cardInfo: cardActions.infoCard = session.currentCardId
+        case .bury: session.buryCurrentCard()
+        case .suspend: session.suspendCurrentCard()
         }
     }
 

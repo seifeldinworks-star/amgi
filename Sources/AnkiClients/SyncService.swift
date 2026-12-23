@@ -11,7 +11,7 @@ import AnkiSync
 public import AnkiKit
 public import Dependencies
 import DependenciesMacros
-import Foundation
+public import Foundation
 import Logging
 
 private let logger = Logger(label: "com.ankiapp.sync.service")
@@ -19,7 +19,10 @@ private let logger = Logger(label: "com.ankiapp.sync.service")
 @DependencyClient
 public struct SyncService: Sendable {
     public var sync: @Sendable (_ endpoint: String, _ hostKey: String) async throws -> Void
-    public var fullSync: @Sendable (_ endpoint: String, _ hostKey: String, _ direction: SyncDirection, _ syncMedia: Bool) async throws -> Void
+    /// See `SyncClient.fullSync` for `safetyFolder`.
+    public var fullSync: @Sendable (
+        _ endpoint: String, _ hostKey: String, _ direction: SyncDirection, _ syncMedia: Bool, _ safetyFolder: URL?
+    ) async throws -> Void
     /// How far the running collection sync is, or nil when nothing is running.
     public var progress: @Sendable () throws -> SyncProgress?
     public var mediaSyncStatus: @Sendable () async throws -> MediaSyncStatus
@@ -81,12 +84,22 @@ extension SyncService: DependencyKey {
                     throw syncError(from: error, endpoint: auth.endpoint)
                 }
             },
-            fullSync: { endpoint, hostKey, direction, syncMedia in
+            fullSync: { endpoint, hostKey, direction, syncMedia, safetyFolder in
                 let auth = SyncAuth(hkey: hostKey, endpoint: try SyncEndpoint.normalized(endpoint))
                 do {
-                    try await backend.invoke(.fullUploadOrDownload(
-                        auth: auth, upload: direction == .upload, serverUsn: nil
-                    ))
+                    try await backendOffload {
+                        // One step for the other threads: a card answered between
+                        // the copy and the download would be in neither.
+                        try backend.exclusively {
+                            if direction == .download, let safetyFolder {
+                                try keepCopyBeforeDownload(backend, in: safetyFolder)
+                                try Task.checkCancellation()
+                            }
+                            try backend.invoke(.fullUploadOrDownload(
+                                auth: auth, upload: direction == .upload, serverUsn: nil
+                            ))
+                        }
+                    }
                     // serverUsn 0 would claim a known media version; SyncMedia fetches the real one.
                     try Task.checkCancellation()
                     if syncMedia { try await backend.invoke(.syncMedia(auth: auth)) }
@@ -129,6 +142,15 @@ extension SyncService: DependencyKey {
             }
         )
     }()
+}
+
+private func keepCopyBeforeDownload(_ backend: AnkiBackend, in folder: URL) throws {
+    do {
+        try backend.reopening { try keepCurrentCollection(backend, $0, in: folder, before: "download") }
+    } catch {
+        logger.error("Copy before the full download failed: \(error.localizedDescription)")
+        throw SyncError.safetyCopyFailed(reason: error.localizedDescription)
+    }
 }
 
 /// Tells a wrong password from a server that cannot be reached. A server at home

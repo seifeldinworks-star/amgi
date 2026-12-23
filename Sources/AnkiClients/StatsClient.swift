@@ -11,6 +11,8 @@ import DependenciesMacros
 
 @DependencyClient
 public struct StatsClient: Sendable {
+    /// One card's numbers and all its answers.
+    public var cardInfo: @Sendable (_ cardId: CardID) async throws -> CardInfo
     public var fetchGraphs: @Sendable (_ search: String, _ days: Int) async throws -> GraphsSnapshot
     /// The whole collection, for the medical statistics.
     public var studyData: @Sendable () async throws -> StudyData

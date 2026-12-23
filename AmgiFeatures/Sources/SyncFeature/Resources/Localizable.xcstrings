@@ -1345,6 +1345,34 @@
         }
       }
     },
+    "Replace the cards on this device?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この端末のカードを置き換えますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기의 카드를 교체할까요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要替换此设备上的卡片吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要取代此裝置上的卡片嗎？"
+          }
+        }
+      }
+    },
     "Retry" : {
       "localizations" : {
         "ja" : {
@@ -1933,6 +1961,34 @@
         }
       }
     },
+    "The server's copy will replace the cards on this device. Amgi first saves a copy of your cards in Settings > Backups. If that fails, nothing is downloaded." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この端末のカードはサーバーのコピーに置き換えられます。その前に、Amgi がカードのコピーを「設定」>「バックアップ」に保存します。保存できない場合は、何もダウンロードしません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기의 카드가 서버의 사본으로 교체됩니다. 그 전에 Amgi가 카드의 사본을 설정 > 백업에 저장합니다. 저장하지 못하면 아무것도 다운로드하지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备上的卡片将被服务器上的副本替换。Amgi 会先在“设置”>“备份”中保存一份卡片副本。如果保存失败，则不会下载任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此裝置上的卡片將被伺服器上的副本取代。Amgi 會先在「設定」>「備份」中儲存一份卡片副本。如果儲存失敗，則不會下載任何內容。"
+          }
+        }
+      }
+    },
     "This cannot be undone" : {
       "localizations" : {
         "ja" : {
@@ -2125,34 +2181,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本地和伺服器上的集合已產生分歧。請選擇如何處理。合併是最安全的選項。"
-          }
-        }
-      }
-    },
-    "Your local collection will be permanently overwritten with the server's copy. Any cards or reviews that exist only locally will be lost." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ローカルのコレクションはサーバーのコピーで完全に上書きされます。ローカルにしかないカードや復習記録は失われます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "로컬 컬렉션이 서버의 사본으로 영구히 덮어쓰입니다. 로컬에만 있는 카드나 복습 기록은 사라집니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的本地集合将被服务器上的副本永久覆盖。仅存在于本地的卡片或复习记录都将丢失。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的本地集合將被伺服器上的副本永久覆蓋。僅存在於本地的卡片或複習記錄都將丟失。"
           }
         }
       }

@@ -74,7 +74,7 @@ final class WatchDeckListModel {
 
     /// Takes the server's cards in place of the watch's own.
     func replaceWithServer() async {
-        await run { [syncClient] in try await syncClient.fullSync(.download) }
+        await run { [syncClient] in try await syncClient.fullSync(.download, nil) }
     }
 
     private func run(_ work: () async throws -> Void) async {

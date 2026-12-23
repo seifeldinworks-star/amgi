@@ -34,6 +34,14 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Fix: pictures now show on cards drawn by the native renderer.
 - Fix: a tap on the "All Decks" widget opens the Study tab, not a finished
   session of 0 cards.
+- Feat: the cards are backed up by themselves, as often as you choose, with your
+  own numbers of daily, weekly and monthly copies.
+- Fix: a download from the sync server that replaces the cards on the phone keeps
+  a copy of them first. Without the copy it does not start.
+- Feat: Card Info shows a card's dates, its FSRS numbers and every answer, from
+  the study screen and from Browse.
+- Feat: rate a card with swipes and taps, each with an action you choose. Off
+  until you turn it on under Settings, Review Behavior.
 
 ## 0.2.0 — 2026-09-19
 

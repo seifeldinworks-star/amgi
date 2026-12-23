@@ -14,6 +14,9 @@ extension StatsClient: DependencyKey {
         @Dependency(\.ankiBackend) var backend
 
         return Self(
+            cardInfo: { cardId in
+                try await backendOffload { try backend.invoke(.cardInfo(cardId)) }
+            },
             fetchGraphs: { search, days in
                 try await backendOffload { try backend.invoke(.graphs(search: search, days: days)) }
             },

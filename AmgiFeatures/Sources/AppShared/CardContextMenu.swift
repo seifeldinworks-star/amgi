@@ -58,8 +58,8 @@ public struct CardFlagPicker: View {
 /// note-scope actions are separated by section rather than by a "Note
 /// actions ▸" submenu, and the one destructive action sits alone at the end.
 ///
-/// The error alert, the delete confirmation, the due-date prompt, and the
-/// initial state load live in `.cardActionPresentations`, which the host
+/// The error alert, the delete confirmation, the due-date prompt, the card
+/// info, and the initial state load live in `.cardActionPresentations`, which the host
 /// applies *outside* the
 /// enclosing `Menu`: presentations attached to menu content never show, and
 /// a `.task` there wouldn't run until the menu is opened.
@@ -99,6 +99,9 @@ public struct CardActionSections: View {
             Button { model.showSetDueDate = true } label: {
                 Label(L("Set Due Date"), systemImage: "calendar.badge.clock")
             }
+            Button { model.infoCard = cardId } label: {
+                Label(L("Card Info"), systemImage: "info.circle")
+            }
         }
 
         if let noteId {
@@ -135,7 +138,7 @@ public struct CardActionSections: View {
 // MARK: - Presentations
 
 extension View {
-    /// Error alert, delete confirmation, due-date prompt, and initial load for
+    /// Error alert, delete confirmation, due-date prompt, card info, and initial load for
     /// `CardActionSections`/`CardFlagPicker`. Apply this to the view that
     /// *hosts* the `Menu`, never inside the menu's content.
     ///
@@ -200,6 +203,7 @@ private struct CardActionPresentations: ViewModifier {
             } message: {
                 Text("0 = today, 1 = tomorrow, 3-7 = a random day in that range. Append ! to also reset the interval, e.g. 3!.", bundle: .module)
             }
+            .sheet(item: $model.infoCard) { CardInfoView(cardId: $0) }
             .task(id: cardId) {
                 guard let cardId else { return }
                 await model.load(cardId: cardId, noteId: noteId)

@@ -169,6 +169,34 @@
         }
       }
     },
+    "Nothing was downloaded, because a copy of your cards could not be saved first. Your cards are unchanged." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にカードのコピーを保存できなかったため、何もダウンロードしていません。カードは変更されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 카드의 사본을 저장하지 못해 아무것도 다운로드하지 않았습니다. 카드는 그대로입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于无法先保存卡片副本，因此没有下载任何内容。您的卡片没有变化。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由於無法先儲存卡片副本，因此沒有下載任何內容。您的卡片沒有變動。"
+          }
+        }
+      }
+    },
     "That doesn’t look like a valid server address." : {
       "localizations" : {
         "ja" : {

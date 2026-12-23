@@ -13,6 +13,7 @@ extension StatsClient {
     /// Deterministic in-memory client used by SwiftUI `#Preview` blocks.
     /// Returns a fully-populated `GraphsSnapshot` so every chart renders.
     public static let previewValue = StatsClient(
+        cardInfo: { _ in .sample },
         fetchGraphs: { _, _ in
             GraphsSnapshot.sample
         },

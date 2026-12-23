@@ -240,7 +240,7 @@ struct SyncSheetContent: View {
             }
         }
         .confirmationDialog(
-            L("This cannot be undone"),
+            pendingDestructiveChoice == .download ? L("Replace the cards on this device?") : L("This cannot be undone"),
             isPresented: Binding(
                 get: { pendingDestructiveChoice != nil },
                 set: { if !$0 { pendingDestructiveChoice = nil } }
@@ -309,7 +309,7 @@ struct SyncSheetContent: View {
     private func destructiveDialogMessage(_ choice: SyncDirection) -> String {
         switch choice {
         case .download:
-            return L("Your local collection will be permanently overwritten with the server's copy. Any cards or reviews that exist only locally will be lost.")
+            return L("The server's copy will replace the cards on this device. Amgi first saves a copy of your cards in Settings > Backups. If that fails, nothing is downloaded.")
         case .upload:
             return L("The server's collection will be permanently overwritten with your local copy. Any cards or reviews that exist only on the server will be lost.")
         }

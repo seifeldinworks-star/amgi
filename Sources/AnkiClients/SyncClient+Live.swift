@@ -79,9 +79,9 @@ extension SyncClient: DependencyKey {
                 logger.info("Starting sync")
                 try await syncService.sync(endpoint, hostKey)
             },
-            fullSync: { direction in
+            fullSync: { direction, safetyFolder in
                 let (endpoint, hostKey) = try credentials()
-                try await syncService.fullSync(endpoint, hostKey, direction, true)
+                try await syncService.fullSync(endpoint, hostKey, direction, true, safetyFolder)
             },
             progress: { KeychainHelper.loadMac() == nil ? try syncService.progress() : nil },
             mediaSyncStatus: {
@@ -102,7 +102,8 @@ extension SyncClient: DependencyKey {
                         try await importExport.exportApkgForMerge(path)
                     },
                     fullSync: { direction, media in
-                        try await syncService.fullSync(endpoint, hostKey, direction, media)
+                        // `exportBackup` already made the copy.
+                        try await syncService.fullSync(endpoint, hostKey, direction, media, nil)
                     },
                     importBackup: { path in
                         _ = try await importExport.importApkgForMerge(path)

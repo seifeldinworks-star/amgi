@@ -217,7 +217,7 @@ import AppShared
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = { throw SyncError.fullSyncRequired }
-            $0.syncClient.fullSync = { _ in throw SyncError.authFailed }
+            $0.syncClient.fullSync = { _, _ in throw SyncError.authFailed }
             $0.syncClient.merge = { _ in throw SyncError.authFailed }
         } operation: {
             let coordinator = try makeCoordinator()
@@ -295,7 +295,7 @@ import AppShared
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = { throw SyncError.fullUploadRequired }
-            $0.syncClient.fullSync = { _ in await uploads.record() }
+            $0.syncClient.fullSync = { _, _ in await uploads.record() }
         } operation: {
             let coordinator = try makeCoordinator()
             await coordinator.startSync()
@@ -310,11 +310,37 @@ import AppShared
     }
 
     @Test @MainActor
+    func aFullDownloadKeepsItsCopyInBackupsAndSaysWhenItCannot() async throws {
+        let folders = LockIsolated<[URL?]>([])
+        try await withDependencies {
+            $0.appStorageKeyFormatWarningEnabled = false
+            $0.syncClient.sync = { throw SyncError.fullSyncRequired }
+            $0.syncClient.fullSync = { _, folder in
+                folders.withValue { $0.append(folder) }
+                throw SyncError.safetyCopyFailed(reason: "No space left on device")
+            }
+        } operation: {
+            let coordinator = try makeCoordinator()
+            await coordinator.startSync()
+            await coordinator.waitForSync()
+            await coordinator.confirmFullSync(direction: .download)
+            await coordinator.waitForSync()
+            let backups = BackupLibrary.backups(profileName: AccountStore.shared.current.displayName).folder
+            #expect(folders.value == [backups])
+            guard case .error(let message) = coordinator.state else {
+                Issue.record("expected .error, got \(coordinator.state)")
+                return
+            }
+            #expect(message.contains("No space left on device"))
+        }
+    }
+
+    @Test @MainActor
     func confirmFullSyncUpload() async throws {
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = { throw SyncError.fullSyncRequired }
-            $0.syncClient.fullSync = { _ in /* success */ }
+            $0.syncClient.fullSync = { _, _ in /* success */ }
             $0.syncClient.mediaSyncStatus = { MediaSyncStatus(active: false, progress: nil) }
         } operation: {
             let coordinator = try makeCoordinator()

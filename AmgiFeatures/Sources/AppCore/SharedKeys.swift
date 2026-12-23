@@ -6,12 +6,34 @@
 //
 
 import Dependencies
-import Foundation
+public import Foundation
 public import Sharing
 public import Theme
 
 // The app's settings, each with its saved name and the value it starts with.
 // The saved names must not change, or people lose what they chose.
+
+/// How often the app backs up the cards by itself. The raw value, in hours, is
+/// what gets saved.
+public enum AutomaticBackupInterval: Int, CaseIterable, Sendable {
+    case off = 0
+    case hourly = 1
+    case sixHourly = 6
+    case daily = 24
+    case weekly = 168
+
+    /// Days count from midnight. Studying a little earlier than yesterday must
+    /// not skip a day.
+    public func isDue(last: Date?, now: Date, calendar: Calendar = .current) -> Bool {
+        guard self != .off else { return false }
+        guard let last else { return true }
+        guard rawValue >= 24 else { return now.timeIntervalSince(last) >= Double(rawValue) * 3600 }
+        let days = calendar.dateComponents(
+            [.day], from: calendar.startOfDay(for: last), to: calendar.startOfDay(for: now)
+        ).day ?? 0
+        return days >= rawValue / 24
+    }
+}
 
 /// The goals the onboarding and the settings offer.
 public enum DailyGoal {
@@ -156,6 +178,12 @@ extension SharedReaderKey where Self == AppStorageKey<String>.Default {
     }
     public static var codeEditorFontFamily: Self {
         Self[.appStorage("codeEditor_fontFamily"), default: "Menlo"]
+    }
+}
+
+extension SharedReaderKey where Self == AppStorageKey<AutomaticBackupInterval>.Default {
+    public static var automaticBackups: Self {
+        Self[.appStorage("backup_automatic_hours"), default: .daily]
     }
 }
 

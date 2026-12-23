@@ -13,18 +13,24 @@ import AppShared
 import AnkiClients
 import Dependencies
 import CasePaths
+import Sharing
 import SwiftNavigation
 import SwiftUINavigation
 
 /// Local `.colpkg` backups of the active profile's collection. Each backup
 /// is a timestamped copy stored under `Documents/Backups for <profile>/`.
 /// The user can create, restore, share (AirDrop / Files / Mail) and delete
-/// them. Copies left by a failed sync merge are listed below.
+/// them. The backups the app makes by itself and copies left by a failed sync
+/// merge are listed below.
 struct BackupView: View {
     @Dependency(\.importExportClient) private var importExport
     let library: BackupLibrary
+    private let automaticLibrary: BackupLibrary
+
+    @Shared(.automaticBackups) private var interval
 
     @State private var backups: [BackupLibrary.Entry] = []
+    @State private var automaticBackups: [BackupLibrary.Entry] = []
     @State private var mergeCopies: [BackupLibrary.Entry] = []
     @State private var restoring: URL?
     @State private var isCreating = false
@@ -44,15 +50,19 @@ struct BackupView: View {
 
     init(profileName: String) {
         library = .backups(profileName: profileName)
+        automaticLibrary = .automatic(profileName: profileName)
     }
 
     var body: some View {
         List {
             createSection
-            if backups.isEmpty {
-                emptySection
-            } else {
+            automaticSection
+            if backups.isEmpty, automaticBackups.isEmpty { emptySection }
+            if !backups.isEmpty {
                 listSection(backups, title: L("Available backups"))
+            }
+            if !automaticBackups.isEmpty {
+                listSection(automaticBackups, title: L("Automatic backups"))
             }
             if !mergeCopies.isEmpty {
                 listSection(mergeCopies, title: L("Saved before a merge that failed"))
@@ -87,6 +97,31 @@ struct BackupView: View {
             Text("Backups live in this device's Documents folder for the current profile. Use Share to copy a backup to Files, iCloud Drive, or another device.", bundle: .module)
                 .amgiFont(.caption)
                 .foregroundStyle(palette.textSecondary)
+        }
+    }
+
+    private var automaticSection: some View {
+        Section {
+            NavigationLink {
+                AutomaticBackupView(library: automaticLibrary)
+            } label: {
+                HStack(spacing: AmgiSpacing.md) {
+                    SettingsIcon(systemImage: "clock.arrow.2.circlepath")
+                    Text("Automatic backups", bundle: .module)
+                        .amgiFont(.body)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer(minLength: AmgiSpacing.sm)
+                    Text(interval.title)
+                        .amgiFont(.body)
+                        .foregroundStyle(palette.textSecondary)
+                }
+            }
+            .listRowBackground(palette.surfaceElevated)
+        } footer: {
+            if let failure = AutomaticBackup.shared.failure {
+                Text("The last automatic backup failed: \(failure)", bundle: .module)
+                    .amgiStatusText(.danger, font: .caption)
+            }
         }
     }
 
@@ -125,6 +160,7 @@ struct BackupView: View {
 private extension BackupView {
     func loadBackups() {
         backups = library.entries()
+        automaticBackups = automaticLibrary.entries()
         mergeCopies = BackupLibrary.interruptedMerges.entries()
     }
 
