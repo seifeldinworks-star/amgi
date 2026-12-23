@@ -292,7 +292,8 @@ window.addEventListener('click', function(event) {
     if (event.defaultPrevented || !qa || !qa.contains(target)) return;
     var payload = amgiCardLookupPayloadAt(event.clientX, event.clientY, state.dictionaryScanLength);
     amgiAfterCardClick(event, qa, function(reacted) {
-        if (reacted) amgiTouch.reactedAt = Date.now();
+        // A <details> opens after its click has bubbled, and may move out from under the finger.
+        if (reacted || amgiIsTemplateControl(target)) amgiTouch.reactedAt = Date.now();
         if (reacted || !payload || state !== amgiCardState()) return;
         if (!target.isConnected || amgiHasSelection()) return;
         try { window.webkit.messageHandlers.amgiLookupText.postMessage(payload); } catch(e) {}

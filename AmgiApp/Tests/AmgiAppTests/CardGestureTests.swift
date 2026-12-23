@@ -207,6 +207,16 @@ struct CardGestureTests {
         }
     }
 
+    @Test func aFoldOutHintKeepsItsTapWhenItMoves() async throws {
+        let html = "<details><summary>Hint</summary>Hidden</details><p id='text'>Plain words</p>"
+        try await withPage(html) { page in
+            try await page.run("document.querySelector('summary').click()")
+            // The card is centered, so opening the hint can put other text under the finger.
+            try await page.take(.tapLeft, on: "#text")
+            #expect(page.taken.isEmpty)
+        }
+    }
+
     @Test func selectingAWordComesFirst() async throws {
         try await withPage("<p id='text'>Plain words</p>") { page in
             try await page.run("getSelection().selectAllChildren(document.getElementById('text'))")
