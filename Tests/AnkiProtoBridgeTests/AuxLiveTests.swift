@@ -422,10 +422,10 @@ import AnkiProto
             try backend.closeCollection()
             try change(
                 """
-                with recursive steps(step) as (select 0 union all select step + 1 from steps where step < 59),
+                with recursive steps(step) as (select 0 union all select step + 1 from steps where step < 71),
                     learned(id, place) as (select id, row_number() over (order by id) from cards where id != \(new.rawValue))
                 insert into revlog select
-                    (strftime('%s', 'now') - 86400 * (340 - step / 2 * 11 - step % 2 - place % 7)) * 1000 + place,
+                    (strftime('%s', 'now') - 86400 * (420 - step / 2 * 11 - step % 2 - place % 7)) * 1000 + place,
                     id, -1, iif(step % 2 = 1 and (place + step / 2) % 2 = 1, 1, 3), 10, 10, 2500, 900, step > 0
                 from steps, learned
                 """,

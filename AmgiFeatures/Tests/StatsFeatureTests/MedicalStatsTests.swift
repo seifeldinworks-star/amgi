@@ -21,6 +21,7 @@ struct MedicalStatsTests {
                 reads.withValue { $0 += 1 }
                 return StudyData(cards: [], reviews: [])
             }
+            $0.rwkvWeightsClient.file = { nil }
         } operation: { MedicalStatsModel() }
         await model.load(model.query(at: 1))
         model.track = .usmle
@@ -38,7 +39,10 @@ struct MedicalStatsTests {
         let file = LockIsolated<URL?>(nil)
         let model = withDependencies {
             $0.statsClient.studyData = {
-                StudyData(notes: [.init(id: NoteID(1), tags: [])], cards: [.init(id: CardID(1), note: 0, isStarted: true, recall: 0.9)])
+                StudyData(
+                    decks: ["AnKing"], notes: [.init(id: NoteID(1), tags: [])],
+                    cards: [.init(id: CardID(1), note: 0, recall: 0.9)]
+                )
             }
             $0.statsClient.engineDuel = { _ in try duel() }
             $0.rwkvWeightsClient.file = { file.value }
