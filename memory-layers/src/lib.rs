@@ -13,8 +13,10 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
+pub mod duel;
 mod layers;
 mod memory;
+pub mod rwkv;
 pub mod trial;
 
 /// Where a card belongs. Topics are numbered across all systems, and each is
