@@ -33,6 +33,66 @@ struct MedicalStatsTests {
         #expect(!model.isLoading)
     }
 
+    /// One learned card of which FSRS expects 90%, and RWKV whatever `duel` says.
+    private func model(duel: @escaping @Sendable () throws -> EngineDuel) -> (MedicalStatsModel, LockIsolated<URL?>) {
+        let file = LockIsolated<URL?>(nil)
+        let model = withDependencies {
+            $0.statsClient.studyData = {
+                StudyData(notes: [.init(id: NoteID(1), tags: [])], cards: [.init(id: CardID(1), note: 0, isStarted: true, recall: 0.9)])
+            }
+            $0.statsClient.engineDuel = { _ in try duel() }
+            $0.rwkvWeightsClient.file = { file.value }
+            $0.rwkvWeightsClient.download = { file.setValue(URL(filePath: "/weights")) }
+            $0.rwkvWeightsClient.remove = { file.setValue(nil) }
+        } operation: { MedicalStatsModel() }
+        return (model, file)
+    }
+
+    private nonisolated static func duel(_ verdict: MemoryTrial.Verdict, recall: [CardID: Double] = [:]) -> EngineDuel {
+        EngineDuel(
+            predictions: 2000, days: 90, gain: .init(share: 0.05, low: 0.02, high: 0.08), periods: [0.05],
+            comingBack: .init(answers: 0, recalled: 0, fsrs: 0, rwkv: 0),
+            checks: .init(isEnough: true, isBetter: true, isSteady: true, isCurrent: true), verdict: verdict, recall: recall
+        )
+    }
+
+    @Test func rwkvIsUsedOnceItIsHereAndBetter() async {
+        let (model, _) = model { Self.duel(.passed, recall: [CardID(1): 0.4]) }
+        let query = model.query(at: 1)
+        await model.load(query)
+        #expect(model.duel == nil && !model.usesRwkv)
+        #expect(model.report?.all.tally.recall == 0.9)
+
+        await model.downloadRwkv(for: query)
+        #expect(model.usesRwkv && !model.isLoading)
+        #expect(model.report?.all.tally.recall == 0.4)
+
+        await model.removeRwkv(for: query)
+        #expect(model.duel == nil)
+        #expect(model.report?.all.tally.recall == 0.9)
+    }
+
+    @Test func rwkvIsOutAsSoonAsItFallsBehind() async {
+        let isBetter = LockIsolated(true)
+        let (model, file) = model { isBetter.value ? Self.duel(.passed, recall: [CardID(1): 0.4]) : Self.duel(.failed) }
+        file.setValue(URL(filePath: "/weights"))
+        await model.load(model.query(at: 1))
+        #expect(model.report?.all.tally.recall == 0.4)
+        isBetter.setValue(false)
+        await model.load(model.query(at: 2))
+        #expect(!model.usesRwkv && model.duel?.verdict == .failed)
+        #expect(model.report?.all.tally.recall == 0.9)
+    }
+
+    @Test func withoutAResultTheStatisticsStayWithFsrs() async {
+        struct Failure: LocalizedError { var errorDescription: String? { "Broken file" } }
+        let (model, file) = model { throw Failure() }
+        file.setValue(URL(filePath: "/weights"))
+        await model.load(model.query(at: 1))
+        #expect(model.report?.all.tally.recall == 0.9)
+        #expect(model.duel == nil && model.errorMessage == "Broken file")
+    }
+
     @Test func studyingBringsSuspendedCardsBackFirst() async {
         let calls = LockIsolated<[String]>([])
         let model = withDependencies {

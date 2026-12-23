@@ -5404,6 +5404,594 @@
           }
         }
       }
+    },
+    "FSRS or RWKV" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS と RWKV"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS와 RWKV"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 还是 RWKV"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 還是 RWKV"
+          }
+        }
+      }
+    },
+    "RWKV predicts your memory better, so these statistics use it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV のほうが記憶を正確に予測するため、この統計では RWKV を使っています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV가 기억을 더 정확하게 예측하므로 이 통계는 RWKV를 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 对您记忆的预测更准确，因此这些统计使用它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 對您記憶的預測更準確，因此這些統計使用它。"
+          }
+        }
+      }
+    },
+    "Which one knows your memory better?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの記憶をよりよく知っているのはどちらでしょうか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어느 쪽이 당신의 기억을 더 잘 알까요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪一个更了解您的记忆？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪一個更了解您的記憶？"
+          }
+        }
+      }
+    },
+    "RWKV was made by the open-spaced-repetition community and trained on the reviews of many Anki users. Its authors allow personal use and research." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV は open-spaced-repetition コミュニティが作成し、多くの Anki ユーザーの復習記録で学習したものです。作者は個人利用と研究での使用を認めています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV는 open-spaced-repetition 커뮤니티가 만들었고 많은 Anki 사용자의 복습 기록으로 학습했습니다. 제작자는 개인적 사용과 연구를 허용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 由 open-spaced-repetition 社区制作，并用许多 Anki 用户的复习记录训练而成。作者允许个人使用和研究。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 由 open-spaced-repetition 社群製作，並以許多 Anki 使用者的複習記錄訓練而成。作者允許個人使用和研究。"
+          }
+        }
+      }
+    },
+    "RWKV predicts your memory better, so Known Now, the fading cards and the cards picked for you use it. It is tested again after every change and FSRS takes over if it falls behind." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV のほうが記憶を正確に予測するため、「現在の記憶」、薄れているカード、おすすめのカードは RWKV を使います。変更のたびに再テストし、劣るようになれば FSRS に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV가 기억을 더 정확하게 예측하므로 ‘현재 기억’, 잊혀 가는 카드, 추천 카드가 RWKV를 사용합니다. 변경될 때마다 다시 테스트하며, 뒤처지면 FSRS로 돌아갑니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 对您记忆的预测更准确，因此“目前掌握”、正在遗忘的卡片和为您挑选的卡片都使用它。每次更改后都会重新测试，一旦落后就换回 FSRS。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 對您記憶的預測更準確，因此「目前掌握」、正在遺忘的卡片和為您挑選的卡片都使用它。每次變更後都會重新測試，一旦落後就換回 FSRS。"
+          }
+        }
+      }
+    },
+    "FSRS predicts your memory at least as well, so nothing changes." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS も同等以上に記憶を予測できるため、何も変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS도 기억을 그만큼 또는 더 잘 예측하므로 아무것도 바뀌지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 对您记忆的预测至少同样准确，因此一切保持不变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 對您記憶的預測至少同樣準確，因此一切保持不變。"
+          }
+        }
+      }
+    },
+    "There may be a difference, but it could still be luck. FSRS stays until it is clear." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "差があるかもしれませんが、まだ偶然の可能性があります。はっきりするまで FSRS を使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "차이가 있을 수 있지만 아직 우연일 수 있습니다. 분명해질 때까지 FSRS를 유지합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能存在差异，但也可能只是运气。在明确之前继续使用 FSRS。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能存在差異，但也可能只是運氣。在明確之前繼續使用 FSRS。"
+          }
+        }
+      }
+    },
+    "FSRS sums up a card in a few numbers. RWKV is a small neural network that also remembers your other cards, your days and your breaks. This compares how well both would have predicted your past answers." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS はカードをいくつかの数値にまとめます。RWKV は小さなニューラルネットワークで、ほかのカード、学習した日、休んだ期間も記憶します。ここでは、両者が過去の回答をどれだけ正確に予測できたかを比べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS는 카드를 몇 개의 숫자로 요약합니다. RWKV는 다른 카드, 학습한 날, 쉰 기간까지 기억하는 작은 신경망입니다. 여기서는 둘이 과거 답변을 얼마나 잘 예측했을지 비교합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 用几个数字概括一张卡片。RWKV 是一个小型神经网络，还会记住您的其他卡片、学习的日子和中断的时间。这里比较两者对您过去回答的预测有多准确。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 用幾個數字概括一張卡片。RWKV 是一個小型神經網路，還會記住您的其他卡片、學習的日子和中斷的時間。這裡比較兩者對您過去回答的預測有多準確。"
+          }
+        }
+      }
+    },
+    "The network comes from GitHub. Your reviews stay on this device, and no card and no date changes." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ネットワークは GitHub からダウンロードします。復習記録はこのデバイスから出ることはなく、カードも日付も変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신경망은 GitHub에서 받습니다. 복습 기록은 이 기기에만 남고, 카드와 날짜는 바뀌지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该网络从 GitHub 下载。您的复习记录留在本设备上，卡片和日期都不会改变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該網路從 GitHub 下載。您的複習記錄留在本裝置上，卡片和日期都不會改變。"
+          }
+        }
+      }
+    },
+    "Still ahead on your newest answers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新の回答でも上回っている"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가장 최근 답변에서도 앞섬"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在最新的回答上仍然领先"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在最新的回答上仍然領先"
+          }
+        }
+      }
+    },
+    "Download RWKV (1.4 MB)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV をダウンロード（1.4 MB）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 다운로드(1.4MB)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载 RWKV（1.4 MB）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載 RWKV（1.4 MB）"
+          }
+        }
+      }
+    },
+    "Remove RWKV" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV を削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 제거"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除 RWKV"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除 RWKV"
+          }
+        }
+      }
+    },
+    "Less Error Than FSRS" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS より少ない誤差"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS보다 적은 오차"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "误差比 FSRS 更小"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誤差比 FSRS 更小"
+          }
+        }
+      }
+    },
+    "Period" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기간"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时段"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時段"
+          }
+        }
+      }
+    },
+    "Less error" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誤差の減少"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오차 감소"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "误差减少"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誤差減少"
+          }
+        }
+      }
+    },
+    "Period %lld of %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間 %1$lld／%2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld개 기간 중 %1$lld번째"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 个时段，共 %2$lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 個時段，共 %2$lld 個"
+          }
+        }
+      }
+    },
+    "Your past in %lld parts, the newest on the right. A bar above zero means that RWKV was closer to the truth." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去を %lld つに分けたもので、右端が最新です。ゼロより上の棒は、RWKV のほうが実際に近かったことを示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "과거를 %lld개 부분으로 나눈 것으로, 오른쪽이 가장 최근입니다. 0보다 위에 있는 막대는 RWKV가 실제에 더 가까웠다는 뜻입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的过去分为 %lld 段，最右边是最近的。零以上的柱形表示 RWKV 更接近实际情况。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的過去分為 %lld 段，最右邊是最近的。零以上的長條表示 RWKV 更接近實際情況。"
+          }
+        }
+      }
+    },
+    "RWKV expected" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV の予測"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 예상"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 预计"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 預計"
+          }
+        }
+      }
+    },
+    "After a Break" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休んだあと"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쉬고 난 뒤"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中断之后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中斷之後"
+          }
+        }
+      }
+    },
+    "The %lld answers of your first ten study days after a break of two weeks or more." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 週間以上休んだあとの、最初の 10 学習日の回答 %lld 件です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2주 이상 쉰 뒤 처음 10일간 학습한 답변 %lld개입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中断两周或更久之后，前十个学习日的 %lld 个回答。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中斷兩週或更久之後，前十個學習日的 %lld 個回答。"
+          }
+        }
+      }
+    },
+    "Fading cards: RWKV, which predicts your memory better than FSRS, gives you less than a %@ chance to know them today." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薄れているカード：FSRS より正確に記憶を予測する RWKV が、今日覚えている確率を %@ 未満と見ているカードです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잊혀 가는 카드: FSRS보다 기억을 더 잘 예측하는 RWKV가 오늘 기억할 확률을 %@ 미만으로 본 카드입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在遗忘的卡片：比 FSRS 更准确预测您记忆的 RWKV 认为，您今天记得它们的概率低于 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在遺忘的卡片：比 FSRS 更準確預測您記憶的 RWKV 認為，您今天記得它們的機率低於 %@。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

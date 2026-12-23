@@ -16,6 +16,9 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   after you leave the app or lock the phone.
 - Feat: a test on your past reviews of whether FSRS would predict your memory
   better if it knew your weak systems and topics. It changes no card and no date.
+- Feat: FSRS or RWKV compares both on your past answers. Where the RWKV network
+  is better, the medical statistics and the cards picked for you use it. You
+  download it once, it is tested again after every change, and no date changes.
 - Feat: a deck file brings its study progress to cards you already have, on the
   phone and, with the add-on, in Anki on the Mac. It asks first.
 - Feat: Question Numbers lists the UWorld and AMBOSS questions behind a deck, a

@@ -353,6 +353,111 @@ import AnkiProto
         }
     }
 
+    // MARK: - engineDuel
+
+    /// A network whose numbers are all zero. It expects 75% of every card.
+    private func emptyWeights() -> Data {
+        var tensors: [(String, [UInt32])] = []
+        func add(_ name: String, _ shape: UInt32...) { tensors.append((name, shape)) }
+        func linear(_ name: String, _ out: UInt32, _ into: UInt32, bias: Bool = true) {
+            add("\(name).weight", out, into)
+            if bias { add("\(name).bias", out) }
+        }
+        func norm(_ name: String, _ size: UInt32) {
+            add("\(name).weight", size)
+            add("\(name).bias", size)
+        }
+        linear("features2card.0", 128, 92)
+        norm("features2card.2", 128)
+        linear("features2card.3", 64, 128)
+        norm("prehead_norm", 64)
+        linear("head_p.0", 128, 64)
+        linear("p_linear", 4, 128)
+        for (stream, layers) in [2, 4, 1, 3, 3].enumerated() {
+            for layer in 0..<layers {
+                let block = "rwkv_modules.\(stream).blocks.\(layer)", time = "\(block).time_mixer"
+                norm("\(time).layer_norm", 64)
+                norm("\(time).out_group_norm", 64)
+                add("\(time).rkvdag_lerp", 8, 1, 1, 64)
+                add("\(time).bonus", 1, 1, 4, 16)
+                for name in ["W_r", "W_k", "W_v", "W_o"] { linear("\(time).\(name)", 64, 64, bias: false) }
+                for name in ["k_scale_linear", "v_scale_linear"] { linear("\(time).\(name)", 4, 64) }
+                linear("\(time).v_lora_simple.A", layer == 0 ? 1 : 2, layer == 0 ? 1 : 64, bias: false)
+                linear("\(time).v_lora_simple.B_and_lamb", layer == 0 ? 1 : 64, layer == 0 ? 1 : 2)
+                for name in ["a_lora_simple", "d_lora_mlp"] {
+                    linear("\(time).\(name).A", 4, 64, bias: false)
+                    linear("\(time).\(name).B_and_lamb", 64, 4)
+                }
+                linear("\(time).lora_A_g", 4, 64, bias: false)
+                linear("\(time).lora_B_g", 64, 4, bias: false)
+                let channel = "\(block).channel_mixer"
+                let size: UInt32 = [[0, 0], [1, 0], [1, 3], [2, 0]].contains([stream, layer]) ? 64 : 1
+                norm("\(channel).layer_norm", size)
+                add("\(channel).lerp_k", 1, 1, size)
+                for name in ["W_k", "W_v"] { linear("\(channel).\(name)", size, size, bias: false) }
+            }
+        }
+        var file = Data("ARWKVWEIGHTS1".utf8)
+        func append(_ number: some FixedWidthInteger) { withUnsafeBytes(of: number.littleEndian) { file.append(contentsOf: $0) } }
+        append(UInt32(tensors.count))
+        for (name, shape) in tensors {
+            append(UInt16(name.utf8.count))
+            file.append(contentsOf: name.utf8)
+            append(UInt8(shape.count))
+            shape.forEach { append($0) }
+            file.append(Data(count: 4 * Int(shape.reduce(1, *))))
+        }
+        return file
+    }
+
+    /// Forgetting after one day and never after ten is what FSRS cannot
+    /// believe, so here even an empty network has to be better.
+    @Test func engineDuel_handsOverTheChancesOfTheBetterEngineAndChangesNothing() throws {
+        try withScratchCollection("engine-duel") { backend, dir in
+            for number in 1...20 { try addNote(backend, front: "card \(number)") }
+            try addNote(backend, front: "never seen")
+            let new = try card("never", in: backend).id
+            let weights = dir.appendingPathComponent("weights.bin")
+            try emptyWeights().write(to: weights)
+            try backend.closeCollection()
+            try change(
+                """
+                with recursive steps(step) as (select 0 union all select step + 1 from steps where step < 59),
+                    learned(id, place) as (select id, row_number() over (order by id) from cards where id != \(new.rawValue))
+                insert into revlog select
+                    (strftime('%s', 'now') - 86400 * (340 - step / 2 * 11 - step % 2 - place % 7)) * 1000 + place,
+                    id, -1, iif(step % 2 = 1 and (place + step / 2) % 2 = 1, 1, 3), 10, 10, 2500, 900, step > 0
+                from steps, learned
+                """,
+                in: dir.appendingPathComponent("collection.anki2")
+            )
+            try backend.openCollection(in: dir)
+            let before = try backend.invoke(.studyData)
+
+            let duel = try backend.invoke(.engineDuel(weights: weights.path))
+            #expect(duel.verdict == .passed)
+            #expect(duel.checks == .init(isEnough: true, isBetter: true, isSteady: true, isCurrent: true))
+            #expect(duel.predictions >= 1000 && duel.days >= 30)
+            #expect(duel.gain.low > 0 && duel.gain.low < duel.gain.share && duel.gain.share < duel.gain.high)
+            #expect(duel.periods.count == 5 && duel.periods.allSatisfy { $0 > 0 })
+            #expect(duel.comingBack.answers == 0)
+            #expect(duel.recall.count == 20 && duel.recall[new] == nil)
+            #expect(duel.recall.values.allSatisfy { abs($0 - 0.75) < 0.001 })
+            #expect(try backend.invoke(.studyData) == before)
+        }
+    }
+
+    @Test func engineDuel_refusesAFileThatIsNoNetwork() throws {
+        try withScratchCollection("engine-duel-bad") { backend, dir in
+            let weights = dir.appendingPathComponent("weights.bin")
+            #expect(throws: BackendError.self) { try backend.invoke(.engineDuel(weights: weights.path)) }
+            try Data("404: Not Found".utf8).write(to: weights)
+            #expect(throws: BackendError.self) { try backend.invoke(.engineDuel(weights: weights.path)) }
+            try emptyWeights().write(to: weights)
+            #expect(try backend.invoke(.engineDuel(weights: weights.path)).verdict == .tooEarly)
+        }
+    }
+
     // MARK: - deckFileProgress
 
     private func exportDefaultDeck(of backend: AnkiBackend, to file: URL, scheduling: Bool = true, legacy: Bool = false) throws -> String {

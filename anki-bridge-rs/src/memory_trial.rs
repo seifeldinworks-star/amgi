@@ -13,7 +13,7 @@ pub const LOG: &str = "select cid, (?1 - 1 - id / 1000) / 86400, ease, type, fac
 
 /// card, days ago, button, kind, factor
 #[derive(Clone, Copy, Deserialize)]
-pub struct LogRow(i64, i32, u8, u8, i64);
+pub struct LogRow(pub i64, pub i32, pub u8, pub u8, pub i64);
 
 const LEARNING: u8 = 0;
 const FILTERED: u8 = 3;
@@ -30,16 +30,22 @@ pub fn run(request: &Request, log: &[LogRow]) -> Value {
     response(&trial::run(&answers(request, log), &groups))
 }
 
-/// The answers FSRS learns from: all since a card was last learned from the
-/// start. A card without a learning step has a past that nobody knows.
 fn answers(request: &Request, log: &[LogRow]) -> Vec<Answer> {
+    let places = request.cards.iter().enumerate().map(|(place, card)| (card.0, place)).collect();
+    kept(&places, log).into_iter().map(|(row, card)| Answer { card, day: -log[row].1, rating: log[row].2 }).collect()
+}
+
+/// The answers FSRS learns from: all since a card was last learned from the
+/// start. A card without a learning step has a past that nobody knows. Returns
+/// their rows in `log` with the places of their cards, which go up from 0.
+pub fn kept(places: &HashMap<i64, usize>, log: &[LogRow]) -> Vec<(usize, u32)> {
     struct History {
         rows: Vec<usize>,
         is_learning: bool,
     }
-    let places: HashMap<i64, usize> = request.cards.iter().enumerate().map(|(place, card)| (card.0, place)).collect();
+    let count = places.values().max().map_or(0, |last| last + 1);
     let mut histories: Vec<History> =
-        request.cards.iter().map(|_| History { rows: Vec::new(), is_learning: false }).collect();
+        (0..count).map(|_| History { rows: Vec::new(), is_learning: false }).collect();
     for (row, &LogRow(card, _, button, kind, factor)) in log.iter().enumerate() {
         let Some(history) = places.get(&card).map(|place| &mut histories[*place]) else { continue };
         // Cramming changes nothing.
@@ -63,7 +69,7 @@ fn answers(request: &Request, log: &[LogRow]) -> Vec<Answer> {
         .flat_map(|(place, history)| history.rows.into_iter().map(move |row| (row, place as u32)))
         .collect();
     kept.sort_unstable();
-    kept.into_iter().map(|(row, card)| Answer { card, day: -log[row].1, rating: log[row].2 }).collect()
+    kept
 }
 
 fn response(trial: &Trial) -> Value {
@@ -86,15 +92,19 @@ fn response(trial: &Trial) -> Value {
             "layers": trial.weakest.layers,
         },
         "checks": [checks.is_enough, checks.is_better, checks.is_steady, checks.is_from_groups],
-        "verdict": match trial.verdict {
-            Verdict::TooEarly => "tooEarly",
-            Verdict::Passed => "passed",
-            Verdict::Failed => "failed",
-            Verdict::Unclear => "unclear",
-        },
+        "verdict": name(trial.verdict),
         "systems": standings(&trial.systems),
         "topics": standings(&trial.topics),
     })
+}
+
+pub fn name(verdict: Verdict) -> &'static str {
+    match verdict {
+        Verdict::TooEarly => "tooEarly",
+        Verdict::Passed => "passed",
+        Verdict::Failed => "failed",
+        Verdict::Unclear => "unclear",
+    }
 }
 
 #[cfg(test)]

@@ -14,11 +14,13 @@
 //! `Backend::run_db_command_bytes` and `text::strip_html_preserving_media_filenames`.
 //! No fork, and nothing reaches through a `pub(crate)`.
 
+use crate::engine_duel;
 use crate::memory_trial;
 use anki::backend::Backend;
 use anki::text::strip_html_preserving_media_filenames;
 use anki_proto::scheduler::SchedTimingTodayResponse;
 use anki_proto::scheduler::UpdateStatsRequest;
+use memory_layers::rwkv::Model;
 use prost::Message;
 use serde::Deserialize;
 use serde::Serialize;
@@ -34,6 +36,7 @@ const MERGE_REVIEWS: u32 = 1;
 const DECK_FILE_PROGRESS: u32 = 2;
 const STUDY_DATA: u32 = 3;
 const MEMORY_TRIAL: u32 = 4;
+const ENGINE_DUEL: u32 = 5;
 
 /// Upstream's scheduler service, by number because its methods are private.
 const SCHEDULER: u32 = 13;
@@ -50,6 +53,7 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         DECK_FILE_PROGRESS => deck_file_progress(backend, input),
         STUDY_DATA => study_data(backend),
         MEMORY_TRIAL => memory_trial(backend, input),
+        ENGINE_DUEL => engine_duel(backend, input),
         other => Err(error(
             ErrorKind::InvalidInput,
             format!("unknown aux method {other}"),
@@ -419,6 +423,23 @@ fn memory_trial(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
         .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
     let log = query(backend, memory_trial::LOG, serde_json::json!([timing(backend)?.next_day_at]))?;
     Ok(memory_trial::run(&request, &rows(&log)?).to_string().into_bytes())
+}
+
+// MARK: - engineDuel
+
+/// Tests on past answers whether RWKV predicts better than FSRS, and if so
+/// says what it expects of each card now.
+fn engine_duel(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
+    let request: engine_duel::Request = serde_json::from_slice(input)
+        .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
+    let model = std::fs::read(&request.weights)
+        .map_err(|e| error(ErrorKind::IoError, format!("aux: reading the weights: {e}")))?;
+    let model = Model::read(&model)
+        .ok_or_else(|| error(ErrorKind::InvalidInput, "aux: this is no RWKV weight file".into()))?;
+    let next_day_at = timing(backend)?.next_day_at;
+    let log = query(backend, engine_duel::LOG, serde_json::json!([next_day_at]))?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |now| now.as_millis() as i64);
+    Ok(engine_duel::run(&model, &rows(&log)?, now).to_string().into_bytes())
 }
 
 // MARK: - Errors

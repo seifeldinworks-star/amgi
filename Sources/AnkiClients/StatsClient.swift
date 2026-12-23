@@ -8,6 +8,7 @@
 public import AnkiKit
 public import Dependencies
 import DependenciesMacros
+public import Foundation
 
 @DependencyClient
 public struct StatsClient: Sendable {
@@ -18,6 +19,9 @@ public struct StatsClient: Sendable {
     public var studyData: @Sendable () async throws -> StudyData
     /// Whether systems and topics would help FSRS, tested on past answers.
     public var memoryTrial: @Sendable (_ cards: [MemoryTrial.Card]) async throws -> MemoryTrial
+    /// Whether the RWKV network in this file predicts past answers better than
+    /// FSRS, and what it then expects of each card.
+    public var engineDuel: @Sendable (_ weights: URL) async throws -> EngineDuel
 }
 
 extension StatsClient: TestDependencyKey {

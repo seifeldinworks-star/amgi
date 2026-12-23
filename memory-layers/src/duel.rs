@@ -15,15 +15,15 @@ const BREAK: i32 = 14;
 /// The study days after a break that count as coming back.
 const COMING_BACK: usize = 10;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Duel {
     /// How many answers were predicted, on how many days.
     pub predictions: usize,
     pub days: usize,
     /// How much less error the network makes than FSRS.
     pub gain: Gain,
-    /// The same in the newest part of the answers alone.
-    pub newest: f64,
+    /// The same for each stretch of the past alone, the newest last.
+    pub periods: Vec<f64>,
     pub coming_back: ComingBack,
     pub checks: Checks,
     pub verdict: Verdict,
@@ -61,8 +61,9 @@ struct Day {
     fsrs: f64,
 }
 
-/// `reviews` have to be in the order they were given.
-pub fn run(reviews: &[Review], model: &Model) -> Duel {
+/// `reviews` have to be in the order they were given. The network comes back
+/// knowing all of them, ready to be asked about any card.
+pub fn run<'a>(reviews: &[Review], model: &'a Model) -> (Duel, Replay<'a>) {
     let answers: Vec<Answer> =
         reviews.iter().map(|it| Answer { card: it.card, day: it.day, rating: it.rating }).collect();
     let cards = answers.iter().map(|answer| answer.card as usize + 1).max().unwrap_or(0);
@@ -110,15 +111,17 @@ pub fn run(reviews: &[Review], model: &Model) -> Duel {
         back.rwkv /= count;
     }
 
-    let errors = |days: &[Day]| -> Vec<(f64, f64)> { days.iter().map(|day| (day.rwkv, day.fsrs)).collect() };
-    let gain = gain(&errors(&days));
-    let newest = days.iter().rposition(|day| day.part + 1 != parts.len()).map_or(0, |last| last + 1);
-    let newest = self::gain(&errors(&days[newest..])).share;
+    let errors = |part: Option<usize>| -> Vec<(f64, f64)> {
+        let days = days.iter().filter(|day| part.is_none_or(|part| part == day.part));
+        days.map(|day| (day.rwkv, day.fsrs)).collect()
+    };
+    let gain = gain(&errors(None));
+    let periods: Vec<f64> = (0..parts.len()).map(|part| self::gain(&errors(Some(part))).share).collect();
     let checks = Checks {
         is_enough: predictions >= MIN_PREDICTIONS && days.len() >= MIN_DAYS,
         is_better: gain.share >= MIN_GAIN,
         is_steady: gain.low > 0.0,
-        is_current: newest > 0.0,
+        is_current: periods.last().is_some_and(|newest| *newest > 0.0),
     };
     let verdict = if !checks.is_enough {
         Verdict::TooEarly
@@ -129,7 +132,7 @@ pub fn run(reviews: &[Review], model: &Model) -> Duel {
     } else {
         Verdict::Unclear
     };
-    Duel { predictions, days: days.len(), gain, newest, coming_back: back, checks, verdict }
+    (Duel { predictions, days: days.len(), gain, periods, coming_back: back, checks, verdict }, replay)
 }
 
 /// For each answer that tests the memory, its part and what FSRS expected.
@@ -170,10 +173,10 @@ mod tests {
     #[test]
     fn a_network_that_knows_nothing_does_not_pass() {
         let model = Model::read(&weight_file()).unwrap();
-        let duel = run(&history((0..70).chain(100..130)), &model);
+        let (duel, _) = run(&history((0..70).chain(100..130)), &model);
         assert!(duel.checks.is_enough, "{duel:?}");
         assert_eq!(duel.verdict, Verdict::Failed, "{duel:?}");
-        assert!(duel.gain.share < 0.0 && duel.newest < 0.0);
+        assert!(duel.gain.share < 0.0 && duel.periods.len() == 5 && !duel.checks.is_current);
         // The ten study days after the break: nothing is due on 101, 103, 107 and 109.
         let back = duel.coming_back;
         assert_eq!(back.answers, history(100..115).len());
@@ -183,8 +186,8 @@ mod tests {
     #[test]
     fn says_when_it_is_too_early() {
         let model = Model::read(&weight_file()).unwrap();
-        assert_eq!(run(&[], &model).verdict, Verdict::TooEarly);
-        let few = run(&history(0..12), &model);
+        assert_eq!(run(&[], &model).0.verdict, Verdict::TooEarly);
+        let (few, _) = run(&history(0..12), &model);
         assert_eq!((few.verdict, few.coming_back.answers), (Verdict::TooEarly, 0));
     }
 }
