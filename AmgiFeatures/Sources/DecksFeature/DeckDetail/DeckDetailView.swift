@@ -158,6 +158,11 @@ struct DeckDetailView: View {
                 }
                 Section {
                     Button {
+                        destination = .sheet(.questions)
+                    } label: {
+                        Label(L("Question Numbers…"), systemImage: "list.number")
+                    }
+                    Button {
                         Task { await runExport() }
                     } label: {
                         Label(L("Export Deck…"), systemImage: "square.and.arrow.up")
@@ -201,6 +206,8 @@ private extension DeckDetailView {
         switch sheet {
         case .addNote:
             AddNoteView(preselectedDeckId: deck.id) {}
+        case .questions:
+            QuestionListSheet(search: DeckSearch.term(deck.name))
         case .showDeckOptions:
             NavigationStack {
                 DeckConfigView(deckId: deck.id, deckName: deck.name) {

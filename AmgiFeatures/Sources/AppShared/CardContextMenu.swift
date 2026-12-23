@@ -118,6 +118,11 @@ public struct CardActionSections: View {
                 Button { act { await model.buryNote(noteId) } } label: {
                     Label(L("Bury Note"), systemImage: "moon.zzz.fill")
                 }
+                if let page = model.ankiHubPage {
+                    Link(destination: page) {
+                        Label(L("View on AnkiHub"), systemImage: "arrow.up.right.square")
+                    }
+                }
             }
 
             Section {

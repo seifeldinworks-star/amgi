@@ -5,6 +5,7 @@
 
 import AnkiKit
 import AppShared
+import BrowseFeature
 import Dependencies
 import StatsCharts
 import SwiftUI
@@ -270,6 +271,7 @@ private struct QuestionsPage: View {
     let onAdd: () -> Void
 
     @Environment(\.palette) private var palette
+    @State private var isListing = false
 
     var body: some View {
         let solved = model.log.solved
@@ -302,6 +304,13 @@ private struct QuestionsPage: View {
                         .padding(AmgiSpacing.md)
                 }
             }
+        }
+        if !report.questions.isEmpty {
+            Button { isListing = true } label: {
+                Label(L("Questions to Solve Next"), systemImage: "list.number").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(AmgiSecondaryButtonStyle())
+            .sheet(isPresented: $isListing) { QuestionListSheet(search: "", onlyStarted: true) }
         }
         BankSection(questions: report.questions, banks: report.banks)
     }

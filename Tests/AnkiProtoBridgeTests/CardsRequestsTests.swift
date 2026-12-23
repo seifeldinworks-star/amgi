@@ -43,6 +43,15 @@ private import SwiftProtobuf
         #expect(proto.flag == 3)
     }
 
+    @Test func setDeck_dispatches_and_encodes_inputs() throws {
+        let envelope: Request<Void> = .setDeck(cardIds: [CardID(1), CardID(2)], deckId: DeckID(9))
+        #expect(envelope.serviceId == ServiceID.cards)
+        #expect(envelope.methodId == CardsMethod.setDeck)
+        let proto = try Anki_Cards_SetDeckRequest(serializedBytes: envelope.body)
+        #expect(proto.cardIds == [1, 2])
+        #expect(proto.deckID == 9)
+    }
+
     @Test func removeCards_dispatches_and_encodes_id_list() throws {
         let envelope: Request<Void> = .removeCards(cardIds: [CardID(10), CardID(20)])
         #expect(envelope.serviceId == ServiceID.cards)

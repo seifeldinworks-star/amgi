@@ -48,6 +48,13 @@ public enum MedicalSystem: String, CaseIterable, Codable, Sendable, Identifiable
         }
     }
 
+    /// The one named most often. Of two that are named equally often, the first
+    /// in the list above.
+    public static func mostCommon(in systems: [MedicalSystem]) -> MedicalSystem? {
+        let counts = Dictionary(grouping: systems, by: \.self).mapValues(\.count)
+        return allCases.filter { counts[$0] != nil }.max { counts[$0]! < counts[$1]! }
+    }
+
     // MARK: - Preset tags
 
     /// The tag that puts a note of the user's own into this system.

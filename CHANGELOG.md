@@ -18,6 +18,13 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   better if it knew your weak systems and topics. It changes no card and no date.
 - Feat: a deck file brings its study progress to cards you already have, on the
   phone and, with the add-on, in Anki on the Mac. It asks first.
+- Feat: Question Numbers lists the UWorld and AMBOSS questions behind a deck, a
+  search or selected notes, and copies them in portions for a test there.
+- Feat: a search copied from AMBOSS, or pasted question numbers, list their
+  cards. Tick the ones you want, unsuspend them in one tap, and move them to
+  another deck if you like.
+- Feat: Settings says how the AnKing deck gets here from AnkiHub, and a card
+  from there opens its AnkiHub page.
 - Feat: open `.apkg` and `.colpkg` files from Files, AirDrop or a share sheet.
 - Feat: Custom Study for forgotten cards, studying ahead, new cards, leeches,
   one tag, or a cram of everything you started.
@@ -31,6 +38,8 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   system, and says what every list is based on.
 - Feat: high-yield topics never seen, for Step 1, Step 2 and Step 3.
 - Fix: high yield counts the AnKing levels 1 and 2. It counted 1 and 3.
+- Fix: deleting a filtered deck, such as Custom Study, no longer says that its
+  cards are deleted. They go back to their own decks.
 - Fix: pictures now show on cards drawn by the native renderer.
 - Fix: a tap on the "All Decks" widget opens the Study tab, not a finished
   session of 0 cards.

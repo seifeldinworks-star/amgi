@@ -62,6 +62,7 @@ struct DispatchTableTests {
         // backend_cards_service (5)
         Method(ServiceID.cards, CardsMethod.getCard, "get_card"),
         Method(ServiceID.cards, CardsMethod.removeCards, "remove_cards"),
+        Method(ServiceID.cards, CardsMethod.setDeck, "set_deck"),
         Method(ServiceID.cards, CardsMethod.setFlag, "set_flag"),
         // backend_decks_service (7)
         Method(ServiceID.decks, DecksMethod.newDeck, "new_deck"),

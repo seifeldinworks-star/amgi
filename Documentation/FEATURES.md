@@ -30,6 +30,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Editor** — rich field editing with accurate field names pulled from the Rust notetype RPC; multi-select for batch operations.
 - **Tags** — batch tagging from a selection, plus collection-wide tag management.
 - **Duplicates** — find notes that share a first field, which is the question Anki's `dupe:` operator does not answer.
+- **Question numbers** — the UWorld and AMBOSS questions behind a deck, a search or selected notes, read from AnKing tags. Copy the next 40 for a custom test, mark them as done, and only see the ones left. The other way round, pasted numbers or a search copied from AMBOSS list their cards: tick the ones you want, unsuspend them, move them to a deck, study them.
 - **Image occlusion** — create and edit occlusion notes with rectangle, ellipse, polygon, and text masks, with reviewer parity with upstream Anki.
 - **Card templates** — a full template editor with front/back/styling source editing, live preview, validation, and notetype field management.
 
@@ -41,6 +42,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 ## Sync and accounts
 
 - **Sync with Anki on your Mac** — on the same Wi-Fi, cards, progress, preferences, images and sounds stay the same on both. Needs the [add-on](../mac-addon/README.md), which backs up before every sync. The Mac can keep syncing with AnkiWeb.
+- **AnKing deck from AnkiHub** — AnkiHub lets only its own Anki add-on download its decks, so the deck comes over from Anki on a computer, and so do its updates. Settings lists the steps and how many of its notes are here. A card from AnkiHub opens its page there.
 - **Optional sync server** — configure a self-hosted or other authorized compatible server for login, incremental sync, full upload/download, media sync, and bidirectional review sync. AnkiWeb is not supported.
 - **Safe sync merge** — when local and server collections diverge, merge them (keeping the cards and reviews of both sides) instead of being forced to overwrite one. Destructive choices require explicit confirmation.
 - **A copy before a full download** — a download that replaces the cards on the phone saves a copy of them first, and does not start without it.

@@ -29,7 +29,7 @@ extension Request where Response == CardRecord {
     }
 }
 
-// MARK: - setFlag / removeCards (Void)
+// MARK: - setFlag / setDeck / removeCards (Void)
 
 extension Request where Response == Void {
     /// Sets the user-visible flag color on the given cards. `flag: 0`
@@ -43,6 +43,22 @@ extension Request where Response == Void {
                 var proto = Anki_Cards_SetFlagRequest()
                 proto.cardIds = cardIds.map(\.rawValue)
                 proto.flag = flag
+                return try proto.serializedData()
+            },
+            decode: { _ in () }
+        )
+    }
+
+    /// Moves the given cards into a normal deck. The engine refuses a filtered one.
+    public static func setDeck(cardIds: [CardID], deckId: DeckID) -> Self {
+        Self(
+            serviceId: ServiceID.cards,
+            methodId: CardsMethod.setDeck,
+            changesCards: true,
+            encode: {
+                var proto = Anki_Cards_SetDeckRequest()
+                proto.cardIds = cardIds.map(\.rawValue)
+                proto.deckID = deckId.rawValue
                 return try proto.serializedData()
             },
             decode: { _ in () }

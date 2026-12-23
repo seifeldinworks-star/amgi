@@ -25,6 +25,8 @@ public import Observation
 @MainActor
 public final class CardContextMenuModel {
     var isMarkedNote = false
+    /// The page of a note that came from AnkiHub.
+    private(set) var ankiHubPage: URL?
     public var currentFlag: UInt32 = 0
     var canUndo = false
     var isUndoing = false
@@ -39,6 +41,7 @@ public final class CardContextMenuModel {
 
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
+    @ObservationIgnored @Dependency(\.notetypesClient) private var notetypesClient
     @ObservationIgnored @Dependency(\.tagClient) private var tagClient
 
     public init() {}
@@ -115,7 +118,7 @@ public final class CardContextMenuModel {
     // MARK: - Load
 
     func load(cardId: CardID, noteId: NoteID?) async {
-        await loadMarkedState(noteId)
+        await loadNote(noteId)
         currentFlag = (try? await cardClient.getCardFlags(cardId)) ?? 0
         await refreshUndoAvailability()
     }
@@ -138,17 +141,16 @@ public final class CardContextMenuModel {
         }
     }
 
-    private func loadMarkedState(_ noteId: NoteID?) async {
-        guard let noteId else {
+    private func loadNote(_ noteId: NoteID?) async {
+        guard let noteId, let note = try? await noteClient.fetch(noteId) else {
             isMarkedNote = false
+            ankiHubPage = nil
             return
         }
-        do {
-            let note = try await noteClient.fetch(noteId)
-            isMarkedNote = note.map { NoteMark.isMarked(tags: $0.tags) } ?? false
-        } catch {
-            isMarkedNote = false
-        }
+        isMarkedNote = NoteMark.isMarked(tags: note.tags)
+        // Most notes have no such field, so the note type is rarely asked for.
+        let notetype = AnkiHub.mayKnow(note) ? try? await notetypesClient.get(note.mid) : nil
+        ankiHubPage = notetype.flatMap { AnkiHub.page(of: note, fieldNames: $0.fields.map(\.name)) }
     }
 
     private func refreshUndoAvailability() async {
