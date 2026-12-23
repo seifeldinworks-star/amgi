@@ -238,10 +238,10 @@ extension Request where Response == Anki_Decks_FilteredDeckForUpdate {
 }
 
 extension Request where Response == DeckID {
-    /// Saves a filtered deck that holds these cards, the ones most likely to
-    /// be forgotten first. Their answers count as normal reviews.
-    package static func fillFilteredDeck(
-        _ deck: Anki_Decks_FilteredDeckForUpdate, name: String, cards: [CardID]
+    /// Saves a filtered deck and moves the cards it asks for into it. Throws
+    /// when there are none.
+    package static func saveFilteredDeck(
+        _ deck: Anki_Decks_FilteredDeckForUpdate, name: String, _ wanted: FilteredSearch
     ) -> Self {
         Self(
             serviceId: ServiceID.decks,
@@ -249,13 +249,23 @@ extension Request where Response == DeckID {
             changesCards: true,
             encode: {
                 var term = Anki_Decks_Deck.Filtered.SearchTerm()
-                term.search = "cid:" + cards.map { String($0.rawValue) }.joined(separator: ",")
-                term.limit = UInt32(cards.count)
-                term.order = .retrievabilityAscending
+                term.search = wanted.search
+                term.limit = UInt32(clamping: wanted.limit)
+                term.order = switch wanted.order {
+                case .random: .random
+                case .added: .added
+                case .due: .due
+                case .mostForgotten: .lapses
+                case .leastLikelyRemembered: .retrievabilityAscending
+                }
                 var proto = deck
                 proto.name = name
-                proto.config.reschedule = true
+                proto.config.reschedule = wanted.reschedules
                 proto.config.searchTerms = [term]
+                // Practice shows Again after a minute and Hard after ten, as in Anki.
+                proto.config.previewAgainSecs = 60
+                proto.config.previewHardSecs = 600
+                proto.config.previewGoodSecs = 0
                 return try proto.serializedData()
             },
             decode: { DeckID(try Anki_Collection_OpChangesWithId(serializedBytes: $0).id) }

@@ -3,16 +3,22 @@
 //  UI
 //
 
-import SwiftUI
+public import SwiftUI
 import Theme
 
 /// The one button that starts studying, the same on Library, Study and a deck.
-struct StudyButton: View {
+public struct StudyButton: View {
     let title: String
     let isDisabled: Bool
     let onTap: () -> Void
 
-    var body: some View {
+    public init(title: String, isDisabled: Bool, onTap: @escaping () -> Void) {
+        self.title = title
+        self.isDisabled = isDisabled
+        self.onTap = onTap
+    }
+
+    public var body: some View {
         Button(action: onTap) {
             HStack(spacing: AmgiSpacing.sm) {
                 Image(systemName: "play.fill")

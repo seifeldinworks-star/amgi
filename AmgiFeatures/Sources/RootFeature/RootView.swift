@@ -63,6 +63,10 @@ public struct RootView: View {
                 guard AmgiRoot.startupError == nil else { return }
                 await wordSpotlight.refresh()
             }
+            .task(id: store.generation) {
+                guard AmgiRoot.startupError == nil else { return }
+                await StudyReminder.shared.refresh()
+            }
             .onChange(of: wordSpotlight.pendingLink, initial: true) { _, link in
                 guard let link else { return }
                 wordSheet = .word(link)
@@ -72,6 +76,7 @@ public struct RootView: View {
                 if newPhase == .active {
                     Task { await writeWidgetSnapshot() }
                     Task { await wordSpotlight.refreshIfNeeded() }
+                    Task { await StudyReminder.shared.refresh() }
                 }
                 // A suspended app can resume past the scheduler's day
                 // rollover; due counts and today's stats would otherwise

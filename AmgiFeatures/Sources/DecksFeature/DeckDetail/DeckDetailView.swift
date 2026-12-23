@@ -68,7 +68,8 @@ struct DeckDetailView: View {
             subdecks: model.childDecks.map(Self.subdeckRow(from:)),
             insights: insights,
             isActionInFlight: model.actionInFlight,
-            colorIndex: model.colorIndex
+            colorIndex: model.colorIndex,
+            minutes: model.minutes
         ))
     }
 
@@ -134,6 +135,11 @@ struct DeckDetailView: View {
                 if !deck.isFiltered {
                     Section {
                         Button {
+                            destination = .sheet(.customStudy)
+                        } label: {
+                            Label(L("Custom Study…"), systemImage: "bolt")
+                        }
+                        Button {
                             destination = .sheet(.showDeckOptions)
                         } label: {
                             Label(L("Deck Options…"), systemImage: "slider.horizontal.3")
@@ -188,6 +194,8 @@ private extension DeckDetailView {
             Task { await runRebuild() }
         case .emptyDeck:
             destination = .alert(.empty)
+        case .customStudy:
+            destination = .sheet(.customStudy)
         case .subdeckSelected(let row):
             pendingSubdeck = model.childDecks.find(DeckID(row.id))?.asDeckInfo
         }
@@ -221,6 +229,8 @@ private extension DeckDetailView {
                 capitalization: .words,
                 onConfirm: model.createSubdeck
             )
+        case .customStudy:
+            CustomStudySheet(deck: deck)
         case .extendLimit(let kind):
             TextPromptSheet(
                 title: kind.promptTitle,

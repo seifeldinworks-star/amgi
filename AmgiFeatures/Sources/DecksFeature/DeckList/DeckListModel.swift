@@ -13,6 +13,7 @@ import AnkiClients
 import AnkiKit
 import Dependencies
 import Foundation
+import Theme
 
 /// Data state + load/mutation logic for the Library screen. Mirrors
 /// `DeckDetailModel`: the View owns navigation, sheets, and the toolbar,
@@ -24,6 +25,7 @@ import Foundation
 final class DeckListModel {
     var state: LibraryListContent.State = .loading
     var deleteError: String?
+    private(set) var exam: ExamBadgeData?
 
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.collectionStore) private var store
@@ -69,7 +71,8 @@ final class DeckListModel {
                     totalDue: rows.reduce(0) { $0 + $1.totalCount },
                     deckCount: rows.count,
                     streak: carried?.hero.streak ?? 0,
-                    last14Days: carried?.hero.last14Days ?? Array(repeating: 0, count: 14)
+                    last14Days: carried?.hero.last14Days ?? Array(repeating: 0, count: 14),
+                    minutes: carried?.hero.minutes
                 ),
                 heatmap: carried?.heatmap
             )
@@ -83,6 +86,7 @@ final class DeckListModel {
             }
             guard !Task.isCancelled else { return }
             state = .loaded(rows: rows, hero: hero, heatmap: heatmap)
+            await loadExam()
         } catch is CancellationError {
             return
         } catch {
@@ -91,6 +95,27 @@ final class DeckListModel {
             // failure as it told users with a full collection they had none.
             state = .failed(error.localizedDescription)
         }
+    }
+
+    func loadExam() async {
+        guard let plan = ExamPlan.load(), let deck = tree.find(plan.deckID)?.asDeckInfo,
+              let read = try? await ExamDeck.read(deck) else {
+            if ExamPlan.load().flatMap({ tree.find($0.deckID) }) == nil { exam = nil }
+            return
+        }
+        guard !Task.isCancelled else { return }
+        exam = Self.badge(plan, read.pace(for: plan), newLimit: read.newLimit)
+    }
+
+    static func badge(_ plan: ExamPlan, _ pace: ExamPace, newLimit: Int) -> ExamBadgeData {
+        guard pace.daysLeft >= 0 else { return ExamBadgeData(title: plan.name, caption: L("Exam is over"), isBehind: false) }
+        let days = pace.daysLeft == 0 ? L("Today") : L("\(pace.daysLeft) days left")
+        guard pace.newCards > 0, let perDay = pace.perDay else {
+            return ExamBadgeData(title: plan.name, caption: days, isBehind: false)
+        }
+        return ExamBadgeData(
+            title: plan.name, caption: L("\(days), \(perDay) new a day"), isBehind: newLimit < perDay
+        )
     }
 
     func delete(_ id: DeckID) async {
@@ -166,8 +191,12 @@ private extension DeckListModel {
             totalDue: totalDue,
             deckCount: deckCount,
             streak: StreakCalculator.streak(reviews: reviewCounts),
-            last14Days: StreakCalculator.lastNDaysTotals(reviews: reviewCounts, days: 14)
+            last14Days: StreakCalculator.lastNDaysTotals(reviews: reviewCounts, days: 14),
+            minutes: StudyPace(graphs.reviews)?.minutes(for: tree.flattened().topLevelCounts)
         )
-        return (hero, HeatmapCardData(dailyTotals: reviewCounts.mapValues(\.total)))
+        return (hero, HeatmapCardData(
+            dailyTotals: reviewCounts.mapValues(\.total),
+            today: AnkiDay.start(of: .now, rolloverHour: graphs.rolloverHour)
+        ))
     }
 }

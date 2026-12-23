@@ -104,6 +104,7 @@ let project = AmgiModule.project(
             "DecksFeatureTests",
             package: "AmgiFeatures",
             dependencies: [
+                .target(name: "AppCore"),
                 .target(name: "DecksFeature"),
                 .target(name: "AppShared"),
                 .project(target: "UI", path: .relativeToRoot("AmgiUI")),

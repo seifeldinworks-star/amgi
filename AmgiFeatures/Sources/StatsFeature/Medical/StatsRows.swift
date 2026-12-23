@@ -5,6 +5,7 @@
 
 import AnkiKit
 import AppShared
+import StatsCharts
 import SwiftUI
 import Theme
 import UI
@@ -58,7 +59,7 @@ struct SystemLink: View {
     }
 }
 
-/// One system: its picture, how far it is, and how well it goes.
+/// One system: its picture in a ring of how far it is, and how well it goes.
 struct SystemRow: View {
     let system: MedicalSystem
     let share: Double
@@ -69,14 +70,19 @@ struct SystemRow: View {
 
     var body: some View {
         HStack(spacing: AmgiSpacing.md) {
-            StatsIcon(symbol: system.symbol, color: system.color(in: palette))
+            ProgressRing(fraction: share, color: system.color(in: palette), lineWidth: 5) {
+                Image(systemName: system.symbol)
+                    .amgiFont(.bodyEmphasis)
+                    .foregroundStyle(system.color(in: palette))
+                    .accessibilityHidden(true)
+            }
+            .frame(width: 48, height: 48)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
                 Text(system.title)
                     .amgiFont(.bodyEmphasis)
                     .foregroundStyle(palette.textPrimary)
                     .multilineTextAlignment(.leading)
-                ProgressView(value: min(1, max(0, share)))
-                    .tint(system.color(in: palette))
                 Text(caption)
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
@@ -158,7 +164,7 @@ struct PercentLabel: View {
     enum Scale {
         case cards, questions
 
-        fileprivate var steps: (good: Double, fair: Double) { self == .cards ? (0.9, 0.8) : (0.7, 0.55) }
+        fileprivate var steps: (good: Double, fair: Double) { self == .cards ? Palette.cardSteps : (0.7, 0.55) }
     }
 
     let value: Double?

@@ -8,8 +8,8 @@
 public import SwiftUI
 import Theme
 import UI
-import Charts
 public import AnkiKit
+import Foundation
 
 public struct HourlyChart: View {
     let hours: HoursBuckets
@@ -21,16 +21,6 @@ public struct HourlyChart: View {
     }
 
     @Environment(\.palette) private var palette
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .caption) private var reviewChartHeight: CGFloat = 150
-    @ScaledMetric(relativeTo: .caption) private var accuracyChartHeight: CGFloat = 100
-
-    // At accessibility sizes even 3 labels touch on a 320pt phone, and .greedy does not add a gap.
-    private var hourTicks: [Int] { typeSize.isAccessibilitySize ? [0, 12] : [0, 4, 8, 12, 16, 20] }
-
-    private var cappedReviewHeight: CGFloat { min(reviewChartHeight, 225) }
-    private var cappedAccuracyHeight: CGFloat { min(accuracyChartHeight, 150) }
-    private var chartsHeight: CGFloat { cappedReviewHeight + AmgiSpacing.sm + cappedAccuracyHeight }
 
     private var hourData: [HoursBuckets.Hour] {
         switch period {
@@ -41,83 +31,117 @@ public struct HourlyChart: View {
         }
     }
 
-    private struct HourEntry: Identifiable {
-        let id: Int
-        let hour: Int
-        let total: Int
-        let correctPct: Double
+    /// An hour needs this many answers before it can be the best one.
+    static let answersNeeded = 20
+
+    /// The hour with the highest share of right answers.
+    var bestHour: Int? {
+        let hours = hourData
+        // An hour used once in a while would win or lose by chance.
+        let needed = max(Self.answersNeeded, hours.reduce(0) { $0 + $1.total } / 50)
+        return hours.indices.filter { hours[$0].total >= needed }.max { share(hours[$0]) < share(hours[$1]) }
     }
 
-    private var entries: [HourEntry] {
-        guard hourData.count == 24 else {
-            return (0..<24).map { HourEntry(id: $0, hour: $0, total: 0, correctPct: 0) }
-        }
-        return hourData.enumerated().map { index, hour in
-            let pct = hour.total > 0 ? Double(hour.correct) / Double(hour.total) * 100 : 0
-            return HourEntry(id: index, hour: index, total: Int(hour.total), correctPct: pct)
-        }
+    private func share(_ hour: HoursBuckets.Hour) -> Double {
+        hour.total > 0 ? Double(hour.correct) / Double(hour.total) : 0
     }
 
     public var body: some View {
-        ChartCard(title: L("Hourly Breakdown")) {
-            if entries.allSatisfy({ $0.total == 0 }) {
-                ChartPlaceholder(text: L("No review data"), height: chartsHeight)
+        let hours = hourData, best = bestHour
+        ChartCard(
+            title: L("Hourly Breakdown"), icon: .clock,
+            subtitle: best.map {
+                L("You answer best around \(Self.name(of: $0)): \(ChartSpeech.percent(share(hours[$0]) * 100)) right.")
+            }
+        ) {
+            if hours.count != 24 || hours.allSatisfy({ $0.total == 0 }) {
+                ChartPlaceholder(text: L("No review data"))
             } else {
-                Chart(entries) { entry in
-                    BarMark(
-                        x: .value(L("Hour"), entry.hour),
-                        y: .value(L("Reviews"), entry.total)
-                    )
-                    .foregroundStyle(palette.fill(.info).gradient)
-                    .accessibilityLabel(formatHour(entry.hour))
-                    .accessibilityValue(ChartSpeech.count(entry.total, .review))
-                }
-                .chartXAxis {
-                    AxisMarks(values: hourTicks) { value in
-                        AxisGridLine()
-                        if let h = value.as(Int.self) {
-                            AxisValueLabel(formatHour(h), collisionResolution: .greedy)
-                        }
-                    }
-                }
-                .chartXScale(domain: -0.5...23.5)
-                .dynamicTypeSize(...DynamicTypeSize.accessibility3)
-                .frame(height: cappedReviewHeight)
-
-                // Hours without reviews have no rate, so they get no mark.
-                Chart(entries.filter { $0.total > 0 }) { entry in
-                    BarMark(
-                        x: .value(L("Hour"), entry.hour),
-                        y: .value(L("Correct %"), entry.correctPct)
-                    )
-                    .foregroundStyle(palette.fill(.positive).gradient)
-                    .accessibilityLabel(formatHour(entry.hour))
-                    .accessibilityValue(L("\(ChartSpeech.percent(entry.correctPct)) correct"))
-                }
-                .chartXAxis {
-                    AxisMarks(values: hourTicks) { value in
-                        AxisGridLine()
-                        if let h = value.as(Int.self) {
-                            AxisValueLabel(formatHour(h), collisionResolution: .greedy)
-                        }
-                    }
-                }
-                .chartXScale(domain: -0.5...23.5)
-                .chartYScale(domain: 0...100)
-                .chartYAxisLabel(L("Correct %"))
-                .dynamicTypeSize(...DynamicTypeSize.accessibility3)
-                .frame(height: cappedAccuracyHeight)
+                clock(hours, best: best)
+                    .frame(maxWidth: 280)
+                    .frame(maxWidth: .infinity)
+                ChartLegend(items: [
+                    (palette.gradeFill(1), L("90% right or more"), nil),
+                    (palette.gradeFill(0.8), L("80% to 89%"), nil),
+                    (palette.gradeFill(0), L("Below 80%"), nil),
+                ])
+                Text("The longer a ray, the more you studied in that hour.", bundle: .module)
+                    .amgiFont(.caption)
+                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
+
+    private func clock(_ hours: [HoursBuckets.Hour], best: Int?) -> some View {
+        let most = Double(hours.map(\.total).max() ?? 1)
+        return ZStack {
+            Circle().fill(palette.separator.opacity(0.35)).padding(AmgiSpacing.xxl)
+            ForEach(hours.indices, id: \.self) { hour in
+                // By area, as a ray gets wider on its way out.
+                Ray(hour: hour, length: (Double(hours[hour].total) / most).squareRoot())
+                    .fill(palette.gradeFill(share(hours[hour])))
+                    .padding(AmgiSpacing.xxl)
+                    .accessibilityElement()
+                    .accessibilityLabel(Self.name(of: hour))
+                    .accessibilityValue(
+                        hours[hour].total > 0
+                            ? "\(ChartSpeech.count(hours[hour].total, .review)), \(L("\(ChartSpeech.percent(share(hours[hour]) * 100)) correct"))"
+                            : ChartSpeech.count(0, .review)
+                    )
+            }
+            if best != nil {
+                AmgiIconView(.star, size: 22).dynamicTypeSize(.large)
+            }
+            // Midnight on top, as on a clock with 24 hours.
+            VStack { hourLabel(0); Spacer(); hourLabel(12) }
+            HStack { hourLabel(18); Spacer(); hourLabel(6) }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    private func hourLabel(_ hour: Int) -> some View {
+        Text(Self.name(of: hour))
+            .amgiFont(.micro)
+            .foregroundStyle(palette.textSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(minWidth: AmgiSpacing.xxl)
+            .accessibilityHidden(true)
+    }
+
+    static func name(of hour: Int) -> String {
+        let calendar = Calendar.current
+        let day = calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
+        return (calendar.date(byAdding: .hour, value: hour, to: day) ?? day).formatted(.dateTime.hour())
+    }
 }
 
-private extension HourlyChart {
-    func formatHour(_ hour: Int) -> String {
-        if hour == 0 { return "12a" }
-        if hour < 12 { return "\(hour)a" }
-        if hour == 12 { return "12p" }
-        return "\(hour - 12)p"
+/// One hour of a 24-hour clock, reaching out from around its middle.
+private struct Ray: Shape {
+    let hour: Int
+    var length: Double
+
+    var animatableData: Double {
+        get { length }
+        set { length = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        guard length > 0 else { return Path() }
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let outer = min(rect.width, rect.height) / 2
+        let inner = outer * 0.28
+        let middle = Double(hour) * 15 - 90
+        let start = Angle.degrees(middle - 6.5), end = Angle.degrees(middle + 6.5)
+        return Path {
+            $0.addArc(
+                center: center, radius: inner + (outer - inner) * max(0.04, length),
+                startAngle: start, endAngle: end, clockwise: false
+            )
+            $0.addArc(center: center, radius: inner, startAngle: end, endAngle: start, clockwise: true)
+            $0.closeSubpath()
+        }
     }
 }
 

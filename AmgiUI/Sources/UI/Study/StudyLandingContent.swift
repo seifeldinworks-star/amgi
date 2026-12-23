@@ -186,6 +186,9 @@ private struct StudyDueContent: View {
                         .background(pagePalette.surface, in: Capsule())
                         .environment(\.palette, pagePalette)
                     }
+                    if let minutes = summary.minutes {
+                        StudyTimeLabel(minutes: minutes)
+                    }
                 }
             }
             StudyButton(

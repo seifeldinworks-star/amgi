@@ -25,6 +25,8 @@ package struct DeckListView: View {
     @State private var model: DeckListModel
     @State private var showCreateSheet = false
     @State private var showBrowse = false
+    @State private var showCustomStudy = false
+    @State private var showExam = false
     @State private var renameTarget: DeckRowViewData?
     @State private var pendingDeck: DeckInfo?
     @State private var accounts = AccountStore.shared
@@ -59,12 +61,15 @@ package struct DeckListView: View {
         LibraryListContent(
             state: model.state,
             selectedDeckID: pendingDeck?.id.rawValue,
+            exam: model.exam,
             onRefresh: { await model.load() },
             onStartReview: { pendingDeck = model.firstReviewableDeck() },
             onTapDeck: { row in pendingDeck = model.deck(DeckID(row.id)) },
             onDeleteDeck: { rawID in await model.delete(DeckID(rawID)) },
             onRenameDeck: { row in renameTarget = row },
-            onCreateDeck: { showCreateSheet = true }
+            onCreateDeck: { showCreateSheet = true },
+            onCustomStudy: { showCustomStudy = true },
+            onExam: { showExam = true }
         )
         .equatable()
         .environment(\.dailyGoal, dailyGoal)
@@ -86,6 +91,10 @@ package struct DeckListView: View {
                 errorTitle: L("Couldn't create deck"),
                 onConfirm: model.create
             )
+        }
+        .sheet(isPresented: $showCustomStudy) { CustomStudySheet(deck: nil) }
+        .sheet(isPresented: $showExam) {
+            ExamPlanSheet { Task { await model.loadExam() } }
         }
         .sheet(item: $renameTarget) { row in
             TextPromptSheet(
