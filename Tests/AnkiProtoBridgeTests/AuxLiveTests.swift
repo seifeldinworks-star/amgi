@@ -303,6 +303,56 @@ import AnkiProto
         }
     }
 
+    // MARK: - memoryTrial
+
+    @Test func memoryTrial_predictsPastAnswersAndChangesNothing() throws {
+        try withScratchCollection("memory-trial") { backend, dir in
+            try addNote(backend, front: "alpha")
+            try addNote(backend, front: "beta")
+            try answer("alpha", .easy, in: backend)
+            let alpha = try card("alpha", in: backend), beta = try card("beta", in: backend)
+            try backend.closeCollection()
+
+            // Learned 60 days ago and answered every ten days since, once wrong.
+            let day = 86_400_000
+            let reviews = (1...6).map { step in
+                "insert into revlog select id - \(step * 10 * day), cid, -1, \(step == 2 ? 1 : 3), 10, 10, 2500, 900, \(step == 6 ? 0 : 1) from first"
+            }
+            try change(
+                "create table first as select * from revlog; update revlog set type = 1; "
+                    + "\(reviews.joined(separator: ";")); drop table first",
+                in: dir.appendingPathComponent("collection.anki2")
+            )
+            try backend.openCollection(in: dir)
+
+            let trial = try backend.invoke(.memoryTrial(of: [
+                .init(id: alpha.id, system: 0, topic: 0), .init(id: beta.id, system: 1, topic: 1),
+            ]))
+            // Six answers tested the memory. The first is only learned from.
+            #expect(trial.predictions == 5)
+            #expect(trial.days == 5)
+            #expect(trial.verdict == .tooEarly)
+            #expect(!trial.checks.isEnough)
+            #expect(trial.gain.low <= trial.gain.high)
+            #expect(trial.systems.map { $0 == nil } == [false, true])
+            #expect(trial.topics.count == 2)
+
+            for (front, before) in [("alpha", alpha), ("beta", beta)] {
+                let after = try card(front, in: backend)
+                #expect([after.due, after.ivl, after.reps, after.lapses] == [before.due, before.ivl, before.reps, before.lapses])
+                #expect(after.mod == before.mod && after.data == before.data)
+            }
+        }
+    }
+
+    @Test func memoryTrial_worksWithoutAnyAnswers() throws {
+        try withScratchCollection("memory-trial-empty") { backend, _ in
+            let trial = try backend.invoke(.memoryTrial(of: []))
+            #expect(trial.predictions == 0)
+            #expect(trial.verdict == .tooEarly)
+        }
+    }
+
     // MARK: - deckFileProgress
 
     private func exportDefaultDeck(of backend: AnkiBackend, to file: URL, scheduling: Bool = true, legacy: Bool = false) throws -> String {

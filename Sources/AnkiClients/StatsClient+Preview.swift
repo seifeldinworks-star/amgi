@@ -13,10 +13,20 @@ extension StatsClient {
     /// Deterministic in-memory client used by SwiftUI `#Preview` blocks.
     /// Returns a fully-populated `GraphsSnapshot` so every chart renders.
     public static let previewValue = StatsClient(
+        cardInfo: { _ in .sample },
         fetchGraphs: { _, _ in
             GraphsSnapshot.sample
         },
-        studyData: { StudyData() }
+        studyData: { StudyData() },
+        memoryTrial: { _ in
+            MemoryTrial(
+                predictions: 14_598, days: 161, gain: .init(share: 0.012, low: 0.009, high: 0.016),
+                gainFromGroups: .init(share: 0.009, low: 0.005, high: 0.012),
+                weakest: .init(answers: 6250, recalled: 0.767, fsrs: 0.81, layers: 0.768),
+                checks: .init(isEnough: true, isBetter: true, isSteady: true, isFromGroups: true), verdict: .passed,
+                systems: [.init(lasting: 0.62, isClear: true), .init(lasting: 0.97, isClear: false)]
+            )
+        }
     )
 }
 #endif

@@ -233,7 +233,7 @@ private func collectionVersion(_ file: URL) throws -> Int64 {
 }
 
 /// Leaves the collection closed, which the restore needs.
-private func keepCurrentCollection(
+func keepCurrentCollection(
     _ backend: AnkiBackend, _ paths: AnkiBackend.CollectionPaths, in folder: URL, before step: String
 ) throws {
     let fileManager = FileManager.default

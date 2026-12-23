@@ -188,6 +188,14 @@ public final class AnkiBackend: Sendable {
         return try result.get()
     }
 
+    /// Runs `work` while requests from other threads wait, so that nothing
+    /// changes the collection between its steps.
+    public func exclusively<R>(_ work: () throws -> R) rethrows -> R {
+        lock.lock()
+        defer { lock.unlock() }
+        return try work()
+    }
+
     // MARK: - Collection Config
 
     /// Raw `Data?` accessors for the collection-config store. Used by

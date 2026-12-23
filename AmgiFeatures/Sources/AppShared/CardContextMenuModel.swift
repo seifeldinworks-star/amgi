@@ -6,7 +6,7 @@
 //
 
 import AnkiClients
-import AnkiKit
+public import AnkiKit
 import AppCore
 import Dependencies
 import Foundation
@@ -33,9 +33,11 @@ public final class CardContextMenuModel {
     var errorMessage: String?
     var showSetDueDate = false
     var dueDateSpec = ""
+    /// The card whose info is on screen.
+    public var infoCard: CardID?
 
-    /// One of this menu's own alerts is up.
-    public var isPresenting: Bool { errorMessage != nil || showSetDueDate }
+    /// One of this menu's own alerts or sheets is up.
+    public var isPresenting: Bool { errorMessage != nil || showSetDueDate || infoCard != nil }
 
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient

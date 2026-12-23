@@ -134,6 +134,44 @@ extension TrueRetentionStats {
     }()
 }
 
+extension CardInfo {
+    public static let sample: CardInfo = {
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        func review(_ day: Double, _ kind: Review.Kind, _ rating: Rating?, _ interval: Int) -> Review {
+            Review(
+                date: start.addingTimeInterval(day * 86_400), kind: kind, rating: rating,
+                interval: interval * 86_400, secondsTaken: rating == nil ? 0 : 8.4
+            )
+        }
+        return CardInfo(
+            note: NoteID(1),
+            deck: "Medicine::Cardiology",
+            notetype: "Cloze",
+            template: "Cloze",
+            preset: "Default",
+            added: start,
+            firstReview: start,
+            latestReview: start.addingTimeInterval(19 * 86_400),
+            due: start.addingTimeInterval(64 * 86_400),
+            intervalDays: 45,
+            reviews: 4,
+            lapses: 1,
+            averageSeconds: 8.4,
+            totalSeconds: 33.6,
+            usesFSRS: true,
+            memory: Memory(stability: 45.2, difficulty: 6.1),
+            retrievability: 0.94,
+            desiredRetention: 0.9,
+            history: [
+                review(19, .review, .good, 45),
+                review(7, .manual, nil, 12),
+                review(3, .review, .again, 4),
+                review(0, .learning, .good, 3),
+            ]
+        )
+    }()
+}
+
 extension GraphsSnapshot {
     /// A fully-populated snapshot wiring every sub-fixture together — used by
     /// `StatsClient.previewValue` and any whole-dashboard preview.

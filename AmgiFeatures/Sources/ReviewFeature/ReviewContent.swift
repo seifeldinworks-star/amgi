@@ -55,12 +55,12 @@ struct ReviewContent: View {
     }
 
     private var keyboardActive: Bool {
-        destination == nil && !confirmDeleteNote
+        destination == nil && !confirmDeleteNote && !cardActions.isPresenting
     }
 
     /// Something other than the card has the user's attention.
     private var isCardCovered: Bool {
-        !keyboardActive || showRenderModeSheet || isCardMenuOpen || cardActions.isPresenting || scenePhase != .active
+        !keyboardActive || showRenderModeSheet || isCardMenuOpen || scenePhase != .active
             || session.failure != nil || session.celebration?.what.isBig == true
     }
 
@@ -124,6 +124,7 @@ struct ReviewContent: View {
                         showNextReviewTime: showNextReviewTime,
                         lookupHighlight: lookupHighlight,
                         shortcutsEnabled: keyboardActive,
+                        cardActions: cardActions,
                         destination: $destination,
                         showRenderModeSheet: $showRenderModeSheet
                     )
@@ -298,7 +299,9 @@ private struct ReviewHaptics: ViewModifier {
             // from the answer's impact and undo's soft impact. Arrival only:
             // the caption leaving on its own must not buzz again.
             .sensoryFeedback(trigger: session.studyNotice) { _, notice in
-                notice != nil ? .selection : nil
+                // A rating already has the answer's own.
+                if case .rated = notice?.kind { return nil }
+                return notice != nil ? .selection : nil
             }
     }
 }
@@ -378,6 +381,10 @@ private extension ReviewSession.StudyNotice {
         switch kind {
         case .takenOutOfStudy(1): L("Card taken out of study")
         case .takenOutOfStudy(let count): L("\(count) cards taken out of study")
+        case .rated(.again): L("Again")
+        case .rated(.hard): L("Hard")
+        case .rated(.good): L("Good")
+        case .rated(.easy): L("Easy")
         case .questionTimeUp: L("Time's up for the question")
         case .answerTimeUp: L("Time's up for the answer")
         case .autoAdvanceOn: L("Auto advance on")
@@ -531,6 +538,14 @@ private struct CardActionsMenu: View {
                     confirmDeleteNote: $confirmDeleteNote,
                     onAction: { session.respondToCardAction($0) }
                 )
+            }
+
+            if let previous = session.previousCardId {
+                Section {
+                    Button { cardActions.infoCard = previous } label: {
+                        Label(L("Previous Card Info"), systemImage: "clock.arrow.circlepath")
+                    }
+                }
             }
         } label: {
             Image(systemName: "ellipsis")

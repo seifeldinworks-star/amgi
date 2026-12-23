@@ -19,6 +19,9 @@ public enum SyncError: LocalizedError, Sendable, Equatable {
     /// A server on the user's own network does not answer.
     case serverUnreachable(address: String)
     case unknownServerState(Int)
+    /// The cards here could not be copied, so the download that would have
+    /// replaced them did not start.
+    case safetyCopyFailed(reason: String)
     /// `backupPath` holds the cards from before the merge.
     case mergeFailed(MergeStep, reason: String, backupPath: String?)
     /// Text from the engine, the server or the Mac.
@@ -42,6 +45,9 @@ public enum SyncError: LocalizedError, Sendable, Equatable {
             text("Can’t reach \(address). Check that the computer is on and on the same network, and that Amgi is allowed in Settings > Privacy & Security > Local Network.")
         case .unknownServerState(let state):
             text("The server sent an answer this app does not know (\(state)). Nothing was transferred.")
+        case .safetyCopyFailed(let reason):
+            [text("Nothing was downloaded, because a copy of your cards could not be saved first. Your cards are unchanged."), reason]
+                .joined(separator: "\n")
         case .mergeFailed(let step, let reason, let backupPath):
             [step.failure, reason, backupPath == nil ? nil : text("Your cards are safe in Settings > Backups.")]
                 .compactMap(\.self).joined(separator: "\n")

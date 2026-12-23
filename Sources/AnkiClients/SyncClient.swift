@@ -9,7 +9,7 @@ public import AnkiKit
 public import AnkiSync
 public import Dependencies
 import DependenciesMacros
-import Foundation
+public import Foundation
 
 @DependencyClient
 public struct SyncClient: Sendable {
@@ -18,7 +18,10 @@ public struct SyncClient: Sendable {
     /// for the next sign-in unless `forgettingServer`.
     public var signOut: @Sendable (_ forgettingServer: Bool) -> Void
     public var sync: @Sendable () async throws -> Void
-    public var fullSync: @Sendable (_ direction: SyncDirection) async throws -> Void
+    /// Replaces one side with the other. A download first keeps the cards here
+    /// in `safetyFolder` as a .colpkg without media, and does not start when
+    /// that fails. Nil is for the watch, which has no screen to restore from.
+    public var fullSync: @Sendable (_ direction: SyncDirection, _ safetyFolder: URL?) async throws -> Void
     public var progress: @Sendable () throws -> SyncProgress?
     public var mediaSyncStatus: @Sendable () async throws -> MediaSyncStatus
     public var abortMediaSync: @Sendable () async throws -> Void

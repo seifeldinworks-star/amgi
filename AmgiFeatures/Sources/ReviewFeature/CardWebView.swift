@@ -27,6 +27,8 @@ enum CardWebEvent {
     case image(URL)
     /// The template asked for the answer itself, with `pycmd('ans')`.
     case showAnswer
+    /// A swipe or tap the card had no use for.
+    case gesture(CardGesture)
 }
 
 @MainActor
@@ -50,6 +52,7 @@ struct CardWebView {
     let bottomContentInset: CGFloat
     let textScale: Double
     let plainCardsOnAppBackground: Bool
+    let gestures: Set<CardGesture>
     let onEvent: (CardWebEvent) -> Void
 
     init(
@@ -70,6 +73,7 @@ struct CardWebView {
         bottomContentInset: CGFloat = 0,
         textScale: Double = 1,
         plainCardsOnAppBackground: Bool = false,
+        gestures: Set<CardGesture> = [],
         onEvent: @escaping (CardWebEvent) -> Void = { _ in }
     ) {
         self.html = html
@@ -89,6 +93,7 @@ struct CardWebView {
         self.bottomContentInset = bottomContentInset
         self.textScale = textScale
         self.plainCardsOnAppBackground = plainCardsOnAppBackground
+        self.gestures = gestures
         self.onEvent = onEvent
     }
 
@@ -146,6 +151,7 @@ struct CardWebView {
         webView.scrollView.backgroundColor = .clear
         webView.scrollView.showsVerticalScrollIndicator = false
         webView.navigationDelegate = coordinator
+        coordinator.addGestures(to: webView)
         return webView
     }
 
@@ -175,6 +181,8 @@ struct CardWebView {
         // Bookkeeping that has to track every render, expensive or not.
         coordinator.onEvent = onEvent
         coordinator.openLinksExternally = openLinksExternally
+        if coordinator.gestures != gestures { coordinator.gestures = gestures }
+        coordinator.bottomInset = bottomContentInset
         coordinator.currentWebView = webView
         webView.overrideUserInterfaceStyle = isDarkMode ? .dark : .light
 

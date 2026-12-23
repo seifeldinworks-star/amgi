@@ -74,6 +74,17 @@ struct MedicalSorterTests {
         #expect(topics.first?.systems == [.cardiovascular, .physiology])
     }
 
+    @Test(arguments: [
+        ("06_Drug_reactions-hematologic", "Drug reactions: hematologic"),
+        ("06_Drug_reactions—hematologic", "Drug reactions: hematologic"),
+        ("06_Drug_reactions_and_allergies", "Drug reactions and allergies"),
+        ("06_Nonsteroidal_anti-inflammatory_drugs", "Nonsteroidal anti-inflammatory drugs"),
+    ])
+    func theSystemOfADrugReactionIsSetApart(tag: String, name: String) {
+        let topics = sort(["#AK_Step1_v12::#FirstAid::05_Pharmacology::03_Toxicities::\(tag)"]).topics
+        #expect(topics.map(\.name) == [name])
+    }
+
     @Test func anotherBookNamesTheTopicOnlyWhenFirstAidDoesNot() {
         let topics = sort([
             "#AK_Step1_v12::^Systems::Cardio::Valves", "#AK_Step2_v12::#Subjects::Cardiology::04_Valvular_disease",

@@ -1,6 +1,34 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ remembered" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を記憶"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 기억"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记住 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記住 %@"
+          }
+        }
+      }
+    },
     "%lld of %lld cards started" : {
       "localizations" : {
         "ja" : {
@@ -25,52 +53,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已開始 %1$lld / %2$lld 張卡片"
-          }
-        }
-      }
-    },
-    "%lld of them are suspended: they come back to your reviews for good." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld of them is suspended: it comes back to your reviews for good."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld of them are suspended: they come back to your reviews for good."
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "うち %lld 枚は保留中で、今後は復習に戻ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "그중 %lld장은 보류 중이며 앞으로 복습에 다시 나옵니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其中 %lld 张已暂停，将永久恢复到复习中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其中 %lld 張已暫停，將永久恢復到複習中。"
           }
         }
       }
@@ -201,52 +183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%2$lld 題中已接觸 %1$lld 題，%3$lld 題已掌握"
-          }
-        }
-      }
-    },
-    "%lld learned cards are fading" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld learned card is fading"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld learned cards are fading"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "学習済みの %lld 枚が薄れています"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "학습한 카드 %lld장이 잊혀 가고 있습니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 张学过的卡片正在遗忘"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 張學過的卡片正在遺忘"
           }
         }
       }
@@ -441,52 +377,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld 張學過的卡片，其中 %2$lld 張已暫停，不會再出現"
-          }
-        }
-      }
-    },
-    "%lld high-yield cards to start" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld high-yield card to start"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld high-yield cards to start"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未着手の重要カード %lld 枚"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시작할 고빈출 카드 %lld장"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 张高频考点卡片待学"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 張高頻考點卡片待學"
           }
         }
       }
@@ -807,34 +697,6 @@
         }
       }
     },
-    "Answers count as normal reviews." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "解答は通常の復習として数えられます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "답변은 일반 복습으로 계산됩니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的作答会计为正常复习。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的作答會計為正常複習。"
-          }
-        }
-      }
-    },
     "Cards" : {
       "localizations" : {
         "ja" : {
@@ -943,34 +805,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錯題對應的卡片"
-          }
-        }
-      }
-    },
-    "Cards of These Questions" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これらの問題のカード"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 문제들의 카드"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这些题目的卡片"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這些題目的卡片"
           }
         }
       }
@@ -1339,6 +1173,34 @@
         }
       }
     },
+    "Goal: %@ remembered" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標：%@ を記憶"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "목표: %@ 기억"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标：记住 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標：記住 %@"
+          }
+        }
+      }
+    },
     "Got Right" : {
       "localizations" : {
         "ja" : {
@@ -1395,34 +1257,6 @@
         }
       }
     },
-    "High yield started" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "着手済みの重要カード"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시작한 고빈출 카드"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已开始的高频考点"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已開始的高頻考點"
-          }
-        }
-      }
-    },
     "High Yield, Not Seen Yet" : {
       "localizations" : {
         "ja" : {
@@ -1475,34 +1309,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提升"
-          }
-        }
-      }
-    },
-    "In AMBOSS, tap Get Anki Cards and then Copy Anki query, and paste it here. Question numbers are fine too." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AMBOSS で Get Anki Cards、続けて Copy Anki query をタップし、ここに貼り付けてください。問題番号でも構いません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AMBOSS에서 Get Anki Cards, 이어서 Copy Anki query를 탭한 다음 여기에 붙여넣으세요. 문제 번호도 괜찮습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 AMBOSS 中依次点按 Get Anki Cards 和 Copy Anki query，然后粘贴到这里。也可以粘贴题号。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 AMBOSS 中依次點按 Get Anki Cards 和 Copy Anki query，然後貼到這裡。也可以貼上題號。"
           }
         }
       }
@@ -1643,6 +1449,958 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "醫學系統"
+          }
+        }
+      }
+    },
+    "Weak System Test" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "弱点系統テスト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "취약 계통 테스트"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薄弱系统测试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薄弱系統測試"
+          }
+        }
+      }
+    },
+    "Would FSRS know you better if it knew your weak systems?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "弱い系統を知れば、FSRS はあなたをもっと理解できるでしょうか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS가 취약 계통을 알면 당신을 더 잘 이해할까요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果 FSRS 知道您的薄弱系统，会更了解您吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果 FSRS 知道您的薄弱系統，會更了解您嗎？"
+          }
+        }
+      }
+    },
+    "FSRS judges every card alone. This test checks whether it would predict your memory better if each answer also taught the topic and the body system of its card." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS はカードを 1 枚ずつ個別に判断します。このテストでは、回答のたびにそのカードのトピックと器官系も学習すると、記憶をより正確に予測できるかを調べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS는 카드를 하나씩 따로 판단합니다. 이 테스트는 답할 때마다 카드의 주제와 신체 계통도 함께 학습하면 기억을 더 잘 예측하는지 확인합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 单独判断每张卡片。此测试检查：如果每次回答也让卡片所属的主题和身体系统一起学习，它能否更准确地预测您的记忆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 單獨判斷每張卡片。此測試檢查：如果每次回答也讓卡片所屬的主題和身體系統一起學習，它能否更準確地預測您的記憶。"
+          }
+        }
+      }
+    },
+    "It only reads your past reviews. No card and no date changes, and nothing leaves this device." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去の復習を読み取るだけです。カードも日付も変わらず、データがこのデバイスから出ることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난 복습 기록만 읽습니다. 카드와 날짜는 바뀌지 않으며 어떤 데이터도 이 기기를 떠나지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它只读取您过去的复习记录。不会更改任何卡片或日期，数据也不会离开此设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它只讀取您過去的複習記錄。不會更改任何卡片或日期，資料也不會離開此裝置。"
+          }
+        }
+      }
+    },
+    "Going through your reviews..." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復習を確認しています..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복습 기록을 살펴보는 중..."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看您的复习记录..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看您的複習記錄..."
+          }
+        }
+      }
+    },
+    "Run the Test" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テストを実行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테스트 실행"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始测试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始測試"
+          }
+        }
+      }
+    },
+    "Run It Again" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度実行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 실행"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新测试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新測試"
+          }
+        }
+      }
+    },
+    "Passed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合格"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통과"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通過"
+          }
+        }
+      }
+    },
+    "Not Passed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不合格"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통과하지 못함"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未通过"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未通過"
+          }
+        }
+      }
+    },
+    "Can't Tell Yet" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ判断できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 알 수 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚无法判断"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無法判斷"
+          }
+        }
+      }
+    },
+    "Too Early" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ早すぎます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 이릅니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为时过早"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為時過早"
+          }
+        }
+      }
+    },
+    "Topics and systems would help FSRS predict your memory." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トピックと系統は、FSRS が記憶を予測する助けになります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주제와 계통은 FSRS가 기억을 예측하는 데 도움이 됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题和系统能帮助 FSRS 预测您的记忆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主題和系統能幫助 FSRS 預測您的記憶。"
+          }
+        }
+      }
+    },
+    "FSRS alone predicts your memory about as well, so topics and systems have little to add." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS だけでもほぼ同じくらい正確に予測できるため、トピックと系統で得られるものはわずかです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS만으로도 거의 비슷하게 예측하므로 주제와 계통이 더해 주는 것은 적습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单靠 FSRS 的预测已经差不多一样好，主题和系统的帮助很小。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單靠 FSRS 的預測已經差不多一樣好，主題和系統的幫助很小。"
+          }
+        }
+      }
+    },
+    "There may be a difference, but it could still be luck. Try again when you have more reviews." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "違いがあるかもしれませんが、まだ偶然の可能性があります。復習が増えてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "차이가 있을 수 있지만 아직은 우연일 수 있습니다. 복습이 더 쌓이면 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能有差别，但也可能只是运气。等有更多复习记录后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能有差別，但也可能只是運氣。等有更多複習記錄後再試。"
+          }
+        }
+      }
+    },
+    "So far there are %lld answers to predict on %lld days." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、予測できる回答は %2$lld 日間で %1$lld 件です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금까지 예측할 수 있는 답변은 %2$lld일 동안 %1$lld개입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前有 %1$lld 次回答可供预测，分布在 %2$lld 天。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前有 %1$lld 次回答可供預測，分布在 %2$lld 天。"
+          }
+        }
+      }
+    },
+    "What Counts as Passing" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合格の条件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통과 기준"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过标准"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通過標準"
+          }
+        }
+      }
+    },
+    "At least 1,000 answers to predict, on 30 different days" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予測する回答が 1,000 件以上、30 日以上にわたること"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서로 다른 30일에 걸쳐 예측할 답변 1,000개 이상"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至少有 1,000 次可预测的回答，分布在 30 个不同的日子"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至少有 1,000 次可預測的回答，分布在 30 個不同的日子"
+          }
+        }
+      }
+    },
+    "At least 0.3% less error than FSRS alone" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS だけの場合より誤差が 0.3% 以上少ないこと"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS만 쓸 때보다 오차가 0.3% 이상 적음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "误差比单独使用 FSRS 至少低 0.3%"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誤差比單獨使用 FSRS 至少低 0.3%"
+          }
+        }
+      }
+    },
+    "A gain too steady to be luck" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "偶然とは言えないほど安定した改善"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "우연이라고 하기에는 꾸준한 개선"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提升足够稳定，不是运气"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提升足夠穩定，不是運氣"
+          }
+        }
+      }
+    },
+    "At least 0.1% less error because of topics and systems" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トピックと系統によって誤差が 0.1% 以上減ること"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주제와 계통 덕분에 오차가 0.1% 이상 줄어듦"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中因主题和系统而减少的误差至少为 0.1%"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中因主題和系統而減少的誤差至少為 0.1%"
+          }
+        }
+      }
+    },
+    "Met" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "達成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "충족"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已达到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已達到"
+          }
+        }
+      }
+    },
+    "Not Met" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未達成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미충족"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未达到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未達到"
+          }
+        }
+      }
+    },
+    "Your Result" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "결과"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的結果"
+          }
+        }
+      }
+    },
+    "Less error than FSRS alone" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS だけの場合より減った誤差"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS만 쓸 때보다 줄어든 오차"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比单独使用 FSRS 减少的误差"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比單獨使用 FSRS 減少的誤差"
+          }
+        }
+      }
+    },
+    "Because of topics and systems" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "うちトピックと系統による分"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그중 주제와 계통 덕분"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中来自主题和系统"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中來自主題和系統"
+          }
+        }
+      }
+    },
+    "Very likely between %@ and %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ から %2$@ の間である可能性が高い"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@에서 %2$@ 사이일 가능성이 높음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很可能在 %1$@ 到 %2$@ 之间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很可能在 %1$@ 到 %2$@ 之間"
+          }
+        }
+      }
+    },
+    "Answers predicted" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予測した回答"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예측한 답변"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已预测的回答"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已預測的回答"
+          }
+        }
+      }
+    },
+    "In Your Weakest Systems" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最も弱い系統では"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가장 취약한 계통에서"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在您最薄弱的系统中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在您最薄弱的系統中"
+          }
+        }
+      }
+    },
+    "You remembered" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実際に覚えていた割合"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실제로 기억한 비율"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您实际记住"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您實際記住"
+          }
+        }
+      }
+    },
+    "FSRS expected" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS の予測"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS의 예측"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 预计"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 預計"
+          }
+        }
+      }
+    },
+    "With topics and systems, expected" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トピックと系統を加えた予測"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주제와 계통을 더한 예측"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入主题和系统后预计"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入主題和系統後預計"
+          }
+        }
+      }
+    },
+    "These are the systems that looked weakest before their %lld answers were predicted." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件の回答を予測する前に最も弱く見えた系統です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변 %lld개를 예측하기 전에 가장 취약해 보였던 계통입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些是在预测其 %lld 次回答之前看起来最薄弱的系统。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些是在預測其 %lld 次回答之前看起來最薄弱的系統。"
+          }
+        }
+      }
+    },
+    "Fades Faster Than Your Other Cards" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのカードより早く忘れるもの"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 카드보다 빨리 잊는 것"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比其他卡片忘得更快"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比其他卡片忘得更快"
+          }
+        }
+      }
+    },
+    "Lasts about %@ shorter" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶の持続が約 %@ 短い"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기억이 약 %@ 더 짧게 유지됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记忆保持时间约短 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶保持時間約短 %@"
           }
         }
       }
@@ -2011,34 +2769,6 @@
         }
       }
     },
-    "Questions to Solve Next" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次に解く問題"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다음에 풀 문제"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接下来要做的题目"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接下來要做的題目"
-          }
-        }
-      }
-    },
     "Remembered" : {
       "localizations" : {
         "ja" : {
@@ -2389,6 +3119,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在整理卡片…"
+          }
+        }
+      }
+    },
+    "Start here" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここから始めましょう"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기서 시작하세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从这里开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從這裡開始"
           }
         }
       }
@@ -3275,6 +4033,938 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已看過 %@，今天記得 %@"
+          }
+        }
+      }
+    },
+    "What you remember least. The goal is %@." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最も覚えていない項目です。目標は %@ です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가장 적게 기억하는 항목입니다. 목표는 %@입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记得最少的内容。目标是 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記得最少的內容。目標是 %@。"
+          }
+        }
+      }
+    },
+    "Your clearest gap, from %lld answers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 回の回答から見た最も明らかな弱点"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변 %lld회에서 드러난 가장 뚜렷한 약점"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 %lld 次回答，最明显的薄弱点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自 %lld 次回答，最明顯的弱點"
+          }
+        }
+      }
+    },
+    "Based on what?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何に基づく？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무엇을 근거로?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依据是什么？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依據是什麼？"
+          }
+        }
+      }
+    },
+    "This comes from your own answers. It counts how often you still knew a card when it came back at least a day later." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなた自身の回答に基づいています。1 日以上たって再び出たカードを、まだ覚えていた割合です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 한 답변을 근거로 합니다. 하루 이상 지나 다시 나온 카드를 여전히 알고 있던 비율입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这来自你自己的回答，统计卡片在至少一天后再次出现时你仍然记得的比例。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這來自你自己的回答，統計卡片在至少一天後再次出現時你仍然記得的比例。"
+          }
+        }
+      }
+    },
+    "A system is listed from %lld answers on, if you remembered less than %@." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答が %1$lld 回以上あり、記憶率が %2$@ 未満の系統を表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변이 %1$lld회 이상이고 기억률이 %2$@ 미만인 계통이 표시됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答达到 %1$lld 次且记住率低于 %2$@ 的系统会列出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答達到 %1$lld 次且記住率低於 %2$@ 的系統會列出。"
+          }
+        }
+      }
+    },
+    "A topic is listed from %lld answers on, if you remembered less than %@. A gap that many answers show counts for more than one that few answers show." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答が %1$lld 回以上あり、記憶率が %2$@ 未満のトピックを表示します。多くの回答で示された弱点は、少ない回答によるものより重く扱います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변이 %1$lld회 이상이고 기억률이 %2$@ 미만인 주제가 표시됩니다. 많은 답변에서 드러난 약점은 적은 답변에서 드러난 약점보다 더 크게 반영됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答达到 %1$lld 次且记住率低于 %2$@ 的主题会列出。由较多回答显示的薄弱点比由较少回答显示的更重要。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答達到 %1$lld 次且記住率低於 %2$@ 的主題會列出。由較多回答顯示的弱點比由較少回答顯示的更重要。"
+          }
+        }
+      }
+    },
+    "The names of the topics come from the AnKing tags, mostly from the chapters of First Aid." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トピック名は AnKing のタグ、主に First Aid の章に由来します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주제 이름은 AnKing 태그, 주로 First Aid의 장에서 가져옵니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题名称来自 AnKing 标签，主要取自 First Aid 的章节。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主題名稱來自 AnKing 標籤，主要取自 First Aid 的章節。"
+          }
+        }
+      }
+    },
+    "The topics are listed by how many of these cards you have never answered. A larger tile means more cards, not a more important topic." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トピックは、まだ一度も答えていないこれらのカードの枚数順に並びます。大きいタイルはカードが多いという意味で、トピックがより重要という意味ではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주제는 한 번도 답하지 않은 해당 카드의 수에 따라 나열됩니다. 큰 타일은 카드가 더 많다는 뜻이지 더 중요한 주제라는 뜻이 아닙니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题按你从未回答过的此类卡片数量排列。方块更大表示卡片更多，并不表示主题更重要。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主題按你從未回答過的此類卡片數量排列。方塊更大表示卡片更多，並不表示主題更重要。"
+          }
+        }
+      }
+    },
+    "Fading cards: the memory model of Anki, FSRS, gives you less than a %@ chance to know them today." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薄れているカード：Anki の記憶モデル FSRS によると、今日覚えている確率が %@ 未満のカードです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "희미해지는 카드: Anki의 기억 모델 FSRS에 따르면 오늘 알고 있을 확률이 %@ 미만인 카드입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在遗忘的卡片：根据 Anki 的记忆模型 FSRS，你今天记得它们的概率低于 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在遺忘的卡片：根據 Anki 的記憶模型 FSRS，你今天記得它們的機率低於 %@。"
+          }
+        }
+      }
+    },
+    "Cards you keep forgetting: you answered Again on them at least %lld times after you had learned them." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何度も忘れるカード：学習後に「もう一度」と %lld 回以上答えたカードです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자꾸 잊는 카드: 학습한 뒤 '다시'로 %lld회 이상 답한 카드입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总是忘记的卡片：学会之后，你至少 %lld 次选择了“重来”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "總是忘記的卡片：學會之後，你至少 %lld 次選擇了「重來」。"
+          }
+        }
+      }
+    },
+    "Cards of missed questions: you added these questions as wrong. AnKing tags cards with the numbers of the UWorld and AMBOSS questions they help with, and that is how Amgi finds them." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "間違えた問題のカード：あなたが不正解として追加した問題です。AnKing は役立つ UWorld と AMBOSS の問題番号をカードにタグ付けしており、Amgi はそれを使ってカードを見つけます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "틀린 문제의 카드: 직접 오답으로 추가한 문제입니다. AnKing은 도움이 되는 UWorld 및 AMBOSS 문제 번호를 카드에 태그로 달아 두며, Amgi는 이를 이용해 카드를 찾습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错题的卡片：这些题目由你标记为答错。AnKing 用相关的 UWorld 和 AMBOSS 题号为卡片加标签，Amgi 据此找到卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錯題的卡片：這些題目由你標記為答錯。AnKing 用相關的 UWorld 和 AMBOSS 題號為卡片加標籤，Amgi 據此找到卡片。"
+          }
+        }
+      }
+    },
+    "High yield for Step 1, started" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1 の重要カード（開始済み）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1 고빈출, 시작함"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1 高频考点，已开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1 高頻考點，已開始"
+          }
+        }
+      }
+    },
+    "In Step 2 practice exams, started" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2 模擬試験のカード（開始済み）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2 모의고사 카드, 시작함"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2 模拟考试卡片，已开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2 模擬考試卡片，已開始"
+          }
+        }
+      }
+    },
+    "Exam" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試験"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시험"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "考试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "考試"
+          }
+        }
+      }
+    },
+    "Your copy of the AnKing deck has no high-yield ratings. A newer copy has them." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いの AnKing デッキには重要度の評価がありません。新しい版には含まれています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중인 AnKing 덱에는 고빈출 평가가 없습니다. 최신 버전에는 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 AnKing 牌组没有高频考点评级，较新的版本才有。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 AnKing 牌組沒有高頻考點評級，較新的版本才有。"
+          }
+        }
+      }
+    },
+    "You have started all of these cards here." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここにあるこれらのカードはすべて開始済みです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에 있는 해당 카드는 모두 시작했습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里的此类卡片你都已开始学习。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡的此類卡片你都已開始學習。"
+          }
+        }
+      }
+    },
+    "Step 1: Amgi does not decide what is high yield. Members of the AnKing team rated cards from 1 to 5 by how much you need them to answer practice questions. Amgi counts their levels 1 and 2." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1：何が重要かを決めているのは Amgi ではありません。AnKing チームのメンバーが、練習問題を解くのにどれだけ必要かでカードを 1 から 5 で評価しました。Amgi はそのレベル 1 と 2 を数えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1: 무엇이 고빈출인지는 Amgi가 정하지 않습니다. AnKing 팀원들이 연습 문제를 푸는 데 얼마나 필요한지에 따라 카드를 1~5로 평가했습니다. Amgi는 그중 1단계와 2단계를 셉니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1：什么是高频考点并非由 Amgi 决定。AnKing 团队成员按照做练习题时对卡片的需要程度，将卡片评为 1 到 5 级。Amgi 统计其中的 1 级和 2 级。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1：什麼是高頻考點並非由 Amgi 決定。AnKing 團隊成員按照做練習題時對卡片的需要程度，將卡片評為 1 到 5 級。Amgi 統計其中的 1 級和 2 級。"
+          }
+        }
+      }
+    },
+    "In your copy of the deck, %lld of %lld Step 1 notes have a rating. Ratings and exam tags change when the AnKing deck is updated, so an old copy shows an old list." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いのデッキでは、Step 1 のノート %2$lld 件中 %1$lld 件に評価があります。評価と試験のタグは AnKing デッキの更新で変わるため、古い版では古い一覧が表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중인 덱에서는 Step 1 노트 %2$lld개 중 %1$lld개에 평가가 있습니다. 평가와 시험 태그는 AnKing 덱이 업데이트되면 바뀌므로 오래된 버전은 오래된 목록을 보여 줍니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你的牌组中，%2$lld 条 Step 1 笔记里有 %1$lld 条带有评级。评级和考试标签会随 AnKing 牌组更新而变化，旧版本显示的是旧列表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你的牌組中，%2$lld 條 Step 1 筆記裡有 %1$lld 條帶有評級。評級和考試標籤會隨 AnKing 牌組更新而變化，舊版本顯示的是舊清單。"
+          }
+        }
+      }
+    },
+    "%lld cards to start" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card to start"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards to start"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未着手のカード %lld 枚"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작할 카드 %lld장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 张卡片待学"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 張卡片待學"
+          }
+        }
+      }
+    },
+    "In Step 3 practice exams, started" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 3 模擬試験のカード（開始済み）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 3 모의고사 카드, 시작함"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 3 模拟考试卡片，已开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 3 模擬考試卡片，已開始"
+          }
+        }
+      }
+    },
+    "Your copy of the AnKing deck has no tags for the practice exams of this step. A newer copy has them." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いの AnKing デッキにはこのステップの模擬試験のタグがありません。新しい版には含まれています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중인 AnKing 덱에는 이 단계의 모의고사 태그가 없습니다. 최신 버전에는 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 AnKing 牌组没有这一阶段模拟考试的标签，较新的版本才有。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 AnKing 牌組沒有這一階段模擬考試的標籤，較新的版本才有。"
+          }
+        }
+      }
+    },
+    "From %lld cards the AnKing team rated high yield. Larger tiles hold more you have not started." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing チームが重要と評価した %lld 枚からです。タイルが大きいほど未着手のカードが多くなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing 팀이 고빈출로 평가한 카드 %lld장에서 골랐습니다. 타일이 클수록 시작하지 않은 카드가 많습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 AnKing 团队评为高频考点的 %lld 张卡片。方块越大，尚未开始的越多。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自 AnKing 團隊評為高頻考點的 %lld 張卡片。方塊越大，尚未開始的越多。"
+          }
+        }
+      }
+    },
+    "From %lld cards AnKing tags with NBME practice exams. Larger tiles hold more you have not started." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing が NBME 模擬試験のタグを付けた %lld 枚からです。タイルが大きいほど未着手のカードが多くなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing이 NBME 모의고사 태그를 단 카드 %lld장에서 골랐습니다. 타일이 클수록 시작하지 않은 카드가 많습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 AnKing 标记为 NBME 模拟考试的 %lld 张卡片。方块越大，尚未开始的越多。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自 AnKing 標記為 NBME 模擬考試的 %lld 張卡片。方塊越大，尚未開始的越多。"
+          }
+        }
+      }
+    },
+    "From %lld cards AnKing tags with NBME practice exams and CCS cases. Larger tiles hold more you have not started." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing が NBME 模擬試験と CCS 症例のタグを付けた %lld 枚からです。タイルが大きいほど未着手のカードが多くなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnKing이 NBME 모의고사와 CCS 증례 태그를 단 카드 %lld장에서 골랐습니다. 타일이 클수록 시작하지 않은 카드가 많습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 AnKing 标记为 NBME 模拟考试和 CCS 病例的 %lld 张卡片。方块越大，尚未开始的越多。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自 AnKing 標記為 NBME 模擬考試和 CCS 病例的 %lld 張卡片。方塊越大，尚未開始的越多。"
+          }
+        }
+      }
+    },
+    "Step 2 and Step 3: AnKing did not rate cards for these exams. Amgi lists the ones that AnKing tags with NBME practice exams: the forms of each step, the subject forms (CMS) for Step 2 and the CCS cases of UWorld for Step 3." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2 と Step 3：AnKing はこれらの試験のカードを評価していません。Amgi は、AnKing が NBME 模擬試験のタグを付けたカードを表示します。各ステップのフォームに加え、Step 2 は科目別フォーム（CMS）、Step 3 は UWorld の CCS 症例です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2와 Step 3: AnKing은 이 시험들의 카드를 평가하지 않았습니다. Amgi는 AnKing이 NBME 모의고사 태그를 단 카드를 보여 줍니다. 각 단계의 폼과 함께 Step 2는 과목별 폼(CMS), Step 3는 UWorld의 CCS 증례입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2 和 Step 3：AnKing 没有为这些考试的卡片评级。Amgi 列出 AnKing 标记为 NBME 模拟考试的卡片：各阶段的模拟卷，Step 2 另有分科模拟卷（CMS），Step 3 另有 UWorld 的 CCS 病例。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2 和 Step 3：AnKing 沒有為這些考試的卡片評級。Amgi 列出 AnKing 標記為 NBME 模擬考試的卡片：各階段的模擬卷，Step 2 另有分科模擬卷（CMS），Step 3 另有 UWorld 的 CCS 病例。"
+          }
+        }
+      }
+    },
+    "None of this is a statistic of the real exam. A card that is not listed, or that has a low rating, can still come up." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いずれも実際の試験の統計ではありません。表示されていないカードや評価の低いカードも出題される可能性があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 실제 시험의 통계가 아닙니다. 목록에 없거나 평가가 낮은 카드도 출제될 수 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些都不是真实考试的统计。未列出或评级低的卡片仍可能考到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些都不是真實考試的統計。未列出或評級低的卡片仍可能考到。"
+          }
+        }
+      }
+    },
+    "AnKing marks no cards here for this step." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このステップ向けに AnKing が印を付けたカードはここにはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에는 AnKing이 이 단계용으로 표시한 카드가 없습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里没有 AnKing 为这一阶段标记的卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡沒有 AnKing 為這一階段標記的卡片。"
+          }
+        }
+      }
+    },
+    "%lld of them are suspended: they come back to your reviews for good." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of them is suspended: it comes back to your reviews for good."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of them are suspended: they come back to your reviews for good."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "うち %lld 枚は保留中で、今後は復習に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그중 %lld장은 보류 중이며 앞으로 복습에 다시 나옵니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中 %lld 张已暂停，将永久恢复到复习中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中 %lld 張已暫停，將永久恢復到複習中。"
+          }
+        }
+      }
+    },
+    "Answers count as normal reviews." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解答は通常の復習として数えられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변은 일반 복습으로 계산됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的作答会计为正常复习。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的作答會計為正常複習。"
+          }
+        }
+      }
+    },
+    "Cards of These Questions" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらの問題のカード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 문제들의 카드"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些题目的卡片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些題目的卡片"
+          }
+        }
+      }
+    },
+    "In AMBOSS, tap Get Anki Cards and then Copy Anki query, and paste it here. Question numbers are fine too." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AMBOSS で Get Anki Cards、続けて Copy Anki query をタップし、ここに貼り付けてください。問題番号でも構いません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AMBOSS에서 Get Anki Cards, 이어서 Copy Anki query를 탭한 다음 여기에 붙여넣으세요. 문제 번호도 괜찮습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 AMBOSS 中依次点按 Get Anki Cards 和 Copy Anki query，然后粘贴到这里。也可以粘贴题号。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 AMBOSS 中依次點按 Get Anki Cards 和 Copy Anki query，然後貼到這裡。也可以貼上題號。"
+          }
+        }
+      }
+    },
+    "Questions to Solve Next" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次に解く問題"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에 풀 문제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来要做的题目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來要做的題目"
           }
         }
       }

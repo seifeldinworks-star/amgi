@@ -4,6 +4,7 @@
 //
 
 import AnkiKit
+import AppCore
 import Foundation
 import StatsCharts
 
@@ -18,8 +19,9 @@ struct StudyTally: Equatable, Sendable {
     var mature = 0
     /// Forgotten again and again.
     var hard = 0
-    var highYield = 0
-    var highYieldStarted = 0
+    var step1 = HighYield()
+    var step2 = HighYield()
+    var step3 = HighYield()
     /// How many cards the user would know right now, added up from the chances.
     var known = 0.0
 
@@ -38,6 +40,23 @@ struct StudyTally: Equatable, Sendable {
     var recall: Double? { started > 0 ? known / Double(started) : nil }
     /// The share of all the cards, so what was never seen counts as unknown.
     var mastery: Double { cards > 0 ? known / Double(cards) : 0 }
+
+    /// The cards that matter most for one exam.
+    struct HighYield: Equatable, Sendable {
+        var cards = 0
+        var started = 0
+
+        var unseen: Int { cards - started }
+    }
+
+    func highYield(for exam: StepExam) -> HighYield {
+        switch exam {
+        case .step1: step1
+        case .step2: step2
+        case .step3: step3
+        }
+    }
+
     var secondsPerAnswer: Double? { answers > 0 ? seconds / Double(answers) : nil }
 
     /// Too few answers say more about chance than about knowledge.
@@ -184,8 +203,8 @@ struct StudyReport: Sendable {
     }
 
     /// The topics with the most high-yield cards the user has never seen.
-    func unseenHighYield(in system: MedicalSystem? = nil, limit: Int) -> [StudyGroup] {
-        func unseen(_ topic: StudyGroup) -> Int { topic.tally.highYield - topic.tally.highYieldStarted }
+    func unseenHighYield(for exam: StepExam, in system: MedicalSystem? = nil, limit: Int) -> [StudyGroup] {
+        func unseen(_ topic: StudyGroup) -> Int { topic.tally.highYield(for: exam).unseen }
         let open = topics.filter { unseen($0) > 0 && (system.map($0.systems.contains) ?? true) }
         return Self.distinct(open.sorted { (unseen($1), $0.name) < (unseen($0), $1.name) }, limit: limit)
     }
@@ -248,10 +267,10 @@ struct StudyReport: Sendable {
     /// The cards that help most: seen ones the user is about to lose, then new
     /// ones, in both cases the high-yield ones first. One card of each note:
     /// Anki shows the others on another day anyway.
-    func cardsToStudy(_ cards: [Int], limit: Int = 50) -> [StudyData.Card] {
+    func cardsToStudy(_ cards: [Int], for exam: StepExam, limit: Int = 50) -> [StudyData.Card] {
         func rank(_ index: Int) -> (Int, Double, Int) {
             let card = digest.data.cards[index]
-            let isHighYield = digest.facts[card.note].isHighYield
+            let isHighYield = digest.facts[card.note].isHighYield.contains(exam)
             guard card.isStarted else { return (isHighYield ? 2 : 4, 0, index) }
             let recall = card.recall ?? 0
             guard recall < 0.9 else { return (5, recall, index) }
@@ -306,12 +325,16 @@ struct StudyReport: Sendable {
 // MARK: - Adding up
 
 extension StudyTally {
-    fileprivate mutating func count(_ card: StudyData.Card, isHighYield: Bool) {
+    fileprivate mutating func count(_ card: StudyData.Card, isHighYield: Set<StepExam>) {
         cards = 1
-        highYield = isHighYield ? 1 : 0
+        step1.cards = isHighYield.contains(.step1) ? 1 : 0
+        step2.cards = isHighYield.contains(.step2) ? 1 : 0
+        step3.cards = isHighYield.contains(.step3) ? 1 : 0
         guard card.isStarted else { return }
         started = 1
-        highYieldStarted = highYield
+        step1.started = step1.cards
+        step2.started = step2.cards
+        step3.started = step3.cards
         paused = card.isSuspended ? 1 : 0
         due = card.isDue && !card.isSuspended ? 1 : 0
         mature = card.interval >= 21 ? 1 : 0
@@ -326,8 +349,12 @@ extension StudyTally {
         sum.due += one.due
         sum.mature += one.mature
         sum.hard += one.hard
-        sum.highYield += one.highYield
-        sum.highYieldStarted += one.highYieldStarted
+        sum.step1.cards += one.step1.cards
+        sum.step1.started += one.step1.started
+        sum.step2.cards += one.step2.cards
+        sum.step2.started += one.step2.started
+        sum.step3.cards += one.step3.cards
+        sum.step3.started += one.step3.started
         sum.known += one.known
         sum.tests += one.tests
         sum.passed += one.passed

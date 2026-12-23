@@ -23,6 +23,9 @@ struct NativeCardView: View {
     var alignment = CardWebViewContentAlignment.center
     var onImage: (URL) -> Void = { _ in }
     var onReplay: (() -> Void)?
+    var gestures: Set<CardGesture> = []
+    var bottomInset: CGFloat = 0
+    var onGesture: (CardGesture) -> Void = { _ in }
 
     @Environment(\.palette) private var palette
 
@@ -53,6 +56,7 @@ struct NativeCardView: View {
             .padding(.vertical, AmgiSpacing.sm)
         }
         .defaultScrollAnchor(alignment == .center ? .center : .top, for: .alignment)
+        .cardGestures(gestures, bottomInset: bottomInset, perform: onGesture)
     }
 
     private var leadingIndex: Int? {

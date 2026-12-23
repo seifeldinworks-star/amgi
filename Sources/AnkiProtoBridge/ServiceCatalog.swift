@@ -35,14 +35,23 @@ enum AuxMethod {
     static let mergeReviews: UInt32 = 1
     static let deckFileProgress: UInt32 = 2
     static let studyData: UInt32 = 3
+    static let memoryTrial: UInt32 = 4
 }
 
 enum CollectionOpsMethod {
+    static let createBackup: UInt32 = 2
+    static let awaitBackupCompletion: UInt32 = 3
     static let latestProgress: UInt32 = 4
     static let setWantsAbort: UInt32 = 5
     static let checkDatabase: UInt32 = 6
     static let getUndoStatus: UInt32 = 7
     static let undo: UInt32 = 8
+}
+
+/// BackendConfigService (9).
+enum ConfigMethod {
+    static let getPreferences: UInt32 = 9
+    static let setPreferences: UInt32 = 10
 }
 
 /// BackendCardsService (5).

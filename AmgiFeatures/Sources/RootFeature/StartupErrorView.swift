@@ -32,10 +32,7 @@ struct StartupErrorView: View {
     @State private var restoring: URL?
     @State private var showFilePicker = false
 
-    private let backups = BackupLibrary
-        .backups(profileName: AccountStore.shared.current.displayName)
-        .entries()
-        .filter(\.canRestore)
+    private let backups = BackupLibrary.restorable(profileName: AccountStore.shared.current.displayName)
 
     var body: some View {
         VStack(spacing: AmgiSpacing.lg) {

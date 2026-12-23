@@ -875,11 +875,13 @@ import AnkiClients
             s.answer(rating: .good)
             try await pollUntil { !s.isAdvancing }
             #expect(s.isFinished)
+            #expect(s.previousCardId == CardID(1))
 
             s.undo()
             try await pollUntil { !s.isAdvancing }
             #expect(!s.isFinished)
             #expect(s.currentCardId == CardID(1))
+            #expect(s.previousCardId == nil)
         }
     }
 

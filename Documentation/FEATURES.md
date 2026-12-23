@@ -7,9 +7,11 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **FSRS scheduling** — the official Rust FSRS engine, not a reimplementation. Ratings, intervals, and review history are computed by the same code as Anki Desktop.
 - **Review session** — Again/Hard/Good/Easy with the next interval printed on every button, session progress, rating toast with auto-advance, native typed-answer field, tap-to-play audio, and undo.
 - **Keyboard control** — rate, reveal, and undo from a hardware keyboard, with the typed-answer field staying up across the reveal.
+- **Swipes and taps** — four swipes and three tap zones on the card, each with an action you choose: a rating, undo, replay, edit, card info, bury or suspend. Off by default. A card that scrolls keeps its scrolling, and links, hints and selected text keep their touches.
 - **Dual card rendering** — the Rust template engine renders cards exactly like desktop clients. Simple cards are auto-detected and drawn by a native SwiftUI renderer; complex cards fall back to a sandboxed WebKit host. A per-card chip shows which path is active, and the render mode can be pinned per template.
 - **MathJax and audio** — formula rendering and card audio playback in both renderers.
 - **Today view** — an aggregate "due now" screen across every deck, with an up-next queue ordered by workload.
+- **Card info** — when a card was added, first and last studied and is due, its FSRS difficulty, stability and chance of recall, and every answer it ever got. On the study screen for this card and the one before, and in the browser.
 
 ## Decks
 
@@ -43,14 +45,16 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **AnKing deck from AnkiHub** — AnkiHub lets only its own Anki add-on download its decks, so the deck comes over from Anki on a computer, and so do its updates. Settings lists the steps and how many of its notes are here. A card from AnkiHub opens its page there.
 - **Optional sync server** — configure a self-hosted or other authorized compatible server for login, incremental sync, full upload/download, media sync, and bidirectional review sync. AnkiWeb is not supported.
 - **Safe sync merge** — when local and server collections diverge, merge them (keeping the cards and reviews of both sides) instead of being forced to overwrite one. Destructive choices require explicit confirmation.
+- **A copy before a full download** — a download that replaces the cards on the phone saves a copy of them first, and does not start without it.
 - **Multi-profile accounts** — isolated collections per profile, a fast picker in the Library toolbar, and per-profile sync credentials and review history.
 - **Offline-first** — everything works offline; sync when you have a connection.
 
 ## Statistics
 
 - **Dashboard** — four groups: what you remember, how you study, what is coming, and your cards. Each card says its result in one plain sentence. The visuals follow the question: a ring against your FSRS target, 100 dots for what you know now, a forgetting curve, a 24-hour clock, a difficulty gauge, and areas for time.
-- **What to improve** — the weakest medical systems and topics, learned cards that are fading, cards you keep forgetting, missed questions, and high-yield topics never seen. Each opens its numbers, its notes, and a study session of the cards that help most. A radar compares the systems.
+- **What to improve** — the weakest medical systems and topics, learned cards that are fading, cards you keep forgetting, missed questions, and high-yield topics never seen. Rings and bars show how far each is from 90% remembered. The high-yield list has a tab for Step 1, Step 2 and Step 3: Step 1 uses the ratings of the AnKing team, the later steps use its practice-exam tags. "Based on what?" next to a list says where it comes from. Each topic opens its numbers, its notes, and a study session of the cards that help most. A radar compares the systems.
 - **Medical systems and question banks** — retention, recall and coverage for each system, for all of medicine or one exam, and how ready the cards make you for UWorld, AMBOSS and NBME questions. Read from AnKing tags, deck names, and the preset tags you give your own notes. A card counts in every system it serves.
+- **Weak system test** — checks on your past reviews whether FSRS would predict your memory better if every answer also taught the topic and the body system of its card. What counts as passing is shown before the result. It changes no card and no date.
 - **Review heatmap** — full-year contribution-style heatmap that auto-scrolls to today, with a streak counter.
 - **Streak** — the current streak and the last seven days. One missed day a week can be saved by a freeze.
 - **Study reminder** — an optional daily notification that stays quiet once the daily goal is reached.
@@ -69,6 +73,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Guided first run** — a hello, a daily goal, and where your decks come from.
 - **Multi-theme system** — Vivid and Muted palettes with Light/Dark/Follow-System, shared with the widgets through an App Group. Every bundled palette meets WCAG AA contrast, and a test keeps it that way.
 - **Database tools** — check database, find empty cards, media check, and backups that can be restored, also when the collection no longer opens. A restore keeps a copy of the current collection first.
+- **Automatic backups** — the cards and their history are saved when you leave the app, hourly to weekly. Old copies are thinned out to the numbers of daily, weekly and monthly ones you set, which are shared with Anki on the computer. Pictures and sounds are not in them.
 
 ## Under the hood
 

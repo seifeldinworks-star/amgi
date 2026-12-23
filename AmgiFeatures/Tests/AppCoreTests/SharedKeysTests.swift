@@ -26,6 +26,7 @@ struct SharedKeysTests {
             "codeEditor_fontFamily": "Courier",
             "review_pref_template_render_overrides": "{\"1:0\":\"html\"}",
             "appFont": "serif",
+            "backup_automatic_hours": 168,
         ]
         saved.setValuesForKeys(values)
         withDependencies {
@@ -39,6 +40,7 @@ struct SharedKeysTests {
             @Shared(.codeEditorFontFamily) var fontFamily
             @Shared(.templateRenderOverrides) var overrides
             @Shared(.appFont) var appFont
+            @Shared(.automaticBackups) var automaticBackups
             #expect(!showProfile)
             #expect(!tapLookup)
             #expect(silentMode)
@@ -47,6 +49,7 @@ struct SharedKeysTests {
             #expect(fontFamily == "Courier")
             #expect(overrides == "{\"1:0\":\"html\"}")
             #expect(appFont == .serif)
+            #expect(automaticBackups == .weekly)
         }
     }
 
