@@ -215,6 +215,18 @@ extension Request where Response == [Rating: String] {
 
 // MARK: - getQueuedCards
 
+extension ReviewSchedulingStates {
+    init(_ states: Anki_Scheduler_SchedulingStates) throws {
+        self.init(
+            current: SchedulingStateToken(try states.current.serializedData()),
+            again:   SchedulingStateToken(try states.again.serializedData()),
+            hard:    SchedulingStateToken(try states.hard.serializedData()),
+            good:    SchedulingStateToken(try states.good.serializedData()),
+            easy:    SchedulingStateToken(try states.easy.serializedData())
+        )
+    }
+}
+
 extension Request where Response == QueuedCardsResult {
     /// Returns the next batch of due cards along with pre-computed
     /// scheduling states (opaque tokens) and next-interval display
@@ -234,13 +246,7 @@ extension Request where Response == QueuedCardsResult {
                 cards.reserveCapacity(resp.cards.count)
                 for queued in resp.cards {
                     guard queued.hasCard else { continue }
-                    let states = ReviewSchedulingStates(
-                        current: SchedulingStateToken(try queued.states.current.serializedData()),
-                        again:   SchedulingStateToken(try queued.states.again.serializedData()),
-                        hard:    SchedulingStateToken(try queued.states.hard.serializedData()),
-                        good:    SchedulingStateToken(try queued.states.good.serializedData()),
-                        easy:    SchedulingStateToken(try queued.states.easy.serializedData())
-                    )
+                    let states = try ReviewSchedulingStates(queued.states)
                     let intervals: [Rating: String] = [
                         .again: formatInterval(scheduledSecs(queued.states.again)),
                         .hard:  formatInterval(scheduledSecs(queued.states.hard)),

@@ -35,6 +35,20 @@ fn answers(request: &Request, log: &[LogRow]) -> Vec<Answer> {
     kept(&places, log).into_iter().map(|(row, card)| Answer { card, day: -log[row].1, rating: log[row].2 }).collect()
 }
 
+/// Cramming changes nothing.
+fn is_cramming(&LogRow(_, _, _, kind, factor): &LogRow) -> bool {
+    kind == FILTERED && factor == 0
+}
+
+/// Changes made by hand have no button.
+pub fn is_answer(entry: &LogRow) -> bool {
+    entry.2 > 0 && !is_cramming(entry)
+}
+
+pub fn is_learning(&LogRow(_, _, button, kind, _): &LogRow) -> bool {
+    kind == LEARNING && button > 0
+}
+
 /// The answers FSRS learns from: all since a card was last learned from the
 /// start. A card without a learning step has a past that nobody knows. Returns
 /// their rows in `log` with the places of their cards, which go up from 0.
@@ -46,13 +60,13 @@ pub fn kept(places: &HashMap<i64, usize>, log: &[LogRow]) -> Vec<(usize, u32)> {
     let count = places.values().max().map_or(0, |last| last + 1);
     let mut histories: Vec<History> =
         (0..count).map(|_| History { rows: Vec::new(), is_learning: false }).collect();
-    for (row, &LogRow(card, _, button, kind, factor)) in log.iter().enumerate() {
+    for (row, entry) in log.iter().enumerate() {
+        let &LogRow(card, _, button, kind, factor) = entry;
         let Some(history) = places.get(&card).map(|place| &mut histories[*place]) else { continue };
-        // Cramming changes nothing.
-        if kind == FILTERED && factor == 0 {
+        if is_cramming(entry) {
             continue;
         }
-        let is_learning = kind == LEARNING && button > 0;
+        let is_learning = is_learning(entry);
         // Reset, or learned again from the start.
         if (kind == MANUAL && factor == 0) || (is_learning && !history.is_learning) {
             history.rows.clear();

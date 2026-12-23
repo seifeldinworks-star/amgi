@@ -56,11 +56,14 @@ struct MedicalStatsTests {
     private nonisolated static func duel(
         _ verdict: MemoryTrial.Verdict, recall: [CardID: Double] = [:], holds: Bool = true
     ) -> EngineDuel {
-        EngineDuel(
-            predictions: 2000, days: 90, gain: .init(share: 0.05, low: 0.02, high: 0.08), periods: [0.05],
+        let contest = EngineDuel.Contest(
+            gain: .init(share: 0.05, low: 0.02, high: 0.08), periods: [0.05],
+            checks: .init(isEnough: true, isBetter: true, isSteady: true, isCurrent: true), verdict: verdict
+        )
+        return EngineDuel(
+            predictions: 2000, days: 90, known: contest, dates: contest,
             comingBack: .init(answers: 0, recalled: 0, fsrs: 0, rwkv: 0),
-            sure: .init(answers: 200, recalled: 0.97, holds: holds),
-            checks: .init(isEnough: true, isBetter: true, isSteady: true, isCurrent: true), verdict: verdict, recall: recall
+            sure: .init(answers: 200, recalled: 0.97, holds: holds), recall: recall
         )
     }
 
@@ -90,7 +93,7 @@ struct MedicalStatsTests {
         #expect(model.report?.all.tally.recall == 0.4)
         isBetter.setValue(false)
         await model.load(model.query(at: 2))
-        #expect(!model.usesRwkv && model.duel?.verdict == .failed)
+        #expect(!model.usesRwkv && model.duel?.known.verdict == .failed)
         #expect(model.report?.all.tally.recall == 0.9)
     }
 

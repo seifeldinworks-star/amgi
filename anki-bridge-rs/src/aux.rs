@@ -10,17 +10,16 @@
 //! The price is that none of protobuf's compatibility rules apply, which is why
 //! every method here must carry a probe in `RequestProbeCoverageTests`.
 //!
-//! This builds entirely on rslib's **public** surface —
-//! `Backend::run_db_command_bytes` and `text::strip_html_preserving_media_filenames`.
-//! No fork, and nothing reaches through a `pub(crate)`.
+//! This builds on rslib's **public** surface — `Backend::run_db_command_bytes`
+//! and `text::strip_html_preserving_media_filenames` — and on what
+//! `scripts/patches/anki-other-intervals.patch` adds to it.
 
-use crate::engine_duel;
 use crate::memory_trial;
+use crate::rwkv;
 use anki::backend::Backend;
 use anki::text::strip_html_preserving_media_filenames;
 use anki_proto::scheduler::SchedTimingTodayResponse;
 use anki_proto::scheduler::UpdateStatsRequest;
-use memory_layers::rwkv::Model;
 use prost::Message;
 use serde::Deserialize;
 use serde::Serialize;
@@ -37,6 +36,8 @@ const DECK_FILE_PROGRESS: u32 = 2;
 const STUDY_DATA: u32 = 3;
 const MEMORY_TRIAL: u32 = 4;
 const ENGINE_DUEL: u32 = 5;
+const RWKV_STATES: u32 = 6;
+const START_RWKV: u32 = 8;
 
 /// Upstream's scheduler service, by number because its methods are private.
 const SCHEDULER: u32 = 13;
@@ -53,7 +54,9 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         DECK_FILE_PROGRESS => deck_file_progress(backend, input),
         STUDY_DATA => study_data(backend),
         MEMORY_TRIAL => memory_trial(backend, input),
-        ENGINE_DUEL => engine_duel(backend, input),
+        ENGINE_DUEL => rwkv::duel(backend, input),
+        RWKV_STATES => rwkv::states(backend, input),
+        START_RWKV => rwkv::start(backend, input),
         other => Err(error(
             ErrorKind::InvalidInput,
             format!("unknown aux method {other}"),
@@ -203,13 +206,13 @@ fn progress_of(backend: &Backend, path: &str, take: bool) -> Result<i64, Vec<u8>
     Ok(counted.first().map_or(0, |row| row.0))
 }
 
-fn timing(backend: &Backend) -> Result<SchedTimingTodayResponse, Vec<u8>> {
+pub fn timing(backend: &Backend) -> Result<SchedTimingTodayResponse, Vec<u8>> {
     let timing = backend.run_service_method(SCHEDULER, SCHED_TIMING_TODAY, &[])?;
     SchedTimingTodayResponse::decode(timing.as_slice())
         .map_err(|e| error(ErrorKind::ProtoError, format!("aux: decoding the day: {e}")))
 }
 
-fn rows<T: serde::de::DeserializeOwned>(json: &[u8]) -> Result<Vec<T>, Vec<u8>> {
+pub fn rows<T: serde::de::DeserializeOwned>(json: &[u8]) -> Result<Vec<T>, Vec<u8>> {
     serde_json::from_slice(json).map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding rows: {e}")))
 }
 
@@ -276,7 +279,7 @@ fn in_transaction(
     result
 }
 
-fn query(backend: &Backend, sql: &str, args: serde_json::Value) -> Result<Vec<u8>, Vec<u8>> {
+pub fn query(backend: &Backend, sql: &str, args: serde_json::Value) -> Result<Vec<u8>, Vec<u8>> {
     let request = serde_json::json!({
         "kind": "query", "sql": sql, "args": args, "first_row_only": false,
     });
@@ -292,6 +295,9 @@ struct StudyData {
     /// Every tag in use, once.
     tags: Vec<String>,
     decks: Vec<String>,
+    /// What the options of each deck ask for: new cards and reviews a day, and
+    /// the desired retention in thousandths. Filtered decks have none.
+    options: Vec<Option<(u32, u32, i64)>>,
     /// For each note: its id, how many tags it has, and their places in `tags`.
     notes: Vec<i64>,
     /// For each card: see `study_card`.
@@ -347,6 +353,13 @@ fn study_data(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
     for (id, name) in rows::<(i64, String)>(&decks)? {
         deck_places.insert(id, data.decks.len() as i64);
         data.decks.push(name.replace('\u{1f}', "::"));
+    }
+    data.options = vec![None; data.decks.len()];
+    for deck in backend.deck_options().map_err(|e| error(ErrorKind::InvalidInput, format!("{e:?}")))? {
+        if let Some(place) = deck_places.get(&deck.id) {
+            let retention = (f64::from(deck.desired_retention) * 1000.0).round() as i64;
+            data.options[*place as usize] = Some((deck.new_limit, deck.review_limit, retention));
+        }
     }
 
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs());
@@ -429,28 +442,11 @@ fn memory_trial(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     Ok(memory_trial::run(&request, &rows(&log)?).to_string().into_bytes())
 }
 
-// MARK: - engineDuel
-
-/// Tests on past answers whether RWKV predicts better than FSRS, and if so
-/// says what it expects of each card now.
-fn engine_duel(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
-    let request: engine_duel::Request = serde_json::from_slice(input)
-        .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
-    let model = std::fs::read(&request.weights)
-        .map_err(|e| error(ErrorKind::IoError, format!("aux: reading the weights: {e}")))?;
-    let model = Model::read(&model)
-        .ok_or_else(|| error(ErrorKind::InvalidInput, "aux: this is no RWKV weight file".into()))?;
-    let next_day_at = timing(backend)?.next_day_at;
-    let log = query(backend, engine_duel::LOG, serde_json::json!([next_day_at]))?;
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |now| now.as_millis() as i64);
-    Ok(engine_duel::run(&model, &rows(&log)?, now).to_string().into_bytes())
-}
-
 // MARK: - Errors
 
-type ErrorKind = anki_proto::backend::backend_error::Kind;
+pub type ErrorKind = anki_proto::backend::backend_error::Kind;
 
-fn error(kind: ErrorKind, message: String) -> Vec<u8> {
+pub fn error(kind: ErrorKind, message: String) -> Vec<u8> {
     anki_proto::backend::BackendError {
         message,
         kind: kind as i32,
