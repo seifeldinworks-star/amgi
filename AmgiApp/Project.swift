@@ -77,7 +77,7 @@ let project = Project(
             bundleId: "com.seifeldinworks.amgi.watch",
             deploymentTargets: .watchOS("11.0"),
             infoPlist: .extendingDefault(with: [
-                "CFBundleDisplayName": "Amgi",
+                "CFBundleDisplayName": "Meynert",
                 "CFBundleShortVersionString": "$(MARKETING_VERSION)",
                 "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
                 "WKCompanionAppBundleIdentifier": "com.seifeldinworks.amgi",

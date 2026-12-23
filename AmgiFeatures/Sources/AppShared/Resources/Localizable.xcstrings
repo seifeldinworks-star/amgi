@@ -169,30 +169,30 @@
         }
       }
     },
-    "Amgi was in the background for too long, so the import stopped. Import the file again and keep Amgi open. Pictures that were already copied are skipped." : {
+    "Meynert was in the background for too long, so the import stopped. Import the file again and keep Meynert open. Pictures that were already copied are skipped." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 在后台停留过久，导入已停止。请重新导入该文件并保持 Amgi 打开。已复制的图片会被跳过。"
+            "value" : "Meynert 在后台停留过久，导入已停止。请重新导入该文件并保持 Meynert 打开。已复制的图片会被跳过。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi 在背景停留過久，匯入已停止。請重新匯入該檔案並保持 Amgi 開啟。已複製的圖片會被略過。"
+            "value" : "Meynert 在背景停留過久，匯入已停止。請重新匯入該檔案並保持 Meynert 開啟。已複製的圖片會被略過。"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi が長くバックグラウンドにあったため、読み込みが停止しました。Amgi を開いたまま、もう一度ファイルを読み込んでください。コピー済みの画像はスキップされます。"
+            "value" : "Meynert が長くバックグラウンドにあったため、読み込みが停止しました。Meynert を開いたまま、もう一度ファイルを読み込んでください。コピー済みの画像はスキップされます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amgi가 백그라운드에 너무 오래 있어 가져오기가 중지되었습니다. Amgi를 연 상태로 파일을 다시 가져오세요. 이미 복사된 이미지는 건너뜁니다."
+            "value" : "Meynert가 백그라운드에 너무 오래 있어 가져오기가 중지되었습니다. Meynert를 연 상태로 파일을 다시 가져오세요. 이미 복사된 이미지는 건너뜁니다."
           }
         }
       }
@@ -1737,30 +1737,30 @@
         }
       }
     },
-    "Keep Amgi open until this is done. A deck with many pictures can take several minutes." : {
+    "Keep Meynert open until this is done. A deck with many pictures can take several minutes." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完成之前请保持 Amgi 打开。图片较多的牌组可能需要几分钟。"
+            "value" : "完成之前请保持 Meynert 打开。图片较多的牌组可能需要几分钟。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完成之前請保持 Amgi 開啟。圖片較多的牌組可能需要幾分鐘。"
+            "value" : "完成之前請保持 Meynert 開啟。圖片較多的牌組可能需要幾分鐘。"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完了するまで Amgi を開いたままにしてください。画像の多いデッキは数分かかることがあります。"
+            "value" : "完了するまで Meynert を開いたままにしてください。画像の多いデッキは数分かかることがあります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "완료될 때까지 Amgi를 열어 두세요. 이미지가 많은 덱은 몇 분 걸릴 수 있습니다."
+            "value" : "완료될 때까지 Meynert를 열어 두세요. 이미지가 많은 덱은 몇 분 걸릴 수 있습니다."
           }
         }
       }

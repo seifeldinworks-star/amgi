@@ -1,6 +1,16 @@
-# Amgi
+# Meynert
 
-Amgi is an offline-first iOS flashcard app compatible with Anki.
+Meynert is an offline-first iOS flashcard app compatible with Anki.
+It is a modified version of [Amgi](https://github.com/antigluten/amgi).
+
+**Two names, on purpose.** Everything a person reads says Meynert. Everything a
+person's data or a Mac depends on still says `amgi`: bundle and App Group ids,
+the `amgi://` links, `AmgiWidget`, the `amgi.*` settings, the `#Amgi::` tags, the
+`amgiSync-*` marks in a collection, `_amgi-sync._tcp` and the `amgi_sync`
+package. Changing one of those loses cards, logins, widgets or the Mac pairing.
+Module and folder names (`AmgiUI`, `AmgiApp`, …) also stay, so that fixes from
+the original app still merge. Keep the credits to Amgi and Anki.
+
 It supports sync servers and includes an offline dictionary.
 The build compiles the upstream Rust engine (`anki-upstream/`, AGPL-3.0) into an XCFramework.
 Swift calls the engine through a C interface with protobuf messages.

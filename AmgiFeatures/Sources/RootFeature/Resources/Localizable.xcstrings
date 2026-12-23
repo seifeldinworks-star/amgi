@@ -57,58 +57,58 @@
         }
       }
     },
-    "Collection removed. Quit and reopen Amgi, then sync to restore your cards." : {
+    "Collection removed. Quit and reopen Meynert, then sync to restore your cards." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コレクションを削除しました。Amgi を終了して再度開き、同期してカードを復元してください。"
+            "value" : "コレクションを削除しました。Meynert を終了して再度開き、同期してカードを復元してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컬렉션을 삭제했습니다. Amgi를 종료했다가 다시 열고 동기화해서 카드를 복원하세요."
+            "value" : "컬렉션을 삭제했습니다. Meynert를 종료했다가 다시 열고 동기화해서 카드를 복원하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "集合已移除。请退出并重新打开 Amgi，然后同步以恢复卡片。"
+            "value" : "集合已移除。请退出并重新打开 Meynert，然后同步以恢复卡片。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "集合已移除。請退出並重新開啟 Amgi，然後同步以恢復卡片。"
+            "value" : "集合已移除。請退出並重新開啟 Meynert，然後同步以恢復卡片。"
           }
         }
       }
     },
-    "Couldn't open either profile's collection. Quit and reopen Amgi. If that doesn't help, reset the collection from Settings > Maintenance." : {
+    "Couldn't open either profile's collection. Quit and reopen Meynert. If that doesn't help, reset the collection from Settings > Maintenance." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "どちらのプロファイルのコレクションも開けませんでした。Amgi を終了して再度開いてください。それでも解決しない場合は、「設定 > メンテナンス」でコレクションをリセットしてください。"
+            "value" : "どちらのプロファイルのコレクションも開けませんでした。Meynert を終了して再度開いてください。それでも解決しない場合は、「設定 > メンテナンス」でコレクションをリセットしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "두 프로필의 컬렉션을 모두 열 수 없습니다. Amgi를 종료했다가 다시 여세요. 그래도 안 되면 설정 > 유지 관리에서 컬렉션을 초기화하세요."
+            "value" : "두 프로필의 컬렉션을 모두 열 수 없습니다. Meynert를 종료했다가 다시 여세요. 그래도 안 되면 설정 > 유지 관리에서 컬렉션을 초기화하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法打开任何一个配置文件的集合。请退出并重新打开 Amgi。如果仍有问题，请在“设置 > 维护”中重置集合。"
+            "value" : "无法打开任何一个配置文件的集合。请退出并重新打开 Meynert。如果仍有问题，请在“设置 > 维护”中重置集合。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法開啟任何一個設定檔的集合。請退出並重新開啟 Amgi。如果仍有問題，請在「設定 > 維護」中重置集合。"
+            "value" : "無法開啟任何一個設定檔的集合。請退出並重新開啟 Meynert。如果仍有問題，請在「設定 > 維護」中重置集合。"
           }
         }
       }

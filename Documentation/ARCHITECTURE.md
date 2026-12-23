@@ -1,6 +1,6 @@
 # Architecture
 
-How Amgi is structured. Two companion documents go deeper:
+How Meynert is structured. Two companion documents go deeper:
 [RUST_BRIDGE.md](RUST_BRIDGE.md) for the engine seam, and
 [DATA_FLOWS.md](DATA_FLOWS.md) for what a user action turns into.
 

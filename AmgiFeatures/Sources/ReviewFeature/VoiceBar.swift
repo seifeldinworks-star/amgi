@@ -72,7 +72,7 @@ struct VoiceBar: View {
         )) {
             Button(L("OK"), role: .cancel) {}
         } message: {
-            Text("Allow the microphone for Amgi in the Settings app, then try again.", bundle: .module)
+            Text("Allow the microphone for Meynert in the Settings app, then try again.", bundle: .module)
         }
     }
 

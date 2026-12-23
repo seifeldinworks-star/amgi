@@ -18,7 +18,7 @@ struct AboutView: View {
 
     var body: some View {
         SettingsPage {
-            SettingsSectionHeader(title: "Amgi")
+            SettingsSectionHeader(title: "Meynert")
             SettingsGroup {
                 SettingsValueRow(
                     title: L("Version"),
@@ -26,10 +26,10 @@ struct AboutView: View {
                     systemImage: "number"
                 )
                 SettingsSeparator()
-                Link(destination: URL(string: "https://github.com/antigluten/amgi")!) {
+                Link(destination: URL(string: "https://github.com/seifeldinworks-star/amgi")!) {
                     SettingsValueRow(
                         title: L("Source code"),
-                        value: "antigluten/amgi",
+                        value: "seifeldinworks-star/amgi",
                         systemImage: "chevron.left.forwardslash.chevron.right"
                     )
                 }
@@ -38,6 +38,15 @@ struct AboutView: View {
 
             SettingsSectionHeader(title: L("Acknowledgements"))
             SettingsGroup {
+                Link(destination: URL(string: "https://github.com/antigluten/amgi")!) {
+                    SettingsValueRow(
+                        title: L("Original app"),
+                        value: "antigluten/amgi",
+                        systemImage: "arrow.triangle.branch"
+                    )
+                }
+                .buttonStyle(.plain)
+                SettingsSeparator()
                 SettingsValueRow(
                     title: L("Anki engine"),
                     value: "ankitects/anki",
@@ -53,8 +62,8 @@ struct AboutView: View {
                 }
                 .buttonStyle(.plain)
             }
-            SettingsFootnote(L("This edition of Amgi is free software under AGPL-3.0, based on the original Amgi (github.com/antigluten/amgi). It uses the official Anki Rust backend, which remains the work of its authors."))
-            SettingsFootnote(L("Anki is a registered trademark of Anki Software LLC. Amgi is not affiliated with or endorsed by Anki Software LLC."))
+            SettingsFootnote(L("Meynert is free software under AGPL-3.0, based on the original Amgi (github.com/antigluten/amgi). It uses the official Anki Rust backend, which remains the work of its authors."))
+            SettingsFootnote(L("Anki is a registered trademark of Anki Software LLC. Meynert is not affiliated with or endorsed by Anki Software LLC."))
         }
         .navigationTitle(L("About"))
         .navigationBarTitleDisplayMode(.inline)

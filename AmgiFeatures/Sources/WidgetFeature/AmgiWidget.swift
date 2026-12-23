@@ -22,7 +22,7 @@ public struct AmgiWidget: Widget {
         ) { entry in
             AmgiWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Amgi")
+        .configurationDisplayName("Meynert")
         .description(L("See your cards due today."))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
@@ -46,7 +46,7 @@ struct AmgiWidgetEntryView: View {
                     SmallWidgetView(snapshot: snapshot)
                 }
             } else {
-                Text("Open Amgi to refresh.", bundle: .module)
+                Text("Open Meynert to refresh.", bundle: .module)
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
                     .multilineTextAlignment(.center)
