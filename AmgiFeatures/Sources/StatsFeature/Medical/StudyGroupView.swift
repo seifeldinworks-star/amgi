@@ -4,11 +4,13 @@
 //
 
 import AnkiKit
+import AppCore
 import AppShared
 import BrowseFeature
 import Charts
 import Dependencies
 import ReviewFeature
+import Sharing
 import SwiftUI
 import Theme
 import UI
@@ -64,8 +66,20 @@ struct StudyGroupView: View {
             VStack(spacing: AmgiSpacing.md) {
                 number(L("Cards"), tally.cards)
                 number(L("Started"), tally.started)
-                if tally.highYield > 0 {
-                    LabeledContent(L("High yield started"), value: L("\(tally.highYieldStarted) of \(tally.highYield)"))
+                if tally.step1.cards > 0 {
+                    LabeledContent(
+                        L("High yield for Step 1, started"), value: L("\(tally.step1.started) of \(tally.step1.cards)")
+                    )
+                }
+                if tally.step2.cards > 0 {
+                    LabeledContent(
+                        L("In Step 2 practice exams, started"), value: L("\(tally.step2.started) of \(tally.step2.cards)")
+                    )
+                }
+                if tally.step3.cards > 0 {
+                    LabeledContent(
+                        L("In Step 3 practice exams, started"), value: L("\(tally.step3.started) of \(tally.step3.cards)")
+                    )
                 }
                 number(L("Mature"), tally.mature)
                 number(L("Due now"), tally.due)
@@ -91,18 +105,9 @@ struct StudyGroupView: View {
     @ViewBuilder
     private func parts(of system: MedicalSystem) -> some View {
         let weak = report.weakestTopics(in: system, limit: 5)
-        let unseen = report.unseenHighYield(in: system, limit: 5)
         let topics = report.topics.filter { $0.systems.contains(system) }
-        if !weak.isEmpty {
-            StatsSection(L("Weakest Topics")) {
-                ForEach(weak) { TopicLink(topic: $0, report: report, model: model, place: system) }
-            }
-        }
-        if !unseen.isEmpty {
-            StatsSection(L("High Yield, Not Seen Yet")) {
-                ForEach(unseen) { TopicLink(topic: $0, report: report, model: model, showsUnseen: true, place: system) }
-            }
-        }
+        WeakTopics(topics: weak, report: report, model: model, place: system)
+        UnseenTopics(report: report, model: model, place: system)
         if !topics.isEmpty {
             StatsSection(L("Topics")) {
                 NavigationLink {
@@ -135,6 +140,7 @@ private struct StudyButtons: View {
     let model: MedicalStatsModel
 
     @Dependency(\.collectionStore) private var store
+    @Shared(.highYieldExam) private var exam
     @State private var chosen: [StudyData.Card] = []
     @State private var isAsking = false
     @State private var isPreparing = false
@@ -143,7 +149,7 @@ private struct StudyButtons: View {
     var body: some View {
         HStack(spacing: AmgiSpacing.md) {
             Button {
-                chosen = report.cardsToStudy(group.cards)
+                chosen = report.cardsToStudy(group.cards, for: exam)
                 isAsking = true
             } label: {
                 Label(L("Study"), systemImage: "play.fill").frame(maxWidth: .infinity)

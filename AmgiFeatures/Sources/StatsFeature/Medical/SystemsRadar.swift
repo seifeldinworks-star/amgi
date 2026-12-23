@@ -86,9 +86,8 @@ struct SystemsRadar: View {
             area(corners.map(\.known), palette.fill(.positive))
             ForEach(corners.indices, id: \.self) { index in
                 let corner = corners[index]
-                Image(systemName: corner.system.symbol)
-                    .amgiFont(.body)
-                    .foregroundStyle(corner.system.color(in: palette))
+                AmgiIconView(corner.system.icon, size: 26)
+                    .accessibilityElement(children: .ignore)
                     .position(WebShape.point(index, of: corners.count, at: radius + 16, around: center))
                     .accessibilityLabel(corner.system.title)
                     .accessibilityValue(L(

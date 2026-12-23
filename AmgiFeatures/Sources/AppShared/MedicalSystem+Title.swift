@@ -6,6 +6,7 @@
 package import AnkiKit
 import Foundation
 import Theme
+package import UI
 
 package extension MedicalSystem {
     var title: String {
@@ -36,6 +37,36 @@ package extension MedicalSystem {
         }
     }
 
+    /// The picture of the system in full colour.
+    var icon: AmgiIcon {
+        switch self {
+        case .cardiovascular: .heart
+        case .respiratory: .lungs
+        case .renal: .kidney
+        case .gastrointestinal: .stomach
+        case .endocrine: .thyroid
+        case .reproductive: .uterus
+        case .hematology: .blood
+        case .musculoskeletal: .bone
+        case .dermatology: .skin
+        case .neurology: .neuron
+        case .psychiatry: .mind
+        case .eyesEarsNoseThroat: .eye
+        case .microbiology: .virus
+        case .immunology: .antibody
+        case .biochemistry: .dna
+        case .pharmacology: .capsule
+        case .pathology: .microscope
+        case .publicHealth: .distribution
+        case .emergency: .siren
+        case .surgery: .scalpel
+        case .pediatrics: .teddy
+        case .anatomy: .skull
+        case .physiology: .heartbeat
+        }
+    }
+
+    /// For menus and tags, which draw in one colour.
     var symbol: String {
         switch self {
         case .cardiovascular: "heart.fill"

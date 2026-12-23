@@ -5,22 +5,25 @@
 
 import AnkiKit
 import AppShared
+import StatsCharts
 import SwiftUI
 import Theme
 import UI
 
-/// The first things to work on, on the way to the rest of them.
+/// The first things to work on, on the way to the rest of them: the weakest
+/// systems as rings, and below them the weakest topic and the fading cards.
 struct ImproveCard: View {
     /// Nil until the cards are sorted.
     let report: StudyReport?
     let onOpen: () -> Void
 
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: onOpen) {
             AmgiCard(cornerRadius: AmgiRadius.inset) {
-                VStack(alignment: .leading, spacing: AmgiSpacing.md) {
+                VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
                     HStack(spacing: AmgiSpacing.sm) {
                         AmgiIconView(.target)
                         Text("What to Improve", bundle: .module)
@@ -29,7 +32,7 @@ struct ImproveCard: View {
                         Spacer(minLength: 0)
                         if report == nil { ProgressView() } else { Chevron() }
                     }
-                    if let report { lines(report) }
+                    if let report { summary(report) }
                 }
             }
         }
@@ -37,19 +40,43 @@ struct ImproveCard: View {
         .accessibilityHint(L("Opens the medical systems"))
     }
 
+    private var isLarge: Bool { typeSize.isAccessibilitySize }
+
     @ViewBuilder
-    private func lines(_ report: StudyReport) -> some View {
-        let systems = report.weakestSystems.prefix(2)
+    private func summary(_ report: StudyReport) -> some View {
+        let systems = report.weakestSystems.prefix(3)
         let topic = report.weakestTopics(limit: 1).first
         let fading = report.fading(name: "").tally.cards
-        ForEach(systems, id: \.system) { system, group in
-            line(system.title, symbol: system.symbol, color: system.color(in: palette), value: group.tally.retention)
+        if !systems.isEmpty || topic != nil {
+            Text("What you remember least. The goal is \(Palette.cardSteps.good.formatted(.percent.precision(.fractionLength(0)))).", bundle: .module)
+                .amgiFont(.caption)
+                .foregroundStyle(palette.textSecondary)
         }
-        if let topic {
-            line(topic.name, symbol: "scope", color: palette.danger, value: topic.tally.retention)
+        if !systems.isEmpty {
+            let layout = isLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: AmgiSpacing.md))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: AmgiSpacing.sm))
+            layout {
+                ForEach(systems, id: \.system) { system, group in
+                    SystemMedal(system: system, share: group.tally.retention ?? 0)
+                }
+            }
         }
-        if fading > 0 {
-            line(L("\(fading) learned cards are fading"), symbol: "hourglass", color: palette.warning)
+        if topic != nil || fading > 0 {
+            let layout = isLarge
+                ? AnyLayout(VStackLayout(spacing: AmgiSpacing.sm)) : AnyLayout(HStackLayout(spacing: AmgiSpacing.sm))
+            layout {
+                if let topic {
+                    tile(
+                        (topic.tally.retention ?? 0).formatted(.percent.precision(.fractionLength(0))), topic.name,
+                        icon: topic.icon(place: nil), color: topic.color(in: palette, place: nil)
+                    )
+                }
+                if fading > 0 {
+                    tile(fading.formatted(), L("Fading Cards"), icon: .curve, color: palette.fill(.warning))
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
         if systems.isEmpty, topic == nil, fading == 0 {
             Text("Cards and questions by system", bundle: .module)
@@ -58,16 +85,52 @@ struct ImproveCard: View {
         }
     }
 
-    private func line(_ title: String, symbol: String, color: Color, value: Double? = nil) -> some View {
-        HStack(spacing: AmgiSpacing.sm) {
-            Image(systemName: symbol)
-                .foregroundStyle(color)
-                .frame(width: 24)
-                .accessibilityHidden(true)
-            Text(title).foregroundStyle(palette.textPrimary).multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            if let value { PercentLabel(value: value, scale: .cards) }
+    private func tile(_ number: String, _ title: String, icon: AmgiIcon, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+            HStack {
+                Text(number).amgiFont(.cardTitle, .monospacedDigits)
+                Spacer(minLength: 0)
+                AmgiIconView(icon, size: 30).dynamicTypeSize(...DynamicTypeSize.xLarge)
+            }
+            Text(title).amgiFont(.caption).multilineTextAlignment(.leading)
         }
-        .amgiFont(.body)
+        .foregroundStyle(palette.textPrimary)
+        .padding(AmgiSpacing.md)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A system's picture in a ring of how much of it is remembered.
+private struct SystemMedal: View {
+    let system: MedicalSystem
+    let share: Double
+
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let isLarge = typeSize.isAccessibilitySize
+        let layout = isLarge
+            ? AnyLayout(HStackLayout(spacing: AmgiSpacing.md)) : AnyLayout(VStackLayout(spacing: AmgiSpacing.xs))
+        layout {
+            ProgressRing(fraction: share, color: system.color(in: palette), lineWidth: 8, mark: Palette.cardSteps.good) {
+                AmgiIconView(system.icon, size: 38).dynamicTypeSize(.large)
+            }
+            .frame(width: 80, height: 80)
+            VStack(alignment: isLarge ? .leading : .center, spacing: 0) {
+                Text(share, format: .percent.precision(.fractionLength(0)))
+                    .amgiFont(.bodyEmphasis, .monospacedDigits)
+                    .foregroundStyle(palette.textPrimary)
+                Text(system.title)
+                    .amgiFont(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                    .multilineTextAlignment(isLarge ? .leading : .center)
+                    .minimumScaleFactor(0.75)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: isLarge ? .leading : .center)
+        .accessibilityElement(children: .combine)
     }
 }
