@@ -2321,6 +2321,34 @@
           }
         }
       }
+    },
+    "Only this deck is deleted. Its cards go back to their own decks and keep their progress." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除されるのはこのデッキだけです。カードは元のデッキに戻り、学習の進み具合も残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 덱만 삭제됩니다. 카드는 원래 덱으로 돌아가고 학습 진도도 유지됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只会删除这个牌组。其中的卡片会回到各自的牌组，并保留学习进度。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只會刪除這個牌組。其中的卡片會回到各自的牌組，並保留學習進度。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

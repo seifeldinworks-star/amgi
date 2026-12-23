@@ -61,15 +61,11 @@ struct MedicalStatsTests {
         #expect(systems == ["1": .renal])
     }
 
-    @Test func savingWritesTheLogAndUnsuspends() async {
+    @Test func savingWritesTheLogAndLeavesTheCardsAlone() async {
         let log = LockIsolated(QuestionLog())
-        let unsuspended = LockIsolated<[CardID]>([])
         let model = withDependencies {
             $0.date.now = Date(timeIntervalSince1970: 0)
-            $0.noteClient.search = { _, _ in [] }
-            $0.noteClient.fetchAll = { _ in [] }
-            $0.cardClient.search = { _ in [CardID(7)] }
-            $0.cardClient.unsuspend = { ids in unsuspended.setValue(ids) }
+            Self.collection(&$0)
             $0.questionLogClient.load = { log.value }
             $0.questionLogClient.save = { log.setValue($0) }
         } operation: { AddQuestionsModel() }
@@ -77,26 +73,111 @@ struct MedicalStatsTests {
         #expect(!model.canSave)
         await model.lookUp()
         model.systemOfUnknown = .renal
-        model.unsuspendsCards = true
         await model.save(correct: false)
 
         #expect(log.value.solved.map(\.answer.system) == [.renal, .renal])
-        #expect(unsuspended.value == [CardID(7)])
         #expect(model.savedCount == 2)
         #expect(model.text.isEmpty)
+        // The text field was emptied, which looks up again: the cards stay.
+        await model.lookUp()
+        #expect(model.cards.ids == [11, 12, 21].map { CardID($0) })
+        #expect(model.savedCount == 2)
     }
+
+    /// Note 1 has two cards, one of them suspended; note 2 has one, suspended.
+    private static func collection(_ values: inout DependencyValues, calls: LockIsolated<[String]> = .init([])) {
+        values.noteClient.search = { _, _ in [NoteID(1), NoteID(2)] }
+        values.noteClient.fetchAll = { ids in
+            ids.map {
+                NoteRecord(id: $0, guid: "", mid: NotetypeID(1), mod: 0, tags: "#AK_Step1_v12::#UWorld::Step::17247", fields: [])
+            }
+        }
+        values.cardClient.search = { ($0.contains("is:suspended") ? [12, 21] : [11, 12, 21]).map { CardID($0) } }
+        // Card 22 is one that the search did not name.
+        values.cardClient.idsOfNotes = { $0 == [NoteID(1)] ? [CardID(11), CardID(12)] : [CardID(21), CardID(22)] }
+        values.cardClient.unsuspend = { ids in calls.withValue { $0.append("unsuspend \(ids.map(\.rawValue))") } }
+        values.cardClient.setDeck = { ids, deck in
+            calls.withValue { $0.append("move \(ids.map(\.rawValue)) to \(deck.rawValue)") }
+        }
+        values.deckClient.fillFilteredDeck = { _, ids in
+            calls.withValue { $0.append("study \(ids.map(\.rawValue))") }
+            return DeckID(9)
+        }
+    }
+
+    @Test func addingTouchesOnlyTheTickedCards() async {
+        let calls = LockIsolated<[String]>([])
+        let model = withDependencies { Self.collection(&$0, calls: calls) } operation: { AddQuestionsModel() }
+        model.text = "17247 5604"
+        await model.lookUp()
+        #expect(model.cards.questionsWithoutCards == 1)
+        #expect(model.toAdd == [CardID(12), CardID(21)])
+
+        model.toggle(NoteID(2))
+        // Coming back from Show Notes looks up again.
+        await model.lookUp()
+        await model.add()
+        #expect(calls.value == ["unsuspend [12]"])
+        #expect(model.addedCount == 1 && model.toAdd.isEmpty)
+
+        model.toggleAll()
+        #expect(model.addedCount == nil && model.toAdd == [CardID(21)])
+        model.toggleAll()
+        #expect(model.cards.ids.isEmpty && model.toAdd.isEmpty)
+    }
+
+    @Test func aChosenDeckGetsTheTickedCards() async {
+        let calls = LockIsolated<[String]>([])
+        let model = withDependencies { Self.collection(&$0, calls: calls) } operation: { AddQuestionsModel() }
+        model.text = "17247"
+        await model.lookUp()
+        model.toggle(NoteID(2))
+        model.deckID = DeckID(5)
+        await model.add()
+        #expect(calls.value == ["move [11, 12] to 5", "unsuspend [12]"])
+        #expect(model.addedCount == 2 && model.toAdd.isEmpty)
+    }
+
+    @Test func aDeckThatIsGoneLeavesTheCardsSuspended() async {
+        struct Gone: Error {}
+        let calls = LockIsolated<[String]>([])
+        let model = withDependencies {
+            Self.collection(&$0, calls: calls)
+            $0.cardClient.setDeck = { _, _ in throw Gone() }
+        } operation: { AddQuestionsModel() }
+        model.text = "17247"
+        await model.lookUp()
+        model.deckID = DeckID(5)
+        await model.add()
+        #expect(calls.value.isEmpty)
+        #expect(model.errorMessage != nil && model.addedCount == nil)
+    }
+
+    /// The engine ignores case, the ids of AMBOSS do not.
+    @Test func aQuestionThatOnlyDiffersInCaseIsNotListed() async {
+        let model = withDependencies {
+            Self.collection(&$0)
+            $0.noteClient.fetchAll = { _ in
+                [(1, "0jae_4"), (2, "0jaE_4")].map { id, question in
+                    NoteRecord(id: NoteID(id), guid: "", mid: NotetypeID(1), mod: 0, tags: "#AK_Step1_v12::#AMBOSS::\(question)", fields: [])
+                }
+            }
+        } operation: { AddQuestionsModel() }
+        model.bank = .amboss
+        model.text = "0jae_4"
+        await model.lookUp()
+        #expect(model.cards.notes.map(\.id) == [NoteID(1)])
+    }
+
     @Test func aSearchFromAMBOSSShowsItsCardsButNoQuestions() async {
         let searches = LockIsolated<[String]>([])
         let calls = LockIsolated<[String]>([])
         let model = withDependencies {
-            $0.cardClient.search = { search in
-                searches.withValue { $0.append(search) }
-                return search.contains("is:suspended") ? [CardID(8)] : [CardID(7), CardID(8)]
-            }
-            $0.cardClient.unsuspend = { ids in calls.withValue { $0.append("unsuspend \(ids.map(\.rawValue))") } }
-            $0.deckClient.fillFilteredDeck = { _, ids in
-                calls.withValue { $0.append("study \(ids.map(\.rawValue))") }
-                return DeckID(9)
+            Self.collection(&$0, calls: calls)
+            let search = $0.cardClient.search
+            $0.cardClient.search = { query in
+                searches.withValue { $0.append(query) }
+                return try await search(query)
             }
         } operation: { AddQuestionsModel() }
         model.bank = .amboss
@@ -105,26 +186,9 @@ struct MedicalStatsTests {
 
         #expect(searches.value == ["nid:1494,1495", "(nid:1494,1495) is:suspended"])
         #expect(model.found.ids.isEmpty && !model.canSave)
+        #expect(model.cards.questionsWithoutCards == 0)
         #expect(await model.study() == DeckID(9))
-        #expect(calls.value == ["unsuspend [8]", "study [7, 8]"])
+        #expect(calls.value == ["unsuspend [12, 21]", "study [11, 12, 21]"])
         #expect(model.cards.suspended.isEmpty)
-    }
-
-    @Test func theCardsStayToBeStudiedAfterSaving() async {
-        let model = withDependencies {
-            $0.date.now = Date(timeIntervalSince1970: 0)
-            $0.noteClient.search = { _, _ in [] }
-            $0.noteClient.fetchAll = { _ in [] }
-            $0.cardClient.search = { $0.contains("is:suspended") ? [] : [CardID(7)] }
-            $0.questionLogClient.load = { QuestionLog() }
-            $0.questionLogClient.save = { _ in }
-        } operation: { AddQuestionsModel() }
-        model.text = "17247"
-        await model.lookUp()
-        await model.save(correct: true)
-        // The text field was emptied, which looks up again.
-        await model.lookUp()
-        #expect(model.cards.all == [CardID(7)])
-        #expect(model.savedCount == 1)
     }
 }

@@ -3,15 +3,17 @@
 //  BrowseFeature
 //
 
-import SwiftUI
+package import SwiftUI
 import AnkiKit
 import Theme
 import UI
 
-/// Picks one deck or tag to filter by, from a list that may hold thousands.
-struct FilterPicker: View {
+/// Picks one deck or tag, from a list that may hold thousands.
+package struct FilterPicker: View {
     let title: String
     let allTitle: String
+    /// Lists every name at once, not one level at a time.
+    let isFlat: Bool
     @Binding var selection: String?
 
     @Environment(\.dismiss) private var dismiss
@@ -20,7 +22,8 @@ struct FilterPicker: View {
     @State private var level: String?
     @State private var hierarchy: NameHierarchy
 
-    init(title: String, allTitle: String, names: [String], selection: Binding<String?>) {
+    package init(title: String, allTitle: String, names: [String], isFlat: Bool = false, selection: Binding<String?>) {
+        self.isFlat = isFlat
         self.title = title
         self.allTitle = allTitle
         _selection = selection
@@ -28,11 +31,15 @@ struct FilterPicker: View {
         _level = State(initialValue: selection.wrappedValue.flatMap(NameHierarchy.parent(of:)))
     }
 
-    var body: some View {
+    package var body: some View {
         NavigationStack {
             AmgiList {
-                if search.isEmpty, level == nil { row(nil) }
-                NameHierarchyRows(hierarchy: hierarchy, search: search, level: $level) { row($0) }
+                if search.isEmpty, isFlat || level == nil { row(nil) }
+                if isFlat, search.isEmpty {
+                    ForEach(hierarchy.all, id: \.self) { row($0) }
+                } else {
+                    NameHierarchyRows(hierarchy: hierarchy, search: search, level: $level) { row($0) }
+                }
             }
             .overlay {
                 if !search.isEmpty,
@@ -60,7 +67,7 @@ struct FilterPicker: View {
                 VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                     Text(name.map(DeckName.last) ?? allTitle)
                         .foregroundStyle(palette.textPrimary)
-                    if !search.isEmpty, let parents = name.flatMap(DeckName.parentPath) {
+                    if isFlat || !search.isEmpty, let parents = name.flatMap(DeckName.parentPath) {
                         Text(parents)
                             .amgiFont(.caption)
                             .foregroundStyle(palette.textSecondary)

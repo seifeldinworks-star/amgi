@@ -18,11 +18,15 @@ final class AddQuestionsModel {
     var text = ""
     /// For questions no card was made from, or whose cards have no system.
     var systemOfUnknown: MedicalSystem?
-    var unsuspendsCards = false
+    /// Where the cards go. Nil leaves them in their decks.
+    var deckID: DeckID?
 
     private(set) var found = Found()
     /// They stay after saving, to be studied.
     private(set) var cards = Cards()
+    private(set) var decks: [DeckInfo] = []
+    /// What was added last, until something else is chosen.
+    private var added: (cards: [CardID], deck: DeckID?, count: Int)?
     private(set) var isSearching = false
     private(set) var isSaving = false
     private(set) var isChangingCards = false
@@ -43,12 +47,27 @@ final class AddQuestionsModel {
         }
     }
 
-    /// The cards made from what was pasted.
+    /// The cards made from what was pasted, by note.
     struct Cards: Equatable {
         /// Finds them again.
         var search = ""
-        var all: [CardID] = []
-        var suspended: [CardID] = []
+        var notes: [Note] = []
+        /// Everything found is chosen until it is unticked.
+        var unticked: Set<NoteID> = []
+        /// Pasted questions that no card was made from.
+        var questionsWithoutCards = 0
+
+        struct Note: Equatable, Identifiable {
+            let record: NoteRecord
+            let cards: [CardID]
+            var suspended: [CardID]
+
+            var id: NoteID { record.id }
+        }
+
+        var chosen: [Note] { notes.filter { !unticked.contains($0.id) } }
+        var ids: [CardID] { chosen.flatMap(\.cards) }
+        var suspended: [CardID] { chosen.flatMap(\.suspended) }
     }
 
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
@@ -62,6 +81,29 @@ final class AddQuestionsModel {
     var ids: [String] { PastedSearch.search(in: text) == nil ? bank.ids(in: text) : [] }
     var canSave: Bool { !isSaving && !isSearching && !found.ids.isEmpty && found.ids == ids }
 
+    /// The picker works with names.
+    var deckName: String? {
+        get { decks.first { $0.id == deckID }?.name }
+        set { deckID = decks.first { $0.name == newValue }?.id }
+    }
+
+    /// The cards that Add Cards would change.
+    var toAdd: [CardID] {
+        if addedCount != nil { return [] }
+        return deckID == nil ? cards.suspended : cards.ids
+    }
+
+    /// How many cards were just added, while that is still what is chosen.
+    var addedCount: Int? {
+        guard let added, added.deck == deckID, added.cards == cards.ids, cards.suspended.isEmpty else { return nil }
+        return added.count
+    }
+
+    func loadDecks() async {
+        do { decks = try await deckClient.fetchTree().flattened().filter { !$0.isFiltered } }
+        catch { errorMessage = error.localizedDescription }
+    }
+
     func lookUp() async {
         let ids = ids, bank = bank
         guard let search = PastedSearch.search(in: text) ?? (ids.isEmpty ? nil : bank.search(ids: ids)) else {
@@ -73,12 +115,30 @@ final class AddQuestionsModel {
         isSearching = true
         defer { isSearching = false }
         do {
-            let notes = try await ids.isEmpty ? [] : noteClient.fetchAll(noteClient.search(search, nil))
-            let all = try await cardClient.search(search)
-            let suspended = try await cardClient.search("(\(search)) is:suspended")
+            var notes = try await noteClient.fetchAll(noteClient.search(search, nil))
+            var questions: Set<String> = []
+            if !ids.isEmpty {
+                let asked = Set(ids)
+                notes = notes.filter { note in
+                    let own = asked.intersection(note.tags.split(separator: " ").compactMap { bank.id(in: String($0)) })
+                    questions.formUnion(own)
+                    return !own.isEmpty
+                }
+            }
+            let all = try await Set(cardClient.search(search))
+            let suspended = try await Set(cardClient.search("(\(search)) is:suspended"))
+            var shown: [Cards.Note] = []
+            for note in notes {
+                let own = try await cardClient.idsOfNotes([note.id]).filter(all.contains)
+                shown.append(.init(record: note, cards: own, suspended: own.filter(suspended.contains)))
+            }
             try Task.checkCancellation()
             found = Found(ids: ids, systems: Self.systems(of: ids, bank: bank, in: notes))
-            cards = Cards(search: search, all: all, suspended: suspended)
+            // Coming back from Show Notes looks up again.
+            cards = Cards(
+                search: search, notes: shown, unticked: cards.search == search ? cards.unticked : [],
+                questionsWithoutCards: ids.count - questions.count
+            )
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
@@ -110,7 +170,6 @@ final class AddQuestionsModel {
                 log.record(.init(isCorrect: correct, date: now, system: system), bank: bank, question: id)
             }
             try await questionLogClient.save(log)
-            if unsuspendsCards { try await unsuspendFound() }
             savedCount = found.ids.count
             text = ""
             found = Found()
@@ -121,30 +180,51 @@ final class AddQuestionsModel {
 
     // MARK: - The cards
 
-    func unsuspend() async {
-        isChangingCards = true
-        defer { isChangingCards = false }
-        do { try await unsuspendFound() }
-        catch { errorMessage = error.localizedDescription }
+    var allAreTicked: Bool { cards.unticked.isEmpty }
+
+    func toggle(_ note: NoteID) {
+        if cards.unticked.remove(note) == nil { cards.unticked.insert(note) }
     }
 
-    /// Puts the cards into one deck of their own and returns it, so that they
-    /// can be studied at once. Suspended ones come back for good.
-    func study() async -> DeckID? {
+    func toggleAll() {
+        cards.unticked = allAreTicked ? Set(cards.notes.map(\.id)) : []
+    }
+
+    /// Brings the chosen cards into the reviews, in the chosen deck.
+    func add() async {
+        let (ids, deck, count) = (cards.ids, deckID, toAdd.count)
         isChangingCards = true
         defer { isChangingCards = false }
         do {
-            try await unsuspendFound()
-            return try await deckClient.fillFilteredDeck(L("Focus Study"), cards.all)
+            // First, so that a deck that is gone leaves everything as it was.
+            if let deck { try await cardClient.setDeck(ids, deck) }
+            try await unsuspend(ids)
+            added = (ids, deck, count)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Puts the chosen cards into one deck of their own and returns it, so that
+    /// they can be studied at once. Suspended ones come back for good.
+    func study() async -> DeckID? {
+        let ids = cards.ids
+        isChangingCards = true
+        defer { isChangingCards = false }
+        do {
+            try await unsuspend(ids)
+            return try await deckClient.fillFilteredDeck(L("Focus Study"), ids)
         } catch {
             errorMessage = error.localizedDescription
             return nil
         }
     }
 
-    private func unsuspendFound() async throws {
-        guard !cards.suspended.isEmpty else { return }
-        try await cardClient.unsuspend(cards.suspended)
-        cards.suspended = []
+    private func unsuspend(_ ids: [CardID]) async throws {
+        let ids = Set(ids)
+        let suspended = cards.notes.flatMap(\.suspended).filter(ids.contains)
+        guard !suspended.isEmpty else { return }
+        try await cardClient.unsuspend(suspended)
+        for index in cards.notes.indices { cards.notes[index].suspended.removeAll(where: ids.contains) }
     }
 }

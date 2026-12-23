@@ -78,7 +78,7 @@ public struct DeckGridCardView: View {
             Button(L("Delete"), role: .destructive, action: onDelete)
             Button(L("Cancel"), role: .cancel) {}
         } message: {
-            Text("This will permanently delete the deck and all its cards.", bundle: .module)
+            DeleteDeckMessage(isFiltered: data.isFiltered)
         }
     }
 

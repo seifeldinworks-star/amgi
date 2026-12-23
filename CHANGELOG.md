@@ -18,8 +18,9 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   phone and, with the add-on, in Anki on the Mac. It asks first.
 - Feat: Question Numbers lists the UWorld and AMBOSS questions behind a deck, a
   search or selected notes, and copies them in portions for a test there.
-- Feat: a search copied from AMBOSS, or pasted question numbers, open their
-  cards to unsuspend and study.
+- Feat: a search copied from AMBOSS, or pasted question numbers, list their
+  cards. Tick the ones you want, unsuspend them in one tap, and move them to
+  another deck if you like.
 - Feat: Settings says how the AnKing deck gets here from AnkiHub, and a card
   from there opens its AnkiHub page.
 - Feat: open `.apkg` and `.colpkg` files from Files, AirDrop or a share sheet.
@@ -31,6 +32,8 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: Statistics answer in plain sentences, with a memory ring, a forgetting
   curve, a study clock and a radar of the medical systems.
 - Feat: coloured icons in the tab bar, Library, Statistics and Settings.
+- Fix: deleting a filtered deck, such as Custom Study, no longer says that its
+  cards are deleted. They go back to their own decks.
 - Fix: pictures now show on cards drawn by the native renderer.
 - Fix: a tap on the "All Decks" widget opens the Study tab, not a finished
   session of 0 cards.

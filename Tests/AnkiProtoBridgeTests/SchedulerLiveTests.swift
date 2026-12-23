@@ -117,6 +117,19 @@ import AnkiKit
         }
     }
 
+    @Test func setDeck_movesACardAndKeepsItSuspended() throws {
+        try withScratchCollection("cards-set-deck") { backend, _ in
+            let card = try addCard(backend)
+            let template = try backend.invoke(.newDeck)
+            let deck = try backend.invoke(.addDeck(template: template, name: "AnKing::Renal"))
+            try backend.invoke(.suspendCards(cardIds: [card]))
+
+            try backend.invoke(.setDeck(cardIds: [card], deckId: deck))
+            #expect(try backend.invoke(.getCard(id: card)).did == deck)
+            #expect(try backend.invoke(.searchCardIds(query: "is:suspended")) == [card])
+        }
+    }
+
     @Test func setFlag_andRemoveCards() throws {
         try withScratchCollection("cards-flag") { backend, _ in
             let card = try addCard(backend)

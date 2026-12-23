@@ -46,6 +46,9 @@ extension CardClient: DependencyKey {
             flag: { cardIds, value in
                 try await backend.invoke(.setFlag(cardIds: cardIds, flag: value))
             },
+            setDeck: { cardIds, deckId in
+                try await backend.invoke(.setDeck(cardIds: cardIds, deckId: deckId))
+            },
             resetToNew: { cardId in
                 try await backend.invoke(.scheduleCardsAsNew(cardIds: [cardId], log: true))
             },

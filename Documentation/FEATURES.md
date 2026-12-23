@@ -28,7 +28,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Editor** — rich field editing with accurate field names pulled from the Rust notetype RPC; multi-select for batch operations.
 - **Tags** — batch tagging from a selection, plus collection-wide tag management.
 - **Duplicates** — find notes that share a first field, which is the question Anki's `dupe:` operator does not answer.
-- **Question numbers** — the UWorld and AMBOSS questions behind a deck, a search or selected notes, read from AnKing tags. Copy the next 40 for a custom test, mark them as done, and only see the ones left. The other way round, pasted numbers or a search copied from AMBOSS open their cards to unsuspend and study.
+- **Question numbers** — the UWorld and AMBOSS questions behind a deck, a search or selected notes, read from AnKing tags. Copy the next 40 for a custom test, mark them as done, and only see the ones left. The other way round, pasted numbers or a search copied from AMBOSS list their cards: tick the ones you want, unsuspend them, move them to a deck, study them.
 - **Image occlusion** — create and edit occlusion notes with rectangle, ellipse, polygon, and text masks, with reviewer parity with upstream Anki.
 - **Card templates** — a full template editor with front/back/styling source editing, live preview, validation, and notetype field management.
 

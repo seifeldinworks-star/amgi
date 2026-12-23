@@ -31,4 +31,25 @@ import Testing
             }
         }
     }
+
+    /// The delete dialog promises this.
+    @Test func deletingAFilteredDeckReturnsItsCards() async throws {
+        try await withScratchCollection("filtered-delete") { backend, _ in
+            try await addNote("alpha", to: backend)
+            try await withDependencies { $0.ankiBackend = backend } operation: {
+                let decks = DeckClient.liveValue, cards = CardClient.liveValue
+                let alpha = try await cards.search("alpha")
+                let home = try await decks.create("AnKing")
+                try await cards.setDeck(alpha, home)
+
+                let focus = try await decks.fillFilteredDeck("Focus", alpha)
+                let card = try #require(try await SchedulerClient.liveValue.getQueuedCards(1).cards.first)
+                try await backend.invoke(.answerReviewCard(cardId: card.card.id, rating: .easy, timeSpentMs: 1000, states: card.states))
+                try await decks.delete(focus)
+
+                #expect(try await cards.search("deck:AnKing -is:new") == alpha)
+                #expect(try await decks.fetchTree().flattened().map(\.name).contains("Focus") == false)
+            }
+        }
+    }
 }
