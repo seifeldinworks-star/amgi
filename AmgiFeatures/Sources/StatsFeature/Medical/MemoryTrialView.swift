@@ -21,7 +21,7 @@ struct MemoryTrialLink: View {
         } label: {
             AmgiCard(cornerRadius: AmgiRadius.inset) {
                 HStack(spacing: AmgiSpacing.md) {
-                    StatsIcon(symbol: "brain", color: palette.info)
+                    AmgiIconView(.brain, size: 40).dynamicTypeSize(...DynamicTypeSize.xLarge)
                     VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                         Text("Weak System Test", bundle: .module)
                             .amgiFont(.bodyEmphasis)
@@ -230,18 +230,18 @@ private struct WeakSection: View {
         if !systems.isEmpty || !topics.isEmpty {
             StatsSection(L("Fades Faster Than Your Other Cards")) {
                 ForEach(systems, id: \.group) { item in
-                    row(item.group.title, symbol: item.group.symbol, system: item.group, shorter: item.shorter)
+                    row(item.group.title, icon: item.group.icon, shorter: item.shorter)
                 }
                 ForEach(topics, id: \.group) { item in
-                    row(item.group.name ?? "", symbol: "scope", system: item.group.system, shorter: item.shorter)
+                    row(item.group.name ?? "", icon: item.group.system?.icon ?? .cards, shorter: item.shorter)
                 }
             }
         }
     }
 
-    private func row(_ title: String, symbol: String, system: MedicalSystem?, shorter: Double) -> some View {
+    private func row(_ title: String, icon: AmgiIcon, shorter: Double) -> some View {
         HStack(spacing: AmgiSpacing.md) {
-            StatsIcon(symbol: symbol, color: system?.color(in: palette) ?? palette.info)
+            AmgiIconView(icon, size: 40).dynamicTypeSize(...DynamicTypeSize.xLarge)
             VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                 Text(title).amgiFont(.bodyEmphasis).foregroundStyle(palette.textPrimary)
                 Text(L("Lasts about \(shorter.formatted(.percent.precision(.fractionLength(0)))) shorter"))
