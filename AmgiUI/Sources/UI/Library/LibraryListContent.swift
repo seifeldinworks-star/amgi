@@ -29,6 +29,8 @@ public struct LibraryListContent: View {
     let onCreateDeck: () -> Void
     let onCustomStudy: () -> Void
     let onExam: () -> Void
+    let onSolvedQuestions: () -> Void
+    let onNextQuestions: () -> Void
 
     @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .grid
 
@@ -43,11 +45,15 @@ public struct LibraryListContent: View {
         onRenameDeck: @escaping (DeckRowViewData) -> Void,
         onCreateDeck: @escaping () -> Void,
         onCustomStudy: @escaping () -> Void = {},
-        onExam: @escaping () -> Void = {}
+        onExam: @escaping () -> Void = {},
+        onSolvedQuestions: @escaping () -> Void = {},
+        onNextQuestions: @escaping () -> Void = {}
     ) {
         self.exam = exam
         self.onCustomStudy = onCustomStudy
         self.onExam = onExam
+        self.onSolvedQuestions = onSolvedQuestions
+        self.onNextQuestions = onNextQuestions
         self.state = state
         self.selectedDeckID = selectedDeckID
         self.onRefresh = onRefresh
@@ -117,7 +123,10 @@ public struct LibraryListContent: View {
                     .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 12, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                LibraryShortcuts(exam: exam, onCustomStudy: onCustomStudy, onExam: onExam)
+                LibraryShortcuts(
+                    exam: exam, onCustomStudy: onCustomStudy, onExam: onExam,
+                    onSolvedQuestions: onSolvedQuestions, onNextQuestions: onNextQuestions
+                )
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)

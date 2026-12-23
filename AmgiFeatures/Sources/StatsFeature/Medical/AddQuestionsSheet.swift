@@ -8,26 +8,30 @@ import AppShared
 import BrowseFeature
 import Dependencies
 import ReviewFeature
-import SwiftUI
+package import SwiftUI
 import Theme
 import UI
 
 /// "I solved these UWorld questions": paste the numbers, tick their cards, add
 /// them to the reviews, say how it went.
-struct AddQuestionsSheet: View {
+package struct AddQuestionsSheet: View {
     @State private var model = AddQuestionsModel()
     @State private var isAsking = false
     @State private var isAskingHowSure = false
     @State private var isPickingDeck = false
     @State private var studied: DeckID?
     @FocusState private var isTyping: Bool
-    let onSaved: () async -> Void
+    private let onSaved: () async -> Void
 
     @Dependency(\.collectionStore) private var store
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
 
-    var body: some View {
+    package init(onSaved: @escaping () async -> Void) {
+        self.onSaved = onSaved
+    }
+
+    package var body: some View {
         NavigationStack {
             AmgiForm {
                 Section {

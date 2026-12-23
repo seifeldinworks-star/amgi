@@ -161,7 +161,7 @@ package final class MedicalStatsModel {
 
     // MARK: - Questions
 
-    func loadLog() async {
+    package func loadLog() async {
         do { log = try await questionLogClient.load() }
         catch { if !Task.isCancelled { errorMessage = error.localizedDescription } }
     }

@@ -29,6 +29,8 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   phone and, with the add-on, in Anki on the Mac. It asks first.
 - Feat: Question Numbers lists the UWorld and AMBOSS questions behind a deck, a
   search or selected notes, and copies them in portions for a test there.
+- Feat: Question Banks on the Library: paste the questions you solved, or get the
+  next ones for the cards you have studied.
 - Feat: a search copied from AMBOSS, or pasted question numbers, list their
   cards. Tick the ones you want, unsuspend them in one tap, and move them to
   another deck if you like.
