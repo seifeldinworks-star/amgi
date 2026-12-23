@@ -1,0 +1,55 @@
+diff --git a/rslib/src/scheduler/queue/builder/mod.rs b/rslib/src/scheduler/queue/builder/mod.rs
+index cba1b8352..2136f69e4 100644
+--- a/rslib/src/scheduler/queue/builder/mod.rs
++++ b/rslib/src/scheduler/queue/builder/mod.rs
+@@ -24,6 +24,7 @@ use crate::deckconfig::NewCardSortOrder;
+ use crate::deckconfig::ReviewCardOrder;
+ use crate::deckconfig::ReviewMix;
+ use crate::decks::limits::LimitTreeMap;
++use crate::decks::FilteredSearchOrder;
+ use crate::prelude::*;
+ use crate::scheduler::states::load_balancer::LoadBalancer;
+ use crate::scheduler::timing::SchedTimingToday;
+@@ -209,6 +210,10 @@ impl QueueBuilder {
+             self.new,
+             self.context.sort_options.new_review_mix,
+         );
++        let mut main: Vec<MainQueueEntry> = main_iter.collect();
++        if let Some(places) = places_in_list(&self.context.root_deck) {
++            main.sort_by_key(|entry| places.get(&entry.id).copied());
++        }
+ 
+         CardQueues {
+             counts: Counts {
+@@ -216,7 +221,7 @@ impl QueueBuilder {
+                 review: review_count,
+                 learning: learn_count,
+             },
+-            main: main_iter.collect(),
++            main: main.into(),
+             intraday_learning,
+             learn_ahead_secs,
+             current_day: self.context.timing.days_elapsed,
+@@ -229,6 +234,22 @@ impl QueueBuilder {
+     }
+ }
+ 
++/// A filtered deck that asks for nothing but a list of cards (`cid:3,1,2`), in
++/// the order "added", shows them as they are listed, whatever their state. Cards
++/// in steps of minutes still come at their own times.
++fn places_in_list(deck: &Deck) -> Option<HashMap<CardId, usize>> {
++    let [term] = deck.filtered().ok()?.search_terms.as_slice() else {
++        return None;
++    };
++    if term.order() != FilteredSearchOrder::Added {
++        return None;
++    }
++    let cards = term.search.strip_prefix("cid:")?.split(',').enumerate();
++    cards
++        .map(|(place, id)| Some((CardId(id.parse().ok()?), place)))
++        .collect()
++}
++
+ fn sort_options(deck: &Deck, config_map: &HashMap<DeckConfigId, DeckConfig>) -> QueueSortOptions {
+     deck.config_id()
+         .and_then(|config_id| config_map.get(&config_id))

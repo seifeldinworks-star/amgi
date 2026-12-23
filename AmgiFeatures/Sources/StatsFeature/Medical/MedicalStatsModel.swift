@@ -180,13 +180,13 @@ package final class MedicalStatsModel {
 
     // MARK: - Studying
 
-    /// Puts the cards into one deck of their own and returns it, so that they
-    /// can be studied at once. Suspended ones come back for good.
+    /// Puts the cards into one deck of their own, in this order, and returns it,
+    /// so that they can be studied at once. Suspended ones come back for good.
     func prepareToStudy(_ cards: [StudyData.Card], deckName: String) async -> DeckID? {
         do {
             let suspended = cards.filter(\.isSuspended).map(\.id)
             if !suspended.isEmpty { try await cardClient.unsuspend(suspended) }
-            return try await deckClient.fillFilteredDeck(deckName, cards.map(\.id))
+            return try await deckClient.fillFilteredDeck(deckName, cards.map(\.id), .listed)
         } catch {
             errorMessage = error.localizedDescription
             return nil

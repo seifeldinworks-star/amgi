@@ -61,7 +61,7 @@ extension DeckClient: DependencyKey {
                 try await backend.invoke(.emptyFilteredDeck(deckId: deckId))
                 logger.info("Emptied filtered deck \(deckId)")
             },
-            fillFilteredDeck: { name, cards in
+            fillFilteredDeck: { name, cards, order in
                 try await backendOffload {
                     let search = "cid:" + cards.map { String($0.rawValue) }.joined(separator: ",")
                     // A card is in one custom deck at a time, and the engine
@@ -75,7 +75,7 @@ extension DeckClient: DependencyKey {
                     }
                     return try saveFilteredDeck(name, FilteredSearch(
                         search: search,
-                        limit: cards.count, order: .leastLikelyRemembered, reschedules: true
+                        limit: cards.count, order: order, reschedules: true
                     ), backend)
                 }
             },

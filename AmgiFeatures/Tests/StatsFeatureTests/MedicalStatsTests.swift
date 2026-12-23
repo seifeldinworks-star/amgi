@@ -130,14 +130,14 @@ struct MedicalStatsTests {
         let calls = LockIsolated<[String]>([])
         let model = withDependencies {
             $0.cardClient.unsuspend = { ids in calls.withValue { $0.append("unsuspend \(ids.map(\.rawValue))") } }
-            $0.deckClient.fillFilteredDeck = { name, ids in
-                calls.withValue { $0.append("\(name) \(ids.map(\.rawValue))") }
+            $0.deckClient.fillFilteredDeck = { name, ids, order in
+                calls.withValue { $0.append("\(name) \(ids.map(\.rawValue)) \(order)") }
                 return DeckID(9)
             }
         } operation: { MedicalStatsModel() }
         let cards = [StudyData.Card(id: CardID(1), note: 0, isSuspended: true), .init(id: CardID(2), note: 0)]
         #expect(await model.prepareToStudy(cards, deckName: "Focus") == DeckID(9))
-        #expect(calls.value == ["unsuspend [1]", "Focus [1, 2]"])
+        #expect(calls.value == ["unsuspend [1]", "Focus [1, 2] listed"])
     }
 
     @Test func aQuestionTakesTheSystemOfMostOfItsCards() {
@@ -193,8 +193,8 @@ struct MedicalStatsTests {
         values.cardClient.setDeck = { ids, deck in
             calls.withValue { $0.append("move \(ids.map(\.rawValue)) to \(deck.rawValue)") }
         }
-        values.deckClient.fillFilteredDeck = { _, ids in
-            calls.withValue { $0.append("study \(ids.map(\.rawValue))") }
+        values.deckClient.fillFilteredDeck = { _, ids, order in
+            calls.withValue { $0.append("study \(ids.map(\.rawValue)) \(order)") }
             return DeckID(9)
         }
     }
@@ -282,7 +282,7 @@ struct MedicalStatsTests {
         #expect(model.found.ids.isEmpty && !model.canSave)
         #expect(model.cards.questionsWithoutCards == 0)
         #expect(await model.study() == DeckID(9))
-        #expect(calls.value == ["unsuspend [12, 21]", "study [11, 12, 21]"])
+        #expect(calls.value == ["unsuspend [12, 21]", "study [11, 12, 21] leastLikelyRemembered"])
         #expect(model.cards.suspended.isEmpty)
     }
 }
