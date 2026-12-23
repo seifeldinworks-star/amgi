@@ -16,6 +16,7 @@
 
 use crate::memory_trial;
 use crate::rwkv;
+use crate::study_log;
 use crate::times;
 use anki::backend::Backend;
 use anki::text::strip_html_preserving_media_filenames;
@@ -292,7 +293,8 @@ pub fn query(backend: &Backend, sql: &str, args: serde_json::Value) -> Result<Ve
 // MARK: - studyData
 
 /// Everything the medical statistics are counted from. The lists of numbers
-/// are flat, because a big collection has a million of them.
+/// are flat, because a big collection has a million of them and a list for each
+/// field takes the app about 15% longer to read.
 #[derive(Default, Serialize)]
 struct StudyData {
     /// Every tag in use, once.
@@ -384,18 +386,10 @@ fn study_data(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
         data.cards.extend(study_card(&card, *note, *deck, &timing));
     }
 
-    // The rule of `calculate_true_retention`: answers after at least a day.
-    // Cramming and changes made by hand do not count as answers.
-    let reviews = query(
-        backend,
-        "select cid, (?1 - 1 - id / 1000) / 86400, ease, \
-                type = 1 or lastIvl <= -86400 or lastIvl >= 1, time \
-           from revlog where ease > 0 and not (type = 3 and factor = 0) and id / 1000 < ?1",
-        serde_json::json!([timing.next_day_at]),
-    )?;
-    for (card, day, ease, is_test, millis) in rows::<(i64, i64, i64, i64, i64)>(&reviews)? {
-        if let Some(place) = card_places.get(&card) {
-            data.reviews.extend([*place, day, ease, is_test, millis]);
+    for entry in study_log::all(backend, timing.next_day_at)?.iter().filter(|entry| entry.is_answer()) {
+        if let Some(place) = card_places.get(&entry.card) {
+            let (day, is_test) = (i64::from(entry.days_ago), i64::from(entry.is_test()));
+            data.reviews.extend([*place, day, entry.button, is_test, entry.taken]);
         }
     }
 
@@ -441,16 +435,16 @@ fn study_card(card: &CardRow, note: i64, deck: i64, timing: &SchedTimingTodayRes
 fn memory_trial(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     let request: memory_trial::Request = serde_json::from_slice(input)
         .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
-    let log = query(backend, memory_trial::LOG, serde_json::json!([timing(backend)?.next_day_at]))?;
-    Ok(memory_trial::run(&request, &rows(&log)?).to_string().into_bytes())
+    let log = study_log::all(backend, timing(backend)?.next_day_at)?;
+    Ok(memory_trial::run(&request, &log).to_string().into_bytes())
 }
 
 // MARK: - studyTimes
 
 /// How long the user's cards take, and how long they studied today.
 fn study_times(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
-    let log = query(backend, times::LOG, serde_json::json!([timing(backend)?.next_day_at]))?;
-    Ok(times::run(&rows(&log)?).to_string().into_bytes())
+    let log = study_log::latest(backend, timing(backend)?.next_day_at, times::ANSWERS)?;
+    Ok(times::run(&log).to_string().into_bytes())
 }
 
 // MARK: - Errors

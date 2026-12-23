@@ -2,22 +2,13 @@
 //! their answers. The study log alone says too little: it leaves out the
 //! moments between two cards and everything beyond the timer's limit.
 
-use serde::Deserialize;
+use crate::study_log::Entry;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
-/// The latest answers, the oldest first. With a half-life of a few study days
-/// nothing before them matters.
-pub const LOG: &str = "select * from (\
-     select cid, (?1 - 1 - id / 1000) / 86400, id, time, type, \
-            id = (select min(id) from revlog first where first.cid = revlog.cid and first.ease > 0) \
-       from revlog where ease > 0 and id / 1000 < ?1 order by id desc limit 20000) order by id";
-
-/// card, days ago, when in milliseconds, milliseconds taken, kind, whether it
-/// was the first answer of the card
-#[derive(Clone, Copy, Deserialize)]
-pub struct Row(i64, i32, i64, i64, u8, u8);
-
+/// How many of the latest answers to look at. With a half-life of a few study
+/// days nothing before them matters.
+pub const ANSWERS: usize = 20_000;
 /// A longer gap in seconds is a break, and only the answer itself counts.
 const BREAK: f64 = 120.0;
 /// After this many study days an answer counts half.
@@ -27,20 +18,19 @@ const LEAN: f64 = 5.0;
 /// Fewer cards say too little about the next ones.
 const CARDS_NEEDED: f64 = 20.0;
 
-const LEARNING: [u8; 2] = [0, 2];
-
 /// The cards of one kind and the seconds they took, with every answer they
 /// needed on their day.
 type Took = (f64, f64);
 
 /// The seconds a new, a learning and a review card take on one day, or null
-/// when too few are known, and the seconds spent today.
-pub fn run(log: &[Row]) -> Value {
+/// when too few are known, and the seconds spent today. Each entry comes with
+/// whether it was the first answer of its card.
+pub fn run(log: &[(Entry, bool)]) -> Value {
     let mut days: Vec<[Took; 3]> = Vec::new();
     let mut today = 0.0;
-    for answers in log.chunk_by(|a, b| a.1 == b.1) {
+    for answers in log.chunk_by(|(a, _), (b, _)| a.days_ago == b.days_ago) {
         let day = day(answers);
-        if answers[0].1 == 0 {
+        if answers[0].0.days_ago == 0 {
             today = day.iter().map(|took| took.1).sum();
         } else {
             days.push(day);
@@ -63,16 +53,16 @@ pub fn run(log: &[Row]) -> Value {
 }
 
 /// A card is of the kind it was when its day began.
-fn day(answers: &[Row]) -> [Took; 3] {
+fn day(answers: &[(Entry, bool)]) -> [Took; 3] {
     let mut day = [(0.0, 0.0); 3];
     let mut kinds: HashMap<i64, usize> = HashMap::new();
     let mut before = None;
-    for &Row(card, _, time, taken, kind, is_first) in answers {
-        let taken = taken.max(0) as f64 / 1000.0;
-        let gap = before.map(|before| (time - before) as f64 / 1000.0);
-        before = Some(time);
-        let kind = *kinds.entry(card).or_insert_with(|| {
-            let kind = if is_first == 1 { 0 } else if LEARNING.contains(&kind) { 1 } else { 2 };
+    for (entry, is_first) in answers {
+        let taken = entry.taken.max(0) as f64 / 1000.0;
+        let gap = before.map(|before| (entry.time - before) as f64 / 1000.0);
+        before = Some(entry.time);
+        let kind = *kinds.entry(entry.card).or_insert_with(|| {
+            let kind = if *is_first { 0 } else if entry.is_in_steps() { 1 } else { 2 };
             day[kind].0 += 1.0;
             kind
         });
@@ -84,14 +74,19 @@ fn day(answers: &[Row]) -> [Took; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::study_log::{LEARNING, RELEARNING, REVIEW};
 
-    /// Reviews of 10 seconds each, `every` seconds after one another.
-    fn reviews(days_ago: i32, cards: i64, every: i64) -> Vec<Row> {
-        let start = i64::from(1000 - days_ago) * 86_400_000;
-        (0..cards).map(|card| Row(card, days_ago, start + card * every * 1000, 10_000, 1, 0)).collect()
+    fn answer(card: i64, days_ago: i32, time: i64, taken: i64, kind: i64) -> Entry {
+        Entry { card, days_ago, time, taken, kind, button: 3, ..Entry::default() }
     }
 
-    fn seconds(log: &[Row]) -> Vec<f64> {
+    /// Reviews of 10 seconds each, `every` seconds after one another.
+    fn reviews(days_ago: i32, cards: i64, every: i64) -> Vec<(Entry, bool)> {
+        let start = i64::from(1000 - days_ago) * 86_400_000;
+        (0..cards).map(|card| (answer(card, days_ago, start + card * every * 1000, 10_000, REVIEW), false)).collect()
+    }
+
+    fn seconds(log: &[(Entry, bool)]) -> Vec<f64> {
         run(log)["cards"].as_array().unwrap().iter().map(|seconds| seconds.as_f64().unwrap()).collect()
     }
 
@@ -107,10 +102,11 @@ mod tests {
     #[test]
     fn every_answer_a_card_needs_that_day_is_part_of_it() {
         let mut log = reviews(1, 20, 300);
-        let start = log[19].2;
+        let start = log[19].0.time;
         // A new card, then again in learning, and a forgotten one twice.
-        log.extend([Row(50, 1, start + 300_000, 10_000, 0, 1), Row(50, 1, start + 600_000, 20_000, 0, 0)]);
-        log.extend([Row(3, 1, start + 900_000, 10_000, 2, 0)]);
+        log.push((answer(50, 1, start + 300_000, 10_000, LEARNING), true));
+        log.push((answer(50, 1, start + 600_000, 20_000, LEARNING), false));
+        log.push((answer(3, 1, start + 900_000, 10_000, RELEARNING), false));
         assert_eq!(day(&log), [(1.0, 30.0), (0.0, 0.0), (20.0, 210.0)]);
         let seconds = seconds(&log);
         // One new card says little yet, so the usual time weighs in.
