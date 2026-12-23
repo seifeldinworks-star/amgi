@@ -1,9 +1,13 @@
 //! Tests on past answers whether the RWKV network predicts better than FSRS.
 //!
-//! Both say how likely each answer was with only what was known before it, so
-//! the result is the same as if both had guessed silently all along. FSRS gets
-//! parameters fitted to earlier answers, as in [`crate::trial`], and the bar to
-//! pass is the one that was fixed there.
+//! Both say how likely each answer was with only what was known before that
+//! day, so the result is the same as if both had guessed silently every
+//! morning. FSRS gets parameters fitted to earlier answers, as in
+//! [`crate::trial`], and the bar to pass is the one that was fixed there.
+//!
+//! The network is asked before the day and not right before each answer, since
+//! a few right or wrong answers in a row move its guess for every card. That
+//! helps with the next card, but a plan for the day would change all the time.
 
 use crate::memory::{Memory, PLAIN};
 use crate::rwkv::{Model, Replay, Review};
@@ -62,8 +66,8 @@ struct Day {
 }
 
 /// `reviews` have to be in the order they were given. The network comes back
-/// knowing all of them, ready to be asked about any card.
-pub fn run<'a>(reviews: &[Review], model: &'a Model) -> (Duel, Replay<'a>) {
+/// knowing all of them before `today`, ready to be asked about any card.
+pub fn run<'a>(reviews: &[Review], model: &'a Model, today: i32) -> (Duel, Replay<'a>) {
     let answers: Vec<Answer> =
         reviews.iter().map(|it| Answer { card: it.card, day: it.day, rating: it.rating }).collect();
     let cards = answers.iter().map(|answer| answer.card as usize + 1).max().unwrap_or(0);
@@ -74,21 +78,23 @@ pub fn run<'a>(reviews: &[Review], model: &'a Model) -> (Duel, Replay<'a>) {
     let mut days: Vec<Day> = Vec::new();
     let mut predictions = 0;
     let mut back = ComingBack::default();
-    let mut today = None;
+    let mut day_before = None;
     // The study days since the last break. Nobody knows what was before the first.
     let mut since_break = COMING_BACK;
-    for (review, fsrs) in reviews.iter().zip(by_fsrs) {
-        if today != Some(review.day) {
-            let is_back = today.is_some_and(|today| review.day - today > BREAK);
-            since_break = if is_back { 0 } else { since_break + 1 };
-            today = Some(review.day);
-        }
-        if let Some((part, fsrs)) = fsrs {
-            let rwkv = f64::from(replay.expected(review)).clamp(0.001, 0.999);
+    let mut by_fsrs = by_fsrs.into_iter();
+    for answers in reviews.chunk_by(|a, b| a.day == b.day) {
+        let Review { day, time, taken, .. } = answers[0];
+        let is_back = day_before.is_some_and(|before| day - before > BREAK);
+        since_break = if is_back { 0 } else { since_break + 1 };
+        day_before = Some(day);
+        for (review, fsrs) in answers.iter().zip(&mut by_fsrs) {
+            let Some((part, fsrs)) = fsrs else { continue };
+            let asked = Review { time: time - i64::from(taken), taken: 0, ..*review };
+            let rwkv = f64::from(replay.expected(&asked)).clamp(0.001, 0.999);
             let is_recalled = review.rating > 1;
             let error = |recall: f64| -if is_recalled { recall } else { 1.0 - recall }.ln();
-            if days.last().map(|day| day.day) != Some(review.day) {
-                days.push(Day { day: review.day, part, rwkv: 0.0, fsrs: 0.0 });
+            if days.last().map(|day| day.day) != Some(day) {
+                days.push(Day { day, part, rwkv: 0.0, fsrs: 0.0 });
             }
             if let Some(day) = days.last_mut() {
                 day.rwkv += error(rwkv);
@@ -102,7 +108,9 @@ pub fn run<'a>(reviews: &[Review], model: &'a Model) -> (Duel, Replay<'a>) {
                 back.rwkv += rwkv;
             }
         }
-        replay.learn(review);
+        for review in answers.iter().filter(|review| review.day < today) {
+            replay.learn(review);
+        }
     }
     if back.answers > 0 {
         let count = back.answers as f64;
@@ -173,7 +181,7 @@ mod tests {
     #[test]
     fn a_network_that_knows_nothing_does_not_pass() {
         let model = Model::read(&weight_file()).unwrap();
-        let (duel, _) = run(&history((0..70).chain(100..130)), &model);
+        let (duel, _) = run(&history((0..70).chain(100..130)), &model, 130);
         assert!(duel.checks.is_enough, "{duel:?}");
         assert_eq!(duel.verdict, Verdict::Failed, "{duel:?}");
         assert!(duel.gain.share < 0.0 && duel.periods.len() == 5 && !duel.checks.is_current);
@@ -183,11 +191,28 @@ mod tests {
         assert!((back.recalled - 5.0 / 6.0).abs() < 0.1 && back.fsrs > 0.0 && back.rwkv > 0.0, "{back:?}");
     }
 
+    /// What is expected for a day may not know how that day went.
+    #[test]
+    fn asks_before_the_day() {
+        let model = Model::read(&weight_file()).unwrap();
+        let went = history((0..70).chain(100..101));
+        let mut other = went.clone();
+        for review in other.iter_mut().filter(|review| review.day == 100) {
+            review.rating = if review.rating == 1 { 3 } else { 1 };
+        }
+        let ((a, asked_a), (b, asked_b)) = (run(&went, &model, 100), run(&other, &model, 100));
+        assert!(a.coming_back.recalled > b.coming_back.recalled);
+        assert_eq!(a.coming_back.rwkv, b.coming_back.rwkv);
+        let last = went.last().unwrap();
+        assert_eq!(asked_a.expected(last), asked_b.expected(last));
+        assert_ne!(asked_a.expected(last), run(&went, &model, 101).1.expected(last));
+    }
+
     #[test]
     fn says_when_it_is_too_early() {
         let model = Model::read(&weight_file()).unwrap();
-        assert_eq!(run(&[], &model).0.verdict, Verdict::TooEarly);
-        let (few, _) = run(&history(0..12), &model);
+        assert_eq!(run(&[], &model, 0).0.verdict, Verdict::TooEarly);
+        let (few, _) = run(&history(0..12), &model, 12);
         assert_eq!((few.verdict, few.coming_back.answers), (Verdict::TooEarly, 0));
     }
 }

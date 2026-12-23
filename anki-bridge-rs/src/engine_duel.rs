@@ -3,7 +3,7 @@
 
 use crate::memory_trial::{kept, name, LogRow};
 use memory_layers::duel;
-use memory_layers::rwkv::{Model, Review};
+use memory_layers::rwkv::{Model, Replay, Review};
 use memory_layers::trial::Verdict;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -47,12 +47,21 @@ pub fn run(model: &Model, log: &[DuelRow], now: i64) -> Value {
     let places = cards.0.iter().map(|(id, place)| (*id, *place as usize)).collect();
     let reviews: Vec<Review> = kept(&places, &log).into_iter().map(|(row, _)| reviews[row]).collect();
 
-    let (duel, replay) = duel::run(&reviews, model);
+    let (duel, mut replay) = duel::run(&reviews, model, 0);
     let mut recall: Vec<(i64, f32)> = Vec::new();
     if duel.verdict == Verdict::Passed {
         let last: HashMap<u32, Review> = reviews.iter().map(|review| (review.card, *review)).collect();
-        let asked = cards.0.iter().filter_map(|(id, place)| Some((*id, last.get(place)?)));
-        recall = asked.map(|(id, last)| (id, replay.expected(&Review { day: 0, time: now, taken: 0, ..*last }))).collect();
+        let (today, earlier): (Vec<_>, Vec<_>) =
+            cards.0.iter().filter_map(|(id, place)| Some((*id, last.get(place)?))).partition(|(_, last)| last.day == 0);
+        // As tested: what today was like says nothing about the other cards yet.
+        let ask = |replay: &Replay, asked: Vec<(i64, &Review)>| -> Vec<(i64, f32)> {
+            asked.into_iter().map(|(id, last)| (id, replay.expected(&Review { day: 0, time: now, taken: 0, ..*last }))).collect()
+        };
+        recall = ask(&replay, earlier);
+        for review in reviews.iter().filter(|review| review.day == 0) {
+            replay.learn(review);
+        }
+        recall.extend(ask(&replay, today));
     }
     let checks = duel.checks;
     let back = duel.coming_back;
