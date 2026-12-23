@@ -77,6 +77,7 @@ struct MedicalSorterTests {
     @Test(arguments: [
         ("06_Drug_reactions-hematologic", "Drug reactions: hematologic"),
         ("06_Drug_reactions—hematologic", "Drug reactions: hematologic"),
+        ("06_Drug_reactions_and_allergies", "Drug reactions and allergies"),
         ("06_Nonsteroidal_anti-inflammatory_drugs", "Nonsteroidal anti-inflammatory drugs"),
     ])
     func theSystemOfADrugReactionIsSetApart(tag: String, name: String) {

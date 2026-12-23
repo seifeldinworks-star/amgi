@@ -240,8 +240,9 @@ public struct MedicalSorter {
         let name = part.drop { !$0.isLetter && $0 != "(" }.replacingOccurrences(of: "_", with: " ")
         let reactions = "Drug reactions"
         if name.hasPrefix(reactions) {
-            let system = name.dropFirst(reactions.count).drop { !$0.isLetter }
-            if !system.isEmpty { return "\(reactions): \(system)" }
+            let rest = name.dropFirst(reactions.count).drop { $0 == " " }
+            let system = rest.drop { !$0.isLetter }
+            if let dash = rest.first, "-–—".contains(dash), !system.isEmpty { return "\(reactions): \(system)" }
         }
         return name.prefix(1).uppercased() + name.dropFirst()
     }
