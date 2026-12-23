@@ -73,14 +73,21 @@ is JSON via `serde` rather than protobuf, so there is no `.proto` involved.
 ### memory-layers
 
 `memory-layers/` is a crate of its own: memory in three layers (system, topic,
-card) on top of FSRS, and the test of it on past answers. It depends only on the
+card) on top of FSRS, and the test of it on past answers (`trial.rs`). It also
+runs the RWKV network (`rwkv.rs`) and compares it with FSRS (`duel.rs`). It depends only on the
 `fsrs` crate. Copy nothing into it from `anki-upstream/` or from Amgi, so that it
-stays free to use in other apps. `anki-bridge-rs/src/memory_trial.rs` turns the
-study log into its input. It builds on any computer:
+stays free to use in other apps. `memory_trial.rs` and `engine_duel.rs` in
+`anki-bridge-rs/src/` turn the study log into its input. It builds on any computer:
 
 ```bash
 cargo test --release --manifest-path memory-layers/Cargo.toml
 ```
+
+`rwkv.rs` is written from the integration manual of
+[JSchoreels/anki-rwkv](https://github.com/JSchoreels/anki-rwkv) (MIT). The weights
+of the network are for personal use and research only. Never add them to this
+repository or to a build: `RwkvWeightsClient` downloads one pinned version, checks
+its SHA-256, and keeps it in the app's own folder.
 
 ## Build pipeline
 
@@ -88,7 +95,8 @@ cargo test --release --manifest-path memory-layers/Cargo.toml
 anki-bridge-rs/
 ├── src/lib.rs          — C FFI exports
 ├── src/aux.rs          — app-only JSON RPCs (service 200)
-├── src/memory_trial.rs — the study log as input for memory-layers
+├── src/memory_trial.rs — the study log as input for the test of the layers
+├── src/engine_duel.rs  — the study log as input for RWKV against FSRS
 ├── Cargo.toml          — depends on the vendored anki-upstream/rslib
 └── targets:
     aarch64-apple-ios              (device)

@@ -201,3 +201,47 @@ extension Request where Response == MemoryTrial {
         )
     }
 }
+
+// MARK: - engineDuel
+
+private struct EngineDuelRequest: Encodable {
+    let weights: String
+}
+
+/// `run` in `engine_duel.rs` has the order of the lists.
+private struct EngineDuelResponse: Decodable {
+    let predictions: Int
+    let days: Int
+    let gain: [Double]
+    let periods: [Double]
+    let comingBack: EngineDuel.ComingBack
+    let checks: [Bool]
+    let verdict: MemoryTrial.Verdict
+    let cards: [Int64]
+    let recall: [Double]
+}
+
+extension Request where Response == EngineDuel {
+    /// Tests on all past answers whether the RWKV network in the file at
+    /// `weights` predicts them better than FSRS. Only reads.
+    public static func engineDuel(weights: String) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.engineDuel,
+            encode: { try JSONEncoder().encode(EngineDuelRequest(weights: weights)) },
+            decode: {
+                let response = try JSONDecoder().decode(EngineDuelResponse.self, from: $0)
+                return EngineDuel(
+                    predictions: response.predictions, days: response.days, gain: .init(response.gain),
+                    periods: response.periods, comingBack: response.comingBack,
+                    checks: .init(
+                        isEnough: response.checks[0], isBetter: response.checks[1],
+                        isSteady: response.checks[2], isCurrent: response.checks[3]
+                    ),
+                    verdict: response.verdict,
+                    recall: Dictionary(zip(response.cards.map { CardID($0) }, response.recall)) { $1 }
+                )
+            }
+        )
+    }
+}

@@ -26,6 +26,14 @@ extension StatsClient {
                 checks: .init(isEnough: true, isBetter: true, isSteady: true, isFromGroups: true), verdict: .passed,
                 systems: [.init(lasting: 0.62, isClear: true), .init(lasting: 0.97, isClear: false)]
             )
+        },
+        engineDuel: { _ in
+            EngineDuel(
+                predictions: 14_598, days: 161, gain: .init(share: 0.082, low: 0.071, high: 0.093),
+                periods: [0.064, 0.071, 0.09, 0.085, 0.099],
+                comingBack: .init(answers: 412, recalled: 0.71, fsrs: 0.86, rwkv: 0.73),
+                checks: .init(isEnough: true, isBetter: true, isSteady: true, isCurrent: true), verdict: .passed
+            )
         }
     )
 }

@@ -10,7 +10,7 @@ use crate::layers::{Estimate, Layers};
 use crate::memory::{Grid, Memory, PLAIN};
 use crate::{Answer, Group};
 use fsrs::{check_and_fill_parameters, compute_parameters, ComputeParametersInput};
-use fsrs::{FSRSItem, FSRSReview, DEFAULT_PARAMETERS};
+use fsrs::{FSRSItem, FSRSReview, TrainingConfig, DEFAULT_PARAMETERS};
 
 /// With fewer predictions or days the result says more about chance.
 pub const MIN_PREDICTIONS: usize = 1000;
@@ -28,6 +28,9 @@ const PARTS: usize = 6;
 /// The layers look at all cards again after so many days.
 const REFRESH: i32 = 7;
 const WEAKEST: usize = 3;
+/// Anki trains FSRS this long. With less, the layers would be compared with a
+/// weaker FSRS than the user has.
+const EPOCHS: usize = 8;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Trial {
@@ -109,8 +112,11 @@ pub fn run(answers: &[Answer], groups: &[Group]) -> Trial {
         errors.extend(predict(answers, groups, part, &mut weakest));
     }
     let days = by_day(&errors);
-    let gain = gain(&days, |day| day.fsrs);
-    let gain_from_groups = self::gain(&days, |day| day.alone);
+    let against = |other: fn(&Day) -> f64| -> Gain {
+        gain(&days.iter().map(|day| (day.layers, other(day))).collect::<Vec<_>>())
+    };
+    let gain = against(|day| day.fsrs);
+    let gain_from_groups = against(|day| day.alone);
     if weakest.answers > 0 {
         let count = weakest.answers as f64;
         weakest.recalled /= count;
@@ -149,7 +155,7 @@ pub fn run(answers: &[Answer], groups: &[Group]) -> Trial {
 // MARK: - Cutting the past into parts
 
 /// The day of every answer that tests the memory.
-fn test_days(answers: &[Answer], cards: usize) -> Vec<i32> {
+pub(crate) fn test_days(answers: &[Answer], cards: usize) -> Vec<i32> {
     let mut last = vec![None; cards];
     let mut days = Vec::new();
     for answer in answers {
@@ -162,7 +168,7 @@ fn test_days(answers: &[Answer], cards: usize) -> Vec<i32> {
 
 /// The first day of each part to predict and the first day after it. A day is
 /// never cut in two.
-fn parts(days: &[i32]) -> Vec<(i32, i32)> {
+pub(crate) fn parts(days: &[i32]) -> Vec<(i32, i32)> {
     let Some(last) = days.last() else { return Vec::new() };
     let mut edges: Vec<i32> = (1..PARTS).map(|part| days[days.len() * part / PARTS]).collect();
     edges.push(last + 1);
@@ -248,7 +254,7 @@ fn weakest_systems(layers: &Layers, groups: &[Group]) -> Vec<u32> {
 }
 
 /// FSRS fitted to the answers before `end`, as Amgi would have had it that day.
-fn parameters(answers: &[Answer], cards: usize, end: i32) -> [f32; 21] {
+pub(crate) fn parameters(answers: &[Answer], cards: usize, end: i32) -> [f32; 21] {
     let mut reviews: Vec<Vec<FSRSReview>> = vec![Vec::new(); cards];
     let mut last = vec![0; cards];
     let mut items = Vec::new();
@@ -263,7 +269,12 @@ fn parameters(answers: &[Answer], cards: usize, end: i32) -> [f32; 21] {
             card_ids.push(i64::from(answer.card));
         }
     }
-    let input = ComputeParametersInput { train_set: items, card_ids: Some(card_ids), ..Default::default() };
+    let input = ComputeParametersInput {
+        train_set: items,
+        card_ids: Some(card_ids),
+        training_config: Some(TrainingConfig { num_epochs: EPOCHS, ..Default::default() }),
+        ..Default::default()
+    };
     compute_parameters(input)
         .and_then(|found| check_and_fill_parameters(&found))
         .ok()
@@ -296,11 +307,12 @@ fn by_day(errors: &[Error]) -> Vec<Day> {
     days
 }
 
-/// Draws the days again a thousand times to see how much chance there is in it.
-fn gain(days: &[Day], other: impl Fn(&Day) -> f64) -> Gain {
+/// How much smaller the first error of each day is than the second. Draws the
+/// days again a thousand times to see how much chance there is in it.
+pub(crate) fn gain(days: &[(f64, f64)]) -> Gain {
     const DRAWS: usize = 1000;
     let share = |sums: (f64, f64)| if sums.1 > 0.0 { 1.0 - sums.0 / sums.1 } else { 0.0 };
-    let add = |sums: (f64, f64), day: &Day| (sums.0 + day.layers, sums.1 + other(day));
+    let add = |sums: (f64, f64), day: &(f64, f64)| (sums.0 + day.0, sums.1 + day.1);
     if days.is_empty() {
         return Gain::default();
     }
@@ -409,11 +421,11 @@ mod tests {
 
     #[test]
     fn a_steady_gain_is_told_from_luck() {
-        let day = |day: i32, layers: f64| Day { day, fsrs: 10.0, alone: 10.0, layers };
-        let steady = gain(&(0..60).map(|n| day(n, 9.0 + f64::from(n % 3) * 0.1)).collect::<Vec<_>>(), |day| day.fsrs);
+        let days = |error: fn(i32) -> f64| (0..60).map(|day| (error(day), 10.0)).collect::<Vec<_>>();
+        let steady = gain(&days(|day| 9.0 + f64::from(day % 3) * 0.1));
         assert!((steady.share - 0.09).abs() < 1e-9 && steady.low > 0.08 && steady.high < 0.1);
-        let luck = gain(&(0..60).map(|n| day(n, if n % 2 == 0 { 5.0 } else { 14.9 })).collect::<Vec<_>>(), |day| day.fsrs);
+        let luck = gain(&days(|day| if day % 2 == 0 { 5.0 } else { 14.9 }));
         assert!(luck.low < 0.0 && luck.high > 0.0);
-        assert_eq!(gain(&[], |day| day.fsrs), Gain::default());
+        assert_eq!(gain(&[]), Gain::default());
     }
 }

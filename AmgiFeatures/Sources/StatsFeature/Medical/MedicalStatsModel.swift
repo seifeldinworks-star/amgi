@@ -18,10 +18,16 @@ final class MedicalStatsModel {
     /// The last one stays until the next is counted.
     private(set) var report: StudyReport?
     private(set) var log = QuestionLog()
+    /// How RWKV did on the user's own answers. Nil until its file is there.
+    private(set) var duel: EngineDuel?
     private(set) var isLoading = false
     var errorMessage: String?
 
+    /// Whether the chances to know a card come from RWKV and not from FSRS.
+    var usesRwkv: Bool { duel?.verdict == .passed }
+
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
+    @ObservationIgnored @Dependency(\.rwkvWeightsClient) private var rwkvWeightsClient
     @ObservationIgnored @Dependency(\.questionLogClient) private var questionLogClient
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
@@ -47,9 +53,13 @@ final class MedicalStatsModel {
             if let digest, digest.generation == query.generation {
                 sorted = digest.sorted
             } else {
-                sorted = await Self.sort(try await statsClient.studyData())
+                async let tested = testRwkv()
+                let data = try await statsClient.studyData()
+                let duel = await tested
+                sorted = await Self.sort(data.expecting(duel?.recall ?? [:]))
                 try Task.checkCancellation()
                 digest = (query.generation, sorted)
+                self.duel = duel
             }
             let counted = await Self.count(sorted, track: query.track, period: query.period)
             try Task.checkCancellation()
@@ -57,6 +67,43 @@ final class MedicalStatsModel {
             loaded = query
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
+        }
+    }
+
+    // MARK: - RWKV
+
+    /// Tested again whenever the collection has changed, so it is out by itself
+    /// as soon as FSRS does better. The same if it cannot be tested.
+    /// shortcut: replays all answers, about 2 seconds for 23,000 of them; keep
+    /// the memories of the network once that is too slow.
+    private func testRwkv() async -> EngineDuel? {
+        guard let file = rwkvWeightsClient.file() else { return nil }
+        do {
+            return try await statsClient.engineDuel(file)
+        } catch {
+            if !Task.isCancelled { errorMessage = error.localizedDescription }
+            return nil
+        }
+    }
+
+    func downloadRwkv(for query: Query) async {
+        await change(query) { try await self.rwkvWeightsClient.download() }
+    }
+
+    func removeRwkv(for query: Query) async {
+        await change(query) { try self.rwkvWeightsClient.remove() }
+    }
+
+    private func change(_ query: Query, engine: () async throws -> Void) async {
+        isLoading = true
+        do {
+            try await engine()
+            digest = nil
+            loaded = nil
+            await load(query)
+        } catch {
+            errorMessage = error.localizedDescription
+            isLoading = false
         }
     }
 
