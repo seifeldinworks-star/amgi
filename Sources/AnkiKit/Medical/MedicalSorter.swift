@@ -234,9 +234,16 @@ public struct MedicalSorter {
         return isGeneral ? nil : (name, book)
     }
 
-    /// "11_Heart_murmurs" is "Heart murmurs".
+    /// "11_Heart_murmurs" is "Heart murmurs". First Aid has a page of drug
+    /// reactions for every system, "Drug_reactions-hematologic".
     private static func readable(_ part: String) -> String {
         let name = part.drop { !$0.isLetter && $0 != "(" }.replacingOccurrences(of: "_", with: " ")
+        let reactions = "Drug reactions"
+        if name.hasPrefix(reactions) {
+            let rest = name.dropFirst(reactions.count).drop { $0 == " " }
+            let system = rest.drop { !$0.isLetter }
+            if let dash = rest.first, "-–—".contains(dash), !system.isEmpty { return "\(reactions): \(system)" }
+        }
         return name.prefix(1).uppercased() + name.dropFirst()
     }
 

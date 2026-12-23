@@ -12,26 +12,91 @@ import UI
 
 struct StatsSection<Rows: View>: View {
     private let title: String
+    private let source: [String]
     private let rows: Rows
 
-    init(_ title: String, @ViewBuilder rows: () -> Rows) {
+    /// - Parameter source: where the rows come from, in paragraphs.
+    init(_ title: String, source: [String] = [], @ViewBuilder rows: () -> Rows) {
         self.title = title
+        self.source = source
         self.rows = rows()
     }
 
-    @Environment(\.palette) private var palette
-
     var body: some View {
         VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
+            StatsHeading(title, source: source)
+            AmgiCard(cornerRadius: AmgiRadius.inset, contentInsets: EdgeInsets()) {
+                VStack(spacing: 0) { rows }
+            }
+        }
+    }
+}
+
+/// The title of a section, with a button that says where its contents come from.
+struct StatsHeading: View {
+    private let title: String
+    private let source: [String]
+
+    init(_ title: String, source: [String] = []) {
+        self.title = title
+        self.source = source
+    }
+
+    @Environment(\.palette) private var palette
+    @State private var isExplaining = false
+
+    var body: some View {
+        HStack {
             Text(title)
                 .amgiFont(.captionBold)
                 .textCase(.uppercase)
                 .foregroundStyle(palette.textSecondary)
                 .accessibilityAddTraits(.isHeader)
-            AmgiCard(cornerRadius: AmgiRadius.inset, contentInsets: EdgeInsets()) {
-                VStack(spacing: 0) { rows }
+            Spacer(minLength: 0)
+            if !source.isEmpty {
+                Button { isExplaining = true } label: {
+                    Text("Based on what?", bundle: .module)
+                        .amgiFont(.captionBold)
+                        .foregroundStyle(palette.accent)
+                        // Easy to hit without pushing the section apart.
+                        .padding(AmgiSpacing.md)
+                        .contentShape(Rectangle())
+                        .padding(-AmgiSpacing.md)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(title)
             }
         }
+        .sheet(isPresented: $isExplaining) { SourceSheet(title: title, paragraphs: source) }
+    }
+}
+
+private struct SourceSheet: View {
+    let title: String
+    let paragraphs: [String]
+
+    @Environment(\.palette) private var palette
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
+                    ForEach(paragraphs, id: \.self) { Text($0) }
+                }
+                .amgiFont(.body)
+                .foregroundStyle(palette.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(AmgiSpacing.lg)
+            }
+            .background(palette.background)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button(L("Done")) { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
@@ -71,12 +136,9 @@ struct SystemRow: View {
     var body: some View {
         HStack(spacing: AmgiSpacing.md) {
             ProgressRing(fraction: share, color: system.color(in: palette), lineWidth: 5) {
-                Image(systemName: system.symbol)
-                    .amgiFont(.bodyEmphasis)
-                    .foregroundStyle(system.color(in: palette))
-                    .accessibilityHidden(true)
+                AmgiIconView(system.icon, size: 28)
             }
-            .frame(width: 48, height: 48)
+            .frame(width: 52, height: 52)
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
                 Text(system.title)
@@ -101,8 +163,6 @@ struct TopicLink: View {
     let topic: StudyGroup
     let report: StudyReport
     let model: MedicalStatsModel
-    /// Whether the row is about the high-yield cards that were never seen.
-    var showsUnseen = false
     /// The system whose page the row is on, which the row does not repeat.
     var place: MedicalSystem?
 
@@ -114,26 +174,20 @@ struct TopicLink: View {
             StudyGroupView(group: topic, report: report, model: model)
         } label: {
             HStack(spacing: AmgiSpacing.md) {
+                if let system = topic.system(besides: place) {
+                    AmgiIconView(system.icon, size: 32).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                }
                 VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                     Text(topic.name)
                         .amgiFont(.bodyEmphasis)
                         .foregroundStyle(palette.textPrimary)
-                    if let system = topic.systems.first, system != place {
-                        Label(system.title, systemImage: system.symbol)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
-                    }
-                    Text(
-                        showsUnseen ? L("\(tally.highYield - tally.highYieldStarted) high-yield cards to start")
-                            : tally.tests > 0 ? L("\(tally.passed) of \(tally.tests) answers right")
-                            : L("\(tally.started) of \(tally.cards) cards started")
-                    )
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textSecondary)
+                    Text("\(tally.started) of \(tally.cards) cards started", bundle: .module)
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textSecondary)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                if !showsUnseen, tally.tests >= StudyTally.testsToJudgeTopic {
+                if tally.tests >= StudyTally.testsToJudgeTopic {
                     PercentLabel(value: tally.retention, scale: .cards)
                 }
                 Chevron()
@@ -204,24 +258,20 @@ struct PercentLabel: View {
     }
 }
 
-struct StatsIcon: View {
-    let symbol: String
-    let color: Color
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        Image(systemName: symbol)
-            .amgiFont(.bodyEmphasis)
-            .foregroundStyle(palette.label(on: color))
-            .frame(width: 40, height: 40)
-            .background(color, in: RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
 extension MedicalSystem {
+    /// The colour that goes with the picture. A theme without deck colours
+    /// shows every system in its accent.
     func color(in palette: Palette) -> Color {
-        palette.deckColor(Self.allCases.firstIndex(of: self) ?? 0) ?? palette.fill(.accent)
+        let place = switch self {
+        case .eyesEarsNoseThroat, .immunology, .publicHealth: 0
+        case .neurology, .biochemistry, .pathology: 1
+        case .respiratory, .renal, .reproductive: 2
+        case .gastrointestinal, .musculoskeletal, .dermatology, .pediatrics: 3
+        case .surgery: 4
+        case .microbiology, .physiology: 5
+        case .psychiatry, .anatomy: 6
+        case .cardiovascular, .endocrine, .hematology, .pharmacology, .emergency: 7
+        }
+        return palette.deckColor(place) ?? palette.fill(.accent)
     }
 }

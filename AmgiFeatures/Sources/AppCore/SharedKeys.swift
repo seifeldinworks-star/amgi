@@ -18,6 +18,17 @@ public enum DailyGoal {
     public static let choices = [10, 20, 50, 100, 150, 200, 300, 500]
 }
 
+/// The USMLE exam the statistics list high-yield cards for.
+public enum StepExam: String, CaseIterable, Sendable {
+    case step1, step2, step3
+}
+
+extension SharedReaderKey where Self == AppStorageKey<StepExam>.Default {
+    public static var highYieldExam: Self {
+        Self[.appStorage("stats_high_yield_exam"), default: .step1]
+    }
+}
+
 extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
     public static var onboardingCompleted: Self {
         Self[.appStorage("onboardingCompleted"), default: false]

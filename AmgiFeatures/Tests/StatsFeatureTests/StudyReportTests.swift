@@ -4,6 +4,7 @@
 //
 
 import AnkiKit
+import AppCore
 import Foundation
 import StatsCharts
 @testable import StatsFeature
@@ -113,7 +114,62 @@ struct StudyReportTests {
         notes.add([topic("Murmurs"), highYield], isStarted: false)
         notes.add([topic("Aneurysm"), "#AK_Step1_v12::#Low/HighYield::5-LowYield"], isStarted: false)
         notes.add([topic("Tetralogy"), highYield], recall: 0.9)
-        #expect(notes.report().unseenHighYield(limit: 5).map(\.name) == ["Murmurs", "Shock"])
+        #expect(notes.report().unseenHighYield(for: .step1, limit: 5).map(\.name) == ["Murmurs", "Shock"])
+    }
+
+    /// AnKing calls 1 and 2 high yield; 3 is only for a while, 4 and 5 are low.
+    @Test(arguments: [
+        ("1-HighYield", 1), ("2-RelativelyHighYield", 1), ("3-HighYield-temporary", 0), ("4-LowerYield", 0), ("5-LowYield", 0),
+    ])
+    func highYieldIsWhatAnKingCallsHighYield(level: String, count: Int) {
+        var notes = Notes()
+        notes.add([topic("Shock"), "#AK_Step1_v12::#Low/HighYield::\(level)"], isStarted: false)
+        #expect(notes.report().all.tally.step1.cards == count)
+        #expect(notes.report().all.tally.step2.cards == 0)
+    }
+
+    @Test(arguments: [
+        ("#AK_Step2_v12::#NBME::Form11::Section_2", StepExam.step2), ("#AK_Step2_v11::#CMS::Surgery::Form_06", .step2),
+        ("#AK_Step3_v12::#NBME::Form7", .step3), ("#AK_Step3_v12::#UWorld::CCS::Case4", .step3),
+        ("#AK_Step1_v12::#NBME::30", nil), ("#AK_Step2_v12::#UWorld::Step::1234", nil), ("#AK_Step3_v12::#UWorld::5854", nil),
+    ])
+    func theLaterStepsTakeTheCardsOfTheirPracticeExams(tag: String, exam: StepExam?) {
+        var notes = Notes()
+        notes.add([topic("Shock"), tag], isStarted: false)
+        let report = notes.report()
+        for other in StepExam.allCases {
+            #expect(report.all.tally.highYield(for: other).cards == (other == exam ? 1 : 0))
+            #expect(report.unseenHighYield(for: other, limit: 5).count == (other == exam ? 1 : 0))
+        }
+    }
+
+    @Test func anEmptyHighYieldListSaysWhy() {
+        var notes = Notes()
+        notes.add([topic("Shock"), "#AK_Step1_v12::#Low/HighYield::1-HighYield"])
+        notes.add([renal, "#AK_Step2_v12::#NBME::Form11"], isStarted: false)
+        let report = notes.report()
+        func caption(_ exam: StepExam, _ place: MedicalSystem?) -> String {
+            report.highYieldCaption(for: exam, in: place, isEmpty: true)
+        }
+        // Started, none in this system, and none in the whole deck.
+        #expect(caption(.step1, .cardiovascular) == caption(.step1, nil))
+        #expect(caption(.step1, .renal) != caption(.step1, .cardiovascular))
+        #expect(caption(.step1, .renal) == caption(.step2, .cardiovascular))
+        #expect(caption(.step3, .cardiovascular) == caption(.step3, nil))
+        #expect(caption(.step3, .cardiovascular) != caption(.step2, .cardiovascular))
+        #expect(caption(.step1, .cardiovascular) != report.highYieldCaption(for: .step1, in: .cardiovascular, isEmpty: false))
+    }
+
+    @Test func anOldCopyOfTheDeckTellsHowMuchIsRated() {
+        var notes = Notes()
+        notes.add(["#AK_Step1_v11::^Other::^HighYield::1-HighYield"], isStarted: false)
+        notes.add(["#AK_Step1_v11::#Low/HighYield::5-LowYield"], isStarted: false)
+        notes.add([renal.replacingOccurrences(of: "v12", with: "v11")], isStarted: false)
+        notes.add(["verb"], deck: 1)
+        let report = notes.report()
+        #expect(report.digest.ratedNotes == 2)
+        #expect(report.digest.step1Notes == 3)
+        #expect(report.all.tally.step1.cards == 1)
     }
 
     @Test func whatIsNoMedicineIsCountedByDeck() {
@@ -135,9 +191,9 @@ struct StudyReportTests {
         let fading = notes.add([renal], recall: 0.2, isSuspended: true, lapses: 4)
         let fadingHighYield = notes.add([renal, highYield], recall: 0.6)
         let report = notes.report()
-        #expect(report.cardsToStudy(report.all.cards).map { Int($0.id.rawValue) }
+        #expect(report.cardsToStudy(report.all.cards, for: .step1).map { Int($0.id.rawValue) }
             == [fadingHighYield, fading, newHighYield, new, known])
-        #expect(report.cardsToStudy(report.all.cards, limit: 2).count == 2)
+        #expect(report.cardsToStudy(report.all.cards, for: .step1, limit: 2).count == 2)
         #expect(report.fading(name: "").cards == [fading, fadingHighYield])
         #expect(report.fading(name: "").tally.paused == 1)
         #expect(report.hard(name: "").cards == [fading])
@@ -152,7 +208,7 @@ struct StudyReportTests {
             id: CardID(9), note: best, deck: 0, isStarted: true, isSuspended: false, interval: 1, lapses: 0, recall: 0.3
         ))
         let report = notes.report()
-        #expect(report.cardsToStudy(report.all.cards).map { Int($0.id.rawValue) } == [best, other])
+        #expect(report.cardsToStudy(report.all.cards, for: .step1).map { Int($0.id.rawValue) } == [best, other])
     }
 
     @Test func aGroupIsFoundAgainAfterTheCollectionChanged() {
