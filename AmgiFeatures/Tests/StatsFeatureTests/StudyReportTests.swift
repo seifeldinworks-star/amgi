@@ -313,14 +313,18 @@ struct StudyReportTests {
         #expect(plan.forgottenLeft == 88)
     }
 
-    @Test func cardsGotWrongComeBackFirstWhenASessionWasLeftEarly() {
+    @Test func cardsStillBeingLearnedComeBackFirstWhenASessionWasLeftEarly() {
         var notes = Notes()
         notes.add([], recall: 0.2, isDue: true)
-        let failed = notes.add([], wrong: 1, recall: 0.9)
+        let failed = notes.add([], wrong: 1, recall: 0.9, isDue: true)
+        // Right, but with a step left today.
+        let learned = notes.add([], right: 1, isDue: true)
+        // Done for today, one of them without a step after a wrong answer.
         notes.add([], right: 1, recall: 0.4)
-        notes.add([], wrong: 1, recall: 0.4, isSuspended: true)
-        let earlier = notes.add([], wrong: 1, daysAgo: 3, recall: 0.8)
-        #expect(plan(notes).cards.map(\.id.rawValue) == [failed, earlier, 0].map(Int64.init))
+        notes.add([], wrong: 1, recall: 0.4)
+        notes.add([], wrong: 1, recall: 0.4, isSuspended: true, isDue: true)
+        let earlier = notes.add([], wrong: 1, daysAgo: 3, recall: 0.8, isDue: true)
+        #expect(plan(notes).cards.map(\.id.rawValue) == [failed, learned, earlier, 0].map(Int64.init))
     }
 
     @Test func surelyKnownCardsWaitButOneInTenIsChecked() {

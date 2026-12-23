@@ -32,6 +32,27 @@ import Testing
         }
     }
 
+    /// A card is in one custom deck at a time. The one started last gets it.
+    @Test func cardsOfAnotherCustomDeckComeToo() async throws {
+        try await withScratchCollection("filtered-twice") { backend, _ in
+            try await addNote("alpha", to: backend)
+            try await addNote("beta", to: backend)
+            try await withDependencies { $0.ankiBackend = backend } operation: {
+                let decks = DeckClient.liveValue, cards = CardClient.liveValue
+                let alpha = try await cards.search("alpha"), beta = try await cards.search("beta")
+                let home = try await decks.create("AnKing")
+                try await cards.setDeck(alpha, home)
+                _ = try await decks.fillFilteredDeck("Focus", alpha + beta)
+
+                let session = try await decks.fillFilteredDeck("Session", alpha)
+                #expect(try await cards.search("deck:Session") == alpha)
+                #expect(try await cards.search("deck:Focus") == beta)
+                try await decks.delete(session)
+                #expect(try await cards.search("deck:AnKing") == alpha)
+            }
+        }
+    }
+
     /// The delete dialog promises this.
     @Test func deletingAFilteredDeckReturnsItsCards() async throws {
         try await withScratchCollection("filtered-delete") { backend, _ in

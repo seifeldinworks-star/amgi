@@ -8,9 +8,9 @@ import AppCore
 
 /// The cards for today, as many as fit into the minutes the user has. What is
 /// due, what was forgotten and the cards of missed questions take turns, so
-/// that many due cards do not keep the suspended ones away. Cards just got
-/// wrong come first, so leaving a session early loses none. New high-yield
-/// cards fill what is left.
+/// that many due cards do not keep the suspended ones away. Cards that are
+/// still being learned come first, so leaving a session early loses none. New
+/// high-yield cards fill what is left.
 struct TodayPlan: Equatable, Sendable {
     enum Part: CaseIterable, Sendable {
         case due, forgotten, missed, new
@@ -40,9 +40,13 @@ struct TodayPlan: Equatable, Sendable {
         minutesDone = Int((today.reduce(0) { $0 + $1.seconds } / 60).rounded())
         let room = Int((left / Self.secondsPerCard(data.reviews)).rounded())
 
-        // Got wrong and not answered right since: these are still being learned.
+        // Got wrong last time, or due again on the day it was answered.
         let latest = Dictionary(data.reviews.map { ($0.card, $0) }, uniquingKeysWith: { $1 })
-        let failed = latest.values.filter { !$0.isCorrect && !data.cards[$0.card].isSuspended }
+        let learning = latest.values
+            .filter {
+                let card = data.cards[$0.card]
+                return card.isDue && !card.isSuspended && ($0.daysAgo == 0 || !$0.isCorrect)
+            }
             .sorted { ($0.daysAgo, $0.card) < ($1.daysAgo, $1.card) }.map(\.card)
         let missed = report.missed(in: log).flatMap(\.cards).filter {
             !data.cards[$0].isStarted || data.cards[$0].recall ?? 0 < StudyTally.fadingRecall
@@ -53,7 +57,7 @@ struct TodayPlan: Equatable, Sendable {
 
         // The other cards of a note wait for another day, as in Anki.
         var notes = Set(today.map { data.cards[$0.card].note })
-        let elsewhere = notes.union((failed + missed).map { data.cards[$0].note })
+        let elsewhere = notes.union((learning + missed).map { data.cards[$0].note })
         var due: [Int] = [], forgotten: [Int] = []
         for (index, card) in data.cards.enumerated() where card.isStarted && !elsewhere.contains(card.note) {
             if card.isDue, !card.isSuspended {
@@ -75,8 +79,8 @@ struct TodayPlan: Equatable, Sendable {
         let inTurn = (0..<(parts.map(\.1.count).max() ?? 0)).flatMap { turn in
             parts.compactMap { part, cards in cards.indices.contains(turn) ? (part, cards[turn]) : nil }
         }
-        notes.subtract(failed.map { data.cards[$0].note })
-        for (part, index) in failed.map({ (Part.due, $0) }) + inTurn + new.map({ (Part.new, $0) }) {
+        notes.subtract(learning.map { data.cards[$0].note })
+        for (part, index) in learning.map({ (Part.due, $0) }) + inTurn + new.map({ (Part.new, $0) }) {
             guard cards.count < room else { break }
             let card = data.cards[index]
             guard notes.insert(card.note).inserted else { continue }
