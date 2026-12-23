@@ -45,33 +45,14 @@ struct StreakFreezeTests {
 
 @Suite("Time a study day takes")
 struct StudyPaceTests {
-    @Test func usesTheUsersOwnAnswerTimes() throws {
-        let pace = try #require(StudyPace(ReviewCountsAndTimes(
-            count: [0: .init(learn: 20, relearn: 10, young: 40)],
-            time: [0: .init(learn: 200_000, relearn: 100_000, young: 400_000)]
-        )))
-        #expect(pace.learning == 10)
-        #expect(pace.new == 20)
-        // 10 s, and a quarter of the cards is asked again for 10 s.
-        #expect(pace.review == 12.5)
-        #expect(pace.minutes(for: DeckCounts(newCount: 3, learnCount: 0, reviewCount: 48)) == 11)
+    private let pace = StudyPace(perCard: .init(new: 40, learning: 20, review: 10))
+
+    @Test func everyKindOfCardTakesItsOwnTime() {
+        #expect(pace.minutes(for: DeckCounts(newCount: 3, learnCount: 6, reviewCount: 48)) == 12)
+        #expect(StudyPace().minutes(for: DeckCounts(newCount: 3, learnCount: 0, reviewCount: 0)) == nil)
     }
 
-    @Test func saysNothingWithoutEnoughAnswers() {
-        #expect(StudyPace(ReviewCountsAndTimes()) == nil)
-        #expect(StudyPace(ReviewCountsAndTimes(
-            count: [0: .init(young: 19)], time: [0: .init(young: 100_000)]
-        )) == nil)
-        // Long ago does not count.
-        #expect(StudyPace(ReviewCountsAndTimes(
-            count: [-200: .init(young: 500)], time: [-200: .init(young: 5_000_000)]
-        )) == nil)
-    }
-
-    @Test func anyCardTakesAMinuteAndNoCardTakesNone() throws {
-        let pace = try #require(StudyPace(ReviewCountsAndTimes(
-            count: [0: .init(young: 100)], time: [0: .init(young: 100_000)]
-        )))
+    @Test func anyCardTakesAMinuteAndNoCardTakesNone() {
         #expect(pace.minutes(for: DeckCounts(newCount: 0, learnCount: 0, reviewCount: 1)) == 1)
         #expect(pace.minutes(for: .zero) == 0)
     }

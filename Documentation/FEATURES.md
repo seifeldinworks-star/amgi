@@ -20,7 +20,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Per-deck study options** — FSRS weights editor with optimizer and simulator, preset CRUD, Easy Days, bury rules, review timer, auto-advance.
 - **Custom study** — a session of forgotten cards, cards due in the next days, new cards, leeches, one tag, or everything you started. It shows how many cards match before you start, and says whether your answers change the schedule.
 - **Exam plan** — an exam date and a deck give the new cards needed each day, with days kept at the end for reviews only. Suspended cards are not counted, and one tap sets the daily limit.
-- **Time estimate** — how long the waiting cards should take, from your own answer times.
+- **Time estimate** — how long the waiting cards should take, from the time that really passed between your own answers. A pause of more than two minutes does not count, and the latest study days count most. New, learning and review cards each have their own time.
 - **Limits and filtered decks** — extend today's new-card and review limits per deck, and rebuild or empty a filtered deck to return its cards to their home decks.
 - **Import** — `.apkg` and `.colpkg` import, including from Files, AirDrop and share sheets, with progress and a way to stop. The learning progress inside a package is an option; if it has other progress for cards you already have, Amgi asks whether to use the newest of both. Big files are read in place instead of copied first.
 

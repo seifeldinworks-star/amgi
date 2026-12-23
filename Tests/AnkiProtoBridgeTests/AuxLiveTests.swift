@@ -367,6 +367,33 @@ import AnkiProto
         }
     }
 
+    // MARK: - studyTimes
+
+    @Test func studyPace_countsTheTimeBetweenTwoCards() throws {
+        try withScratchCollection("study-pace") { backend, dir in
+            try addNote(backend, front: "alpha")
+            #expect(try backend.invoke(.studyPace) == StudyPace())
+            let alpha = try card("alpha", in: backend).id.rawValue
+            try backend.closeCollection()
+            // Thirty-one new cards yesterday, one every 2 seconds and answered
+            // in one. The first answer of a day has no time before it.
+            try change(
+                """
+                with recursive steps(step) as (select 0 union all select step + 1 from steps where step < 30)
+                insert into revlog select (strftime('%s', 'now') - 86400 + step * 2) * 1000,
+                    iif(step = 0, \(alpha), step), -1, 3, 10, 10, 2500, 1000, 0 from steps
+                """,
+                in: dir.appendingPathComponent("collection.anki2")
+            )
+            try backend.openCollection(in: dir)
+            let new = try #require(try backend.invoke(.studyPace).perCard).new
+            #expect(abs(new - (1.0 + 30 * 2) / 31) < 0.01)
+
+            try answer("alpha", .easy, in: backend)
+            #expect(try backend.invoke(.studyPace).secondsToday == 0.9)
+        }
+    }
+
     // MARK: - RWKV
 
     /// A network whose numbers are nearly all zero. It expects 75% of every

@@ -265,9 +265,10 @@ struct StudyReportTests {
     private func question(_ id: Int) -> String { "#AK_Step1_v12::#UWorld::Step::\(id)" }
 
     private func plan(
-        _ notes: Notes, log: QuestionLog = QuestionLog(), minutes: Int = 10, canWait: Bool = true
+        _ notes: Notes, log: QuestionLog = QuestionLog(), minutes: Int = 10, pace: StudyPace = StudyPace(),
+        canWait: Bool = true
     ) -> TodayPlan {
-        TodayPlan(notes.report(), log: log, exam: .step1, minutes: minutes, canWait: canWait)
+        TodayPlan(notes.report(), log: log, exam: .step1, minutes: minutes, pace: pace, canWait: canWait)
     }
 
     @Test func theSessionTakesForgottenAndMissedCardsInTurnAndNewOnesLast() {
@@ -291,16 +292,25 @@ struct StudyReportTests {
 
     @Test func theSessionFitsIntoTheTimeThatIsLeft() {
         var notes = Notes()
-        // 100 answers of 6 seconds, one a day: a card takes 6 seconds.
-        for day in 1...100 { notes.add([], right: 1, daysAgo: day, recall: 0.3) }
-        #expect(plan(notes, minutes: 5).cards.count == 50)
-        // Two of the five minutes, on cards that are not asked again today.
-        let today = notes.add([], right: 20, recall: 0.1)
-        let left = plan(notes, minutes: 5)
-        #expect(left.minutesDone == 2)
+        for _ in 0..<40 { notes.add([], recall: 0.3) }
+        for number in 0..<40 { notes.add([rated, topic("Topic \(number)")], isStarted: false) }
+        func pace(_ secondsToday: Double) -> StudyPace {
+            StudyPace(perCard: .init(new: 60, learning: 10, review: 6), secondsToday: secondsToday)
+        }
+        #expect(plan(notes, minutes: 3, pace: pace(0)).counts == [.forgotten: 30])
+        // Forty cards of 6 seconds, then the new ones, which take a minute each.
+        #expect(plan(notes, minutes: 7, pace: pace(0)).counts == [.forgotten: 40, .new: 3])
+        // Two of the three minutes, on a card that is not asked again today.
+        let today = notes.add([], right: 1, recall: 0.1)
+        let left = plan(notes, minutes: 3, pace: pace(120))
+        #expect(left.minutesDone == 2 && left.cards.count == 10)
         #expect(!left.cards.contains { $0.id.rawValue == Int64(today) })
-        #expect((20...30).contains(left.cards.count))
-        #expect(plan(notes, minutes: 2).cards.isEmpty)
+        #expect(plan(notes, minutes: 2, pace: pace(120)).cards.isEmpty)
+        #expect(plan(notes, minutes: 2, pace: pace(500)).cards.isEmpty)
+        // Cards still being learned take their own ten seconds.
+        var learning = Notes()
+        for _ in 0..<20 { learning.add([], wrong: 1, daysAgo: 1, isDue: true) }
+        #expect(plan(learning, minutes: 1, pace: pace(0)).cards.count == 6)
     }
 
     @Test func theSessionKeepsToTheOptionsOfEachDeck() {

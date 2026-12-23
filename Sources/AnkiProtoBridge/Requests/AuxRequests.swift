@@ -309,3 +309,28 @@ extension Request where Response == ReviewSchedulingStates? {
         )
     }
 }
+
+// MARK: - studyTimes
+
+private struct StudyTimesResponse: Decodable {
+    /// For a new, a learning and a review card.
+    let cards: [Double]?
+    let today: Double
+}
+
+extension Request where Response == StudyPace {
+    /// How long the user's cards take, and how long they studied today.
+    public static var studyPace: Self {
+        .empty(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.studyTimes,
+            decode: {
+                let times = try JSONDecoder().decode(StudyTimesResponse.self, from: $0)
+                return StudyPace(
+                    perCard: times.cards.map { .init(new: $0[0], learning: $0[1], review: $0[2]) },
+                    secondsToday: times.today
+                )
+            }
+        )
+    }
+}

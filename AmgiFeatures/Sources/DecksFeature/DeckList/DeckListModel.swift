@@ -192,7 +192,7 @@ private extension DeckListModel {
             deckCount: deckCount,
             streak: StreakCalculator.streak(reviews: reviewCounts),
             last14Days: StreakCalculator.lastNDaysTotals(reviews: reviewCounts, days: 14),
-            minutes: StudyPace(graphs.reviews)?.minutes(for: tree.flattened().topLevelCounts)
+            minutes: await store.pace()?.minutes(for: tree.flattened().topLevelCounts)
         )
         return (hero, HeatmapCardData(
             dailyTotals: reviewCounts.mapValues(\.total),

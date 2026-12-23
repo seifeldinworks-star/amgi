@@ -57,6 +57,7 @@ struct StudyReminderTests {
             $0.statsClient.fetchGraphs = { _, _ in
                 GraphsSnapshot(reviews: .init(count: [0: .init(learn: answered.value)]))
             }
+            $0.statsClient.studyPace = { StudyPace() }
             $0.deckClient.fetchTree = { [DeckTreeNode(id: DeckID(1), name: "Heart", fullName: "Heart", counts: .init(newCount: 0, learnCount: 0, reviewCount: 9))] }
             $0.wordSpotlightNotificationClient.authorizationStatus = { .authorized }
             $0.wordSpotlightNotificationClient.removePendingRequests = { ids in pending.withValue { $0.subtract(ids) } }
