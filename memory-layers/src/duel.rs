@@ -18,6 +18,10 @@ use crate::Answer;
 const BREAK: i32 = 14;
 /// The study days after a break that count as coming back.
 const COMING_BACK: usize = 10;
+/// From this chance on the network counts as sure that a card is known.
+pub const SURE: f64 = 0.95;
+/// How many of its latest sure guesses have to have come true often enough.
+const SURE_ANSWERS: usize = 200;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Duel {
@@ -29,6 +33,7 @@ pub struct Duel {
     /// The same for each stretch of the past alone, the newest last.
     pub periods: Vec<f64>,
     pub coming_back: ComingBack,
+    pub sure: Sure,
     pub checks: Checks,
     pub verdict: Verdict,
 }
@@ -41,6 +46,25 @@ pub struct ComingBack {
     pub recalled: f64,
     pub fsrs: f64,
     pub rwkv: f64,
+}
+
+/// What became of the latest cards the network was sure of.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Sure {
+    pub answers: usize,
+    /// The share that was recalled.
+    pub recalled: f64,
+    /// Whether that is as often as it said, so that such a card can wait.
+    pub holds: bool,
+}
+
+impl Sure {
+    /// `recalled` has all sure guesses, the latest last.
+    fn of(recalled: &[bool]) -> Self {
+        let latest = &recalled[recalled.len().saturating_sub(SURE_ANSWERS)..];
+        let share = latest.iter().filter(|recalled| **recalled).count() as f64 / latest.len().max(1) as f64;
+        Self { answers: latest.len(), recalled: share, holds: latest.len() == SURE_ANSWERS && share >= SURE }
+    }
 }
 
 /// What it takes to pass, one by one.
@@ -78,6 +102,7 @@ pub fn run<'a>(reviews: &[Review], model: &'a Model, today: i32) -> (Duel, Repla
     let mut days: Vec<Day> = Vec::new();
     let mut predictions = 0;
     let mut back = ComingBack::default();
+    let mut sure = Vec::new();
     let mut day_before = None;
     // The study days since the last break. Nobody knows what was before the first.
     let mut since_break = COMING_BACK;
@@ -101,6 +126,9 @@ pub fn run<'a>(reviews: &[Review], model: &'a Model, today: i32) -> (Duel, Repla
                 day.fsrs += error(fsrs);
             }
             predictions += 1;
+            if rwkv >= SURE {
+                sure.push(is_recalled);
+            }
             if since_break < COMING_BACK {
                 back.answers += 1;
                 back.recalled += f64::from(u8::from(is_recalled));
@@ -140,7 +168,8 @@ pub fn run<'a>(reviews: &[Review], model: &'a Model, today: i32) -> (Duel, Repla
     } else {
         Verdict::Unclear
     };
-    (Duel { predictions, days: days.len(), gain, periods, coming_back: back, checks, verdict }, replay)
+    let sure = Sure::of(&sure);
+    (Duel { predictions, days: days.len(), gain, periods, coming_back: back, sure, checks, verdict }, replay)
 }
 
 /// For each answer that tests the memory, its part and what FSRS expected.
@@ -206,6 +235,18 @@ mod tests {
         let last = went.last().unwrap();
         assert_eq!(asked_a.expected(last), asked_b.expected(last));
         assert_ne!(asked_a.expected(last), run(&went, &model, 101).1.expected(last));
+    }
+
+    #[test]
+    fn being_sure_has_to_come_true() {
+        let guesses = |known: usize, forgotten: usize| [vec![true; known], vec![false; forgotten]].concat();
+        assert!(Sure::of(&guesses(190, 10)).holds);
+        assert!(!Sure::of(&guesses(189, 11)).holds);
+        assert!(!Sure::of(&guesses(199, 0)).holds, "too few to tell");
+        // Only the latest count.
+        let turned = Sure::of(&guesses(5000, 11));
+        assert_eq!((turned.answers, turned.holds), (200, false));
+        assert_eq!(Sure::of(&[]), Sure::default());
     }
 
     #[test]

@@ -67,13 +67,13 @@ struct ImproveCard: View {
                 ? AnyLayout(VStackLayout(spacing: AmgiSpacing.sm)) : AnyLayout(HStackLayout(spacing: AmgiSpacing.sm))
             layout {
                 if let topic {
-                    tile(
+                    StatTile(
                         (topic.tally.retention ?? 0).formatted(.percent.precision(.fractionLength(0))), topic.name,
                         icon: topic.icon(place: nil), color: topic.color(in: palette, place: nil)
                     )
                 }
                 if fading > 0 {
-                    tile(fading.formatted(), L("Fading Cards"), icon: .curve, color: palette.fill(.warning))
+                    StatTile(fading.formatted(), L("Fading Cards"), icon: .curve, color: palette.fill(.warning))
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -84,8 +84,25 @@ struct ImproveCard: View {
                 .foregroundStyle(palette.textSecondary)
         }
     }
+}
 
-    private func tile(_ number: String, _ title: String, icon: AmgiIcon, color: Color) -> some View {
+/// A number and what it counts, on the colour of its icon.
+struct StatTile: View {
+    private let number: String
+    private let title: String
+    private let icon: AmgiIcon
+    private let color: Color
+
+    @Environment(\.palette) private var palette
+
+    init(_ number: String, _ title: String, icon: AmgiIcon, color: Color) {
+        self.number = number
+        self.title = title
+        self.icon = icon
+        self.color = color
+    }
+
+    var body: some View {
         VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
             HStack {
                 Text(number).amgiFont(.cardTitle, .monospacedDigits)

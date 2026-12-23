@@ -19,6 +19,11 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: FSRS or RWKV compares both on your past answers. Where the RWKV network
   is better, the medical statistics and the cards picked for you use it. You
   download it once, it is tested again after every change, and no date changes.
+- Feat: Your Session on the Study tab. Say how many minutes you have, and Amgi
+  fills them: due and forgotten cards, the cards of questions you got wrong, and
+  new high-yield cards last. Suspended cards come back a session at a time.
+- Feat: a question you got wrong asks whether you were sure. The cards of such
+  mistakes come before those of the others.
 - Feat: a deck file brings its study progress to cards you already have, on the
   phone and, with the add-on, in Anki on the Mac. It asks first.
 - Feat: Question Numbers lists the UWorld and AMBOSS questions behind a deck, a

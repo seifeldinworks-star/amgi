@@ -22,14 +22,17 @@ package struct StatsDashboardView: View {
     @State private var model = StatsDashboardModel()
     @State private var period: StatsPeriod = .month
     @State private var selectedDeck: DeckInfo?
-    @State private var medical = MedicalStatsModel()
     @State private var showsMedical = false
+    /// The Study tab plans the day with it too, and sorting the cards is slow.
+    private let medical: MedicalStatsModel
 
-    package init() {}
+    package init(medical: MedicalStatsModel) {
+        self.medical = medical
+    }
 
     package var body: some View {
         StatsDashboardContent(
-            state: model.state,
+            state: state,
             period: period,
             selectedDeck: selectedDeck,
             topLevelDecks: model.topLevelDecks,
@@ -88,6 +91,15 @@ private extension StatsDashboardView {
         StreakQuery(generation: store.generation, deckName: selectedDeck?.name)
     }
 
+    /// With what is known now from the engine that knows it best.
+    var state: StatsDashboardContent.State {
+        guard case .loaded(var graphs) = model.state, let known = medical.known(in: selectedDeck?.name) else {
+            return model.state
+        }
+        graphs.retrievability = known
+        return .loaded(graphs)
+    }
+
     var search: String {
         selectedDeck.map { DeckSearch.term($0.name) } ?? ""
     }
@@ -106,7 +118,7 @@ private extension StatsDashboardView {
         $0.deckClient = .previewValue
     }
     NavigationStack {
-        StatsDashboardView()
+        StatsDashboardView(medical: MedicalStatsModel())
     }
 }
 #endif

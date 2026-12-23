@@ -5,6 +5,7 @@
 
 import AnkiClients
 import AnkiKit
+import AppCore
 import ConcurrencyExtras
 import Dependencies
 import Foundation
@@ -52,10 +53,13 @@ struct MedicalStatsTests {
         return (model, file)
     }
 
-    private nonisolated static func duel(_ verdict: MemoryTrial.Verdict, recall: [CardID: Double] = [:]) -> EngineDuel {
+    private nonisolated static func duel(
+        _ verdict: MemoryTrial.Verdict, recall: [CardID: Double] = [:], holds: Bool = true
+    ) -> EngineDuel {
         EngineDuel(
             predictions: 2000, days: 90, gain: .init(share: 0.05, low: 0.02, high: 0.08), periods: [0.05],
             comingBack: .init(answers: 0, recalled: 0, fsrs: 0, rwkv: 0),
+            sure: .init(answers: 200, recalled: 0.97, holds: holds),
             checks: .init(isEnough: true, isBetter: true, isSteady: true, isCurrent: true), verdict: verdict, recall: recall
         )
     }
@@ -70,9 +74,11 @@ struct MedicalStatsTests {
         await model.downloadRwkv(for: query)
         #expect(model.usesRwkv && !model.isLoading)
         #expect(model.report?.all.tally.recall == 0.4)
+        #expect(model.known(in: nil)?.retrievability == [40: 1] && model.known(in: "AnKing")?.sumByCard == 0.4)
+        #expect(model.known(in: "An")?.retrievability == [:])
 
         await model.removeRwkv(for: query)
-        #expect(model.duel == nil)
+        #expect(model.duel == nil && model.known(in: nil) == nil)
         #expect(model.report?.all.tally.recall == 0.9)
     }
 
@@ -86,6 +92,25 @@ struct MedicalStatsTests {
         await model.load(model.query(at: 2))
         #expect(!model.usesRwkv && model.duel?.verdict == .failed)
         #expect(model.report?.all.tally.recall == 0.9)
+    }
+
+    @Test(arguments: [true, false])
+    func dueCardsWaitOnlyWhileBeingSureProvesRight(holds: Bool) async {
+        let model = withDependencies {
+            $0.statsClient.studyData = {
+                StudyData(
+                    decks: ["AnKing"], notes: [.init(id: NoteID(1), tags: [])],
+                    cards: [.init(id: CardID(1), note: 0, isDue: true, recall: 0.5)]
+                )
+            }
+            $0.statsClient.engineDuel = { _ in Self.duel(.passed, recall: [CardID(1): 0.99], holds: holds) }
+            $0.rwkvWeightsClient.file = { URL(filePath: "/weights") }
+            $0.questionLogClient.load = { QuestionLog() }
+        } operation: { MedicalStatsModel() }
+        await model.planToday(at: 1, minutes: 20, exam: .step1)
+        #expect(model.today?.waiting == (holds ? 1 : 0))
+        #expect(model.today?.cards.count == (holds ? 0 : 1))
+        #expect(model.errorMessage == nil)
     }
 
     @Test func withoutAResultTheStatisticsStayWithFsrs() async {
@@ -137,9 +162,10 @@ struct MedicalStatsTests {
         #expect(!model.canSave)
         await model.lookUp()
         model.systemOfUnknown = .renal
-        await model.save(correct: false)
+        await model.save(correct: false, wasSure: true)
 
         #expect(log.value.solved.map(\.answer.system) == [.renal, .renal])
+        #expect(log.value.solved.map(\.answer.wasSure) == [true, true])
         #expect(model.savedCount == 2)
         #expect(model.text.isEmpty)
         // The text field was emptied, which looks up again: the cards stay.
