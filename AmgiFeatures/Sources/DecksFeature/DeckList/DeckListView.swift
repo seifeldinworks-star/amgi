@@ -20,6 +20,7 @@ package struct DeckListView: View {
     private let onSwitchProfile: (AmgiAccount) async -> Void
     private let onSync: () -> Void
     private let onImport: () -> Void
+    private let onSolvedQuestions: () -> Void
     @Environment(\.palette) private var palette
     @Dependency(\.collectionStore) private var store
     @State private var model: DeckListModel
@@ -27,6 +28,7 @@ package struct DeckListView: View {
     @State private var showBrowse = false
     @State private var showCustomStudy = false
     @State private var showExam = false
+    @State private var showNextQuestions = false
     @State private var renameTarget: DeckRowViewData?
     @State private var pendingDeck: DeckInfo?
     @State private var accounts = AccountStore.shared
@@ -36,11 +38,13 @@ package struct DeckListView: View {
     package init(
         onSwitchProfile: @escaping (AmgiAccount) async -> Void,
         onSync: @escaping () -> Void,
-        onImport: @escaping () -> Void
+        onImport: @escaping () -> Void,
+        onSolvedQuestions: @escaping () -> Void
     ) {
         self.onSwitchProfile = onSwitchProfile
         self.onSync = onSync
         self.onImport = onImport
+        self.onSolvedQuestions = onSolvedQuestions
         _model = State(initialValue: DeckListModel())
     }
 
@@ -49,11 +53,13 @@ package struct DeckListView: View {
         model: DeckListModel,
         onSwitchProfile: @escaping (AmgiAccount) async -> Void = { _ in },
         onSync: @escaping () -> Void = {},
-        onImport: @escaping () -> Void = {}
+        onImport: @escaping () -> Void = {},
+        onSolvedQuestions: @escaping () -> Void = {}
     ) {
         self.onSwitchProfile = onSwitchProfile
         self.onSync = onSync
         self.onImport = onImport
+        self.onSolvedQuestions = onSolvedQuestions
         _model = State(initialValue: model)
     }
 
@@ -69,7 +75,9 @@ package struct DeckListView: View {
             onRenameDeck: { row in renameTarget = row },
             onCreateDeck: { showCreateSheet = true },
             onCustomStudy: { showCustomStudy = true },
-            onExam: { showExam = true }
+            onExam: { showExam = true },
+            onSolvedQuestions: onSolvedQuestions,
+            onNextQuestions: { showNextQuestions = true }
         )
         .equatable()
         .environment(\.dailyGoal, dailyGoal)
@@ -96,6 +104,7 @@ package struct DeckListView: View {
         .sheet(isPresented: $showExam) {
             ExamPlanSheet { Task { await model.loadExam() } }
         }
+        .sheet(isPresented: $showNextQuestions) { QuestionListSheet(search: "", onlyStarted: true) }
         .sheet(item: $renameTarget) { row in
             TextPromptSheet(
                 title: L("Rename Deck"),
