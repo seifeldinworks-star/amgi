@@ -15,13 +15,32 @@ import UI
 struct EngineDuelLink: View {
     let model: MedicalStatsModel
 
+    @Environment(\.palette) private var palette
+
     var body: some View {
-        TestLink(
-            icon: .bolt, title: L("FSRS or RWKV"),
-            detail: model.usesRwkv
-                ? L("RWKV predicts your memory better, so these statistics use it.")
-                : L("Which one knows your memory better?")
-        ) { EngineDuelView(model: model) }
+        NavigationLink {
+            EngineDuelView(model: model)
+        } label: {
+            AmgiCard(cornerRadius: AmgiRadius.inset) {
+                HStack(spacing: AmgiSpacing.md) {
+                    AmgiIconView(.bolt, size: 40).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                        Text(L("FSRS or RWKV")).amgiFont(.bodyEmphasis).foregroundStyle(palette.textPrimary)
+                        Text(
+                            model.usesRwkv
+                                ? L("RWKV predicts your memory better, so these statistics use it.")
+                                : L("Which one knows your memory better?")
+                        )
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Chevron()
+                }
+            }
+        }
+        .buttonStyle(.pressScale)
     }
 }
 
@@ -135,6 +154,92 @@ struct EngineDuelView: View {
     }
 }
 
+// MARK: - The parts
+
+private struct VerdictCard: View {
+    let verdict: EngineDuel.Verdict
+    let detail: String
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        AmgiCard(cornerRadius: AmgiRadius.inset) {
+            VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
+                Text(title)
+                    .amgiFont(.sectionHeading)
+                    .foregroundStyle(verdict == .passed ? palette.positive : palette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Text(detail).amgiFont(.body).foregroundStyle(palette.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var title: String {
+        switch verdict {
+        case .passed: L("Passed")
+        case .failed: L("Not Passed")
+        case .unclear: L("Can't Tell Yet")
+        case .tooEarly: L("Too Early")
+        }
+    }
+}
+
+private struct RuleRow: View {
+    let text: String
+    /// Nil before the test.
+    let isMet: Bool?
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: AmgiSpacing.sm) {
+            Image(systemName: isMet.map { $0 ? "checkmark.circle.fill" : "xmark.circle" } ?? "circle")
+                .foregroundStyle(isMet == true ? palette.positive : palette.textSecondary)
+                .accessibilityHidden(true)
+            Text(text).foregroundStyle(palette.textPrimary)
+            Spacer(minLength: 0)
+        }
+        .amgiFont(.body)
+        .padding(AmgiSpacing.md)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isMet.map { $0 ? L("Met") : L("Not Met") } ?? "")
+    }
+}
+
+private struct ResultRow: View {
+    private let title: String
+    private let value: String
+    private let detail: String?
+
+    @Environment(\.palette) private var palette
+
+    init(_ title: String, _ value: String, detail: String? = nil) {
+        self.title = title
+        self.value = value
+        self.detail = detail
+    }
+
+    init(_ title: String, _ gain: EngineDuel.Gain) {
+        self.init(
+            title, percent(gain.share), detail: L("Very likely between \(percent(gain.low)) and \(percent(gain.high))")
+        )
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: AmgiSpacing.md) {
+            VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                Text(title).amgiFont(.body).foregroundStyle(palette.textPrimary)
+                if let detail { Text(detail).amgiFont(.caption).foregroundStyle(palette.textSecondary) }
+            }
+            Spacer(minLength: 0)
+            Text(value).amgiFont(.bodyEmphasis).monospacedDigit().foregroundStyle(palette.textPrimary)
+        }
+        .padding(AmgiSpacing.md)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Charts
 
 private struct PeriodsChart: View {
@@ -200,4 +305,8 @@ private struct ComingBackChart: View {
 
 private func short(_ share: Double) -> String {
     share.formatted(.percent.precision(.fractionLength(0...1)))
+}
+
+private func percent(_ share: Double) -> String {
+    share.formatted(.percent.precision(.fractionLength(2)))
 }

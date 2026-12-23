@@ -9,7 +9,6 @@ use std::slice;
 use anki::backend::{init_backend, Backend};
 
 mod aux;
-mod memory_trial;
 mod rwkv;
 mod study_log;
 mod times;

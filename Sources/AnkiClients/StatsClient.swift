@@ -19,8 +19,6 @@ public struct StatsClient: Sendable {
     public var studyData: @Sendable () async throws -> StudyData
     /// How long the user's cards take, and how long they studied today.
     public var studyPace: @Sendable () async throws -> StudyPace
-    /// Whether systems and topics would help FSRS, tested on past answers.
-    public var memoryTrial: @Sendable (_ cards: [MemoryTrial.Card]) async throws -> MemoryTrial
     /// Whether the RWKV network in this file predicts past answers better than
     /// FSRS, and what it then expects of each card.
     public var engineDuel: @Sendable (_ weights: URL) async throws -> EngineDuel

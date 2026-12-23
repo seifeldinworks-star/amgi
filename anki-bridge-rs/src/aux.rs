@@ -14,7 +14,6 @@
 //! and `text::strip_html_preserving_media_filenames` — and on what
 //! `scripts/patches/anki-other-intervals.patch` adds to it.
 
-use crate::memory_trial;
 use crate::rwkv;
 use crate::study_log;
 use crate::times;
@@ -36,7 +35,6 @@ const FIND_DUPLICATES: u32 = 0;
 const MERGE_REVIEWS: u32 = 1;
 const DECK_FILE_PROGRESS: u32 = 2;
 const STUDY_DATA: u32 = 3;
-const MEMORY_TRIAL: u32 = 4;
 const ENGINE_DUEL: u32 = 5;
 const RWKV_STATES: u32 = 6;
 const STUDY_TIMES: u32 = 7;
@@ -56,7 +54,6 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         MERGE_REVIEWS => merge_reviews(backend, input),
         DECK_FILE_PROGRESS => deck_file_progress(backend, input),
         STUDY_DATA => study_data(backend),
-        MEMORY_TRIAL => memory_trial(backend, input),
         ENGINE_DUEL => rwkv::duel(backend, input),
         RWKV_STATES => rwkv::states(backend, input),
         STUDY_TIMES => study_times(backend),
@@ -427,16 +424,6 @@ fn study_card(card: &CardRow, note: i64, deck: i64, timing: &SchedTimingTodayRes
         lapses,
         recall.map_or(-1, |recall| (recall * 1000.0).round() as i64),
     ]
-}
-
-// MARK: - memoryTrial
-
-/// Tests on past answers whether systems and topics would help FSRS.
-fn memory_trial(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
-    let request: memory_trial::Request = serde_json::from_slice(input)
-        .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
-    let log = study_log::all(backend, timing(backend)?.next_day_at)?;
-    Ok(memory_trial::run(&request, &log).to_string().into_bytes())
 }
 
 // MARK: - studyTimes

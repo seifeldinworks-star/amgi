@@ -14,8 +14,6 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: sync cards, progress, preferences, images and sounds with Anki on the
   Mac over Wi-Fi. Needs the add-on in `mac-addon/`. On iOS 26 the copy goes on
   after you leave the app or lock the phone.
-- Feat: a test on your past reviews of whether FSRS would predict your memory
-  better if it knew your weak systems and topics. It changes no card and no date.
 - Feat: FSRS or RWKV compares both on your past answers. Where the RWKV network
   is better, it takes over: for what you know now, and for the next date of
   every card you answer in the app. You download it once. It is tested again

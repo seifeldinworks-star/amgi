@@ -66,8 +66,7 @@ prose goes stale without anything failing.
 Service 200 is ours rather than upstream's, for work upstream has no RPC for:
 today, finding notes that share a first field, adding the progress of another
 copy of the collection or of a deck file, reading every card and answer for
-the statistics by medical system, testing on past answers whether systems and
-topics would help FSRS, measuring how long cards take, and running RWKV.
+the statistics by medical system, measuring how long cards take, and running RWKV.
 `anki-bridge-rs/src/aux.rs` dispatches it before a call reaches the engine's own
 router, and the wire format is JSON via `serde` rather than protobuf, so there is
 no `.proto` involved. Only the RWKV states come back as Anki's own
@@ -75,12 +74,12 @@ no `.proto` involved. Only the RWKV states come back as Anki's own
 
 ### memory-layers
 
-`memory-layers/` is a crate of its own: memory in three layers (system, topic,
-card) on top of FSRS, and the test of it on past answers (`trial.rs`). It also
-runs the RWKV network (`rwkv.rs`) and compares it with FSRS (`duel.rs`). It depends only on the
-`fsrs` crate. Copy nothing into it from `anki-upstream/` or from Amgi, so that it
-stays free to use in other apps. `memory_trial.rs` and `rwkv.rs` in
-`anki-bridge-rs/src/` turn the study log into its input. It builds on any computer:
+`memory-layers/` is a crate of its own. It runs the RWKV network (`rwkv.rs`) and
+compares it with FSRS on past answers (`duel.rs`), by rules that were fixed before
+the first result (`trial.rs`). It depends only on the `fsrs` crate. Copy nothing
+into it from `anki-upstream/` or from Amgi, so that it stays free to use in other
+apps. `anki-bridge-rs/src/rwkv.rs` turns the study log into its input. It builds on
+any computer:
 
 ```bash
 cargo test --release --manifest-path memory-layers/Cargo.toml
@@ -96,8 +95,8 @@ its SHA-256, and keeps it in the app's own folder.
 
 `anki-bridge-rs/src/study_log.rs` is the only place that reads the table `revlog`
 of the open collection. It decides what counts as an answer, what is cramming, and
-where the history of a card starts. The statistics, both tests, RWKV and the study
-time ask it, so they cannot disagree about the user. Add a new question there
+where the history of a card starts. The statistics, the study time and RWKV
+with its tests ask it, so they cannot disagree about the user. Add a new question there
 instead of a new query. Merging the logs of two collections is separate:
 `progress.sql` does that.
 
@@ -129,7 +128,6 @@ anki-bridge-rs/
 ├── src/lib.rs          — C FFI exports
 ├── src/aux.rs          — app-only JSON RPCs (service 200)
 ├── src/study_log.rs    — reads past answers, for all of those below
-├── src/memory_trial.rs — the study log as input for the test of the layers
 ├── src/rwkv.rs         — RWKV against FSRS, and the dates it sets
 ├── src/times.rs        — how long cards take
 ├── Cargo.toml          — depends on the vendored anki-upstream/rslib

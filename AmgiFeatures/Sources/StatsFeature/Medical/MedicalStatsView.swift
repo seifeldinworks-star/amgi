@@ -128,7 +128,6 @@ private struct ImprovePage: View {
         }
         UnseenTopics(report: report, model: model)
         EngineDuelLink(model: model)
-        MemoryTrialLink(digest: report.digest)
         Explanation()
     }
 
