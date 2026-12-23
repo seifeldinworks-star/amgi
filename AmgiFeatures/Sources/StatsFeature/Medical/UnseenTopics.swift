@@ -35,7 +35,7 @@ struct UnseenTopics: View {
                     Text(verbatim: "Step 3").tag(StepExam.step3)
                 }
                 .pickerStyle(.segmented)
-                Text(caption(isEmpty: topics.isEmpty))
+                Text(report.highYieldCaption(for: exam, in: place, isEmpty: topics.isEmpty))
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
                 MosaicLayout(
@@ -58,21 +58,6 @@ struct UnseenTopics: View {
         }
     }
 
-    private func caption(isEmpty: Bool) -> String {
-        let all = report.all.tally.highYield(for: exam).cards
-        if all == 0 {
-            return exam == .step1
-                ? L("Your copy of the AnKing deck has no high-yield ratings. A newer copy has them.")
-                : L("Your copy of the AnKing deck has no tags for the practice exams of this step. A newer copy has them.")
-        }
-        if isEmpty { return L("You have started all of these cards here.") }
-        return switch exam {
-        case .step1: L("From \(all) cards the AnKing team rated high yield. Larger tiles hold more you have not started.")
-        case .step2: L("From \(all) cards AnKing tags with NBME practice exams. Larger tiles hold more you have not started.")
-        case .step3: L("From \(all) cards AnKing tags with NBME practice exams and CCS cases. Larger tiles hold more you have not started.")
-        }
-    }
-
     private var source: [String] {
         [
             L("Step 1: Amgi does not decide what is high yield. Members of the AnKing team rated cards from 1 to 5 by how much you need them to answer practice questions. Amgi counts their levels 1 and 2."),
@@ -81,6 +66,31 @@ struct UnseenTopics: View {
             L("In your copy of the deck, \(report.digest.ratedNotes) of \(report.digest.step1Notes) Step 1 notes have a rating. Ratings and exam tags change when the AnKing deck is updated, so an old copy shows an old list."),
             L("The topics are listed by how many of these cards you have never answered. A larger tile means more cards, not a more important topic."),
         ]
+    }
+}
+
+extension StudyReport {
+    /// Says which cards the topics come from, or why there are none.
+    func highYieldCaption(for exam: StepExam, in place: MedicalSystem?, isEmpty: Bool) -> String {
+        let cards = all.tally.highYield(for: exam).cards
+        if cards == 0 {
+            return exam == .step1
+                ? L("Your copy of the AnKing deck has no high-yield ratings. A newer copy has them.")
+                : L("Your copy of the AnKing deck has no tags for the practice exams of this step. A newer copy has them.")
+        }
+        if isEmpty {
+            // Counted by topic, like the tiles: a topic also has cards of other systems.
+            let hasCards = topics.contains {
+                $0.tally.highYield(for: exam).cards > 0 && (place.map($0.systems.contains) ?? true)
+            }
+            return hasCards
+                ? L("You have started all of these cards here.") : L("AnKing marks no cards here for this step.")
+        }
+        return switch exam {
+        case .step1: L("From \(cards) cards the AnKing team rated high yield. Larger tiles hold more you have not started.")
+        case .step2: L("From \(cards) cards AnKing tags with NBME practice exams. Larger tiles hold more you have not started.")
+        case .step3: L("From \(cards) cards AnKing tags with NBME practice exams and CCS cases. Larger tiles hold more you have not started.")
+        }
     }
 }
 

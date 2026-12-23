@@ -3904,6 +3904,34 @@
           }
         }
       }
+    },
+    "AnKing marks no cards here for this step." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このステップ向けに AnKing が印を付けたカードはここにはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에는 AnKing이 이 단계용으로 표시한 카드가 없습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里没有 AnKing 为这一阶段标记的卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡沒有 AnKing 為這一階段標記的卡片。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

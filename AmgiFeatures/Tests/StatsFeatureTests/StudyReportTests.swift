@@ -143,6 +143,23 @@ struct StudyReportTests {
         }
     }
 
+    @Test func anEmptyHighYieldListSaysWhy() {
+        var notes = Notes()
+        notes.add([topic("Shock"), "#AK_Step1_v12::#Low/HighYield::1-HighYield"])
+        notes.add([renal, "#AK_Step2_v12::#NBME::Form11"], isStarted: false)
+        let report = notes.report()
+        func caption(_ exam: StepExam, _ place: MedicalSystem?) -> String {
+            report.highYieldCaption(for: exam, in: place, isEmpty: true)
+        }
+        // Started, none in this system, and none in the whole deck.
+        #expect(caption(.step1, .cardiovascular) == caption(.step1, nil))
+        #expect(caption(.step1, .renal) != caption(.step1, .cardiovascular))
+        #expect(caption(.step1, .renal) == caption(.step2, .cardiovascular))
+        #expect(caption(.step3, .cardiovascular) == caption(.step3, nil))
+        #expect(caption(.step3, .cardiovascular) != caption(.step2, .cardiovascular))
+        #expect(caption(.step1, .cardiovascular) != report.highYieldCaption(for: .step1, in: .cardiovascular, isEmpty: false))
+    }
+
     @Test func anOldCopyOfTheDeckTellsHowMuchIsRated() {
         var notes = Notes()
         notes.add(["#AK_Step1_v11::^Other::^HighYield::1-HighYield"], isStarted: false)
