@@ -130,6 +130,7 @@ struct EngineDuelView: View {
         }
     }
 
+    /// The numbers are those at the top of `trial.rs`.
     private func rules(_ title: String, _ checks: EngineDuel.Checks?) -> some View {
         StatsSection(title) {
             RuleRow(text: L("At least 1,000 answers to predict, on 30 different days"), isMet: checks?.isEnough)
