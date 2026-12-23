@@ -159,7 +159,7 @@ final class AddQuestionsModel {
         return votes.compactMapValues(MedicalSystem.mostCommon(in:))
     }
 
-    func save(correct: Bool) async {
+    func save(correct: Bool, wasSure: Bool? = nil) async {
         guard canSave else { return }
         isSaving = true
         defer { isSaving = false }
@@ -167,7 +167,9 @@ final class AddQuestionsModel {
             var log = try await questionLogClient.load()
             for id in found.ids {
                 let system = found.systems[id] ?? systemOfUnknown
-                log.record(.init(isCorrect: correct, date: now, system: system), bank: bank, question: id)
+                log.record(
+                    .init(isCorrect: correct, date: now, system: system, wasSure: wasSure), bank: bank, question: id
+                )
             }
             try await questionLogClient.save(log)
             savedCount = found.ids.count

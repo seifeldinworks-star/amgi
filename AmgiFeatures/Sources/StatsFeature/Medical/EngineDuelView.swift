@@ -46,6 +46,12 @@ struct EngineDuelView: View {
                     StatsSection(L("Your Result")) {
                         ResultRow(L("Less error than FSRS alone"), duel.gain)
                         ResultRow(L("Answers predicted"), duel.predictions.formatted())
+                        if duel.sure.answers > 0 {
+                            ResultRow(
+                                L("Known when RWKV was sure"), short(duel.sure.recalled),
+                                detail: L("The latest \(duel.sure.answers) cards it was at least \(short(EngineDuel.Sure.chance)) sure of. While that comes true, such cards can wait in your session.")
+                            )
+                        }
                     }
                 } else {
                     explanation

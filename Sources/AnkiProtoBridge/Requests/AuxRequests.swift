@@ -215,6 +215,7 @@ private struct EngineDuelResponse: Decodable {
     let gain: [Double]
     let periods: [Double]
     let comingBack: EngineDuel.ComingBack
+    let sure: EngineDuel.Sure
     let checks: [Bool]
     let verdict: MemoryTrial.Verdict
     let cards: [Int64]
@@ -233,7 +234,7 @@ extension Request where Response == EngineDuel {
                 let response = try JSONDecoder().decode(EngineDuelResponse.self, from: $0)
                 return EngineDuel(
                     predictions: response.predictions, days: response.days, gain: .init(response.gain),
-                    periods: response.periods, comingBack: response.comingBack,
+                    periods: response.periods, comingBack: response.comingBack, sure: response.sure,
                     checks: .init(
                         isEnough: response.checks[0], isBetter: response.checks[1],
                         isSteady: response.checks[2], isCurrent: response.checks[3]

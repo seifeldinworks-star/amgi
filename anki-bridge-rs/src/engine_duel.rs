@@ -71,6 +71,7 @@ pub fn run(model: &Model, log: &[DuelRow], now: i64) -> Value {
         "gain": [duel.gain.share, duel.gain.low, duel.gain.high],
         "periods": duel.periods,
         "comingBack": { "answers": back.answers, "recalled": back.recalled, "fsrs": back.fsrs, "rwkv": back.rwkv },
+        "sure": { "answers": duel.sure.answers, "recalled": duel.sure.recalled, "holds": duel.sure.holds },
         "checks": [checks.is_enough, checks.is_better, checks.is_steady, checks.is_current],
         "verdict": name(duel.verdict),
         "cards": recall.iter().map(|(id, _)| id).collect::<Vec<_>>(),

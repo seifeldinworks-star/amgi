@@ -5,13 +5,14 @@
 
 import AnkiClients
 import AnkiKit
+import AppCore
 import Dependencies
 import Foundation
 import StatsCharts
 
 @Observable
 @MainActor
-final class MedicalStatsModel {
+package final class MedicalStatsModel {
     /// nil is everything.
     var track: MedicalTrack?
     var period: StatsPeriod = .all
@@ -21,10 +22,27 @@ final class MedicalStatsModel {
     /// How RWKV did on the user's own answers. Nil until its file is there.
     private(set) var duel: EngineDuel?
     private(set) var isLoading = false
+    private(set) var today: TodayPlan?
     var errorMessage: String?
+
+    package init() {}
 
     /// Whether the chances to know a card come from RWKV and not from FSRS.
     var usesRwkv: Bool { duel?.verdict == .passed }
+
+    /// What is known now by RWKV, in one deck with its subdecks or in all of
+    /// them. Nil while FSRS is the one to say it.
+    func known(in deck: String?) -> RetrievabilityBuckets? {
+        guard usesRwkv, let data = digest?.sorted.data else { return nil }
+        let isAsked = data.decks.map { deck == nil || $0 == deck || $0.hasPrefix("\(deck ?? "")::") }
+        var known = RetrievabilityBuckets()
+        for card in data.cards where isAsked[card.deck] {
+            guard let recall = card.recall else { continue }
+            known.retrievability[Int(recall * 100), default: 0] += 1
+            known.sumByCard += Float(recall)
+        }
+        return known
+    }
 
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
     @ObservationIgnored @Dependency(\.rwkvWeightsClient) private var rwkvWeightsClient
@@ -49,18 +67,7 @@ final class MedicalStatsModel {
         isLoading = true
         defer { if !Task.isCancelled { isLoading = false } }
         do {
-            let sorted: StudyDigest
-            if let digest, digest.generation == query.generation {
-                sorted = digest.sorted
-            } else {
-                async let tested = testRwkv()
-                let data = try await statsClient.studyData()
-                let duel = await tested
-                sorted = await Self.sort(data.expecting(duel?.recall ?? [:]))
-                try Task.checkCancellation()
-                digest = (query.generation, sorted)
-                self.duel = duel
-            }
+            let sorted = try await sorted(at: query.generation)
             let counted = await Self.count(sorted, track: query.track, period: query.period)
             try Task.checkCancellation()
             report = counted
@@ -68,6 +75,43 @@ final class MedicalStatsModel {
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
+    }
+
+    private func sorted(at generation: Int) async throws -> StudyDigest {
+        if let digest, digest.generation == generation { return digest.sorted }
+        async let tested = testRwkv()
+        let data = try await statsClient.studyData()
+        let duel = await tested
+        let sorted = await Self.sort(data.expecting(duel?.recall ?? [:]))
+        try Task.checkCancellation()
+        digest = (generation, sorted)
+        self.duel = duel
+        return sorted
+    }
+
+    // MARK: - Today
+
+    /// The last plan stays until the next one is made.
+    func planToday(at generation: Int, minutes: Int, exam: StepExam) async {
+        do {
+            let sorted = try await sorted(at: generation)
+            let log = try await questionLogClient.load()
+            let canWait = usesRwkv && duel?.sure.holds == true
+            let plan = await Self.plan(sorted, log: log, exam: exam, minutes: minutes, canWait: canWait)
+            try Task.checkCancellation()
+            today = plan
+        } catch {
+            if !Task.isCancelled { errorMessage = error.localizedDescription }
+        }
+    }
+
+    @concurrent
+    private static func plan(
+        _ digest: StudyDigest, log: QuestionLog, exam: StepExam, minutes: Int, canWait: Bool
+    ) async -> TodayPlan {
+        TodayPlan(
+            StudyReport(digest, track: nil, period: .all), log: log, exam: exam, minutes: minutes, canWait: canWait
+        )
     }
 
     // MARK: - RWKV

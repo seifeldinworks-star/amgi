@@ -441,6 +441,7 @@ import AnkiProto
             #expect(duel.gain.low > 0 && duel.gain.low < duel.gain.share && duel.gain.share < duel.gain.high)
             #expect(duel.periods.count == 5 && duel.periods.allSatisfy { $0 > 0 })
             #expect(duel.comingBack.answers == 0)
+            #expect(duel.sure == .init(answers: 0, recalled: 0, holds: false), "it never says more than 75%")
             #expect(duel.recall.count == 20 && duel.recall[new] == nil)
             #expect(duel.recall.values.allSatisfy { abs($0 - 0.75) < 0.001 })
             #expect(try backend.invoke(.studyData) == before)

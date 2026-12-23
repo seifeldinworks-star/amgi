@@ -14,14 +14,17 @@ import Dependencies
 /// Study tab container. Holds a `StudyLandingModel` that loads the deck tree
 /// and maps it to `StudyLandingContent.State`; forwards navigation callbacks
 /// to the parent (`RootView`).
-package struct StudyLandingView: View {
+package struct StudyLandingView<Session: View>: View {
     /// Called when the user taps a deck row or "Begin Session".
     /// Sets `pendingReviewDeckId` on RootView to trigger the
     /// existing fullscreen cover.
     let onSelectDeck: (DeckID) -> Void
+    /// The session of the day, which needs the medical statistics.
+    let session: Session
 
-    package init(onSelectDeck: @escaping (DeckID) -> Void) {
+    package init(onSelectDeck: @escaping (DeckID) -> Void, @ViewBuilder session: () -> Session) {
         self.onSelectDeck = onSelectDeck
+        self.session = session()
     }
 
     @Dependency(\.collectionStore) private var store
@@ -30,6 +33,7 @@ package struct StudyLandingView: View {
     package var body: some View {
         StudyLandingContent(
             state: model.contentState,
+            session: AnyView(session),
             onBeginSession: beginSession,
             onSelectDeck: { id in onSelectDeck(DeckID(id)) },
             onRefresh: { await model.load() }

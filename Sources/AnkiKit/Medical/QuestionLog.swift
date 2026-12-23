@@ -13,15 +13,18 @@ public struct QuestionLog: Codable, Equatable, Sendable {
         public var date: Date
         /// The system of the cards made from the question, or the one the user chose.
         public var system: MedicalSystem?
+        /// Whether the user had been sure of a wrong answer. Nil when they did not say.
+        public var wasSure: Bool?
 
-        public init(isCorrect: Bool, date: Date, system: MedicalSystem?) {
+        public init(isCorrect: Bool, date: Date, system: MedicalSystem?, wasSure: Bool? = nil) {
             self.isCorrect = isCorrect
             self.date = date
             self.system = system
+            self.wasSure = wasSure
         }
 
         private enum CodingKeys: String, CodingKey {
-            case isCorrect = "c", date = "d", system = "s"
+            case isCorrect = "c", date = "d", system = "s", wasSure = "u"
         }
     }
 

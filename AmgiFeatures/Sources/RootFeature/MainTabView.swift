@@ -30,6 +30,7 @@ struct MainTabView: View {
     let onSelectStudyDeck: (DeckID) -> Void
 
     @Environment(\.startSync) private var startSync
+    @State private var medical = MedicalStatsModel()
 
     var body: some View {
         TabView(selection: $selection) {
@@ -46,13 +47,15 @@ struct MainTabView: View {
             // 2. Study
             Tab(value: MainTab.study) {
                 NavigationStack {
-                    StudyLandingView(onSelectDeck: onSelectStudyDeck)
+                    StudyLandingView(onSelectDeck: onSelectStudyDeck) {
+                        TodayCard(model: medical, onStart: onSelectStudyDeck)
+                    }
                 }
             } label: { label(L("Study"), .study) }
             // 3. Stats
             Tab(value: MainTab.stats) {
                 NavigationStack {
-                    StatsDashboardView()
+                    StatsDashboardView(medical: medical)
                 }
             } label: { label(L("Stats"), .stats) }
             // 4. Settings
