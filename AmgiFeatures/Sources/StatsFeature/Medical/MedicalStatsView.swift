@@ -92,23 +92,12 @@ private struct ImprovePage: View {
         let topics = report.weakestTopics(limit: 8)
         let fading = report.fading(name: L("Fading Cards"))
         let hard = report.hard(name: L("Cards You Keep Forgetting"))
-        let unseen = report.unseenHighYield(limit: 5)
         let missed = report.missed(in: model.log)
 
         OverviewCard(tally: report.all.tally)
 
-        if !systems.isEmpty {
-            StatsSection(L("Weakest Systems")) {
-                ForEach(systems, id: \.system) { system, group in
-                    SystemLink(system: system, group: group, report: report, model: model)
-                }
-            }
-        }
-        if !topics.isEmpty {
-            StatsSection(L("Weakest Topics")) {
-                ForEach(topics) { TopicLink(topic: $0, report: report, model: model) }
-            }
-        }
+        WeakSystems(systems: Array(systems), report: report, model: model)
+        WeakTopics(topics: topics, report: report, model: model)
         if systems.isEmpty, topics.isEmpty {
             Text(
                 report.all.tally.isJudged
@@ -118,32 +107,35 @@ private struct ImprovePage: View {
             .foregroundStyle(palette.textSecondary)
         }
         if !fading.cards.isEmpty || !hard.cards.isEmpty || !missed.isEmpty {
-            StatsSection(L("Worth Another Look")) {
+            StatsSection(L("Worth Another Look"), source: Self.source) {
                 if !fading.cards.isEmpty {
-                    row(fading, symbol: "hourglass", color: palette.warning, detail: fadingDetail(fading.tally))
+                    row(fading, icon: .curve, detail: fadingDetail(fading.tally))
                 }
                 if !hard.cards.isEmpty {
                     row(
-                        hard, symbol: "arrow.counterclockwise", color: palette.danger,
+                        hard, icon: .leech,
                         detail: L("\(hard.tally.cards) cards, each forgotten at least \(StudyTally.lapsesOfHardCard) times")
                     )
                 }
                 if !missed.isEmpty {
                     row(
-                        missedGroup(missed), symbol: "xmark.circle.fill", color: palette.info,
+                        missedGroup(missed), icon: .forgotten,
                         detail: L("\(missed.count) questions you got wrong and would not know yet")
                     )
                 }
             }
         }
-        if !unseen.isEmpty {
-            StatsSection(L("High Yield, Not Seen Yet")) {
-                ForEach(unseen) { topic in
-                    TopicLink(topic: topic, report: report, model: model, showsUnseen: true)
-                }
-            }
-        }
+        UnseenTopics(report: report, model: model)
+        MemoryTrialLink(digest: report.digest)
         Explanation()
+    }
+
+    private static var source: [String] {
+        [
+            L("Fading cards: the memory model of Anki, FSRS, gives you less than a \(StudyTally.fadingRecall.formatted(.percent)) chance to know them today."),
+            L("Cards you keep forgetting: you answered Again on them at least \(StudyTally.lapsesOfHardCard) times after you had learned them."),
+            L("Cards of missed questions: you added these questions as wrong. AnKing tags cards with the numbers of the UWorld and AMBOSS questions they help with, and that is how Amgi finds them."),
+        ]
     }
 
     private func fadingDetail(_ tally: StudyTally) -> String {
@@ -160,12 +152,12 @@ private struct ImprovePage: View {
         )
     }
 
-    private func row(_ group: StudyGroup, symbol: String, color: Color, detail: String) -> some View {
+    private func row(_ group: StudyGroup, icon: AmgiIcon, detail: String) -> some View {
         NavigationLink {
             StudyGroupView(group: group, report: report, model: model)
         } label: {
             HStack(spacing: AmgiSpacing.md) {
-                StatsIcon(symbol: symbol, color: color)
+                AmgiIconView(icon, size: 40).dynamicTypeSize(...DynamicTypeSize.xLarge)
                 VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                     Text(group.name).amgiFont(.bodyEmphasis).foregroundStyle(palette.textPrimary)
                     Text(detail).amgiFont(.caption).foregroundStyle(palette.textSecondary)

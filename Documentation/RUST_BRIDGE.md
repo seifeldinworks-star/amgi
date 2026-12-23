@@ -65,10 +65,22 @@ prose goes stale without anything failing.
 
 Service 200 is ours rather than upstream's, for work upstream has no RPC for:
 today, finding notes that share a first field, adding the progress of another
-copy of the collection or of a deck file, and reading every card and answer for
-the statistics by medical system. `anki-bridge-rs/src/aux.rs`
-dispatches it before a call reaches the engine's own router, and the wire format
+copy of the collection or of a deck file, reading every card and answer for
+the statistics by medical system, and testing on past answers whether systems and
+topics would help FSRS. `anki-bridge-rs/src/aux.rs` dispatches it before a call reaches the engine's own router, and the wire format
 is JSON via `serde` rather than protobuf, so there is no `.proto` involved.
+
+### memory-layers
+
+`memory-layers/` is a crate of its own: memory in three layers (system, topic,
+card) on top of FSRS, and the test of it on past answers. It depends only on the
+`fsrs` crate. Copy nothing into it from `anki-upstream/` or from Amgi, so that it
+stays free to use in other apps. `anki-bridge-rs/src/memory_trial.rs` turns the
+study log into its input. It builds on any computer:
+
+```bash
+cargo test --release --manifest-path memory-layers/Cargo.toml
+```
 
 ## Build pipeline
 
@@ -76,6 +88,7 @@ is JSON via `serde` rather than protobuf, so there is no `.proto` involved.
 anki-bridge-rs/
 ├── src/lib.rs          — C FFI exports
 ├── src/aux.rs          — app-only JSON RPCs (service 200)
+├── src/memory_trial.rs — the study log as input for memory-layers
 ├── Cargo.toml          — depends on the vendored anki-upstream/rslib
 └── targets:
     aarch64-apple-ios              (device)

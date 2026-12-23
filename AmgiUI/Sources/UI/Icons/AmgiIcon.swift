@@ -14,6 +14,9 @@ public enum AmgiIcon: String, CaseIterable, Sendable {
     case flame, freeze, star, target, exam, clock
     case brain, curve, shield, forecast, reviews, cards, interval, difficulty, buttons, added
     case preview, ahead, forgotten, leech, tag, bolt
+    // Medical systems and subjects.
+    case heart, lungs, kidney, stomach, thyroid, uterus, blood, bone, skin, neuron, mind, eye
+    case virus, antibody, dna, capsule, microscope, distribution, siren, scalpel, teddy, skull, heartbeat
 
     /// For the tab bar, which draws an image at its own size.
     public var tabImage: Image { Image("tab-\(rawValue)", bundle: .module) }

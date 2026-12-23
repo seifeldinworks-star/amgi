@@ -14,6 +14,8 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: sync cards, progress, preferences, images and sounds with Anki on the
   Mac over Wi-Fi. Needs the add-on in `mac-addon/`. On iOS 26 the copy goes on
   after you leave the app or lock the phone.
+- Feat: a test on your past reviews of whether FSRS would predict your memory
+  better if it knew your weak systems and topics. It changes no card and no date.
 - Feat: a deck file brings its study progress to cards you already have, on the
   phone and, with the add-on, in Anki on the Mac. It asks first.
 - Feat: open `.apkg` and `.colpkg` files from Files, AirDrop or a share sheet.
@@ -25,6 +27,10 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: Statistics answer in plain sentences, with a memory ring, a forgetting
   curve, a study clock and a radar of the medical systems.
 - Feat: coloured icons in the tab bar, Library, Statistics and Settings.
+- Feat: What to Improve shows rings, bars and tiles with an icon for each medical
+  system, and says what every list is based on.
+- Feat: high-yield topics never seen, for Step 1, Step 2 and Step 3.
+- Fix: high yield counts the AnKing levels 1 and 2. It counted 1 and 3.
 - Fix: pictures now show on cards drawn by the native renderer.
 - Fix: a tap on the "All Decks" widget opens the Study tab, not a finished
   session of 0 cards.

@@ -9,6 +9,7 @@ use std::slice;
 use anki::backend::{init_backend, Backend};
 
 mod aux;
+mod memory_trial;
 
 /// Create a new Anki backend instance.
 ///

@@ -14,6 +14,7 @@
 //! `Backend::run_db_command_bytes` and `text::strip_html_preserving_media_filenames`.
 //! No fork, and nothing reaches through a `pub(crate)`.
 
+use crate::memory_trial;
 use anki::backend::Backend;
 use anki::text::strip_html_preserving_media_filenames;
 use anki_proto::scheduler::SchedTimingTodayResponse;
@@ -32,6 +33,7 @@ const FIND_DUPLICATES: u32 = 0;
 const MERGE_REVIEWS: u32 = 1;
 const DECK_FILE_PROGRESS: u32 = 2;
 const STUDY_DATA: u32 = 3;
+const MEMORY_TRIAL: u32 = 4;
 
 /// Upstream's scheduler service, by number because its methods are private.
 const SCHEDULER: u32 = 13;
@@ -47,6 +49,7 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         MERGE_REVIEWS => merge_reviews(backend, input),
         DECK_FILE_PROGRESS => deck_file_progress(backend, input),
         STUDY_DATA => study_data(backend),
+        MEMORY_TRIAL => memory_trial(backend, input),
         other => Err(error(
             ErrorKind::InvalidInput,
             format!("unknown aux method {other}"),
@@ -178,9 +181,7 @@ fn progress_of(backend: &Backend, path: &str, take: bool) -> Result<i64, Vec<u8>
         run_script(backend, find)?;
         let count = query(backend, "select count(*) from progress", serde_json::json!([]))?;
         if take {
-            let timing = backend.run_service_method(SCHEDULER, SCHED_TIMING_TODAY, &[])?;
-            let timing = SchedTimingTodayResponse::decode(timing.as_slice())
-                .map_err(|e| error(ErrorKind::ProtoError, format!("aux: decoding the day: {e}")))?;
+            let timing = timing(backend)?;
             let day_start = (timing.next_day_at - 86400) * 1000;
             let studied = query(backend, today, serde_json::json!([day_start]))?;
             run_script(backend, bring_over)?;
@@ -196,6 +197,12 @@ fn progress_of(backend: &Backend, path: &str, take: bool) -> Result<i64, Vec<u8>
     let counted = rows::<(i64,)>(&counted?)?;
     detached?;
     Ok(counted.first().map_or(0, |row| row.0))
+}
+
+fn timing(backend: &Backend) -> Result<SchedTimingTodayResponse, Vec<u8>> {
+    let timing = backend.run_service_method(SCHEDULER, SCHED_TIMING_TODAY, &[])?;
+    SchedTimingTodayResponse::decode(timing.as_slice())
+        .map_err(|e| error(ErrorKind::ProtoError, format!("aux: decoding the day: {e}")))
 }
 
 fn rows<T: serde::de::DeserializeOwned>(json: &[u8]) -> Result<Vec<T>, Vec<u8>> {
@@ -294,9 +301,7 @@ struct StudyData {
 const NOTES_AT_ONCE: usize = 5000;
 
 fn study_data(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
-    let timing = backend.run_service_method(SCHEDULER, SCHED_TIMING_TODAY, &[])?;
-    let timing = SchedTimingTodayResponse::decode(timing.as_slice())
-        .map_err(|e| error(ErrorKind::ProtoError, format!("aux: decoding the day: {e}")))?;
+    let timing = timing(backend)?;
     let mut data = StudyData::default();
 
     let mut tag_places: HashMap<String, i64> = HashMap::new();
@@ -404,6 +409,16 @@ fn study_card(card: &CardRow, note: i64, deck: i64, today: i64) -> [i64; 9] {
         lapses,
         recall.map_or(-1, |recall| (recall * 1000.0).round() as i64),
     ]
+}
+
+// MARK: - memoryTrial
+
+/// Tests on past answers whether systems and topics would help FSRS.
+fn memory_trial(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
+    let request: memory_trial::Request = serde_json::from_slice(input)
+        .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
+    let log = query(backend, memory_trial::LOG, serde_json::json!([timing(backend)?.next_day_at]))?;
+    Ok(memory_trial::run(&request, &rows(&log)?).to_string().into_bytes())
 }
 
 // MARK: - Errors

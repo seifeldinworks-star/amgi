@@ -96,6 +96,7 @@ let project = AmgiModule.project(
                 .project(target: "Theme", path: .relativeToRoot("AmgiUI")),
                 .project(target: "UI", path: .relativeToRoot("AmgiUI")),
                 .external(name: "Dependencies"),
+                .external(name: "Sharing"),
             ],
             resources: [
                 .glob(pattern: .relativeToManifest("Sources/StatsFeature/Resources/Localizable.xcstrings")),
@@ -119,6 +120,7 @@ let project = AmgiModule.project(
             "StatsFeatureTests",
             package: "AmgiFeatures",
             dependencies: [
+                .target(name: "AppCore"),
                 .target(name: "StatsFeature"),
                 .target(name: "AppShared"),
                 .target(name: "StatsCharts"),
