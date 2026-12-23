@@ -10,7 +10,7 @@ use crate::layers::{Estimate, Layers};
 use crate::memory::{Grid, Memory, PLAIN};
 use crate::{Answer, Group};
 use fsrs::{check_and_fill_parameters, compute_parameters, ComputeParametersInput};
-use fsrs::{FSRSItem, FSRSReview, DEFAULT_PARAMETERS};
+use fsrs::{FSRSItem, FSRSReview, TrainingConfig, DEFAULT_PARAMETERS};
 
 /// With fewer predictions or days the result says more about chance.
 pub const MIN_PREDICTIONS: usize = 1000;
@@ -28,6 +28,9 @@ const PARTS: usize = 6;
 /// The layers look at all cards again after so many days.
 const REFRESH: i32 = 7;
 const WEAKEST: usize = 3;
+/// Anki trains FSRS this long. With less, the layers would be compared with a
+/// weaker FSRS than the user has.
+const EPOCHS: usize = 8;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Trial {
@@ -263,7 +266,12 @@ fn parameters(answers: &[Answer], cards: usize, end: i32) -> [f32; 21] {
             card_ids.push(i64::from(answer.card));
         }
     }
-    let input = ComputeParametersInput { train_set: items, card_ids: Some(card_ids), ..Default::default() };
+    let input = ComputeParametersInput {
+        train_set: items,
+        card_ids: Some(card_ids),
+        training_config: Some(TrainingConfig { num_epochs: EPOCHS, ..Default::default() }),
+        ..Default::default()
+    };
     compute_parameters(input)
         .and_then(|found| check_and_fill_parameters(&found))
         .ok()
