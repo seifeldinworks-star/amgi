@@ -1389,6 +1389,118 @@
         }
       }
     },
+    "RWKV engine" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV エンジン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 엔진"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 引擎"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 引擎"
+          }
+        }
+      }
+    },
+    "RWKV design" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV の設計"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 설계"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 架构"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 架構"
+          }
+        }
+      }
+    },
+    "Memory research" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶の研究"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기억 연구"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记忆研究"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶研究"
+          }
+        }
+      }
+    },
+    "RWKV learned from the reviews of many Anki users. It is not part of the app: you download it yourself, for personal use and research only." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV は多くの Anki ユーザーの復習記録から学習しています。アプリには含まれておらず、個人利用と研究のためにご自身でダウンロードします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV는 많은 Anki 사용자의 복습 기록으로 학습했습니다. 앱에 포함되어 있지 않으며, 개인적 사용과 연구 목적으로만 직접 다운로드합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 通过许多 Anki 用户的复习记录训练而成。它不包含在应用中，需由你自行下载，仅供个人使用和研究。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 透過許多 Anki 使用者的複習記錄訓練而成。它不包含在應用程式中，需由你自行下載，僅供個人使用和研究。"
+          }
+        }
+      }
+    },
     "Answer Buttons" : {
       "localizations" : {
         "ja" : {

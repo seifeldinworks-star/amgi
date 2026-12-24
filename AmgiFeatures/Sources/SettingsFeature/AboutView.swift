@@ -53,6 +53,33 @@ struct AboutView: View {
                     systemImage: "shippingbox"
                 )
                 SettingsSeparator()
+                Link(destination: URL(string: "https://github.com/JSchoreels/anki-rwkv")!) {
+                    SettingsValueRow(
+                        title: L("RWKV engine"),
+                        value: "JSchoreels/anki-rwkv",
+                        systemImage: "brain"
+                    )
+                }
+                .buttonStyle(.plain)
+                SettingsSeparator()
+                Link(destination: URL(string: "https://github.com/BlinkDL/RWKV-LM")!) {
+                    SettingsValueRow(
+                        title: L("RWKV design"),
+                        value: "BlinkDL/RWKV-LM",
+                        systemImage: "point.3.connected.trianglepath.dotted"
+                    )
+                }
+                .buttonStyle(.plain)
+                SettingsSeparator()
+                Link(destination: URL(string: "https://github.com/open-spaced-repetition")!) {
+                    SettingsValueRow(
+                        title: L("Memory research"),
+                        value: "open-spaced-repetition",
+                        systemImage: "chart.xyaxis.line"
+                    )
+                }
+                .buttonStyle(.plain)
+                SettingsSeparator()
                 Link(destination: URL(string: "https://github.com/antigluten/amgi/blob/main/CONTRIBUTORS.md")!) {
                     SettingsValueRow(
                         title: L("Community"),
@@ -63,6 +90,7 @@ struct AboutView: View {
                 .buttonStyle(.plain)
             }
             SettingsFootnote(L("Ranvier is free software under AGPL-3.0, based on the original Amgi (github.com/antigluten/amgi). It uses the official Anki Rust backend, which remains the work of its authors."))
+            SettingsFootnote(L("RWKV learned from the reviews of many Anki users. It is not part of the app: you download it yourself, for personal use and research only."))
             SettingsFootnote(L("Anki is a registered trademark of Anki Software LLC. Ranvier is not affiliated with or endorsed by Anki Software LLC."))
         }
         .navigationTitle(L("About"))

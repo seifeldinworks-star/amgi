@@ -135,6 +135,9 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
 
 - **[Vladimir Gusev](https://github.com/antigluten)** and the [Amgi contributors](CONTRIBUTORS.md) for the app that Ranvier is built on
 - **[Damien Elmes](https://github.com/dae)** and the [ankitects/anki](https://github.com/ankitects/anki) contributors for the Rust backend that powers this app
+- **[Jonathan Schoreels](https://github.com/JSchoreels)** for [anki-rwkv](https://github.com/JSchoreels/anki-rwkv) (MIT), whose manual our RWKV engine is written from and whose trained network the app can download
+- **[Bo Peng](https://github.com/BlinkDL)** for [RWKV](https://github.com/BlinkDL/RWKV-LM) (Apache-2.0), the design of that network
+- **[open-spaced-repetition](https://github.com/open-spaced-repetition)** for FSRS, and for the benchmark and the first RWKV model for Anki reviews
 - **[DreamAfar](https://github.com/DreamAfar)** for the v0.0.3 fork that contributed Image Occlusion, the multi-theme system, the Settings tab, the card template editor, retrievability stats, tag management, the rich note editor, and the GitHub Actions IPA workflow
 - **[AnkiDroid](https://github.com/ankidroid/Anki-Android)** for pioneering the Rust backend bridge pattern on mobile
 - **[Point-Free](https://www.pointfree.co/)** for [swift-dependencies](https://github.com/pointfreeco/swift-dependencies)
