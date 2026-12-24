@@ -6,6 +6,7 @@
 import AnkiClients
 import AnkiKit
 import AppCore
+import AppShared
 import Dependencies
 import Foundation
 import StatsCharts
@@ -49,6 +50,7 @@ package final class MedicalStatsModel {
     @ObservationIgnored @Dependency(\.questionLogClient) private var questionLogClient
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
+    @ObservationIgnored @Dependency(\.collectionStore) private var store
     @ObservationIgnored private var loaded: Query?
     @ObservationIgnored private var digest: (generation: Int, sorted: StudyDigest)?
 
@@ -98,9 +100,16 @@ package final class MedicalStatsModel {
             let log = try await questionLogClient.load()
             let pace = try await statsClient.studyPace()
             let canWait = usesRwkv && duel?.sure.holds == true
-            let plan = await Self.plan(sorted, log: log, exam: exam, minutes: minutes, pace: pace, canWait: canWait)
+            let decks = store.todayDecks
+            let decksOff = decks.isEveryDeckOn ? [] : decks.namesLeftOut(in: try await store.tree())
+            let plan = await Self.plan(
+                sorted, log: log, exam: exam, minutes: minutes, pace: pace, canWait: canWait, decksOff: decksOff
+            )
             try Task.checkCancellation()
             today = plan
+        } catch is CancellationError {
+            // The collection has changed, which asks for a new plan.
+            return
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
@@ -108,11 +117,12 @@ package final class MedicalStatsModel {
 
     @concurrent
     private static func plan(
-        _ digest: StudyDigest, log: QuestionLog, exam: StepExam, minutes: Int, pace: StudyPace, canWait: Bool
+        _ digest: StudyDigest, log: QuestionLog, exam: StepExam, minutes: Int, pace: StudyPace, canWait: Bool,
+        decksOff: Set<String>
     ) async -> TodayPlan {
         TodayPlan(
             StudyReport(digest, track: nil, period: .all),
-            log: log, exam: exam, minutes: minutes, pace: pace, canWait: canWait
+            log: log, exam: exam, minutes: minutes, pace: pace, canWait: canWait, decksOff: decksOff
         )
     }
 

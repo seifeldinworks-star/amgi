@@ -50,6 +50,41 @@ struct StudyReminderTests {
         #expect(planned.dropFirst().allSatisfy { !$0.text.contains("12") })
     }
 
+    @Test func staysQuietAboutDecksThatAreOff() async {
+        let profile = UUID().uuidString, texts = LockIsolated<[String: String]>([:])
+        let tree = [("Heart", 3), ("German", 90)].enumerated().map { index, deck in
+            DeckTreeNode(
+                id: DeckID(Int64(index)), name: deck.0, fullName: deck.0,
+                counts: .init(newCount: 0, learnCount: 0, reviewCount: deck.1)
+            )
+        }
+        var today = TodayDecks()
+        today.turn(DeckID(1), on: false, in: tree)
+        today.save(profileID: profile)
+        defer { TodayDecks().save(profileID: profile) }
+        await withDependencies {
+            $0.defaultAppStorage = .inMemory
+            $0.statsClient.fetchGraphs = { _, _ in GraphsSnapshot() }
+            $0.statsClient.studyPace = { StudyPace() }
+            $0.deckClient.fetchTree = { tree }
+            $0.wordSpotlightNotificationClient.authorizationStatus = { .authorized }
+            $0.wordSpotlightNotificationClient.removePendingRequests = { _ in }
+            $0.wordSpotlightNotificationClient.addRequest = { request in
+                let (identifier, text) = (request.identifier, request.content.body)
+                texts.withValue { $0[identifier] = text }
+            }
+        } operation: {
+            @Shared(.studyReminder) var isOn
+            @Shared(.studyReminderMinute) var minute
+            $isOn.withLock { $0 = true }
+            $minute.withLock { $0 = 23 * 60 + 59 }
+            let store = CollectionStore(profileID: { profile })
+            await withDependencies { $0.collectionStore = store } operation: { await StudyReminder().refresh() }
+            #expect(texts.value["study-reminder.0"]?.contains("3") == true)
+            #expect(texts.value["study-reminder.0"]?.contains("93") == false)
+        }
+    }
+
     @Test func reachingTheGoalTakesTodaysReminderAway() async {
         let answered = LockIsolated(0), pending = LockIsolated<Set<String>>([])
         await withDependencies {

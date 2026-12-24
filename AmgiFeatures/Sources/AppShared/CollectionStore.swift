@@ -7,7 +7,7 @@
 
 import AnkiClients
 public import AnkiKit
-import AppCore
+package import AppCore
 public import Dependencies
 import Foundation
 public import Observation
@@ -49,6 +49,13 @@ public final class CollectionStore {
     /// thread is busy with the first frame, and the engine works meanwhile.
     package func prefetchTree() {
         _ = trees.start(at: revision, read: deckClient.fetchTree)
+    }
+
+    /// The decks that count as due today. After a change, `invalidateAll()`
+    /// makes every screen count again.
+    package var todayDecks: TodayDecks {
+        get { .load(profileID: profileID()) }
+        set { newValue.save(profileID: profileID()) }
     }
 
     /// The last year of reviews in the whole collection. The Library, the

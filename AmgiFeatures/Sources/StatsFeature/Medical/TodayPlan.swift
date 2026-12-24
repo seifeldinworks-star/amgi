@@ -37,10 +37,14 @@ struct TodayPlan: Equatable, Sendable {
     ///   - report: everything, whatever track and period the user looks at.
     ///   - minutes: for the whole day.
     ///   - canWait: whether being sure of a card has proven right.
+    ///   - decksOff: the names of the decks that the user does not study today.
     init(
-        _ report: StudyReport, log: QuestionLog, exam: StepExam, minutes: Int, pace: StudyPace, canWait: Bool
+        _ report: StudyReport, log: QuestionLog, exam: StepExam, minutes: Int, pace: StudyPace, canWait: Bool,
+        decksOff: Set<String> = []
     ) {
         let data = report.digest.data
+        let placesOff = Set(data.decks.indices.filter { decksOff.contains(data.decks[$0]) })
+        func isOff(_ index: Int) -> Bool { placesOff.contains(data.cards[index].deck) }
         let today = data.reviews.filter { $0.daysAgo == 0 }
         minutesDone = Int((pace.secondsToday / 60).rounded())
         var left = Double(minutes) * 60 - pace.secondsToday
@@ -51,21 +55,27 @@ struct TodayPlan: Equatable, Sendable {
         let learning = latest.values
             .filter {
                 let card = data.cards[$0.card]
-                return card.isDue && !card.isSuspended && ($0.daysAgo == 0 || !$0.isCorrect)
+                return card.isDue && !card.isSuspended && !isOff($0.card) && ($0.daysAgo == 0 || !$0.isCorrect)
             }
             .sorted { ($0.daysAgo, $0.card) < ($1.daysAgo, $1.card) }.map(\.card)
         let missed = report.missed(in: log).flatMap(\.cards).filter {
-            !data.cards[$0].isStarted || data.cards[$0].recall ?? 0 < StudyTally.fadingRecall
+            !isOff($0) && (!data.cards[$0].isStarted || data.cards[$0].recall ?? 0 < StudyTally.fadingRecall)
         }
-        let new = report.unseenHighYield(for: exam, limit: 5).flatMap(\.cards).filter {
-            !data.cards[$0].isStarted && report.digest.facts[data.cards[$0].note].isHighYield.contains(exam)
+        // From the five topics with the most of them.
+        let new = report.unseenHighYield(for: exam, limit: .max).lazy.map { topic in
+            topic.cards.filter {
+                !data.cards[$0].isStarted && !isOff($0)
+                    && report.digest.facts[data.cards[$0].note].isHighYield.contains(exam)
+            }
         }
+        .filter { !$0.isEmpty }.prefix(5).flatMap(\.self)
 
         // The other cards of a note wait for another day, as in Anki.
         var notes = Set(today.map { data.cards[$0.card].note })
         let elsewhere = notes.union((learning + missed).map { data.cards[$0].note })
         var due: [Int] = [], forgotten: [Int] = []
         for (index, card) in data.cards.enumerated() where card.isStarted && !elsewhere.contains(card.note) {
+            if isOff(index) { continue }
             if card.isDue, !card.isSuspended {
                 let sure = max(EngineDuel.Sure.chance, data.options[card.deck]?.desiredRetention ?? 0)
                 let isSure = canWait && card.recall ?? 0 >= sure

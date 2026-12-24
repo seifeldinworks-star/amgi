@@ -20,10 +20,14 @@ public struct WidgetSnapshot: Codable, Sendable {
     public var snapshotDate: Date
     /// Optional so pre-forecast snapshot files still decode after an update.
     public var forecast: Forecast? = nil
+    /// Whether the aggregate leaves out decks that the user turned off for
+    /// today. Optional so older snapshot files still decode.
+    public var isSelection: Bool? = nil
 
     /// Localized by the reader: the stored name keeps the writer's language.
     public var displayName: String {
-        deckId == 0 ? L("All Decks") : deckName
+        guard deckId == 0 else { return deckName }
+        return isSelection == true ? L("Decks for Today") : L("All Decks")
     }
 
     public init(
@@ -36,7 +40,8 @@ public struct WidgetSnapshot: Codable, Sendable {
         streak: Int,
         lastSevenDays: [Int],
         snapshotDate: Date,
-        forecast: Forecast? = nil
+        forecast: Forecast? = nil,
+        isSelection: Bool? = nil
     ) {
         self.deckId = deckId
         self.deckName = deckName
@@ -48,6 +53,7 @@ public struct WidgetSnapshot: Codable, Sendable {
         self.lastSevenDays = lastSevenDays
         self.snapshotDate = snapshotDate
         self.forecast = forecast
+        self.isSelection = isSelection
     }
 
     public var totalDue: Int { newCount + learnCount + reviewCount }

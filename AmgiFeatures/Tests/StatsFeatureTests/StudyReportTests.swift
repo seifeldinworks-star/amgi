@@ -266,9 +266,11 @@ struct StudyReportTests {
 
     private func plan(
         _ notes: Notes, log: QuestionLog = QuestionLog(), minutes: Int = 10, pace: StudyPace = StudyPace(),
-        canWait: Bool = true
+        canWait: Bool = true, decksOff: Set<String> = []
     ) -> TodayPlan {
-        TodayPlan(notes.report(), log: log, exam: .step1, minutes: minutes, pace: pace, canWait: canWait)
+        TodayPlan(
+            notes.report(), log: log, exam: .step1, minutes: minutes, pace: pace, canWait: canWait, decksOff: decksOff
+        )
     }
 
     @Test func theSessionTakesForgottenAndMissedCardsInTurnAndNewOnesLast() {
@@ -288,6 +290,28 @@ struct StudyReportTests {
         #expect(plan.cards.map(\.id.rawValue) == [due, forgotten, sure, guessed, new].map(Int64.init))
         #expect(plan.counts == [.due: 1, .forgotten: 1, .missed: 2, .new: 1])
         #expect(plan.minutesDone == 0 && plan.waiting == 0 && plan.forgottenLeft == 0)
+    }
+
+    @Test func theSessionLeavesOutTheDecksThatAreOff() {
+        var notes = Notes()
+        let due = notes.add([], recall: 0.8, isDue: true)
+        let new = notes.add([rated, topic("Murmurs")], isStarted: false)
+        // One of each kind in the other deck, whose topics have more cards.
+        notes.add([], deck: 1, wrong: 1, recall: 0.5, isDue: true)
+        notes.add([], deck: 1, recall: 0.8, isDue: true)
+        notes.add([], deck: 1, recall: 0.99, isDue: true)
+        notes.add([], deck: 1, recall: 0.3, isSuspended: true)
+        notes.add([question(1)], deck: 1, isStarted: false)
+        for number in 0..<6 {
+            for _ in 0..<2 { notes.add([rated, topic("Other \(number)")], deck: 1, isStarted: false) }
+        }
+        var log = QuestionLog()
+        log.record(.init(isCorrect: false, date: .now, system: nil), bank: .uworld, question: "1")
+
+        #expect(plan(notes, log: log, minutes: 60).cards.count > 2)
+        let plan = plan(notes, log: log, minutes: 60, decksOff: ["Spanish::Verbs"])
+        #expect(plan.cards.map(\.id.rawValue) == [due, new].map(Int64.init))
+        #expect(plan.waiting == 0 && plan.forgottenLeft == 0)
     }
 
     @Test func theSessionFitsIntoTheTimeThatIsLeft() {

@@ -23,6 +23,9 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: Your Session on the Study tab. Say how many minutes you have, and Amgi
   fills them: due and forgotten cards, the cards of questions you got wrong, and
   new high-yield cards last. Suspended cards come back a session at a time.
+- Feat: Decks for Today. Choose which decks, or subdecks, count as due in
+  Library and Study, from the Library menu or Settings. Your Session, the study
+  reminder and the "All Decks" widget keep to them too.
 - Feat: a question you got wrong asks whether you were sure. The cards of such
   mistakes come before those of the others.
 - Feat: a deck file brings its study progress to cards you already have, on the

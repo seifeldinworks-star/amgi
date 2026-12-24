@@ -29,6 +29,7 @@ package struct DeckListView: View {
     @State private var showCustomStudy = false
     @State private var showExam = false
     @State private var showNextQuestions = false
+    @State private var showTodayDecks = false
     @State private var renameTarget: DeckRowViewData?
     @State private var pendingDeck: DeckInfo?
     @State private var accounts = AccountStore.shared
@@ -105,6 +106,7 @@ package struct DeckListView: View {
             ExamPlanSheet { Task { await model.loadExam() } }
         }
         .sheet(isPresented: $showNextQuestions) { QuestionListSheet(search: "", onlyStarted: true) }
+        .sheet(isPresented: $showTodayDecks) { TodayDecksSheet() }
         .sheet(item: $renameTarget) { row in
             TextPromptSheet(
                 title: L("Rename Deck"),
@@ -140,6 +142,11 @@ package struct DeckListView: View {
         }
         ToolbarItem(placement: .primaryAction) {
             Menu {
+                Button {
+                    showTodayDecks = true
+                } label: {
+                    Label(L("Decks for Today"), systemImage: "slider.horizontal.3")
+                }
                 #if canImport(UIKit)
                 Button {
                     showBrowse = true
