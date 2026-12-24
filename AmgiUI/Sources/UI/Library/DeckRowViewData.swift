@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Theme
 
 /// Anki-agnostic view data for a single Library deck row. Containers
 /// map from their domain model (e.g. AnkiKit's `DeckTreeNode`) to this
@@ -45,4 +46,13 @@ public struct DeckRowViewData: Identifiable, Equatable, Hashable, Sendable {
     }
 
     public var totalCount: Int { newCount + learnCount + reviewCount }
+
+    /// "205 new", "3 learning", "76 to review": only the kinds that wait.
+    var countParts: [String] {
+        var parts: [String] = []
+        if newCount > 0 { parts.append(L("\(newCount) new")) }
+        if learnCount > 0 { parts.append(L("\(learnCount) learning")) }
+        if reviewCount > 0 { parts.append(L("\(reviewCount) to review")) }
+        return parts
+    }
 }

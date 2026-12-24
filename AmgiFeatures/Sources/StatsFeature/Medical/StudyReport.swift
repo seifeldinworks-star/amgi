@@ -248,11 +248,16 @@ struct StudyReport: Sendable {
     }
 
     /// The questions the user got wrong whose cards they would still not know.
+    /// Those they had been sure of come first: a mistake nobody suspects stays.
     func missed(in log: QuestionLog) -> [Question] {
-        questions.filter {
+        func rank(_ question: Question) -> (Int, Double, String) {
+            let answer = log.answer(bank: question.question.bank, question: question.question.id)
+            return (answer?.wasSure == true ? 0 : 1, question.tally.mastery, question.question.id)
+        }
+        return questions.filter {
             log.answer(bank: $0.question.bank, question: $0.question.id)?.isCorrect == false && !$0.isReady
         }
-        .sorted { ($0.tally.mastery, $0.question.id) < ($1.tally.mastery, $1.question.id) }
+        .sorted { rank($0) < rank($1) }
     }
 
     /// The systems of a solved question: those of its cards, or else the one

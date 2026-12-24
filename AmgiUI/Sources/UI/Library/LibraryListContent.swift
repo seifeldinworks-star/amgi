@@ -29,6 +29,8 @@ public struct LibraryListContent: View {
     let onCreateDeck: () -> Void
     let onCustomStudy: () -> Void
     let onExam: () -> Void
+    let onSolvedQuestions: () -> Void
+    let onNextQuestions: () -> Void
 
     @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .grid
 
@@ -43,11 +45,15 @@ public struct LibraryListContent: View {
         onRenameDeck: @escaping (DeckRowViewData) -> Void,
         onCreateDeck: @escaping () -> Void,
         onCustomStudy: @escaping () -> Void = {},
-        onExam: @escaping () -> Void = {}
+        onExam: @escaping () -> Void = {},
+        onSolvedQuestions: @escaping () -> Void = {},
+        onNextQuestions: @escaping () -> Void = {}
     ) {
         self.exam = exam
         self.onCustomStudy = onCustomStudy
         self.onExam = onExam
+        self.onSolvedQuestions = onSolvedQuestions
+        self.onNextQuestions = onNextQuestions
         self.state = state
         self.selectedDeckID = selectedDeckID
         self.onRefresh = onRefresh
@@ -117,7 +123,10 @@ public struct LibraryListContent: View {
                     .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 12, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                LibraryShortcuts(exam: exam, onCustomStudy: onCustomStudy, onExam: onExam)
+                LibraryShortcuts(
+                    exam: exam, onCustomStudy: onCustomStudy, onExam: onExam,
+                    onSolvedQuestions: onSolvedQuestions, onNextQuestions: onNextQuestions
+                )
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -134,7 +143,9 @@ public struct LibraryListContent: View {
                             onDelete: { Task { await onDeleteDeck(row.id) } },
                             onRename: { onRenameDeck(row) }
                         )
-                        .modifier(DeckRowChrome(isSelected: row.id == selectedDeckID))
+                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: AmgiSpacing.md, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     }
                 case .grid:
                     LazyVGrid(
@@ -181,19 +192,6 @@ public struct LibraryListContent: View {
             .frame(width: 96)
         }
         .textCase(nil)
-    }
-}
-
-private struct DeckRowChrome: ViewModifier {
-    let isSelected: Bool
-
-    @Environment(\.palette) private var palette
-
-    func body(content: Content) -> some View {
-        content
-            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-            .listRowBackground(isSelected ? palette.accentSoft : palette.surfaceElevated)
-            .listRowSeparatorTint(palette.separator)
     }
 }
 

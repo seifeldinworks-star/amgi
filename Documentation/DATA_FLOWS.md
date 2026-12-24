@@ -50,6 +50,10 @@ The `QueuedCard` protobuf carries `SchedulingStates` with `current`, `again`,
 `hard`, `good` and `easy`. The chosen rating's state becomes `new_state` in
 `AnswerCard`. Pass these through exactly as received — do not reconstruct them.
 
+Where RWKV is proven to set better dates, `SchedulerClient` asks it for the states
+in steps 2 and 6 and uses those instead. They come from the same code in the
+engine, only with other days. See [RUST_BRIDGE.md](RUST_BRIDGE.md#rwkv-at-work).
+
 ## Browse and search
 
 ```

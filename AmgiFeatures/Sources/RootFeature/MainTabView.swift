@@ -30,6 +30,8 @@ struct MainTabView: View {
     let onSelectStudyDeck: (DeckID) -> Void
 
     @Environment(\.startSync) private var startSync
+    @State private var medical = MedicalStatsModel()
+    @State private var isAddingQuestions = false
 
     var body: some View {
         TabView(selection: $selection) {
@@ -39,20 +41,23 @@ struct MainTabView: View {
                     DeckListView(
                         onSwitchProfile: { await switchProfile(to: $0) },
                         onSync: { startSync() },
-                        onImport: onImport
+                        onImport: onImport,
+                        onSolvedQuestions: { isAddingQuestions = true }
                     )
                 }
             } label: { label(L("Library"), .library) }
             // 2. Study
             Tab(value: MainTab.study) {
                 NavigationStack {
-                    StudyLandingView(onSelectDeck: onSelectStudyDeck)
+                    StudyLandingView(onSelectDeck: onSelectStudyDeck) {
+                        TodayCard(model: medical, onStart: onSelectStudyDeck)
+                    }
                 }
             } label: { label(L("Study"), .study) }
             // 3. Stats
             Tab(value: MainTab.stats) {
                 NavigationStack {
-                    StatsDashboardView()
+                    StatsDashboardView(medical: medical)
                 }
             } label: { label(L("Stats"), .stats) }
             // 4. Settings
@@ -62,6 +67,7 @@ struct MainTabView: View {
                 }
             } label: { label(L("Settings"), .settings) }
         }
+        .sheet(isPresented: $isAddingQuestions) { AddQuestionsSheet { await medical.loadLog() } }
         .background {
             Button(L("Settings")) { selection = .settings }
                 .keyboardShortcut(",", modifiers: .command)

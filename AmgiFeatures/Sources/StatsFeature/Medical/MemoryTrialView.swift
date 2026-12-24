@@ -13,22 +13,30 @@ import UI
 struct MemoryTrialLink: View {
     let digest: StudyDigest
 
+    var body: some View {
+        TestLink(
+            icon: .brain, title: L("Weak System Test"),
+            detail: L("Would FSRS know you better if it knew your weak systems?")
+        ) { MemoryTrialView(digest: digest) }
+    }
+}
+
+struct TestLink<Destination: View>: View {
+    let icon: AmgiIcon
+    let title: String
+    let detail: String
+    @ViewBuilder let destination: () -> Destination
+
     @Environment(\.palette) private var palette
 
     var body: some View {
-        NavigationLink {
-            MemoryTrialView(digest: digest)
-        } label: {
+        NavigationLink(destination: destination) {
             AmgiCard(cornerRadius: AmgiRadius.inset) {
                 HStack(spacing: AmgiSpacing.md) {
-                    AmgiIconView(.brain, size: 40).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    AmgiIconView(icon, size: 40).dynamicTypeSize(...DynamicTypeSize.xLarge)
                     VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
-                        Text("Weak System Test", bundle: .module)
-                            .amgiFont(.bodyEmphasis)
-                            .foregroundStyle(palette.textPrimary)
-                        Text("Would FSRS know you better if it knew your weak systems?", bundle: .module)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
+                        Text(title).amgiFont(.bodyEmphasis).foregroundStyle(palette.textPrimary)
+                        Text(detail).amgiFont(.caption).foregroundStyle(palette.textSecondary)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
@@ -52,7 +60,7 @@ struct MemoryTrialView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AmgiSpacing.lg) {
                 if case .done(let trial, let groups) = model.state {
-                    VerdictCard(trial: trial)
+                    VerdictCard(verdict: trial.verdict, detail: detail(of: trial))
                     RulesSection(checks: trial.checks)
                     NumbersSection(trial: trial)
                     if trial.verdict == .passed { WeakSection(trial: trial, groups: groups) }
@@ -68,6 +76,15 @@ struct MemoryTrialView: View {
         .navigationTitle(L("Weak System Test"))
         .navigationBarTitleDisplayMode(.inline)
         .messageAlert(L("Something Went Wrong"), message: $model.errorMessage)
+    }
+
+    private func detail(of trial: MemoryTrial) -> String {
+        switch trial.verdict {
+        case .passed: L("Topics and systems would help FSRS predict your memory.")
+        case .failed: L("FSRS alone predicts your memory about as well, so topics and systems have little to add.")
+        case .unclear: L("There may be a difference, but it could still be luck. Try again when you have more reviews.")
+        case .tooEarly: L("So far there are \(trial.predictions) answers to predict on \(trial.days) days.")
+        }
     }
 
     private var explanation: some View {
@@ -93,8 +110,9 @@ struct MemoryTrialView: View {
     }
 }
 
-private struct VerdictCard: View {
-    let trial: MemoryTrial
+struct VerdictCard: View {
+    let verdict: MemoryTrial.Verdict
+    let detail: String
 
     @Environment(\.palette) private var palette
 
@@ -103,7 +121,7 @@ private struct VerdictCard: View {
             VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
                 Text(title)
                     .amgiFont(.sectionHeading)
-                    .foregroundStyle(trial.verdict == .passed ? palette.positive : palette.textPrimary)
+                    .foregroundStyle(verdict == .passed ? palette.positive : palette.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Text(detail).amgiFont(.body).foregroundStyle(palette.textSecondary)
             }
@@ -112,20 +130,11 @@ private struct VerdictCard: View {
     }
 
     private var title: String {
-        switch trial.verdict {
+        switch verdict {
         case .passed: L("Passed")
         case .failed: L("Not Passed")
         case .unclear: L("Can't Tell Yet")
         case .tooEarly: L("Too Early")
-        }
-    }
-
-    private var detail: String {
-        switch trial.verdict {
-        case .passed: L("Topics and systems would help FSRS predict your memory.")
-        case .failed: L("FSRS alone predicts your memory about as well, so topics and systems have little to add.")
-        case .unclear: L("There may be a difference, but it could still be luck. Try again when you have more reviews.")
-        case .tooEarly: L("So far there are \(trial.predictions) answers to predict on \(trial.days) days.")
         }
     }
 }
@@ -137,19 +146,15 @@ private struct RulesSection: View {
 
     var body: some View {
         StatsSection(L("What Counts as Passing")) {
-            rule(L("At least 1,000 answers to predict, on 30 different days"), checks?.isEnough)
-            rule(L("At least 0.3% less error than FSRS alone"), checks?.isBetter)
-            rule(L("A gain too steady to be luck"), checks?.isSteady)
-            rule(L("At least 0.1% less error because of topics and systems"), checks?.isFromGroups)
+            RuleRow(text: L("At least 1,000 answers to predict, on 30 different days"), isMet: checks?.isEnough)
+            RuleRow(text: L("At least 0.3% less error than FSRS alone"), isMet: checks?.isBetter)
+            RuleRow(text: L("A gain too steady to be luck"), isMet: checks?.isSteady)
+            RuleRow(text: L("At least 0.1% less error because of topics and systems"), isMet: checks?.isFromGroups)
         }
-    }
-
-    private func rule(_ text: String, _ isMet: Bool?) -> some View {
-        RuleRow(text: text, isMet: isMet)
     }
 }
 
-private struct RuleRow: View {
+struct RuleRow: View {
     let text: String
     /// Nil before the test.
     let isMet: Bool?
@@ -178,27 +183,43 @@ private struct NumbersSection: View {
 
     var body: some View {
         StatsSection(L("Your Result")) {
-            gain(L("Less error than FSRS alone"), trial.gain)
-            gain(L("Because of topics and systems"), trial.gainFromGroups)
-            row(L("Answers predicted"), trial.predictions.formatted())
+            ResultRow(L("Less error than FSRS alone"), trial.gain)
+            ResultRow(L("Because of topics and systems"), trial.gainFromGroups)
+            ResultRow(L("Answers predicted"), trial.predictions.formatted())
         }
         if trial.weakest.answers > 0 {
             StatsSection(L("In Your Weakest Systems")) {
-                row(L("You remembered"), percent(trial.weakest.recalled))
-                row(L("FSRS expected"), percent(trial.weakest.fsrs))
-                row(L("With topics and systems, expected"), percent(trial.weakest.layers))
+                ResultRow(L("You remembered"), percent(trial.weakest.recalled))
+                ResultRow(L("FSRS expected"), percent(trial.weakest.fsrs))
+                ResultRow(L("With topics and systems, expected"), percent(trial.weakest.layers))
             }
             Text(L("These are the systems that looked weakest before their \(trial.weakest.answers) answers were predicted."))
                 .amgiFont(.caption)
                 .foregroundStyle(palette.textSecondary)
         }
     }
+}
 
-    private func gain(_ title: String, _ gain: MemoryTrial.Gain) -> some View {
-        row(title, percent(gain.share), detail: L("Very likely between \(percent(gain.low)) and \(percent(gain.high))"))
+struct ResultRow: View {
+    private let title: String
+    private let value: String
+    private let detail: String?
+
+    @Environment(\.palette) private var palette
+
+    init(_ title: String, _ value: String, detail: String? = nil) {
+        self.title = title
+        self.value = value
+        self.detail = detail
     }
 
-    private func row(_ title: String, _ value: String, detail: String? = nil) -> some View {
+    init(_ title: String, _ gain: MemoryTrial.Gain) {
+        self.init(
+            title, percent(gain.share), detail: L("Very likely between \(percent(gain.low)) and \(percent(gain.high))")
+        )
+    }
+
+    var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: AmgiSpacing.md) {
             VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                 Text(title).amgiFont(.body).foregroundStyle(palette.textPrimary)
@@ -210,10 +231,10 @@ private struct NumbersSection: View {
         .padding(AmgiSpacing.md)
         .accessibilityElement(children: .combine)
     }
+}
 
-    private func percent(_ share: Double) -> String {
-        share.formatted(.percent.precision(.fractionLength(2)))
-    }
+private func percent(_ share: Double) -> String {
+    share.formatted(.percent.precision(.fractionLength(2)))
 }
 
 /// Where the cards fade faster than the rest. Shown only after the test has

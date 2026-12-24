@@ -14,7 +14,8 @@ import AnkiProto
 @testable import AnkiProtoBridge
 @testable import AnkiBackend
 
-@Suite struct AuxLiveTests {
+/// One after another: the app has one RWKV at work, and so do these tests.
+@Suite(.serialized) struct AuxLiveTests {
 
     @discardableResult
     private func addNote(
@@ -303,6 +304,19 @@ import AnkiProto
         }
     }
 
+    /// What is learned today has to come back today.
+    @Test func studyData_saysThatACardInLearningIsDue() throws {
+        try withScratchCollection("study-data-learning") { backend, _ in
+            try addNote(backend, front: "alpha")
+            try addNote(backend, front: "beta")
+            #expect(try backend.invoke(.studyData).cards.allSatisfy { !$0.isDue })
+            try answer("alpha", .good, in: backend)
+            try answer("beta", .easy, in: backend)
+            let alpha = try card("alpha", in: backend).id
+            #expect(try backend.invoke(.studyData).cards.filter(\.isDue).map(\.id) == [alpha])
+        }
+    }
+
     // MARK: - memoryTrial
 
     @Test func memoryTrial_predictsPastAnswersAndChangesNothing() throws {
@@ -350,6 +364,296 @@ import AnkiProto
             let trial = try backend.invoke(.memoryTrial(of: []))
             #expect(trial.predictions == 0)
             #expect(trial.verdict == .tooEarly)
+        }
+    }
+
+    // MARK: - studyTimes
+
+    @Test func studyPace_countsTheTimeBetweenTwoCards() throws {
+        try withScratchCollection("study-pace") { backend, dir in
+            try addNote(backend, front: "alpha")
+            #expect(try backend.invoke(.studyPace) == StudyPace())
+            let alpha = try card("alpha", in: backend).id.rawValue
+            try backend.closeCollection()
+            // Thirty-one new cards yesterday, one every 2 seconds and answered
+            // in one. The first answer of a day has no time before it.
+            try change(
+                """
+                with recursive steps(step) as (select 0 union all select step + 1 from steps where step < 30)
+                insert into revlog select (strftime('%s', 'now') - 86400 + step * 2) * 1000,
+                    iif(step = 0, \(alpha), step), -1, 3, 10, 10, 2500, 1000, 0 from steps
+                """,
+                in: dir.appendingPathComponent("collection.anki2")
+            )
+            try backend.openCollection(in: dir)
+            let new = try #require(try backend.invoke(.studyPace).perCard).new
+            #expect(abs(new - (1.0 + 30 * 2) / 31) < 0.01)
+
+            try answer("alpha", .easy, in: backend)
+            #expect(try backend.invoke(.studyPace).secondsToday == 0.9)
+        }
+    }
+
+    // MARK: - RWKV
+
+    /// A network whose numbers are nearly all zero. It expects 75% of every
+    /// card today, and about as much on any later day.
+    private func emptyWeights() -> Data {
+        var tensors: [(String, [UInt32])] = []
+        func add(_ name: String, _ shape: UInt32...) { tensors.append((name, shape)) }
+        func linear(_ name: String, _ out: UInt32, _ into: UInt32, bias: Bool = true) {
+            add("\(name).weight", out, into)
+            if bias { add("\(name).bias", out) }
+        }
+        func norm(_ name: String, _ size: UInt32) {
+            add("\(name).weight", size)
+            add("\(name).bias", size)
+        }
+        linear("features2card.0", 128, 92)
+        norm("features2card.2", 128)
+        linear("features2card.3", 64, 128)
+        norm("prehead_norm", 64)
+        linear("head_p.0", 128, 64)
+        linear("p_linear", 4, 128)
+        linear("head_w.0", 64, 64)
+        norm("head_w.2", 64)
+        linear("head_w.4", 128, 64)
+        for name in ["gru_w", "gru_s", "gru_d"] {
+            add("\(name)_weight", 3, 128)
+            add("\(name)_bias", 3)
+        }
+        for (stream, layers) in [2, 4, 1, 3, 3].enumerated() {
+            for layer in 0..<layers {
+                let block = "rwkv_modules.\(stream).blocks.\(layer)", time = "\(block).time_mixer"
+                norm("\(time).layer_norm", 64)
+                norm("\(time).out_group_norm", 64)
+                add("\(time).rkvdag_lerp", 8, 1, 1, 64)
+                add("\(time).bonus", 1, 1, 4, 16)
+                for name in ["W_r", "W_k", "W_v", "W_o"] { linear("\(time).\(name)", 64, 64, bias: false) }
+                for name in ["k_scale_linear", "v_scale_linear"] { linear("\(time).\(name)", 4, 64) }
+                linear("\(time).v_lora_simple.A", layer == 0 ? 1 : 2, layer == 0 ? 1 : 64, bias: false)
+                linear("\(time).v_lora_simple.B_and_lamb", layer == 0 ? 1 : 64, layer == 0 ? 1 : 2)
+                for name in ["a_lora_simple", "d_lora_mlp"] {
+                    linear("\(time).\(name).A", 4, 64, bias: false)
+                    linear("\(time).\(name).B_and_lamb", 64, 4)
+                }
+                linear("\(time).lora_A_g", 4, 64, bias: false)
+                linear("\(time).lora_B_g", 64, 4, bias: false)
+                let channel = "\(block).channel_mixer"
+                let size: UInt32 = [[0, 0], [1, 0], [1, 3], [2, 0]].contains([stream, layer]) ? 64 : 1
+                norm("\(channel).layer_norm", size)
+                add("\(channel).lerp_k", 1, 1, size)
+                for name in ["W_k", "W_v"] { linear("\(channel).\(name)", size, size, bias: false) }
+            }
+        }
+        var file = Data("ARWKVWEIGHTS1".utf8)
+        func append(_ number: some FixedWidthInteger) { withUnsafeBytes(of: number.littleEndian) { file.append(contentsOf: $0) } }
+        append(UInt32(tensors.count))
+        for (name, shape) in tensors {
+            append(UInt16(name.utf8.count))
+            file.append(contentsOf: name.utf8)
+            append(UInt8(shape.count))
+            shape.forEach { append($0) }
+            // How fast it forgets: hardly.
+            let number = name == "gru_d_bias" ? Float(-3.8) : 0
+            for _ in 0..<shape.reduce(1, *) { append(number.bitPattern) }
+        }
+        return file
+    }
+
+    /// Forgetting after one day and never after ten is what FSRS cannot
+    /// believe, so here even an empty network has to be better. The card
+    /// "never seen" has no answers.
+    private func withAnswersForRwkv(_ name: String, _ test: (AnkiBackend, URL) throws -> Void) throws {
+        try withScratchCollection(name) { backend, dir in
+            for number in 1...20 { try addNote(backend, front: "card \(number)") }
+            try addNote(backend, front: "never seen")
+            let new = try card("never", in: backend).id
+            let weights = dir.appendingPathComponent("weights.bin")
+            try emptyWeights().write(to: weights)
+            try backend.closeCollection()
+            try change(
+                """
+                with recursive steps(step) as (select 0 union all select step + 1 from steps where step < 71),
+                    learned(id, place) as (select id, row_number() over (order by id) from cards where id != \(new.rawValue))
+                insert into revlog select
+                    (strftime('%s', 'now') - 86400 * (420 - step / 2 * 11 - step % 2 - place % 7)) * 1000 + place,
+                    id, -1, iif(step % 2 = 1 and (place + step / 2) % 2 = 1, 1, 3), 10, 10, 2500, 900, step > 0
+                from steps, learned;
+                update cards set type = 2, queue = 2, ivl = 100, due = 0, factor = 2500, reps = 72,
+                    data = '{"s":100.0,"d":5.0}' where id != \(new.rawValue);
+                """,
+                in: dir.appendingPathComponent("collection.anki2")
+            )
+            try backend.openCollection(in: dir)
+            try save(in: backend)
+            try test(backend, weights)
+        }
+    }
+
+    /// Saves the options of the deck, as the app does.
+    private func save(
+        in backend: AnkiBackend, fsrs: Bool = true, reschedule: Bool = false,
+        _ change: (inout DeckConfig.Config, inout DeckConfigsForUpdate.CurrentDeck.Limits) -> Void = { _, _ in }
+    ) throws {
+        let context = try backend.invoke(.deckConfigsForUpdate(deckId: DeckID(1)))
+        let deck = try #require(context.currentDeck)
+        var preset = try #require(context.allConfig.first { $0.config.id == deck.configID }).config
+        var limits = deck.limits ?? .init()
+        change(&preset.config, &limits)
+        try backend.invoke(.updateDeckConfigs(UpdateDeckConfigsRequest(
+            targetDeckID: DeckID(1), configs: [preset], limits: limits, fsrs: fsrs, fsrsReschedule: reschedule
+        )))
+    }
+
+    @Test func engineDuel_handsOverTheChancesOfTheBetterEngineAndChangesNothing() throws {
+        try withAnswersForRwkv("engine-duel") { backend, weights in
+            let new = try card("never", in: backend).id
+            let before = try backend.invoke(.studyData)
+
+            let duel = try backend.invoke(.engineDuel(weights: weights.path))
+            for contest in [duel.known, duel.dates] {
+                #expect(contest.verdict == .passed)
+                #expect(contest.checks == .init(isEnough: true, isBetter: true, isSteady: true, isCurrent: true))
+                let gain = contest.gain
+                #expect(gain.low > 0 && gain.low < gain.share && gain.share < gain.high)
+                #expect(contest.periods.count == 5 && contest.periods.allSatisfy { $0 > 0 })
+            }
+            #expect(duel.predictions >= 1000 && duel.days >= 30)
+            #expect(duel.comingBack.answers == 0)
+            #expect(duel.sure == .init(answers: 0, recalled: 0, holds: false), "it never says more than 75%")
+            #expect(duel.recall.count == 20 && duel.recall[new] == nil)
+            #expect(duel.recall.values.allSatisfy { abs($0 - 0.75) < 0.001 })
+            #expect(try backend.invoke(.studyData) == before)
+        }
+    }
+
+    @Test func engineDuel_refusesAFileThatIsNoNetwork() throws {
+        try withScratchCollection("engine-duel-bad") { backend, dir in
+            let weights = dir.appendingPathComponent("weights.bin")
+            #expect(throws: BackendError.self) { try backend.invoke(.engineDuel(weights: weights.path)) }
+            try Data("404: Not Found".utf8).write(to: weights)
+            #expect(throws: BackendError.self) { try backend.invoke(.engineDuel(weights: weights.path)) }
+            try emptyWeights().write(to: weights)
+            #expect(try backend.invoke(.engineDuel(weights: weights.path)).known.verdict == .tooEarly)
+        }
+    }
+
+    @Test func rwkvStates_setTheDateOnceRwkvIsReadyAndBetter() throws {
+        try withAnswersForRwkv("rwkv-states") { backend, weights in
+            func states(_ card: CardID) throws -> ReviewSchedulingStates? {
+                try backend.invoke(.rwkvStates(weights: weights.path, cardId: card, timeSpentMs: 5000))
+            }
+            func waits(_ states: ReviewSchedulingStates) throws -> String? {
+                try backend.invoke(.describeNextStates(states))[.good]?.filter { $0 != "\u{2068}" && $0 != "\u{2069}" }
+            }
+            let queue: QueuedCardsResult = try backend.invoke(.getQueuedCards(fetchLimit: 30))
+            let first = try #require(queue.cards.first), known = first.card.id
+            #expect(try states(known) == nil, "it has not gone through the answers yet")
+            try backend.invoke(.startRwkv(weights: weights.path))
+            #expect(try backend.invoke(.rwkvStates(weights: "/other", cardId: known, timeSpentMs: nil)) == nil)
+
+            // It never expects 90%, so every card has to come back at once. The
+            // engine keeps the buttons a day apart. FSRS would wait longer.
+            #expect(try waits(first.states) != "2d")
+            let byRwkv = try #require(try states(known))
+            #expect(try waits(byRwkv) == "2d")
+            try backend.invoke(.answerReviewCard(cardId: known, rating: .good, timeSpentMs: 5000, states: byRwkv))
+            #expect(try backend.invoke(.getCard(id: known)).ivl == 2)
+
+            // Another answer follows, one is taken back, and a new card counts too.
+            #expect(try states(queue.cards[1].card.id) != nil)
+            _ = try backend.invoke(.undoLastAction)
+            #expect(try backend.invoke(.getCard(id: known)).ivl == 100)
+            #expect(try states(known) != nil)
+            #expect(try states(try card("never", in: backend).id) != nil)
+
+            // Nobody told it that this card starts over.
+            try backend.invoke(.scheduleCardsAsNew(cardIds: [known], log: true))
+            #expect(try states(known) == nil)
+        }
+    }
+
+    /// The network forgets so slowly that 90% are gone in minutes and 70% last
+    /// for three months.
+    @Test func rwkvStates_followTheOptionsOfTheDeck() throws {
+        try withAnswersForRwkv("rwkv-options") { backend, weights in
+            /// The days that Good gives, 0 for a step of minutes.
+            func good(_ card: CardID) throws -> Double? {
+                let states = try backend.invoke(.rwkvStates(weights: weights.path, cardId: card, timeSpentMs: nil))
+                guard let label = try states.flatMap({ try backend.invoke(.describeNextStates($0))[.good] }) else { return nil }
+                let number = try #require(Double(label.filter { $0.isNumber || $0 == "." }))
+                return label.hasSuffix("mo") ? number * 30.4 : label.hasSuffix("d") ? number : 0
+            }
+            // 97 days with fuzz. Anki keeps it from falling below the last 100 and
+            // Good longer than Hard, so it may be a few more.
+            let threeMonths = 85.0...120.0, twentyDays = 17.0...20.0
+            let known = try card("\"card 1\"", in: backend).id, new = try card("never", in: backend).id
+            try backend.invoke(.startRwkv(weights: weights.path))
+            #expect(try good(known) == 2)
+            #expect(try good(new) == 0, "a learning step is left")
+
+            try save(in: backend) { $1.desiredRetention = 0.7 }
+            #expect(threeMonths.contains(try #require(try good(known))))
+            try save(in: backend) { options, _ in (options.maximumReviewInterval, options.learnSteps) = (20, []) }
+            #expect(twentyDays.contains(try #require(try good(known))))
+            #expect(twentyDays.contains(try #require(try good(new))))
+
+            // The past of these cards began before that day.
+            try save(in: backend) { options, _ in options.ignoreRevlogsBeforeDate = "2024-01-01" }
+            #expect(try good(known) == nil, "it has to go through the answers again")
+            try backend.invoke(.startRwkv(weights: weights.path))
+            #expect(twentyDays.contains(try #require(try good(known))))
+            try save(in: backend) { options, _ in
+                options.ignoreRevlogsBeforeDate = Date.now.addingTimeInterval(-86400 * 200).formatted(.iso8601.year().month().day())
+            }
+            #expect(try backend.invoke(.engineDuel(weights: weights.path)).predictions == 0)
+            #expect(try good(known) == nil)
+            try save(in: backend) { options, _ in options.ignoreRevlogsBeforeDate = "" }
+
+            #expect(try backend.invoke(.engineDuel(weights: weights.path)).isFsrsOn)
+            #expect(twentyDays.contains(try #require(try good(known))))
+            try save(in: backend, fsrs: false)
+            #expect(try !backend.invoke(.engineDuel(weights: weights.path)).isFsrsOn)
+            #expect(try good(known) == nil)
+        }
+    }
+
+    @Test func rwkvSetsTheDatesWhenNewOptionsMoveThem() throws {
+        try withAnswersForRwkv("rwkv-reschedule") { backend, weights in
+            func moved(to retention: Float) throws -> [Int] {
+                try save(in: backend, reschedule: true) { $1.desiredRetention = retention }
+                return try backend.invoke(.searchCardIds(query: "is:review")).map { Int(try backend.invoke(.getCard(id: $0)).ivl) }
+            }
+            let byFsrs = try moved(to: 0.7)
+            _ = try moved(to: 0.9)
+            try backend.invoke(.startRwkv(weights: weights.path))
+            let byRwkv = try moved(to: 0.7)
+            #expect(byRwkv.count == 20 && byRwkv.allSatisfy { (85...105).contains($0) }, "\(byRwkv)")
+            #expect(!byFsrs.contains { (85...105).contains($0) }, "\(byFsrs)")
+        }
+    }
+
+    @Test func studyData_knowsTheOptionsOfEachDeck() throws {
+        try withScratchCollection("study-options") { backend, _ in
+            #expect(try backend.invoke(.studyData).options == [0: .init(newLimit: 20, reviewLimit: 200)])
+            try save(in: backend) {
+                ($0.reviewsPerDay, $0.desiredRetention) = (30, 0.8)
+                ($1.new, $1.desiredRetention) = (50, 0.95)
+            }
+            let options = try #require(try backend.invoke(.studyData).options[0])
+            #expect(options == .init(newLimit: 30, reviewLimit: 30, desiredRetention: 0.95))
+        }
+    }
+
+    @Test func rwkvStates_leaveTheDatesToFsrsUntilRwkvIsProven() throws {
+        try withScratchCollection("rwkv-unproven") { backend, dir in
+            try addNote(backend, front: "alpha")
+            let weights = dir.appendingPathComponent("weights.bin")
+            try emptyWeights().write(to: weights)
+            try backend.invoke(.startRwkv(weights: weights.path))
+            let alpha = try card("alpha", in: backend).id
+            #expect(try backend.invoke(.rwkvStates(weights: weights.path, cardId: alpha, timeSpentMs: nil)) == nil)
         }
     }
 

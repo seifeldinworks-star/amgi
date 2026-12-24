@@ -108,7 +108,7 @@ private struct ImprovePage: View {
             .foregroundStyle(palette.textSecondary)
         }
         if !fading.cards.isEmpty || !hard.cards.isEmpty || !missed.isEmpty {
-            StatsSection(L("Worth Another Look"), source: Self.source) {
+            StatsSection(L("Worth Another Look"), source: source) {
                 if !fading.cards.isEmpty {
                     row(fading, icon: .curve, detail: fadingDetail(fading.tally))
                 }
@@ -127,13 +127,17 @@ private struct ImprovePage: View {
             }
         }
         UnseenTopics(report: report, model: model)
+        EngineDuelLink(model: model)
         MemoryTrialLink(digest: report.digest)
         Explanation()
     }
 
-    private static var source: [String] {
-        [
-            L("Fading cards: the memory model of Anki, FSRS, gives you less than a \(StudyTally.fadingRecall.formatted(.percent)) chance to know them today."),
+    private var source: [String] {
+        let chance = StudyTally.fadingRecall.formatted(.percent)
+        return [
+            model.usesRwkv
+                ? L("Fading cards: RWKV, which predicts your memory better than FSRS, gives you less than a \(chance) chance to know them today.")
+                : L("Fading cards: the memory model of Anki, FSRS, gives you less than a \(chance) chance to know them today."),
             L("Cards you keep forgetting: you answered Again on them at least \(StudyTally.lapsesOfHardCard) times after you had learned them."),
             L("Cards of missed questions: you added these questions as wrong. AnKing tags cards with the numbers of the UWorld and AMBOSS questions they help with, and that is how Ranvier finds them."),
         ]

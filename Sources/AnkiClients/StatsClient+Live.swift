@@ -8,6 +8,7 @@
 import AnkiBackend
 import AnkiProtoBridge
 public import Dependencies
+import Foundation
 
 extension StatsClient: DependencyKey {
     public static let liveValue: Self = {
@@ -23,8 +24,14 @@ extension StatsClient: DependencyKey {
             studyData: {
                 try await backendOffload { try backend.invoke(.studyData) }
             },
+            studyPace: {
+                try await backendOffload { try backend.invoke(.studyPace) }
+            },
             memoryTrial: { cards in
                 try await backendOffload { try backend.invoke(.memoryTrial(of: cards)) }
+            },
+            engineDuel: { weights in
+                try await backendOffload { try backend.invoke(.engineDuel(weights: weights.path)) }
             }
         )
     }()

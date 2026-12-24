@@ -10,11 +10,14 @@
 //! The price is that none of protobuf's compatibility rules apply, which is why
 //! every method here must carry a probe in `RequestProbeCoverageTests`.
 //!
-//! This builds entirely on rslib's **public** surface —
-//! `Backend::run_db_command_bytes` and `text::strip_html_preserving_media_filenames`.
-//! No fork, and nothing reaches through a `pub(crate)`.
+//! This builds on rslib's **public** surface — `Backend::run_db_command_bytes`
+//! and `text::strip_html_preserving_media_filenames` — and on what
+//! `scripts/patches/anki-other-intervals.patch` adds to it.
 
 use crate::memory_trial;
+use crate::rwkv;
+use crate::study_log;
+use crate::times;
 use anki::backend::Backend;
 use anki::text::strip_html_preserving_media_filenames;
 use anki_proto::scheduler::SchedTimingTodayResponse;
@@ -34,6 +37,10 @@ const MERGE_REVIEWS: u32 = 1;
 const DECK_FILE_PROGRESS: u32 = 2;
 const STUDY_DATA: u32 = 3;
 const MEMORY_TRIAL: u32 = 4;
+const ENGINE_DUEL: u32 = 5;
+const RWKV_STATES: u32 = 6;
+const STUDY_TIMES: u32 = 7;
+const START_RWKV: u32 = 8;
 
 /// Upstream's scheduler service, by number because its methods are private.
 const SCHEDULER: u32 = 13;
@@ -50,6 +57,10 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         DECK_FILE_PROGRESS => deck_file_progress(backend, input),
         STUDY_DATA => study_data(backend),
         MEMORY_TRIAL => memory_trial(backend, input),
+        ENGINE_DUEL => rwkv::duel(backend, input),
+        RWKV_STATES => rwkv::states(backend, input),
+        STUDY_TIMES => study_times(backend),
+        START_RWKV => rwkv::start(backend, input),
         other => Err(error(
             ErrorKind::InvalidInput,
             format!("unknown aux method {other}"),
@@ -199,13 +210,13 @@ fn progress_of(backend: &Backend, path: &str, take: bool) -> Result<i64, Vec<u8>
     Ok(counted.first().map_or(0, |row| row.0))
 }
 
-fn timing(backend: &Backend) -> Result<SchedTimingTodayResponse, Vec<u8>> {
+pub fn timing(backend: &Backend) -> Result<SchedTimingTodayResponse, Vec<u8>> {
     let timing = backend.run_service_method(SCHEDULER, SCHED_TIMING_TODAY, &[])?;
     SchedTimingTodayResponse::decode(timing.as_slice())
         .map_err(|e| error(ErrorKind::ProtoError, format!("aux: decoding the day: {e}")))
 }
 
-fn rows<T: serde::de::DeserializeOwned>(json: &[u8]) -> Result<Vec<T>, Vec<u8>> {
+pub fn rows<T: serde::de::DeserializeOwned>(json: &[u8]) -> Result<Vec<T>, Vec<u8>> {
     serde_json::from_slice(json).map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding rows: {e}")))
 }
 
@@ -272,7 +283,7 @@ fn in_transaction(
     result
 }
 
-fn query(backend: &Backend, sql: &str, args: serde_json::Value) -> Result<Vec<u8>, Vec<u8>> {
+pub fn query(backend: &Backend, sql: &str, args: serde_json::Value) -> Result<Vec<u8>, Vec<u8>> {
     let request = serde_json::json!({
         "kind": "query", "sql": sql, "args": args, "first_row_only": false,
     });
@@ -282,12 +293,16 @@ fn query(backend: &Backend, sql: &str, args: serde_json::Value) -> Result<Vec<u8
 // MARK: - studyData
 
 /// Everything the medical statistics are counted from. The lists of numbers
-/// are flat, because a big collection has a million of them.
+/// are flat, because a big collection has a million of them and a list for each
+/// field takes the app about 15% longer to read.
 #[derive(Default, Serialize)]
 struct StudyData {
     /// Every tag in use, once.
     tags: Vec<String>,
     decks: Vec<String>,
+    /// What the options of each deck ask for: new cards and reviews a day, and
+    /// the desired retention in thousandths. Filtered decks have none.
+    options: Vec<Option<(u32, u32, i64)>>,
     /// For each note: its id, how many tags it has, and their places in `tags`.
     notes: Vec<i64>,
     /// For each card: see `study_card`.
@@ -344,6 +359,13 @@ fn study_data(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
         deck_places.insert(id, data.decks.len() as i64);
         data.decks.push(name.replace('\u{1f}', "::"));
     }
+    data.options = vec![None; data.decks.len()];
+    for deck in backend.deck_options().map_err(|e| error(ErrorKind::InvalidInput, format!("{e:?}")))? {
+        if let Some(place) = deck_places.get(&deck.id) {
+            let retention = (f64::from(deck.desired_retention) * 1000.0).round() as i64;
+            data.options[*place as usize] = Some((deck.new_limit, deck.review_limit, retention));
+        }
+    }
 
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs());
     // A card in a filtered deck keeps its own deck and day in odid and odue.
@@ -361,21 +383,13 @@ fn study_data(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
             continue;
         };
         card_places.insert(card.0, card_places.len() as i64);
-        data.cards.extend(study_card(&card, *note, *deck, i64::from(timing.days_elapsed)));
+        data.cards.extend(study_card(&card, *note, *deck, &timing));
     }
 
-    // The rule of `calculate_true_retention`: answers after at least a day.
-    // Cramming and changes made by hand do not count as answers.
-    let reviews = query(
-        backend,
-        "select cid, (?1 - 1 - id / 1000) / 86400, ease, \
-                type = 1 or lastIvl <= -86400 or lastIvl >= 1, time \
-           from revlog where ease > 0 and not (type = 3 and factor = 0) and id / 1000 < ?1",
-        serde_json::json!([timing.next_day_at]),
-    )?;
-    for (card, day, ease, is_test, millis) in rows::<(i64, i64, i64, i64, i64)>(&reviews)? {
-        if let Some(place) = card_places.get(&card) {
-            data.reviews.extend([*place, day, ease, is_test, millis]);
+    for entry in study_log::all(backend, timing.next_day_at)?.iter().filter(|entry| entry.is_answer()) {
+        if let Some(place) = card_places.get(&entry.card) {
+            let (day, is_test) = (i64::from(entry.days_ago), i64::from(entry.is_test()));
+            data.reviews.extend([*place, day, entry.button, is_test, entry.taken]);
         }
     }
 
@@ -387,11 +401,15 @@ fn study_data(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
 struct CardRow(i64, i64, i64, i64, i64, i64, i64, i64, Option<f64>);
 
 /// The id, the places of the note and the deck, the type (0 is new), whether
-/// it is suspended, whether it is due, the interval, the lapses, and the chance
-/// in thousandths that it is remembered now, or -1 when nobody can tell.
-fn study_card(card: &CardRow, note: i64, deck: i64, today: i64) -> [i64; 9] {
+/// it is suspended, whether it is still to come today, the interval, the
+/// lapses, and the chance in thousandths that it is remembered now, or -1 when
+/// nobody can tell.
+fn study_card(card: &CardRow, note: i64, deck: i64, timing: &SchedTimingTodayResponse) -> [i64; 9] {
     let CardRow(id, _, _, kind, queue, interval, lapses, due, recall) = *card;
+    let today = i64::from(timing.days_elapsed);
     let is_review = kind == 2;
+    // A learning step of less than a day ends at a time and not on a day.
+    let is_due = kind != 0 && if due > 365_000 { due < timing.next_day_at } else { due <= today };
     let recall = recall.or_else(|| {
         // Without FSRS a card is taken to be at 90% when its interval ends.
         let elapsed = (today - (due - interval)).max(0);
@@ -404,7 +422,7 @@ fn study_card(card: &CardRow, note: i64, deck: i64, today: i64) -> [i64; 9] {
         deck,
         kind,
         i64::from(queue == -1),
-        i64::from(is_review && due <= today),
+        i64::from(is_due),
         interval,
         lapses,
         recall.map_or(-1, |recall| (recall * 1000.0).round() as i64),
@@ -417,15 +435,23 @@ fn study_card(card: &CardRow, note: i64, deck: i64, today: i64) -> [i64; 9] {
 fn memory_trial(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     let request: memory_trial::Request = serde_json::from_slice(input)
         .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
-    let log = query(backend, memory_trial::LOG, serde_json::json!([timing(backend)?.next_day_at]))?;
-    Ok(memory_trial::run(&request, &rows(&log)?).to_string().into_bytes())
+    let log = study_log::all(backend, timing(backend)?.next_day_at)?;
+    Ok(memory_trial::run(&request, &log).to_string().into_bytes())
+}
+
+// MARK: - studyTimes
+
+/// How long the user's cards take, and how long they studied today.
+fn study_times(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
+    let log = study_log::latest(backend, timing(backend)?.next_day_at, times::ANSWERS)?;
+    Ok(times::run(&log).to_string().into_bytes())
 }
 
 // MARK: - Errors
 
-type ErrorKind = anki_proto::backend::backend_error::Kind;
+pub type ErrorKind = anki_proto::backend::backend_error::Kind;
 
-fn error(kind: ErrorKind, message: String) -> Vec<u8> {
+pub fn error(kind: ErrorKind, message: String) -> Vec<u8> {
     anki_proto::backend::BackendError {
         message,
         kind: kind as i32,
@@ -477,11 +503,26 @@ mod tests {
         assert_eq!(groups[0].note_ids, vec![3, 4]);
     }
 
+    /// A card on day 100 of a collection.
+    fn study(kind: i64, interval: i64, due: i64, known: Option<f64>) -> [i64; 9] {
+        let timing = SchedTimingTodayResponse { days_elapsed: 100, next_day_at: 1_700_000_000 };
+        study_card(&CardRow(1, 0, 0, kind, 0, interval, 0, due, known), 0, 0, &timing)
+    }
+
+    #[test]
+    fn a_card_in_learning_is_due_when_its_step_ends_today() {
+        let is_due = |kind, due| study(kind, 0, due, None)[5] == 1;
+        assert!(is_due(2, 100) && !is_due(2, 101));
+        for learning in [1, 3] {
+            assert!(is_due(learning, 1_699_999_999) && !is_due(learning, 1_700_000_000));
+            assert!(is_due(learning, 100) && !is_due(learning, 101));
+        }
+        assert!(!is_due(0, 5));
+    }
+
     #[test]
     fn the_chance_to_remember_falls_with_the_days() {
-        let recall = |kind, interval, due, known| {
-            study_card(&CardRow(1, 0, 0, kind, 0, interval, 0, due, known), 0, 0, 100)[8]
-        };
+        let recall = |kind, interval, due, known| study(kind, interval, due, known)[8];
         assert_eq!(recall(2, 10, 100, None), 900);
         assert_eq!(recall(2, 10, 110, None), 1000);
         assert_eq!(recall(2, 10, 90, None), 810);

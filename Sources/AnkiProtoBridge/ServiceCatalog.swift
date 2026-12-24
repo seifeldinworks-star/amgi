@@ -36,6 +36,10 @@ enum AuxMethod {
     static let deckFileProgress: UInt32 = 2
     static let studyData: UInt32 = 3
     static let memoryTrial: UInt32 = 4
+    static let engineDuel: UInt32 = 5
+    static let rwkvStates: UInt32 = 6
+    static let studyTimes: UInt32 = 7
+    static let startRwkv: UInt32 = 8
 }
 
 enum CollectionOpsMethod {

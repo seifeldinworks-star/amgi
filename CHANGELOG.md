@@ -18,10 +18,21 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   after you leave the app or lock the phone.
 - Feat: a test on your past reviews of whether FSRS would predict your memory
   better if it knew your weak systems and topics. It changes no card and no date.
+- Feat: FSRS or RWKV compares both on your past answers. Where the RWKV network
+  is better, it takes over: for what you know now, and for the next date of
+  every card you answer in the app. You download it once. It is tested again
+  every day, and FSRS takes over if it falls behind.
+- Feat: Your Session on the Study tab. Say how many minutes you have, and Amgi
+  fills them: due and forgotten cards, the cards of questions you got wrong, and
+  new high-yield cards last. Suspended cards come back a session at a time.
+- Feat: a question you got wrong asks whether you were sure. The cards of such
+  mistakes come before those of the others.
 - Feat: a deck file brings its study progress to cards you already have, on the
   phone and, with the add-on, in Anki on the Mac. It asks first.
 - Feat: Question Numbers lists the UWorld and AMBOSS questions behind a deck, a
   search or selected notes, and copies them in portions for a test there.
+- Feat: Question Banks on the Library: paste the questions you solved, or get the
+  next ones for the cards you have studied.
 - Feat: a search copied from AMBOSS, or pasted question numbers, list their
   cards. Tick the ones you want, unsuspend them in one tap, and move them to
   another deck if you like.
@@ -31,10 +42,13 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: Custom Study for forgotten cards, studying ahead, new cards, leeches,
   one tag, or a cram of everything you started.
 - Feat: an exam plan turns an exam date into new cards a day.
-- Feat: Library, Study and the deck page say how long the waiting cards take.
+- Feat: Library, Study and the deck page say how long the waiting cards take,
+  from the time that really passes between your answers.
 - Feat: a weekly streak freeze and an optional daily study reminder.
 - Feat: Statistics answer in plain sentences, with a memory ring, a forgetting
   curve, a study clock and a radar of the medical systems.
+- Feat: decks in the Library list and the Study tab are cards in the deck's
+  colour, with one total and named counts.
 - Feat: coloured icons in the tab bar, Library, Statistics and Settings.
 - Feat: What to Improve shows rings, bars and tiles with an icon for each medical
   system, and says what every list is based on.

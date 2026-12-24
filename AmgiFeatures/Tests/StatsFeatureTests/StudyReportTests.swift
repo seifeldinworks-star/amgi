@@ -20,7 +20,7 @@ struct StudyReportTests {
         @discardableResult
         mutating func add(
             _ tags: [String], deck: Int = 0, right: Int = 0, wrong: Int = 0, daysAgo: Int = 0, recall: Double? = nil,
-            isStarted: Bool = true, isSuspended: Bool = false, lapses: Int = 0
+            isStarted: Bool = true, isSuspended: Bool = false, isDue: Bool = false, lapses: Int = 0
         ) -> Int {
             let start = data.tags.count
             data.tags += tags
@@ -28,7 +28,7 @@ struct StudyReportTests {
             let card = data.cards.count
             data.cards.append(.init(
                 id: CardID(Int64(card)), note: card, deck: deck, isStarted: isStarted, isSuspended: isSuspended,
-                interval: 30, lapses: lapses, recall: recall
+                isDue: isDue, interval: 30, lapses: lapses, recall: recall
             ))
             for index in 0..<(right + wrong) {
                 data.reviews.append(.init(card: card, daysAgo: daysAgo, isCorrect: index < right, seconds: 6))
@@ -257,5 +257,120 @@ struct StudyReportTests {
         let report = notes.report()
         #expect(report.history(of: report.all.cards).map(\.retention) == [0.5, 0.9])
         #expect(report.history(of: [2]).isEmpty)
+    }
+
+    // MARK: - Today
+
+    private let rated = "#AK_Step1_v12::^HighYield::1-HighYield"
+    private func question(_ id: Int) -> String { "#AK_Step1_v12::#UWorld::Step::\(id)" }
+
+    private func plan(
+        _ notes: Notes, log: QuestionLog = QuestionLog(), minutes: Int = 10, pace: StudyPace = StudyPace(),
+        canWait: Bool = true
+    ) -> TodayPlan {
+        TodayPlan(notes.report(), log: log, exam: .step1, minutes: minutes, pace: pace, canWait: canWait)
+    }
+
+    @Test func theSessionTakesForgottenAndMissedCardsInTurnAndNewOnesLast() {
+        var notes = Notes()
+        let due = notes.add([], recall: 0.8, isDue: true)
+        let forgotten = notes.add([], recall: 0.3, isSuspended: true)
+        notes.add([], recall: 0.9, isSuspended: true)
+        let guessed = notes.add([question(1)], isStarted: false)
+        let sure = notes.add([question(2)], recall: 0.2, isSuspended: true)
+        let new = notes.add([rated, topic("Murmurs")], isStarted: false)
+        notes.add([topic("Murmurs")], isStarted: false)
+        var log = QuestionLog()
+        log.record(.init(isCorrect: false, date: .now, system: nil, wasSure: false), bank: .uworld, question: "1")
+        log.record(.init(isCorrect: false, date: .now, system: nil, wasSure: true), bank: .uworld, question: "2")
+
+        let plan = plan(notes, log: log)
+        #expect(plan.cards.map(\.id.rawValue) == [due, forgotten, sure, guessed, new].map(Int64.init))
+        #expect(plan.counts == [.due: 1, .forgotten: 1, .missed: 2, .new: 1])
+        #expect(plan.minutesDone == 0 && plan.waiting == 0 && plan.forgottenLeft == 0)
+    }
+
+    @Test func theSessionFitsIntoTheTimeThatIsLeft() {
+        var notes = Notes()
+        for _ in 0..<40 { notes.add([], recall: 0.3) }
+        for number in 0..<40 { notes.add([rated, topic("Topic \(number)")], isStarted: false) }
+        func pace(_ secondsToday: Double) -> StudyPace {
+            StudyPace(perCard: .init(new: 60, learning: 10, review: 6), secondsToday: secondsToday)
+        }
+        #expect(plan(notes, minutes: 3, pace: pace(0)).counts == [.forgotten: 30])
+        // Forty cards of 6 seconds, then the new ones, which take a minute each.
+        #expect(plan(notes, minutes: 7, pace: pace(0)).counts == [.forgotten: 40, .new: 3])
+        // Two of the three minutes, on a card that is not asked again today.
+        let today = notes.add([], right: 1, recall: 0.1)
+        let left = plan(notes, minutes: 3, pace: pace(120))
+        #expect(left.minutesDone == 2 && left.cards.count == 10)
+        #expect(!left.cards.contains { $0.id.rawValue == Int64(today) })
+        #expect(plan(notes, minutes: 2, pace: pace(120)).cards.isEmpty)
+        #expect(plan(notes, minutes: 2, pace: pace(500)).cards.isEmpty)
+        // Cards still being learned take their own ten seconds.
+        var learning = Notes()
+        for _ in 0..<20 { learning.add([], wrong: 1, daysAgo: 1, isDue: true) }
+        #expect(plan(learning, minutes: 1, pace: pace(0)).cards.count == 6)
+    }
+
+    @Test func theSessionKeepsToTheOptionsOfEachDeck() {
+        var notes = Notes()
+        notes.data.options = [0: .init(newLimit: 2, reviewLimit: 4, desiredRetention: 0.97), 1: .init(newLimit: 0)]
+        // One review and one new card were done today, the new one in two steps.
+        notes.add([], right: 1, daysAgo: 9)
+        notes.data.reviews.append(.init(card: 0, daysAgo: 0, isCorrect: true))
+        notes.add([], right: 2)
+        for _ in 0..<9 { notes.add([], recall: 0.5, isDue: true) }
+        for deck in [0, 0, 1] { notes.add([rated, topic("Topic \(notes.data.cards.count)")], deck: deck, isStarted: false) }
+        // What the user asked for by name comes anyway.
+        notes.add([question(1)], recall: 0.2, isSuspended: true)
+        notes.add([question(2)], deck: 1, isStarted: false)
+        var log = QuestionLog()
+        for id in ["1", "2"] {
+            log.record(.init(isCorrect: false, date: .now, system: nil), bank: .uworld, question: id)
+        }
+        #expect(plan(notes, log: log, minutes: 60).counts == [.due: 2, .missed: 2, .new: 1])
+
+        // Sure enough for most decks, but this one wants to be surer.
+        var sure = Notes()
+        sure.data.options = notes.data.options
+        for deck in [1, 0, 1] { sure.add([], deck: deck, recall: 0.96, isDue: true) }
+        #expect(plan(sure).cards.map(\.id.rawValue) == [0, 1])
+        #expect(plan(sure).waiting == 1)
+    }
+
+    @Test func manyDueCardsDoNotKeepSuspendedOnesAway() {
+        var notes = Notes()
+        for _ in 0..<100 { notes.add([], recall: 0.5, isDue: true) }
+        for _ in 0..<100 { notes.add([], recall: 0.4, isSuspended: true) }
+        // 25 seconds a card, as nobody knows better yet.
+        let plan = plan(notes, minutes: 10)
+        #expect(plan.counts == [.due: 12, .forgotten: 12])
+        #expect(plan.forgottenLeft == 88)
+    }
+
+    @Test func cardsStillBeingLearnedComeBackFirstWhenASessionWasLeftEarly() {
+        var notes = Notes()
+        notes.add([], recall: 0.2, isDue: true)
+        let failed = notes.add([], wrong: 1, recall: 0.9, isDue: true)
+        // Right, but with a step left today.
+        let learned = notes.add([], right: 1, isDue: true)
+        // Done for today, one of them without a step after a wrong answer.
+        notes.add([], right: 1, recall: 0.4)
+        notes.add([], wrong: 1, recall: 0.4)
+        notes.add([], wrong: 1, recall: 0.4, isSuspended: true, isDue: true)
+        let earlier = notes.add([], wrong: 1, daysAgo: 3, recall: 0.8, isDue: true)
+        #expect(plan(notes).cards.map(\.id.rawValue) == [failed, learned, earlier, 0].map(Int64.init))
+    }
+
+    @Test func surelyKnownCardsWaitButOneInTenIsChecked() {
+        var notes = Notes()
+        for _ in 0..<40 { notes.add([], recall: 0.97, isDue: true) }
+        notes.add([], recall: 0.94, isDue: true)
+        let waiting = plan(notes, minutes: 60)
+        #expect(waiting.waiting == 36)
+        #expect(waiting.counts == [.due: 5])
+        let all = plan(notes, minutes: 60, canWait: false)
+        #expect(all.waiting == 0 && all.counts == [.due: 41])
     }
 }

@@ -8,13 +8,10 @@
 public import SwiftUI
 import Theme
 
-/// A single row in the Study "Up Next" list. Shows the
-/// deck name over its parents and the trailing new/learning/review counts.
+/// A single deck in the Study "Up Next" list.
 public struct StudyDeckRow: View {
     public let data: StudyDeckRowData
     public let onTap: () -> Void
-
-    @Environment(\.palette) private var palette
 
     public init(data: StudyDeckRowData, onTap: @escaping () -> Void) {
         self.data = data
@@ -23,35 +20,20 @@ public struct StudyDeckRow: View {
 
     public var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 12) {
-                DeckColorStrip(index: data.colorIndex)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(data.name)
-                        .amgiFont(.body)
-                        .bold()
-                        .foregroundStyle(palette.textPrimary)
-                        .lineLimit(1)
-                    if let parentPath = data.parentPath {
-                        Text(parentPath)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
-                            .lineLimit(1)
-                            .truncationMode(.head)
-                    }
-                    if data.isFiltered {
-                        FilteredDeckLabel()
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                DeckCountBadges(
+            DeckCard(
+                data: DeckRowViewData(
+                    id: data.id,
+                    name: data.name,
+                    fullName: data.name,
                     newCount: data.newCount,
                     learnCount: data.learnCount,
-                    reviewCount: data.reviewCount
-                )
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 10)
-            .frame(minHeight: 56)
+                    reviewCount: data.reviewCount,
+                    isFiltered: data.isFiltered,
+                    subdeckCount: 0,
+                    colorIndex: data.colorIndex
+                ),
+                parentPath: data.parentPath
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressScale)

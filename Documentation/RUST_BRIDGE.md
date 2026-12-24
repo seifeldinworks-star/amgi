@@ -66,21 +66,71 @@ prose goes stale without anything failing.
 Service 200 is ours rather than upstream's, for work upstream has no RPC for:
 today, finding notes that share a first field, adding the progress of another
 copy of the collection or of a deck file, reading every card and answer for
-the statistics by medical system, and testing on past answers whether systems and
-topics would help FSRS. `anki-bridge-rs/src/aux.rs` dispatches it before a call reaches the engine's own router, and the wire format
-is JSON via `serde` rather than protobuf, so there is no `.proto` involved.
+the statistics by medical system, testing on past answers whether systems and
+topics would help FSRS, measuring how long cards take, and running RWKV.
+`anki-bridge-rs/src/aux.rs` dispatches it before a call reaches the engine's own
+router, and the wire format is JSON via `serde` rather than protobuf, so there is
+no `.proto` involved. Only the RWKV states come back as Anki's own
+`SchedulingStates`.
 
 ### memory-layers
 
 `memory-layers/` is a crate of its own: memory in three layers (system, topic,
-card) on top of FSRS, and the test of it on past answers. It depends only on the
+card) on top of FSRS, and the test of it on past answers (`trial.rs`). It also
+runs the RWKV network (`rwkv.rs`) and compares it with FSRS (`duel.rs`). It depends only on the
 `fsrs` crate. Copy nothing into it from `anki-upstream/` or from Amgi, so that it
-stays free to use in other apps. `anki-bridge-rs/src/memory_trial.rs` turns the
-study log into its input. It builds on any computer:
+stays free to use in other apps. `memory_trial.rs` and `rwkv.rs` in
+`anki-bridge-rs/src/` turn the study log into its input. It builds on any computer:
 
 ```bash
 cargo test --release --manifest-path memory-layers/Cargo.toml
 ```
+
+`rwkv.rs` is written from the integration manual of
+[JSchoreels/anki-rwkv](https://github.com/JSchoreels/anki-rwkv) (MIT). The weights
+of the network are for personal use and research only. Never add them to this
+repository or to a build: `RwkvWeightsClient` downloads one pinned version, checks
+its SHA-256, and keeps it in the app's own folder.
+
+### The study log
+
+`anki-bridge-rs/src/study_log.rs` is the only place that reads the table `revlog`
+of the open collection. It decides what counts as an answer, what is cramming, and
+where the history of a card starts. The statistics, both tests, RWKV and the study
+time ask it, so they cannot disagree about the user. Add a new question there
+instead of a new query. Merging the logs of two collections is separate:
+`progress.sql` does that.
+
+### RWKV at work
+
+`anki-bridge-rs/src/rwkv.rs` keeps one replay of all past answers while the app
+runs. It follows the answers of the day, also when one is undone, and starts over
+on a new day or when the past changed, as after a sync or when a deck gets another
+date for "Ignore reviews before a date". Then RWKV has to pass both tests in
+`duel.rs` again. The pass rule is fixed: do not tune it.
+
+`SchedulerClient` asks it for the states of a card before the card is answered.
+It returns nothing while RWKV does not set the date: before the replay is ready,
+when the test of the dates is not passed, when it does not know the card's past, or
+when FSRS is off in the deck options. No card ever waits for it.
+
+`scripts/patches/anki-other-intervals.patch` is the seam in the engine. It hands
+Anki's scheduler other days than those of FSRS, for the desired retention of the
+deck and before learning steps, the maximum interval, fuzz, load balancing and Easy
+Days apply. "Reschedule cards on change" gets its days the same way: `run_upstream`
+puts them ready before it passes `UpdateDeckConfigs` on. The build script applies
+the patch to `anki-upstream/`, like the others. The review orders by retrievability
+and the simulator still use FSRS.
+
+### Sessions in a planned order
+
+Your Session and the weak topics decide which card comes when. Anki sorts a
+filtered deck by itself, without an order for a given list, and mixes new cards in
+evenly. `scripts/patches/anki-listed-order.patch` makes the queue follow the list
+when a filtered deck asks for nothing but cards by number (`cid:3,1,2`) in the
+order "added", which is what `FilteredSearch.Order.listed` sends. The list is part
+of the deck, so the order holds after a pause and after a rebuild. Other filtered
+decks are as in Anki. Anki on the Mac shows such a deck in its own order.
 
 ## Build pipeline
 
@@ -88,7 +138,10 @@ cargo test --release --manifest-path memory-layers/Cargo.toml
 anki-bridge-rs/
 ├── src/lib.rs          — C FFI exports
 ├── src/aux.rs          — app-only JSON RPCs (service 200)
-├── src/memory_trial.rs — the study log as input for memory-layers
+├── src/study_log.rs    — reads past answers, for all of those below
+├── src/memory_trial.rs — the study log as input for the test of the layers
+├── src/rwkv.rs         — RWKV against FSRS, and the dates it sets
+├── src/times.rs        — how long cards take
 ├── Cargo.toml          — depends on the vendored anki-upstream/rslib
 └── targets:
     aarch64-apple-ios              (device)

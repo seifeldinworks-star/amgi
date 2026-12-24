@@ -37,6 +37,7 @@ public final class CollectionStore {
     @ObservationIgnored private var widgetWrite: Task<Void, Never>?
     private let trees = SharedRead<[DeckTreeNode]>()
     private let reviewYears = SharedRead<GraphsSnapshot>()
+    private let paces = SharedRead<StudyPace>()
 
     private var revision: Revision { Revision(profile: profileID(), generation: generation) }
 
@@ -56,6 +57,12 @@ public final class CollectionStore {
         try await reviewYears.value(at: { revision }) { [statsClient] in
             try await statsClient.fetchGraphs("", StreakCalculator.window)
         }
+    }
+
+    /// How long the user's cards take. Nil when it cannot be read: the screens
+    /// then leave the time out.
+    package func pace() async -> StudyPace? {
+        try? await paces.value(at: { revision }, read: statsClient.studyPace)
     }
 
     public func invalidateAll() {

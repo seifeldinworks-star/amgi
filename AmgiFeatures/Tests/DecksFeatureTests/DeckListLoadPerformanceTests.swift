@@ -80,6 +80,7 @@ final class DeckListLoadPerformanceTests: XCTestCase {
         return withDependencies {
             $0.deckClient = deckClient
             $0.statsClient.fetchGraphs = { _, _ in snapshot }
+            $0.statsClient.studyPace = { StudyPace() }
         } operation: {
             // Built *inside* the scope, not while assembling DependencyValues:
             // `@Dependency` captures the ambient context when the property

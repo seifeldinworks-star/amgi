@@ -29,10 +29,9 @@ final class StudyLandingModel {
 
     func load() async {
         await loadDecks()
-        // The year of reviews is slow to read, and the decks do not wait for it.
-        guard case .loaded = contentState, let year = try? await store.reviewYear() else { return }
-        let pace = StudyPace(year.reviews)
-        guard pace != self.pace, !Task.isCancelled else { return }
+        // The decks do not wait for it.
+        guard case .loaded = contentState, let pace = await store.pace(),
+              pace != self.pace, !Task.isCancelled else { return }
         self.pace = pace
         await loadDecks()
     }

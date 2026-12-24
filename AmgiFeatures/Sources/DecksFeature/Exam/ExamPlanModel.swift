@@ -99,7 +99,7 @@ final class ExamPlanModel {
             // likeliest one, and it can be changed.
             deckID = decks.filter(\.isTopLevel).max { $0.counts.newCount < $1.counts.newCount }?.id
         }
-        pace = (try? await store.reviewYear()).flatMap { StudyPace($0.reviews) }
+        pace = await store.pace()
     }
 
     func loadDeck() async {

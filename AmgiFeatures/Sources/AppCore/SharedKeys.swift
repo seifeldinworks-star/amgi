@@ -40,6 +40,11 @@ public enum DailyGoal {
     public static let choices = [10, 20, 50, 100, 150, 200, 300, 500]
 }
 
+/// How long the session on the Study tab can be.
+public enum SessionMinutes {
+    public static let choices = [10, 20, 30, 45, 60, 90, 120]
+}
+
 /// The USMLE exam the statistics list high-yield cards for.
 public enum StepExam: String, CaseIterable, Sendable {
     case step1, step2, step3
@@ -122,6 +127,10 @@ extension SharedReaderKey where Self == AppStorageKey<Int>.Default {
     /// How many cards a day the user wants to answer.
     public static var dailyGoal: Self {
         Self[.appStorage("review_pref_daily_goal"), default: 50]
+    }
+    /// How long the user wants to study a day.
+    public static var sessionMinutes: Self {
+        Self[.appStorage("study_session_minutes"), default: 20]
     }
     /// When the study reminder comes, in minutes after midnight.
     public static var studyReminderMinute: Self {

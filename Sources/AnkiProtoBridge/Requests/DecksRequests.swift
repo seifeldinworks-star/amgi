@@ -253,7 +253,9 @@ extension Request where Response == DeckID {
                 term.limit = UInt32(clamping: wanted.limit)
                 term.order = switch wanted.order {
                 case .random: .random
-                case .added: .added
+                // `anki-listed-order.patch` keeps the order of a list that asks
+                // for this one. Elsewhere such a deck goes by the date added.
+                case .added, .listed: .added
                 case .due: .due
                 case .mostForgotten: .lapses
                 case .leastLikelyRemembered: .retrievabilityAscending

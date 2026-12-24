@@ -23,6 +23,8 @@ public struct StudyLandingContent: View {
     }
 
     let state: State
+    /// Above the due cards. It comes from another module.
+    let session: AnyView?
     let onBeginSession: () -> Void
     let onSelectDeck: (Int64) -> Void
     let onRefresh: () async -> Void
@@ -31,11 +33,13 @@ public struct StudyLandingContent: View {
 
     public init(
         state: State,
+        session: AnyView? = nil,
         onBeginSession: @escaping () -> Void,
         onSelectDeck: @escaping (Int64) -> Void,
         onRefresh: @escaping () async -> Void
     ) {
         self.state = state
+        self.session = session
         self.onBeginSession = onBeginSession
         self.onSelectDeck = onSelectDeck
         self.onRefresh = onRefresh
@@ -87,6 +91,7 @@ public struct StudyLandingContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 inlineHeader(summary: summary)
+                session
                 AmgiCard(background: palette.banner.map(AmgiCardBackground.filled) ?? .surface) {
                     StudyDueContent(summary: summary, pagePalette: palette, onBegin: onBeginSession)
                 }
@@ -124,20 +129,9 @@ public struct StudyLandingContent: View {
             VStack(alignment: .leading, spacing: 0) {
                 sectionHeader(L("Up Next"))
                     .padding(.bottom, 4)
-                AmgiCard(
-                    background: .surface,
-                    cornerRadius: AmgiRadius.inset,
-                    contentInsets: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
-                ) {
-                    VStack(spacing: 0) {
-                        ForEach(decks) { deck in
-                            StudyDeckRow(data: deck) { onSelectDeck(deck.id) }
-                                .padding(.horizontal, 12)
-                            if deck.id != decks.last?.id {
-                                Divider()
-                                    .padding(.leading, 12)
-                            }
-                        }
+                VStack(spacing: AmgiSpacing.md) {
+                    ForEach(decks) { deck in
+                        StudyDeckRow(data: deck) { onSelectDeck(deck.id) }
                     }
                 }
             }

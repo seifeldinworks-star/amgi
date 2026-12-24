@@ -17,6 +17,21 @@ public struct StudyData: Equatable, Sendable {
         }
     }
 
+    /// What the options of a deck ask for.
+    public struct DeckOptions: Equatable, Sendable {
+        /// Cards a day.
+        public let newLimit: Int
+        public let reviewLimit: Int
+        /// How likely a card should still be remembered when it comes back.
+        public let desiredRetention: Double
+
+        public init(newLimit: Int = .max, reviewLimit: Int = .max, desiredRetention: Double = 0.9) {
+            self.newLimit = newLimit
+            self.reviewLimit = reviewLimit
+            self.desiredRetention = desiredRetention
+        }
+    }
+
     public struct Card: Equatable, Sendable {
         public let id: CardID
         /// Places in `notes` and `decks`.
@@ -69,15 +84,19 @@ public struct StudyData: Equatable, Sendable {
 
     public var tags: [String]
     public var decks: [String]
+    /// By the places of the decks.
+    public var options: [Int: DeckOptions]
     public var notes: [Note]
     public var cards: [Card]
     public var reviews: [Review]
 
     public init(
-        tags: [String] = [], decks: [String] = [], notes: [Note] = [], cards: [Card] = [], reviews: [Review] = []
+        tags: [String] = [], decks: [String] = [], options: [Int: DeckOptions] = [:],
+        notes: [Note] = [], cards: [Card] = [], reviews: [Review] = []
     ) {
         self.tags = tags
         self.decks = decks
+        self.options = options
         self.notes = notes
         self.cards = cards
         self.reviews = reviews

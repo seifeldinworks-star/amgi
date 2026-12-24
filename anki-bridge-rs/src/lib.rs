@@ -10,6 +10,9 @@ use anki::backend::{init_backend, Backend};
 
 mod aux;
 mod memory_trial;
+mod rwkv;
+mod study_log;
+mod times;
 
 /// Create a new Anki backend instance.
 ///
@@ -98,7 +101,7 @@ pub unsafe extern "C" fn anki_run_method(
         };
     }
 
-    match backend.run_service_method(service, method, input) {
+    match rwkv::run_upstream(backend, service, method, input) {
         Ok(output) => {
             set_output(output, out_data, out_len);
             0 // success

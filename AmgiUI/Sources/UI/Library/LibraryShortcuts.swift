@@ -21,11 +21,13 @@ public struct ExamBadgeData: Equatable, Hashable, Sendable {
     }
 }
 
-/// The two ways to study that do not start from a deck.
+/// The ways to study that do not start from a deck.
 struct LibraryShortcuts: View {
     let exam: ExamBadgeData?
     let onCustomStudy: () -> Void
     let onExam: () -> Void
+    let onSolvedQuestions: () -> Void
+    let onNextQuestions: () -> Void
 
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -33,15 +35,30 @@ struct LibraryShortcuts: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: AmgiSpacing.md)) : AnyLayout(HStackLayout(spacing: AmgiSpacing.md))
-        layout {
-            shortcut(.bolt, L("Custom Study"), L("Leeches, cram or study ahead"), action: onCustomStudy)
-            shortcut(
-                .exam, exam?.title ?? L("Exam Plan"), exam?.caption ?? L("How many new cards a day"),
-                isWarning: exam?.isBehind ?? false, action: onExam
-            )
+        VStack(alignment: .leading, spacing: AmgiSpacing.md) {
+            layout {
+                shortcut(.bolt, L("Custom Study"), L("Leeches, cram or study ahead"), action: onCustomStudy)
+                shortcut(
+                    .exam, exam?.title ?? L("Exam Plan"), exam?.caption ?? L("How many new cards a day"),
+                    isWarning: exam?.isBehind ?? false, action: onExam
+                )
+            }
+            // Both as high as the higher one.
+            .fixedSize(horizontal: false, vertical: true)
+            Text("Question Banks", bundle: .module)
+                .amgiFont(.sectionHeading)
+                .foregroundStyle(palette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            layout {
+                shortcut(
+                    .added, L("Add Questions"), L("Paste their numbers and add their cards"), action: onSolvedQuestions
+                )
+                shortcut(
+                    .target, L("Next Questions"), L("The ones that test the cards you know"), action: onNextQuestions
+                )
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        // Both as high as the higher one.
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func shortcut(

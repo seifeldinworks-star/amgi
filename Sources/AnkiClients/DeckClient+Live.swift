@@ -61,11 +61,21 @@ extension DeckClient: DependencyKey {
                 try await backend.invoke(.emptyFilteredDeck(deckId: deckId))
                 logger.info("Emptied filtered deck \(deckId)")
             },
-            fillFilteredDeck: { name, cards in
+            fillFilteredDeck: { name, cards, order in
                 try await backendOffload {
-                    try saveFilteredDeck(name, FilteredSearch(
-                        search: "cid:" + cards.map { String($0.rawValue) }.joined(separator: ","),
-                        limit: cards.count, order: .leastLikelyRemembered, reschedules: true
+                    let search = "cid:" + cards.map { String($0.rawValue) }.joined(separator: ",")
+                    // A card is in one custom deck at a time, and the engine
+                    // leaves out those of another one without a word.
+                    let taken = try backend.invoke(.searchCardIds(
+                        query: "\(search) deck:filtered -\(DeckSearch.term(name))"
+                    ))
+                    let homes = try Dictionary(grouping: taken) { try backend.invoke(.getCard(id: $0)).homeDeckID }
+                    for (home, cards) in homes {
+                        try backend.invoke(.setDeck(cardIds: cards, deckId: home))
+                    }
+                    return try saveFilteredDeck(name, FilteredSearch(
+                        search: search,
+                        limit: cards.count, order: order, reschedules: true
                     ), backend)
                 }
             },

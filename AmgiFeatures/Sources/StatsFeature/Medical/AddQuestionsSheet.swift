@@ -8,25 +8,30 @@ import AppShared
 import BrowseFeature
 import Dependencies
 import ReviewFeature
-import SwiftUI
+package import SwiftUI
 import Theme
 import UI
 
 /// "I solved these UWorld questions": paste the numbers, tick their cards, add
 /// them to the reviews, say how it went.
-struct AddQuestionsSheet: View {
+package struct AddQuestionsSheet: View {
     @State private var model = AddQuestionsModel()
     @State private var isAsking = false
+    @State private var isAskingHowSure = false
     @State private var isPickingDeck = false
     @State private var studied: DeckID?
     @FocusState private var isTyping: Bool
-    let onSaved: () async -> Void
+    private let onSaved: () async -> Void
 
     @Dependency(\.collectionStore) private var store
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
 
-    var body: some View {
+    package init(onSaved: @escaping () async -> Void) {
+        self.onSaved = onSaved
+    }
+
+    package var body: some View {
         NavigationStack {
             AmgiForm {
                 Section {
@@ -225,8 +230,16 @@ struct AddQuestionsSheet: View {
             // While typing, the keyboard leaves no room for it.
             if !model.cards.notes.isEmpty, !isTyping { addButton }
             HStack(spacing: AmgiSpacing.md) {
-                saveButton(L("Got Wrong"), symbol: "xmark", color: palette.fill(.danger), correct: false)
-                saveButton(L("Got Right"), symbol: "checkmark", color: palette.fill(.positive), correct: true)
+                saveButton(L("Got Wrong"), symbol: "xmark", color: palette.fill(.danger)) { isAskingHowSure = true }
+                    .confirmationDialog(
+                        L("Were you sure of your answers?"), isPresented: $isAskingHowSure, titleVisibility: .visible
+                    ) {
+                        Button(L("I Was Sure")) { save(correct: false, wasSure: true) }
+                        Button(L("I Was Not Sure")) { save(correct: false, wasSure: false) }
+                    } message: {
+                        Text("If you were sure, the cards of these questions come before those of your other mistakes.", bundle: .module)
+                    }
+                saveButton(L("Got Right"), symbol: "checkmark", color: palette.fill(.positive)) { save(correct: true) }
             }
         }
         .padding()
@@ -249,13 +262,17 @@ struct AddQuestionsSheet: View {
         .disabled(model.toAdd.isEmpty || model.isChangingCards)
     }
 
-    private func saveButton(_ title: String, symbol: String, color: Color, correct: Bool) -> some View {
-        Button {
-            Task {
-                await model.save(correct: correct)
-                await onSaved()
-            }
-        } label: {
+    private func save(correct: Bool, wasSure: Bool? = nil) {
+        Task {
+            await model.save(correct: correct, wasSure: wasSure)
+            await onSaved()
+        }
+    }
+
+    private func saveButton(
+        _ title: String, symbol: String, color: Color, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
             Label(title, systemImage: symbol)
                 .amgiFont(.bodyEmphasis)
                 .frame(maxWidth: .infinity)
