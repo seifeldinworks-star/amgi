@@ -11,6 +11,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Dual card rendering** — the Rust template engine renders cards exactly like desktop clients. Simple cards are auto-detected and drawn by a native SwiftUI renderer; complex cards fall back to a sandboxed WebKit host. A per-card chip shows which path is active, and the render mode can be pinned per template.
 - **MathJax and audio** — formula rendering and card audio playback in both renderers.
 - **Today view** — an aggregate "due now" screen across every deck, with an up-next queue ordered by workload.
+- **Decks for Today** — turn decks or subdecks off, and their cards no longer count as due on the Library and Study tabs, in Your Session, in the study reminder and on the widget for all decks. They stay in the Library and can be studied from there. Studying a deck always brings its subdecks, so once a subdeck is off, only the subdecks left on count, not the cards that lie directly in the deck above them. A new deck starts on. The choice is kept for each profile on this device and changes no card.
 - **Card info** — when a card was added, first and last studied and is due, its FSRS difficulty, stability and chance of recall, and every answer it ever got. On the study screen for this card and the one before, and in the browser.
 
 ## Decks

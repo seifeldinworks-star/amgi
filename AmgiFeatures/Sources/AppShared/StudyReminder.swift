@@ -96,7 +96,7 @@ package final class StudyReminder {
 
     private func today() async -> Day {
         guard let graphs = try? await store.reviewYear(), let tree = try? await store.tree() else { return Day(due: 1) }
-        let counts = tree.flattened().topLevelCounts
+        let counts = store.todayDecks.counts(in: tree)
         return Day(
             due: counts.total,
             minutes: await store.pace()?.minutes(for: counts),

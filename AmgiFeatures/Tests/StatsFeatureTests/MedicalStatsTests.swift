@@ -6,6 +6,7 @@
 import AnkiClients
 import AnkiKit
 import AppCore
+import AppShared
 import ConcurrencyExtras
 import Dependencies
 import Foundation
@@ -115,6 +116,39 @@ struct MedicalStatsTests {
         #expect(model.today?.waiting == (holds ? 1 : 0))
         #expect(model.today?.cards.count == (holds ? 0 : 1))
         #expect(model.errorMessage == nil)
+    }
+
+    @Test func todaysPlanKeepsToTodaysDecks() async {
+        let profile = UUID().uuidString
+        let tree = [
+            DeckTreeNode(id: DeckID(1), name: "AnKing", fullName: "AnKing"),
+            DeckTreeNode(id: DeckID(2), name: "German", fullName: "German"),
+        ]
+        var decks = TodayDecks()
+        decks.turn(DeckID(2), on: false, in: tree)
+        decks.save(profileID: profile)
+        defer { TodayDecks().save(profileID: profile) }
+        await withDependencies {
+            $0.deckClient.fetchTree = { tree }
+            $0.statsClient.studyData = {
+                StudyData(
+                    decks: ["AnKing", "German"], notes: [.init(id: NoteID(1), tags: []), .init(id: NoteID(2), tags: [])],
+                    cards: [
+                        .init(id: CardID(1), note: 0, deck: 0, isDue: true, recall: 0.5),
+                        .init(id: CardID(2), note: 1, deck: 1, isDue: true, recall: 0.5),
+                    ]
+                )
+            }
+            $0.statsClient.studyPace = { StudyPace() }
+            $0.rwkvWeightsClient.file = { nil }
+            $0.questionLogClient.load = { QuestionLog() }
+        } operation: {
+            let store = CollectionStore(profileID: { profile })
+            let model = withDependencies { $0.collectionStore = store } operation: { MedicalStatsModel() }
+            await model.planToday(at: 1, minutes: 20, exam: .step1)
+            #expect(model.today?.cards.map(\.id) == [CardID(1)])
+            #expect(model.errorMessage == nil)
+        }
     }
 
     @Test func withoutAResultTheStatisticsStayWithFsrs() async {

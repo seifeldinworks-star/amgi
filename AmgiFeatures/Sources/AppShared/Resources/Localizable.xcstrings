@@ -29,6 +29,62 @@
         }
       }
     },
+    "%lld due" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期日 %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만기 %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 到期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 到期"
+          }
+        }
+      }
+    },
+    "%lld of %lld subdecks on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブデッキ %2$lld 個中 %1$lld 個がオン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하위 덱 %2$lld개 중 %1$lld개 켜짐"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启 %1$lld/%2$lld 个子牌组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟 %1$lld/%2$lld 個子牌組"
+          }
+        }
+      }
+    },
     "0 = today, 1 = tomorrow, 3-7 = a random day in that range. Append ! to also reset the interval, e.g. 3!." : {
       "localizations" : {
         "ja" : {
@@ -729,6 +785,34 @@
         }
       }
     },
+    "Couldn't Load Decks" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デッキを読み込めませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "덱을 불러올 수 없습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载牌组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入牌組"
+          }
+        }
+      }
+    },
     "Couldn’t load the card" : {
       "localizations" : {
         "ja" : {
@@ -809,6 +893,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "牌組"
+          }
+        }
+      }
+    },
+    "Decks for Today" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日のデッキ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘의 덱"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日牌组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日牌組"
           }
         }
       }
@@ -1569,6 +1681,34 @@
         }
       }
     },
+    "Hide subdecks of %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のサブデッキを隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 하위 덱 숨기기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏 %@ 的子牌组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏 %@ 的子牌組"
+          }
+        }
+      }
+    },
     "Home deck" : {
       "localizations" : {
         "ja" : {
@@ -2209,6 +2349,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이 기기의 여유 공간이 %@뿐입니다. 가져오기에 부족할 수 있습니다."
+          }
+        }
+      }
+    },
+    "Only the decks you leave on count as due in Library and Study. The others stay in your Library, and you can still open and study them there. A new deck starts on." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンのデッキだけが、ライブラリと学習で期日のカードに数えられます。ほかのデッキもライブラリに残り、そこで開いて学習できます。新しいデッキは最初からオンです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜 둔 덱만 라이브러리와 공부에서 만기로 집계됩니다. 나머지 덱도 라이브러리에 남아 있으며 거기서 열어 학습할 수 있습니다. 새 덱은 처음부터 켜져 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有开启的牌组才会在资料库和学习中计为到期。其他牌组仍保留在资料库中，你仍可在那里打开并学习。新牌组默认开启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有開啟的牌組才會在資料庫和學習中計為到期。其他牌組仍保留在資料庫中，你仍可在那裡開啟並學習。新牌組預設開啟。"
           }
         }
       }
@@ -2857,6 +3025,34 @@
         }
       }
     },
+    "Show subdecks of %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のサブデッキを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 하위 덱 표시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 %@ 的子牌组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示 %@ 的子牌組"
+          }
+        }
+      }
+    },
     "Stability" : {
       "localizations" : {
         "ja" : {
@@ -2937,6 +3133,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在篩選牌組中學習"
+          }
+        }
+      }
+    },
+    "Studying a deck always brings its subdecks. If you turn a subdeck off, only the subdecks left on count, not the cards that lie directly in the deck above them." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デッキを学習すると、サブデッキも必ず含まれます。サブデッキをオフにすると、オンのサブデッキだけが数えられ、その上のデッキに直接入っているカードは数えられません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "덱을 학습하면 하위 덱도 항상 포함됩니다. 하위 덱을 끄면 켜져 있는 하위 덱만 집계되고, 상위 덱에 직접 들어 있는 카드는 집계되지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学习一个牌组时总会包含其子牌组。如果关闭某个子牌组，则只计算仍开启的子牌组，不计算直接放在上级牌组中的卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學習一個牌組時總會包含其子牌組。如果關閉某個子牌組，則只計算仍開啟的子牌組，不計算直接放在上級牌組中的卡片。"
           }
         }
       }

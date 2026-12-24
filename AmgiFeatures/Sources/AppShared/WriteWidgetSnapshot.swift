@@ -53,6 +53,10 @@ private func writeWidgetSnapshot(
         defer { if lifecycle.current == token { reload() } }
         let decks: [DeckInfo] = try await deckClient.fetchAll()
         guard lifecycle.current == token else { return }
+        // Nil when every deck counts as due today.
+        let today = TodayDecks.load(profileID: token.profileID)
+        let chosen = today.isEveryDeckOn ? nil : try await deckClient.fetchTree()
+        guard lifecycle.current == token else { return }
         defer {
             if lifecycle.current == token {
                 store.removeSnapshots(notIn: Set([0] + decks.map(\.id.rawValue)), owner: owner)
@@ -72,31 +76,6 @@ private func writeWidgetSnapshot(
         let rolloverHour = graphs.rolloverHour
         let dayZero = AnkiDay.start(of: now, rolloverHour: rolloverHour)
 
-        // All-decks aggregate (deckId = 0).
-        let counts = decks.topLevelCounts
-        let aggregateBase = WidgetSnapshot.DayCounts(
-            newCount: counts.newCount,
-            learnCount: counts.learnCount,
-            reviewCount: counts.reviewCount
-        )
-        let allDecksSnapshot = WidgetSnapshot(
-            deckId: 0,
-            deckName: L("All Decks"),
-            newCount: aggregateBase.newCount,
-            learnCount: aggregateBase.learnCount,
-            reviewCount: aggregateBase.reviewCount,
-            reviewedToday: reviewedToday,
-            streak: streak,
-            lastSevenDays: lastSevenDays,
-            snapshotDate: now,
-            forecast: WidgetSnapshot.Forecast(
-                rolloverHour: rolloverHour,
-                dayZero: dayZero,
-                days: forecastDays(base: aggregateBase, futureDue: graphs.futureDue.futureDue),
-                futureDue: graphs.futureDue.futureDue
-            )
-        )
-
         // Each deck needs its own future-due histogram, and the engine gives
         // one deck per call, so they are read once per Anki day. A deck whose
         // histogram could not be read has no forecast.
@@ -108,6 +87,35 @@ private func writeWidgetSnapshot(
                 .futureDue.futureDue
             guard lifecycle.current == token else { return }
         }
+
+        // The aggregate (deckId = 0), over the decks that count as due today.
+        let counts = chosen.map(today.counts(in:)) ?? decks.topLevelCounts
+        let aggregateBase = WidgetSnapshot.DayCounts(
+            newCount: counts.newCount,
+            learnCount: counts.learnCount,
+            reviewCount: counts.reviewCount
+        )
+        let aggregateDue = chosen.map { sum(today.decks(in: $0).map { futureDue[$0.id] }) } ?? graphs.futureDue.futureDue
+        let allDecksSnapshot = WidgetSnapshot(
+            deckId: 0,
+            deckName: L("All Decks"),
+            newCount: aggregateBase.newCount,
+            learnCount: aggregateBase.learnCount,
+            reviewCount: aggregateBase.reviewCount,
+            reviewedToday: reviewedToday,
+            streak: streak,
+            lastSevenDays: lastSevenDays,
+            snapshotDate: now,
+            forecast: aggregateDue.map {
+                WidgetSnapshot.Forecast(
+                    rolloverHour: rolloverHour,
+                    dayZero: dayZero,
+                    days: forecastDays(base: aggregateBase, futureDue: $0),
+                    futureDue: $0
+                )
+            },
+            isSelection: chosen != nil
+        )
 
         let snapshots = decks.map { deck in
             let base = WidgetSnapshot.DayCounts(
@@ -138,6 +146,14 @@ private func writeWidgetSnapshot(
         try await write([allDecksSnapshot] + snapshots, to: store, owner: owner)
     } catch {
         Log.widget.error("Failed: \(error)")
+    }
+}
+
+/// Nil when one of them could not be read.
+private func sum(_ histograms: [[Int: Int]?]) -> [Int: Int]? {
+    histograms.reduce([:]) { sum, histogram in
+        guard let sum, let histogram else { return nil }
+        return sum.merging(histogram, uniquingKeysWith: +)
     }
 }
 

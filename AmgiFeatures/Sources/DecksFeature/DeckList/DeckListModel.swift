@@ -64,12 +64,15 @@ final class DeckListModel {
             }
             self.tree = tree
             let rows = tree.map { DeckRowViewData(node: $0, colorIndex: tree.colorIndex(of: $0.id)) }
+            let today = store.todayDecks
+            let due = today.counts(in: tree)
+            let deckCount = today.decks(in: tree).count
 
             state = .loaded(
                 rows: rows,
                 hero: HeroData(
-                    totalDue: rows.reduce(0) { $0 + $1.totalCount },
-                    deckCount: rows.count,
+                    totalDue: due.total,
+                    deckCount: deckCount,
                     streak: carried?.hero.streak ?? 0,
                     last14Days: carried?.hero.last14Days ?? Array(repeating: 0, count: 14),
                     minutes: carried?.hero.minutes
@@ -82,7 +85,7 @@ final class DeckListModel {
             // different costs, and a single interval hides which one the
             // launch path is actually waiting on.
             let (hero, heatmap) = await AppSignpost.measure("DeckListActivity") {
-                await buildHeroAndHeatmap(rows: rows)
+                await buildHeroAndHeatmap(due: due, deckCount: deckCount)
             }
             guard !Task.isCancelled else { return }
             state = .loaded(rows: rows, hero: hero, heatmap: heatmap)
@@ -149,9 +152,9 @@ final class DeckListModel {
 
     func deck(_ id: DeckID) -> DeckInfo? { tree.find(id)?.asDeckInfo }
 
-    /// The first deck in the list that has cards waiting.
+    /// The first of today's decks that has cards waiting.
     func firstReviewableDeck() -> DeckInfo? {
-        tree.first { $0.counts.total > 0 }?.asDeckInfo
+        store.todayDecks.dueDecks(in: tree).first?.asDeckInfo
     }
 }
 
@@ -172,13 +175,11 @@ private extension DeckRowViewData {
 }
 
 private extension DeckListModel {
-    func buildHeroAndHeatmap(rows: [DeckRowViewData]) async -> (HeroData, HeatmapCardData) {
-        let totalDue = rows.reduce(0) { $0 + $1.totalCount }
-        let deckCount = rows.count
+    func buildHeroAndHeatmap(due: DeckCounts, deckCount: Int) async -> (HeroData, HeatmapCardData) {
         guard let graphs = try? await store.reviewYear() else {
             return (
                 HeroData(
-                    totalDue: totalDue,
+                    totalDue: due.total,
                     deckCount: deckCount,
                     streak: 0,
                     last14Days: Array(repeating: 0, count: 14)
@@ -188,11 +189,11 @@ private extension DeckListModel {
         }
         let reviewCounts = graphs.reviews.count
         let hero = HeroData(
-            totalDue: totalDue,
+            totalDue: due.total,
             deckCount: deckCount,
             streak: StreakCalculator.streak(reviews: reviewCounts),
             last14Days: StreakCalculator.lastNDaysTotals(reviews: reviewCounts, days: 14),
-            minutes: await store.pace()?.minutes(for: tree.flattened().topLevelCounts)
+            minutes: await store.pace()?.minutes(for: due)
         )
         return (hero, HeatmapCardData(
             dailyTotals: reviewCounts.mapValues(\.total),

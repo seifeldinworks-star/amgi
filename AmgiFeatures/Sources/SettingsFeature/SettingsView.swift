@@ -104,6 +104,13 @@ package struct SettingsView: View {
             SettingsSectionHeader(title: L("Study"))
             SettingsGroup {
                 SettingsRowLink(
+                    title: L("Decks for Today"),
+                    systemImage: "checklist"
+                ) {
+                    TodayDecksView()
+                }
+                SettingsSeparator()
+                SettingsRowLink(
                     title: L("Word Spotlight"),
                     systemImage: "character.book.closed"
                 ) {

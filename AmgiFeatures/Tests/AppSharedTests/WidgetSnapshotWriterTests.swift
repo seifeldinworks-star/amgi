@@ -60,6 +60,39 @@ struct WidgetSnapshotWriterTests {
         #expect(store.read(deckId: 0)?.totalDue == 19)
     }
 
+    @Test func theAggregateCountsOnlyTodaysDecks() async throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = WidgetSnapshotStore(directory: directory), profile = UUID().uuidString
+        let tree = [(1, "Heart", 5), (2, "Lungs", 6), (3, "German", 90)].map { id, name, due in
+            DeckTreeNode(
+                id: DeckID(Int64(id)), name: name, fullName: name,
+                counts: DeckCounts(newCount: 0, learnCount: 0, reviewCount: due)
+            )
+        }
+        var today = TodayDecks()
+        today.turn(DeckID(3), on: false, in: tree)
+        today.save(profileID: profile)
+        defer { TodayDecks().save(profileID: profile) }
+        await withDependencies {
+            $0.deckClient.fetchAll = { tree.flattened() }
+            $0.deckClient.fetchTree = { tree }
+            $0.statsClient.fetchGraphs = { search, _ in
+                GraphsSnapshot(futureDue: .init(futureDue: [1: search.contains("German") || search.isEmpty ? 100 : 2]))
+            }
+        } operation: {
+            await writeWidgetSnapshot(
+                lifecycle: CollectionLifecycle(profileID: { profile }), store: store, reload: {}
+            )
+        }
+        let aggregate = try #require(store.read(deckId: 0))
+        #expect(aggregate.totalDue == 11)
+        #expect(aggregate.isSelection == true)
+        #expect(aggregate.forecast?.days[1].reviewCount == 15)
+        // A widget for one deck shows that deck, whatever counts today.
+        #expect(store.read(deckId: 3)?.totalDue == 90)
+    }
+
     @Test
     func failedRefreshDoesNotExposePriorOwnerOrReuseTheirForecast() async throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

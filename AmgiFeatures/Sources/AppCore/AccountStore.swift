@@ -120,6 +120,7 @@ public final class AccountStore {
             }
             WordSpotlightStore.removeProfile(account.id)
             ExamPlan.save(nil, profileID: account.id)
+            TodayDecks().save(profileID: account.id)
         }
         persistAccounts()
     }

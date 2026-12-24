@@ -44,7 +44,8 @@ final class StudyLandingModel {
                 return
             }
 
-            let dueDecks = tree.decksWithOwnCardsDue()
+            let today = store.todayDecks
+            let dueDecks = today.dueDecks(in: tree).decksWithOwnCardsDue()
                 .sorted { $0.counts.total > $1.counts.total }
 
             let deckRows = dueDecks.map { deck in
@@ -60,7 +61,7 @@ final class StudyLandingModel {
                 )
             }
 
-            let counts = tree.flattened().topLevelCounts
+            let counts = today.counts(in: tree)
             let deckCount = dueDecks.count
 
             let weekday = Date().formatted(.dateTime.weekday(.wide))
