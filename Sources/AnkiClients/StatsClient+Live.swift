@@ -27,9 +27,6 @@ extension StatsClient: DependencyKey {
             studyPace: {
                 try await backendOffload { try backend.invoke(.studyPace) }
             },
-            memoryTrial: { cards in
-                try await backendOffload { try backend.invoke(.memoryTrial(of: cards)) }
-            },
             engineDuel: { weights in
                 try await backendOffload { try backend.invoke(.engineDuel(weights: weights.path)) }
             }

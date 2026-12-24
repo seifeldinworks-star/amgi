@@ -19,15 +19,6 @@ extension StatsClient {
         },
         studyData: { StudyData() },
         studyPace: { StudyPace(perCard: .init(new: 45, learning: 25, review: 15), secondsToday: 600) },
-        memoryTrial: { _ in
-            MemoryTrial(
-                predictions: 14_598, days: 161, gain: .init(share: 0.012, low: 0.009, high: 0.016),
-                gainFromGroups: .init(share: 0.009, low: 0.005, high: 0.012),
-                weakest: .init(answers: 6250, recalled: 0.767, fsrs: 0.81, layers: 0.768),
-                checks: .init(isEnough: true, isBetter: true, isSteady: true, isFromGroups: true), verdict: .passed,
-                systems: [.init(lasting: 0.62, isClear: true), .init(lasting: 0.97, isClear: false)]
-            )
-        },
         engineDuel: { _ in
             EngineDuel(
                 predictions: 14_598, days: 161,

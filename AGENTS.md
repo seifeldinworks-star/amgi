@@ -34,7 +34,7 @@ Read `agents/code-style.md` before writing, moving or reviewing Swift.
 | `AmgiApp/` | Tuist project: app, widget and watch targets | `AmgiApp/AGENTS.md` |
 | `Tuist/` | Shared project settings and remote dependencies | `Tuist/ProjectDescriptionHelpers/` and `Tuist/Package.swift` |
 | `anki-bridge-rs/` | The Rust crate exposing the C ABI | `Sources/AGENTS.md` |
-| `memory-layers/` | Systems, topics and cards on top of FSRS. No code from Anki or Amgi goes in | `Documentation/RUST_BRIDGE.md` |
+| `memory-layers/` | Runs the RWKV network and tests it against FSRS. No code from Anki or Amgi goes in | `Documentation/RUST_BRIDGE.md` |
 
 `Documentation/` carries the human-facing half: `ARCHITECTURE.md` (layers,
 package layout), `RUST_BRIDGE.md` (the C seam and its build pipeline),

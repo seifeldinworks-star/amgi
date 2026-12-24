@@ -55,7 +55,7 @@ struct MedicalStatsTests {
     }
 
     private nonisolated static func duel(
-        _ verdict: MemoryTrial.Verdict, recall: [CardID: Double] = [:], holds: Bool = true
+        _ verdict: EngineDuel.Verdict, recall: [CardID: Double] = [:], holds: Bool = true
     ) -> EngineDuel {
         let contest = EngineDuel.Contest(
             gain: .init(share: 0.05, low: 0.02, high: 0.08), periods: [0.05],

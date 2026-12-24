@@ -57,16 +57,39 @@ public struct EngineDuel: Equatable, Sendable {
         }
     }
 
+    public enum Verdict: String, Decodable, Sendable {
+        /// Too few answers to tell.
+        case tooEarly
+        case passed
+        /// FSRS predicts as well.
+        case failed
+        /// A difference that could still be luck.
+        case unclear
+    }
+
+    /// The share of error saved, and the range that very likely holds the truth.
+    public struct Gain: Equatable, Sendable {
+        public let share: Double
+        public let low: Double
+        public let high: Double
+
+        public init(share: Double, low: Double, high: Double) {
+            self.share = share
+            self.low = low
+            self.high = high
+        }
+    }
+
     /// How RWKV did at one job.
     public struct Contest: Equatable, Sendable {
         /// How much less error RWKV makes than FSRS.
-        public let gain: MemoryTrial.Gain
+        public let gain: Gain
         /// The same for each stretch of the past alone, the newest last.
         public let periods: [Double]
         public let checks: Checks
-        public let verdict: MemoryTrial.Verdict
+        public let verdict: Verdict
 
-        public init(gain: MemoryTrial.Gain, periods: [Double], checks: Checks, verdict: MemoryTrial.Verdict) {
+        public init(gain: Gain, periods: [Double], checks: Checks, verdict: Verdict) {
             self.gain = gain
             self.periods = periods
             self.checks = checks

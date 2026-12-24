@@ -13,7 +13,7 @@
 //! other asks what sets the dates: when a card is answered, how likely it will
 //! be recalled when it comes back, however long that takes.
 
-use crate::memory::{Memory, PLAIN};
+use crate::memory::Memory;
 use crate::rwkv::{Model, Replay, Review};
 use crate::trial::{gain, parameters, parts, test_days, Gain, Verdict, MIN_DAYS, MIN_GAIN, MIN_PREDICTIONS};
 use crate::Answer;
@@ -200,9 +200,9 @@ fn by_fsrs(answers: &[Answer], cards: usize, parts: &[(i32, i32)]) -> Vec<Option
     for (part, &(start, end)) in parts.iter().enumerate() {
         let mut memory = Memory::new(parameters(answers, cards, start), cards);
         for (answer, expected) in answers.iter().zip(&mut expected).take_while(|(answer, _)| answer.day < end) {
-            let test = memory.answer(answer.card as usize, answer.day, answer.rating);
-            if let Some(test) = test.filter(|_| answer.day >= start) {
-                *expected = Some((part, f64::from(test.recall[PLAIN]).clamp(0.001, 0.999)));
+            let recall = memory.answer(answer.card as usize, answer.day, answer.rating);
+            if let Some(recall) = recall.filter(|_| answer.day >= start) {
+                *expected = Some((part, f64::from(recall).clamp(0.001, 0.999)));
             }
         }
     }

@@ -7,7 +7,6 @@
 //! nothing: a date is only saved when the card is answered with it.
 
 use crate::aux::{error, query, rows, timing, ErrorKind};
-use crate::memory_trial::name;
 use crate::study_log::{self, kept, Entry, Home, Part};
 use anki::backend::Backend;
 use anki::scheduler::fsrs::memory_state::OTHER_INTERVAL;
@@ -290,6 +289,15 @@ impl Engine {
             "cards": recall.iter().map(|(id, _)| id).collect::<Vec<_>>(),
             "recall": recall.iter().map(|(_, recall)| recall).collect::<Vec<_>>(),
         })
+    }
+}
+
+fn name(verdict: Verdict) -> &'static str {
+    match verdict {
+        Verdict::TooEarly => "tooEarly",
+        Verdict::Passed => "passed",
+        Verdict::Failed => "failed",
+        Verdict::Unclear => "unclear",
     }
 }
 
