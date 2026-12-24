@@ -11,6 +11,8 @@ patch release carries fixes only.
 The engine moves from Anki `26.05` to `26.11`, with the FSRS version official
 Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 
+- The app is now called Ranvier. Cards, reviews, settings, widgets, logins and the
+  pairing with the Mac stay as they are. The Mac add-on is now called Ranvier Sync.
 - Feat: sync cards, progress, preferences, images and sounds with Anki on the
   Mac over Wi-Fi. Needs the add-on in `mac-addon/`. On iOS 26 the copy goes on
   after you leave the app or lock the phone.
@@ -20,7 +22,7 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   is better, it takes over: for what you know now, and for the next date of
   every card you answer in the app. You download it once. It is tested again
   every day, and FSRS takes over if it falls behind.
-- Feat: Your Session on the Study tab. Say how many minutes you have, and Amgi
+- Feat: Your Session on the Study tab. Say how many minutes you have, and Ranvier
   fills them: due and forgotten cards, the cards of questions you got wrong, and
   new high-yield cards last. Suspended cards come back a session at a time.
 - Feat: Decks for Today. Choose which decks, or subdecks, count as due in

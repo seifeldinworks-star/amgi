@@ -18,7 +18,7 @@ import RootFeature
 struct AnkiAppApp: App {
     init() {
         AmgiRoot.bootstrap()
-        // Refreshes the deck list Siri offers for "Study <deck> in Amgi".
+        // Refreshes the deck list Siri offers for "Study <deck> in Ranvier".
         AmgiShortcuts.updateAppShortcutParameters()
     }
     var body: some Scene { WindowGroup { RootView() } }

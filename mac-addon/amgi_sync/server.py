@@ -42,7 +42,7 @@ class Awake:
     def __init__(self):
         self._system = ctypes.CDLL("/System/Library/Frameworks/IOKit.framework/IOKit")
         self._system.CFStringCreateWithCString.restype = ctypes.c_void_p
-        self._words = [self._word(word) for word in ("PreventUserIdleSystemSleep", "Amgi Sync", "TimeoutActionRelease")]
+        self._words = [self._word(word) for word in ("PreventUserIdleSystemSleep", "Ranvier Sync", "TimeoutActionRelease")]
         self._held = ctypes.c_uint32(0)
 
     def _word(self, text):

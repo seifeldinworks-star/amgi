@@ -60,8 +60,8 @@ struct UnseenTopics: View {
 
     private var source: [String] {
         [
-            L("Step 1: Amgi does not decide what is high yield. Members of the AnKing team rated cards from 1 to 5 by how much you need them to answer practice questions. Amgi counts their levels 1 and 2."),
-            L("Step 2 and Step 3: AnKing did not rate cards for these exams. Amgi lists the ones that AnKing tags with NBME practice exams: the forms of each step, the subject forms (CMS) for Step 2 and the CCS cases of UWorld for Step 3."),
+            L("Step 1: Ranvier does not decide what is high yield. Members of the AnKing team rated cards from 1 to 5 by how much you need them to answer practice questions. Ranvier counts their levels 1 and 2."),
+            L("Step 2 and Step 3: AnKing did not rate cards for these exams. Ranvier lists the ones that AnKing tags with NBME practice exams: the forms of each step, the subject forms (CMS) for Step 2 and the CCS cases of UWorld for Step 3."),
             L("None of this is a statistic of the real exam. A card that is not listed, or that has a low rating, can still come up."),
             L("In your copy of the deck, \(report.digest.ratedNotes) of \(report.digest.step1Notes) Step 1 notes have a rating. Ratings and exam tags change when the AnKing deck is updated, so an old copy shows an old list."),
             L("The topics are listed by how many of these cards you have never answered. A larger tile means more cards, not a more important topic."),

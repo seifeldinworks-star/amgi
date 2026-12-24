@@ -5,6 +5,9 @@ The one place setup lives. [README](../README.md) and
 
 ## Install a release IPA
 
+Ranvier has no releases yet. The releases linked here are of the original Amgi. To get
+Ranvier, [build it from source](#setup).
+
 1. Back up your collection and media outside Amgi before replacing or deleting an install.
 2. Download `AmgiApp-unsigned.ipa` directly from [Releases](https://github.com/antigluten/amgi/releases),
    not the source ZIP. Keep the IPA intact.
@@ -16,7 +19,7 @@ The one place setup lives. [README](../README.md) and
    endorse a tool or guarantee installation. Never upload credentials to a signing site.
 
 For widgets, the signed app and widget extension must both have access to the same
-App Group that Amgi uses (`group.com.seifeldinworks.amgi`). A successful app install alone does
+App Group that Ranvier uses (`group.com.seifeldinworks.amgi`). A successful app install alone does
 not verify that the widget can read shared data.
 
 **“Invalid file”?** The direct v0.3.0 IPA matched its SHA256, passed ZIP CRC checks
@@ -43,7 +46,7 @@ from logs or screenshots. Never share passwords, verification codes or signing k
 ## Setup
 
 ```bash
-git clone --recursive https://github.com/antigluten/amgi.git
+git clone --recursive https://github.com/seifeldinworks-star/amgi.git
 cd amgi
 ```
 

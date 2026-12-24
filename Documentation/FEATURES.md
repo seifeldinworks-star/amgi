@@ -1,6 +1,6 @@
 # Features
 
-What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITECTURE.md).
+What Ranvier does today. For how it is put together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Studying
 
@@ -23,7 +23,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Exam plan** — an exam date and a deck give the new cards needed each day, with days kept at the end for reviews only. Suspended cards are not counted, and one tap sets the daily limit.
 - **Time estimate** — how long the waiting cards should take, from the time that really passed between your own answers. A pause of more than two minutes does not count, and the latest study days count most. New, learning and review cards each have their own time.
 - **Limits and filtered decks** — extend today's new-card and review limits per deck, and rebuild or empty a filtered deck to return its cards to their home decks.
-- **Import** — `.apkg` and `.colpkg` import, including from Files, AirDrop and share sheets, with progress and a way to stop. The learning progress inside a package is an option; if it has other progress for cards you already have, Amgi asks whether to use the newest of both. Big files are read in place instead of copied first.
+- **Import** — `.apkg` and `.colpkg` import, including from Files, AirDrop and share sheets, with progress and a way to stop. The learning progress inside a package is an option; if it has other progress for cards you already have, Ranvier asks whether to use the newest of both. Big files are read in place instead of copied first.
 
 ## Notes
 
@@ -57,7 +57,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 - **Medical systems and question banks** — retention, recall and coverage for each system, for all of medicine or one exam, and how ready the cards make you for UWorld, AMBOSS and NBME questions. Read from AnKing tags, deck names, and the preset tags you give your own notes. A card counts in every system it serves.
 - **Weak system test** — checks on your past reviews whether FSRS would predict your memory better if every answer also taught the topic and the body system of its card. What counts as passing is shown before the result. It changes no card and no date.
 - **FSRS or RWKV** — compares FSRS with RWKV, a small neural network trained on the reviews of many Anki users, on your own past answers. What counts as passing is shown before the result, and charts show the difference. Both have to guess before each study day begins. Once RWKV passes, it says how well you know each card in the medical statistics and picks the cards to study there. A second test asks how well it sets dates: at each answer, how likely the card is known when it comes back. Once that passes, RWKV sets the next date of every card you answer in the app. Both tests run again every day, and FSRS takes over where RWKV falls behind. Dates your cards already have stay. The network is a download of 1.4 MB, and removing it brings FSRS back. The watch app and other Anki apps keep using FSRS.
-- **Your Session** — on the Study tab you say how many minutes you have, and Amgi fills them. Cards still being learned come first. Then due cards, forgotten ones and the cards of missed questions take turns, starting with the mistakes you had been sure of, so many due cards do not keep the others away. New high-yield cards fill what is left. Forgotten cards that were suspended come back a session at a time. While RWKV proves right about the cards it is at least 95% sure of, such cards can wait in this session, except one in ten as a check, and unless their deck wants a higher retention than that. New cards, due cards and forgotten ones stay within the daily limits of their deck; cards being learned and cards of missed questions always come.
+- **Your Session** — on the Study tab you say how many minutes you have, and Ranvier fills them. Cards still being learned come first. Then due cards, forgotten ones and the cards of missed questions take turns, starting with the mistakes you had been sure of, so many due cards do not keep the others away. New high-yield cards fill what is left. Forgotten cards that were suspended come back a session at a time. While RWKV proves right about the cards it is at least 95% sure of, such cards can wait in this session, except one in ten as a check, and unless their deck wants a higher retention than that. New cards, due cards and forgotten ones stay within the daily limits of their deck; cards being learned and cards of missed questions always come.
 - **Review heatmap** — full-year contribution-style heatmap that auto-scrolls to today, with a streak counter.
 - **Streak** — the current streak and the last seven days. One missed day a week can be saved by a freeze.
 - **Study reminder** — an optional daily notification that stays quiet once the daily goal is reached.
@@ -67,7 +67,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 ## Beyond the phone
 
 - **Home-screen widgets** — small, medium, and large families driven by a precomputed forecast timeline, configurable per deck through AppIntents, with no background refresh required.
-- **Word Spotlight** — words from your vocabulary deck on Home and Lock Screen widgets, with configurable rotation, a Next word action, and optional daily local reminders. Opening Amgi replenishes the two-week schedule; viewing a word does not grade its card.
+- **Word Spotlight** — words from your vocabulary deck on Home and Lock Screen widgets, with configurable rotation, a Next word action, and optional daily local reminders. Opening Ranvier replenishes the two-week schedule; viewing a word does not grade its card.
 - **Apple Watch app** — deck list, card review with audio playback, stats, and sync, with the Anki engine running on-device.
 - **Shortcuts and Siri** — study a deck, sync the collection, or ask how many cards are due, from Shortcuts, Spotlight, or by voice.
 
