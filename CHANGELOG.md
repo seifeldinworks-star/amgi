@@ -22,7 +22,7 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   is better, it takes over: for what you know now, and for the next date of
   every card you answer in the app. You download it once. It is tested again
   every day, and FSRS takes over if it falls behind.
-- Feat: Your Session on the Study tab. Say how many minutes you have, and Amgi
+- Feat: Your Session on the Study tab. Say how many minutes you have, and Ranvier
   fills them: due and forgotten cards, the cards of questions you got wrong, and
   new high-yield cards last. Suspended cards come back a session at a time.
 - Feat: a question you got wrong asks whether you were sure. The cards of such
