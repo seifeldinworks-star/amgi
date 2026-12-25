@@ -62,14 +62,18 @@ def waiting(node: DeckTreeNode) -> int:
     return node.new_count + node.learn_count + node.review_count
 
 
-def color_index(tree: DeckTreeNode, deck: int) -> int:
+def color_indexes(tree: DeckTreeNode) -> dict[int, int]:
     """Each deck on top of the list has a color, which its subdecks share."""
+    found: dict[int, int] = {}
 
-    def has(node: DeckTreeNode) -> bool:
-        return node.deck_id == deck or any(has(child) for child in node.children)
+    def give(node: DeckTreeNode, index: int) -> None:
+        found[node.deck_id] = index
+        for child in node.children:
+            give(child, index)
 
-    top = next((node.deck_id for node in tree.children if has(node)), 0)
-    return sum(node.deck_id < top for node in tree.children)
+    for index, top in enumerate(sorted(tree.children, key=lambda node: node.deck_id)):
+        give(top, index)
+    return found
 
 
 @dataclass

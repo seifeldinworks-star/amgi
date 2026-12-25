@@ -17,7 +17,7 @@ from aqt.ranvier.study import (
     Finish,
     Insights,
     Pace,
-    color_index,
+    color_indexes,
     day_name,
     duration,
     load,
@@ -100,7 +100,7 @@ def _table(overview: Overview) -> str:
 
 
 def _color(col: Collection, deck: DeckId) -> str:
-    return look.deck_color(color_index(col.sched.deck_due_tree(), deck))
+    return look.deck_color(color_indexes(col.decks.deck_tree()).get(deck, 0))
 
 
 # Below it, once it is read

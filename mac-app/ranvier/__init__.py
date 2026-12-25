@@ -30,6 +30,10 @@ def start() -> None:
     ProfileManager._default_base = staticmethod(data_folder)  # type: ignore[method-assign]
     aqt.AnkiApp.KEY = f"{NAME}-{aqt.AnkiApp.KEY}"
     look.apply()
+    # Home, its bars and the cards are one site with the same rights. One process
+    # for them instead of three takes about 100 MB less.
+    flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{flags} --process-per-site".strip()
 
     @before(aqt.AnkiApp, "__init__")
     def name_app(*_: Any) -> None:
@@ -39,9 +43,9 @@ def start() -> None:
     @before(AnkiQt, "__init__")
     def install(*_: Any) -> None:
         # Not sooner: Anki has no language yet while it is imported.
-        from aqt.ranvier import card, deck, duel, engine, home, review
+        from aqt.ranvier import card, deck, duel, engine, home, review, speed
 
-        for part in (engine, home, deck, review, card, duel):
+        for part in (engine, home, deck, review, card, duel, speed):
             part.install()
 
     set_title = AnkiQt.setWindowTitle

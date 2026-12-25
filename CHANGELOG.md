@@ -59,6 +59,7 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   Someone who suspends what they are done with lost most of their answers.
 - Feat: Ranvier for the Mac: Anki with the engine and the look of the phone app,
   as an app of its own next to Anki. You build it yourself, see `mac-app/`.
+  Its browser is quicker on big collections, above all the list of tags.
 - Feat: a weekly streak freeze and an optional daily study reminder.
 - Feat: Statistics answer in plain sentences, with a memory ring, a forgetting
   curve, a study clock and a radar of the medical systems.

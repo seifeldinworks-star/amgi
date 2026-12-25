@@ -11,6 +11,22 @@ import pytest
 from conftest import HOME, empty_weights, fill
 
 
+SIDEBAR: dict[tuple[Any, str], Any] = {}
+
+
+def keep_sidebar() -> None:
+    """The functions of Anki that ours stand in for, to compare the two."""
+    from aqt.browser.sidebar.model import SidebarModel
+    from aqt.browser.sidebar.tree import SidebarTreeView
+
+    for owner, names in (
+        (SidebarTreeView, ("_tag_tree", "_expand_where_necessary")),
+        (SidebarModel, ("_cache_rows", "search", "index", "flags")),
+    ):
+        for name in names:
+            SIDEBAR[owner, name] = owner.__dict__[name]
+
+
 @pytest.fixture(scope="module")
 def mw() -> Iterator[Any]:
     import aqt
@@ -18,6 +34,7 @@ def mw() -> Iterator[Any]:
     from aqt.profiles import ProfileManager
     from aqt.ranvier import engine
 
+    keep_sidebar()
     aqt.ranvier.start()
     base = ProfileManager.get_created_base_folder(None)
     assert str(base) == os.path.realpath(f"{HOME}/Library/Application Support/Ranvier")
@@ -168,3 +185,93 @@ def test_it_never_asks_for_an_update_of_anki(mw: Any, monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(aqt.update, "check_for_update", lambda: pytest.fail("Anki would replace this app"))
     mw.setup_auto_update([])
+
+
+@pytest.fixture
+def sidebar(mw: Any) -> Iterator[Any]:
+    import aqt
+
+    notes = mw.col.find_notes("")
+    for number, tag in enumerate(("Step::Heart::Valves", "Step::Heart::Heart failure", "Step::Lungs", "heart", "Old::A::B::C")):
+        mw.col.tags.bulk_add([notes[number]], tag)
+    mw.col.tags.set_collapsed("Step", False)
+    mw.col.tags.set_collapsed("Step::Heart", True)
+    mw.col.tags.set_collapsed("Old::A", False)
+    browser = aqt.dialogs.open("Browser", mw)
+    wait(lambda: browser.sidebar.model())
+    yield browser.sidebar
+    closed: list[bool] = []
+    browser.closeWithCallback(lambda: closed.append(True))
+    wait(lambda: closed)
+
+
+def rows(sidebar: Any) -> list[tuple]:
+    """What the sidebar shows, read through Qt and not through our own list."""
+    from aqt.qt import QModelIndex
+
+    model, found = sidebar.model(), []
+
+    def visit(parent: Any) -> None:
+        for row in range(model.rowCount(parent)):
+            index = model.index(row, 0, parent)
+            item = index.internalPointer()
+            assert model.parent(index) == parent
+            found.append((item.full_name, item.item_type.name, sidebar.isExpanded(index), item.is_highlighted(), model.flags(index)))
+            visit(index)
+        assert not model.index(model.rowCount(parent), 0, parent).isValid()
+
+    visit(QModelIndex())
+    return found
+
+
+def refresh(sidebar: Any) -> list[tuple]:
+    old = sidebar.model()
+    sidebar.refresh()
+    wait(lambda: sidebar.model() is not old and sidebar.updatesEnabled())
+    return rows(sidebar)
+
+
+def test_the_quick_sidebar_shows_the_same_as_anki(sidebar: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    def everything() -> list:
+        sidebar.valid_drop_types = ()  # what was selected last leaves its mark here
+        seen: list = [refresh(sidebar)]
+        for text in ("heart", "HEART F", "step", "tags", "e", "nothing has this", "b"):
+            sidebar.search_for(text)
+            current = sidebar.currentIndex()
+            seen.append((text, rows(sidebar), sidebar.isColumnHidden(0), current.data() if any(r[3] for r in rows(sidebar)) else None))
+        seen.append(refresh(sidebar))  # with a filter still in place
+        sidebar.search_for("")
+        seen.append(refresh(sidebar))
+        return seen
+
+    ours = everything()
+    for (owner, name), function in SIDEBAR.items():
+        monkeypatch.setattr(owner, name, function)
+    assert ours == everything()
+    shown = [row[:4] for row in ours[0]]
+    assert ("Step::Heart", "TAG", False, False) in shown
+    assert ("Old::A", "TAG", True, False) in shown
+
+
+def test_a_tag_of_the_quick_sidebar_still_works(mw: Any, sidebar: Any) -> None:
+    from anki.collection import SearchNode
+
+    refresh(sidebar)
+    item = sidebar.find_item(lambda item: item.full_name == "Step::Heart")
+    assert mw.col.build_search_string(item.search_node) == "tag:Step::Heart"
+    sidebar.setExpanded(sidebar.model().index_for_item(item), True)
+    wait(lambda: "Step::Heart" in [row[0] for row in refresh(sidebar) if row[2]])
+
+
+def test_the_filter_waits_for_the_last_letter_only(sidebar: Any) -> None:
+    for text in ("l", "lu", "lungs"):
+        sidebar.searchBar.setText(text)
+    assert sidebar.current_search is None
+    wait(lambda: sidebar.current_search == "lungs", 1)
+    assert [row[0] for row in rows(sidebar) if row[3]] == ["Step::Lungs"]
+    sidebar.searchBar.setText("")
+    wait(lambda: sidebar.current_search is None, 1)
+
+
+def test_more_of_the_collection_stays_in_memory(mw: Any) -> None:
+    assert mw.col.db.scalar("pragma cache_size") == -128 * 1024

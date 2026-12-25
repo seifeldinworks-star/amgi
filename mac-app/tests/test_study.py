@@ -7,7 +7,7 @@ from datetime import date, datetime
 import pytest
 from anki.collection import Collection
 
-from aqt.ranvier.study import Finish, Insights, Today, answers_by_day, color_index, rounded, streak
+from aqt.ranvier.study import Finish, Insights, Today, answers_by_day, color_indexes, rounded, streak
 
 
 @pytest.mark.parametrize(
@@ -54,8 +54,10 @@ def test_a_subdeck_has_the_color_of_its_deck(col: Collection) -> None:
     tree = col.sched.deck_due_tree()
     # In the order they were made, so a new deck changes no color.
     places = sorted((node.deck_id for node in tree.children))
-    assert color_index(tree, first) == places.index(first)
-    assert color_index(tree, second) == color_index(tree, top) == places.index(top)
+    colors = color_indexes(tree)
+    assert colors[first] == places.index(first)
+    assert colors[second] == colors[top] == places.index(top)
+    assert colors == color_indexes(col.decks.deck_tree())
 
 
 def test_finish_and_insights(col: Collection) -> None:

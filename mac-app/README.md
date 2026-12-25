@@ -15,6 +15,9 @@ What it adds to Anki:
 - **Due today** with the time it should take, streak and a year of activity.
 - **Finish This Deck**: the study time that is left, and the day you are done.
 - **Optimizing FSRS learns from suspended cards too**, as on the phone.
+- **A quicker browser for big collections** (`ranvier/speed.py`): the list of tags
+  opens and filters without long freezes, and more of the collection stays in
+  memory. The pages of the main window share one process, which saves memory.
 
 Everything else is Anki, including sync, the browser and add-ons. Anki's own
 update check is switched off, because an update would replace this app by Anki.

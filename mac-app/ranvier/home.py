@@ -11,7 +11,7 @@ from aqt import gui_hooks
 from aqt.deckbrowser import DeckBrowser, RenderDeckNodeContext
 from aqt.operations.deck import set_current_deck
 from aqt.ranvier import look
-from aqt.ranvier.study import Today, color_index, duration, load, number, plural, waiting
+from aqt.ranvier.study import Today, color_indexes, duration, load, number, plural, waiting
 from aqt.ranvier.wrap import replace
 from aqt.utils import tr
 
@@ -19,6 +19,7 @@ from aqt.utils import tr
 REVIEW_HEATMAP = "1771074083"
 
 _today: Today | None = None
+_colors: dict[int, int] = {}
 
 
 def install() -> None:
@@ -117,6 +118,8 @@ def study(browser: DeckBrowser) -> None:
 
 
 def _decks(browser: DeckBrowser, tree: DeckTreeNode) -> str:
+    global _colors
+    _colors = color_indexes(browser._render_data.tree)
     context = RenderDeckNodeContext(current_deck_id=browser._render_data.current_deck_id)
     return browser._topLevelDragRow() + "".join(browser._render_deck_node(node, context) for node in tree.children)
 
@@ -127,7 +130,7 @@ def _deck(browser: DeckBrowser, node: DeckTreeNode, context: RenderDeckNodeConte
     did, total = node.deck_id, waiting(node)
     is_top = node.level == 1
     classes = ["deck"] + ["current"] * (did == context.current_deck_id) + ["rv-top"] * is_top
-    color = look.deck_color(color_index(browser._render_data.tree, did))
+    color = look.deck_color(_colors.get(did, 0))
     parts = [
         f'<span class="{name}-count">{number(count)} {label}</span>'
         for name, count, label in (
