@@ -14,6 +14,7 @@
 //! and `text::strip_html_preserving_media_filenames` — and on what
 //! `scripts/patches/anki-other-intervals.patch` adds to it.
 
+use crate::finish;
 use crate::memory_trial;
 use crate::rwkv;
 use crate::study_log;
@@ -41,6 +42,9 @@ const ENGINE_DUEL: u32 = 5;
 const RWKV_STATES: u32 = 6;
 const STUDY_TIMES: u32 = 7;
 const START_RWKV: u32 = 8;
+const RWKV_CARD: u32 = 9;
+const RWKV_FADING: u32 = 10;
+const FINISH_DECK: u32 = 11;
 
 /// Upstream's scheduler service, by number because its methods are private.
 const SCHEDULER: u32 = 13;
@@ -61,6 +65,9 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         RWKV_STATES => rwkv::states(backend, input),
         STUDY_TIMES => study_times(backend),
         START_RWKV => rwkv::start(backend, input),
+        RWKV_CARD => rwkv::card(backend, input),
+        RWKV_FADING => rwkv::fading(backend, input),
+        FINISH_DECK => finish_deck(backend, input),
         other => Err(error(
             ErrorKind::InvalidInput,
             format!("unknown aux method {other}"),
@@ -445,6 +452,24 @@ fn memory_trial(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
 fn study_times(backend: &Backend) -> Result<Vec<u8>, Vec<u8>> {
     let log = study_log::latest(backend, timing(backend)?.next_day_at, times::ANSWERS)?;
     Ok(times::run(&log).to_string().into_bytes())
+}
+
+// MARK: - finishDeck
+
+/// How long a deck with those below it takes until its last new card is learned.
+fn finish_deck(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
+    let request: finish::Request = serde_json::from_slice(input)
+        .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
+    // The names of the decks above are part of a name, split by 0x1f.
+    let sql = "select c.id, c.queue = -1 from cards c \
+                where (case c.odid when 0 then c.did else c.odid end) in \
+                    (select d.id from decks d join decks top on top.id = ?1 \
+                      where d.id = top.id or substr(d.name, 1, length(top.name) + 1) = top.name || char(31))";
+    let cards: Vec<(i64, i64)> = rows(&query(backend, sql, serde_json::json!([request.deck]))?)?;
+    let cards = cards.into_iter().map(|(card, is_suspended)| (card, is_suspended == 1)).collect();
+    let log = study_log::all(backend, timing(backend)?.next_day_at)?;
+    serde_json::to_vec(&finish::run(&request, &log, &cards))
+        .map_err(|e| error(ErrorKind::JsonError, format!("aux: encoding response: {e}")))
 }
 
 // MARK: - Errors

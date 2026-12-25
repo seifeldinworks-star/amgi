@@ -22,6 +22,11 @@ package final class MedicalStatsModel {
     private(set) var log = QuestionLog()
     /// How RWKV did on the user's own answers. Nil until its file is there.
     private(set) var duel: EngineDuel?
+    /// How fast a weak, a usual and a strong card fade by RWKV, for the deck
+    /// last asked about. Empty while FSRS sets the dates.
+    private(set) var fading: [ForgettingCurve] = []
+    /// Counts up whenever the cards were read again.
+    private(set) var version = 0
     private(set) var isLoading = false
     private(set) var today: TodayPlan?
     var errorMessage: String?
@@ -34,15 +39,26 @@ package final class MedicalStatsModel {
     /// What is known now by RWKV, in one deck with its subdecks or in all of
     /// them. Nil while FSRS is the one to say it.
     func known(in deck: String?) -> RetrievabilityBuckets? {
-        guard usesRwkv, let data = digest?.sorted.data else { return nil }
-        let isAsked = data.decks.map { deck == nil || $0 == deck || $0.hasPrefix("\(deck ?? "")::") }
+        guard usesRwkv, digest != nil else { return nil }
         var known = RetrievabilityBuckets()
-        for card in data.cards where isAsked[card.deck] {
-            guard let recall = card.recall else { continue }
+        for recall in cards(in: deck).compactMap(\.recall) {
             known.retrievability[Int(recall * 100), default: 0] += 1
             known.sumByCard += Float(recall)
         }
         return known
+    }
+
+    func loadFading(in deck: String?) async {
+        let isAsked = duel?.dates.verdict == .passed && duel?.isFsrsOn == true
+        let fading = isAsked ? await statsClient.rwkvFading(cards(in: deck).filter { $0.recall != nil }.map(\.id)) : []
+        if !Task.isCancelled { self.fading = fading }
+    }
+
+    /// Of a deck and its subdecks, or all of them.
+    private func cards(in deck: String?) -> [StudyData.Card] {
+        guard let data = digest?.sorted.data else { return [] }
+        let isAsked = data.decks.map { deck == nil || $0 == deck || $0.hasPrefix("\(deck ?? "")::") }
+        return data.cards.filter { isAsked[$0.deck] }
     }
 
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
@@ -88,6 +104,7 @@ package final class MedicalStatsModel {
         try Task.checkCancellation()
         digest = (generation, sorted)
         self.duel = duel
+        version += 1
         return sorted
     }
 

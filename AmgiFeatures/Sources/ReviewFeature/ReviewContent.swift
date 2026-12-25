@@ -411,8 +411,13 @@ private struct ReviewDeckTitle: View {
     }
 }
 
+/// Which card this is, and how long the ones that are left will take. The time
+/// stands still while the user is away: only cards take from it.
 private struct ReviewPositionCounter: View {
     let session: ReviewSession
+
+    @Dependency(\.statsClient) private var statsClient
+    @State private var pace: StudyPace?
 
     @Environment(\.palette) private var palette
     @Environment(\.reviewChromeForeground) private var chromeForeground
@@ -420,15 +425,26 @@ private struct ReviewPositionCounter: View {
     var body: some View {
         let position = session.cardPosition
         let total = max(session.sessionTotal, 1)
-        Text("\(position)/\(total)")
-            .amgiFont(.caption)
-            .monospacedDigit()
-            .lineLimit(1)
-            .fixedSize()
-            .foregroundStyle(chromeForeground ?? palette.textSecondary)
-            .contentTransition(.numericText())
-            .animation(AmgiMotion.quick, value: position)
-            .accessibilityLabel(L("Card \(position) of \(total)"))
+        VStack(alignment: .trailing, spacing: 0) {
+            Text("\(position)/\(total)")
+                .amgiFont(.caption)
+                .accessibilityLabel(L("Card \(position) of \(total)"))
+            if let minutes = pace?.minutes(for: session.remainingCounts), minutes > 0 {
+                let time = Duration.seconds(minutes * 60)
+                Text(time.formatted(.units(allowed: [.hours, .minutes], width: .narrow)))
+                    .amgiFont(.micro)
+                    .accessibilityLabel(L("About \(time.formatted(.units(allowed: [.hours, .minutes], width: .wide))) left"))
+            }
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.leading, AmgiSpacing.xs)
+        .foregroundStyle(chromeForeground ?? palette.textSecondary)
+        .contentTransition(.numericText())
+        .animation(AmgiMotion.quick, value: position)
+        // Every ten cards the time goes by the pace of this session too.
+        .task(id: position / 10) { pace = (try? await statsClient.studyPace()) ?? pace }
     }
 }
 

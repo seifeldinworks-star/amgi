@@ -7,7 +7,7 @@ package enum CollectionFiles {
 
     private static let databases = [collection, mediaDatabase].flatMap { name in
         [name, name + "-wal", name + "-shm", name + "-journal"]
-    } + ["collection.before-sync.anki2", "media-synced.json"]
+    } + ["collection.before-sync.anki2", "media-synced.json", "rwkv-memory.bin", "rwkv-memory.new"]
 
     package static func directory(in root: URL, profileID: String) throws -> URL {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))

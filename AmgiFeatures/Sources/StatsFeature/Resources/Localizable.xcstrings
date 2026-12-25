@@ -6832,6 +6832,230 @@
           }
         }
       }
+    },
+    "Promise and Reality" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予測と現実"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예측과 현실"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预测与现实"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預測與現實"
+          }
+        }
+      }
+    },
+    "Promised" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予測"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예측"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预测"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預測"
+          }
+        }
+      }
+    },
+    "Type" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "種類"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유형"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類型"
+          }
+        }
+      }
+    },
+    "RWKV is off by" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV のずれ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV의 오차"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 的偏差"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV 的偏差"
+          }
+        }
+      }
+    },
+    "FSRS is off by" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS のずれ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS의 오차"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 的偏差"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS 的偏差"
+          }
+        }
+      }
+    },
+    "%@ points" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ポイント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@포인트"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 个百分点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 個百分點"
+          }
+        }
+      }
+    },
+    "At each answer RWKV says how likely you will know the card when it comes back. Your past answers show how often that came true, from the least likely cards to the most likely." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV は回答のたびに、カードが次に出るとき覚えている可能性を予測します。過去の回答から、それがどれだけ当たったかを、可能性の低いカードから高いカードの順に示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RWKV는 답할 때마다 카드가 다시 나올 때 기억할 가능성을 예측합니다. 과거 답변으로 그 예측이 얼마나 맞았는지, 가능성이 낮은 카드부터 높은 카드 순으로 보여 줍니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次回答时，RWKV 都会预测卡片再次出现时您记得它的可能性。您过去的回答显示预测有多常成真，从可能性最低的卡片到最高的卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次回答時，RWKV 都會預測卡片再次出現時您記得它的可能性。您過去的回答顯示預測有多常成真，從可能性最低的卡片到最高的卡片。"
+          }
+        }
+      }
+    },
+    "At each answer FSRS says how likely you will know the card when it comes back. Your past answers show how often that came true, from the least likely cards to the most likely." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS は回答のたびに、カードが次に出るとき覚えている可能性を予測します。過去の回答から、それがどれだけ当たったかを、可能性の低いカードから高いカードの順に示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FSRS는 답할 때마다 카드가 다시 나올 때 기억할 가능성을 예측합니다. 과거 답변으로 그 예측이 얼마나 맞았는지, 가능성이 낮은 카드부터 높은 카드 순으로 보여 줍니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次回答时，FSRS 都会预测卡片再次出现时您记得它的可能性。您过去的回答显示预测有多常成真，从可能性最低的卡片到最高的卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次回答時，FSRS 都會預測卡片再次出現時您記得它的可能性。您過去的回答顯示預測有多常成真，從可能性最低的卡片到最高的卡片。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

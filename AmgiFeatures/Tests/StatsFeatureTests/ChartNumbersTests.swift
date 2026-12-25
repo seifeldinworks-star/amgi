@@ -87,6 +87,11 @@ struct ChartNumbersTests {
         let chart = ForgettingCurveChart(stability: IntervalsBuckets(intervals: [2: 25, 10: 25, 30: 50]))
         #expect(chart.stability(atShare: 0.5) == 10)
         #expect(ForgettingCurveChart(stability: IntervalsBuckets()).stability(atShare: 0.5) == nil)
+        #expect(chart.curves.map(\.lasts) == [2, 10, 30] && chart.curves.allSatisfy { $0.span == 30 })
+        #expect(ForgettingCurveChart(stability: IntervalsBuckets()).curves.isEmpty)
+        let fading = [5.0, 18, 60].map { ForgettingCurve(lasts: $0, span: 54, recall: [1, 0.9, 0.8]) }
+        #expect(ForgettingCurveChart(stability: chart.stability, fading: fading).curves == fading)
+        #expect(fading[0].points.map(\.day) == [0, 13.5, 54])
     }
 
     @Test("long periods are drawn in equal steps that lose no day")

@@ -69,7 +69,8 @@ struct DeckDetailView: View {
             insights: insights,
             isActionInFlight: model.actionInFlight,
             colorIndex: model.colorIndex,
-            minutes: model.minutes
+            minutes: model.minutes,
+            finish: model.finish
         ))
     }
 
@@ -196,6 +197,8 @@ private extension DeckDetailView {
             destination = .alert(.empty)
         case .customStudy:
             destination = .sheet(.customStudy)
+        case .daysAWeek(let days):
+            model.study(daysAWeek: days)
         case .subdeckSelected(let row):
             pendingSubdeck = model.childDecks.find(DeckID(row.id))?.asDeckInfo
         }

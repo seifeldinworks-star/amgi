@@ -21,7 +21,10 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
 - Feat: FSRS or RWKV compares both on your past answers. Where the RWKV network
   is better, it takes over: for what you know now, and for the next date of
   every card you answer in the app. You download it once. It is tested again
-  every day, and FSRS takes over if it falls behind.
+  every day, and FSRS takes over if it falls behind. It keeps what it learned, so
+  it is ready at once when the app opens, and nothing waits for it.
+- Feat: FSRS or RWKV shows how often the promises behind the dates came true. The
+  forgetting curves in Statistics come from RWKV where it sets the dates.
 - Feat: Your Session on the Study tab. Say how many minutes you have, and Ranvier
   fills them: due and forgotten cards, the cards of questions you got wrong, and
   new high-yield cards last. Suspended cards come back a session at a time.
@@ -46,7 +49,12 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   one tag, or a cram of everything you started.
 - Feat: an exam plan turns an exam date into new cards a day.
 - Feat: Library, Study and the deck page say how long the waiting cards take,
-  from the time that really passes between your answers.
+  from the time that really passes between your answers. While you study, the
+  time left counts down with every card.
+- Feat: the deck page says how long it takes to finish the whole deck, with the
+  reviews on the way, and on which day you are done. You choose how many days a
+  week you study it. It counts from what you know of its cards, has an answer from
+  the first day, and moves to your own pace, also after a long break.
 - Feat: a weekly streak freeze and an optional daily study reminder.
 - Feat: Statistics answer in plain sentences, with a memory ring, a forgetting
   curve, a study clock and a radar of the medical systems.
@@ -66,8 +74,9 @@ Anki 26.11 ships (`fsrs` 6.6.2, was 5.2.0).
   own numbers of daily, weekly and monthly copies.
 - Fix: a download from the sync server that replaces the cards on the phone keeps
   a copy of them first. Without the copy it does not start.
-- Feat: Card Info shows a card's dates, its FSRS numbers and every answer, from
-  the study screen and from Browse.
+- Feat: Card Info shows a card's dates, its FSRS and RWKV numbers, its forgetting
+  curve, which of the two set its date, and every answer, from the study screen and
+  from Browse.
 - Feat: rate a card with swipes and taps, each with an action you choose. Off
   until you turn it on under Settings, Review Behavior.
 

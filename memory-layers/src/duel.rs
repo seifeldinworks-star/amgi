@@ -16,6 +16,7 @@
 use crate::memory::{Memory, PLAIN};
 use crate::rwkv::{Model, Replay, Review};
 use crate::trial::{gain, parameters, parts, test_days, Gain, Verdict, MIN_DAYS, MIN_GAIN, MIN_PREDICTIONS};
+use crate::walk::{walk, Guess};
 use crate::Answer;
 use std::sync::Arc;
 
@@ -27,6 +28,8 @@ const COMING_BACK: usize = 10;
 pub const SURE: f64 = 0.95;
 /// How many of its latest sure guesses have to have come true often enough.
 const SURE_ANSWERS: usize = 200;
+/// Where a new group of promises starts. A card is hardly ever due below half.
+const PROMISES: [f64; 5] = [0.0, 0.5, 0.7, 0.8, 0.9];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Duel {
@@ -39,6 +42,40 @@ pub struct Duel {
     pub dates: Contest,
     pub coming_back: ComingBack,
     pub sure: Sure,
+    pub promises: Promises,
+}
+
+/// What each engine promised at the answer before, by the size of the promise,
+/// the smallest first. A date is worth as much as such a promise.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Promises {
+    pub fsrs: [Promise; PROMISES.len()],
+    pub rwkv: [Promise; PROMISES.len()],
+}
+
+/// Promises of about the same size, and what became of them.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Promise {
+    pub answers: usize,
+    /// The shares that were promised and that were recalled.
+    pub promised: f64,
+    pub recalled: f64,
+}
+
+impl Promise {
+    /// Pairs of the chance promised and whether the card was recalled.
+    fn sorted(all: &[(f64, bool)]) -> [Self; PROMISES.len()] {
+        std::array::from_fn(|group| {
+            let end = PROMISES.get(group + 1).copied().unwrap_or(f64::INFINITY);
+            let group: Vec<_> = all.iter().filter(|(chance, _)| (PROMISES[group]..end).contains(chance)).collect();
+            let count = group.len().max(1) as f64;
+            Self {
+                answers: group.len(),
+                promised: group.iter().map(|(chance, _)| chance).sum::<f64>() / count,
+                recalled: group.iter().filter(|(_, is_recalled)| *is_recalled).count() as f64 / count,
+            }
+        })
+    }
 }
 
 /// The network against FSRS in one job.
@@ -104,16 +141,28 @@ struct Day {
     dates: f64,
 }
 
-/// `reviews` have to be in the order they were given. The network comes back
-/// knowing all of them before `today`, ready to be asked about any card.
-pub fn run(reviews: &[Review], model: Arc<Model>, today: i32) -> (Duel, Replay) {
+/// What a duel leaves behind.
+pub struct Outcome {
+    pub duel: Duel,
+    /// The network, knowing all answers before today, ready to be asked about
+    /// any card.
+    pub replay: Replay,
+    /// Give this to the next duel, which is much faster then. None if what was
+    /// saved before is as good.
+    pub to_save: Option<Vec<u8>>,
+}
+
+/// `reviews` have to be in the order they were given. `saved` is from an earlier
+/// duel and may be about other answers or damaged: then it is not used.
+pub fn run(reviews: &[Review], model: Arc<Model>, today: i32, saved: Option<&[u8]>) -> Outcome {
     let answers: Vec<Answer> =
         reviews.iter().map(|it| Answer { card: it.card, day: it.day, rating: it.rating }).collect();
     let cards = answers.iter().map(|answer| answer.card as usize + 1).max().unwrap_or(0);
     let parts = parts(&test_days(&answers, cards));
     let by_fsrs = by_fsrs(&answers, cards, &parts);
+    let asked: Vec<bool> = by_fsrs.iter().map(Option::is_some).collect();
+    let (guesses, replay, to_save) = walk(reviews, &asked, model, today, saved);
 
-    let mut replay = Replay::new(model);
     let mut days: Vec<Day> = Vec::new();
     let mut predictions = 0;
     let mut back = ComingBack::default();
@@ -121,19 +170,15 @@ pub fn run(reviews: &[Review], model: Arc<Model>, today: i32) -> (Duel, Replay) 
     let mut day_before = None;
     // The study days since the last break. Nobody knows what was before the first.
     let mut since_break = COMING_BACK;
-    let mut by_fsrs = by_fsrs.into_iter();
+    let (mut fsrs_promises, mut rwkv_promises) = (Vec::new(), Vec::new());
+    let mut expected = by_fsrs.into_iter().zip(guesses);
     for answers in reviews.chunk_by(|a, b| a.day == b.day) {
-        let Review { day, time, taken, .. } = answers[0];
+        let day = answers[0].day;
         let is_back = day_before.is_some_and(|before| day - before > BREAK);
         since_break = if is_back { 0 } else { since_break + 1 };
         day_before = Some(day);
-        for (review, fsrs) in answers.iter().zip(&mut by_fsrs) {
-            let Some((part, fsrs)) = fsrs else { continue };
-            let asked = Review { time: time - i64::from(taken), taken: 0, ..*review };
-            let rwkv = f64::from(replay.expected(&asked)).clamp(0.001, 0.999);
-            let ahead = replay.since(review.card).map_or(rwkv, |(answered, curve)| {
-                curve.recall((asked.time - answered) as f64 / 86_400_000.0).clamp(0.001, 0.999)
-            });
+        for (review, expected) in answers.iter().zip(&mut expected) {
+            let (Some((part, fsrs)), Some(Guess { known, dates })) = expected else { continue };
             let is_recalled = review.rating > 1;
             let error = |recall: f64| -if is_recalled { recall } else { 1.0 - recall }.ln();
             if days.last().map(|day| day.day) != Some(day) {
@@ -141,22 +186,21 @@ pub fn run(reviews: &[Review], model: Arc<Model>, today: i32) -> (Duel, Replay) 
             }
             if let Some(day) = days.last_mut() {
                 day.fsrs += error(fsrs);
-                day.known += error(rwkv);
-                day.dates += error(ahead);
+                day.known += error(known);
+                day.dates += error(dates);
             }
             predictions += 1;
-            if rwkv >= SURE {
+            fsrs_promises.push((fsrs, is_recalled));
+            rwkv_promises.push((dates, is_recalled));
+            if known >= SURE {
                 sure.push(is_recalled);
             }
             if since_break < COMING_BACK {
                 back.answers += 1;
                 back.recalled += f64::from(u8::from(is_recalled));
                 back.fsrs += fsrs;
-                back.rwkv += rwkv;
+                back.rwkv += known;
             }
-        }
-        for review in answers.iter().filter(|review| review.day < today) {
-            replay.learn(review);
         }
     }
     if back.answers > 0 {
@@ -191,7 +235,10 @@ pub fn run(reviews: &[Review], model: Arc<Model>, today: i32) -> (Duel, Replay) 
         Contest { gain, periods, checks, verdict }
     };
     let (known, dates) = (contest(|day| day.known), contest(|day| day.dates));
-    (Duel { predictions, days: days.len(), known, dates, coming_back: back, sure: Sure::of(&sure) }, replay)
+    let promises = Promises { fsrs: Promise::sorted(&fsrs_promises), rwkv: Promise::sorted(&rwkv_promises) };
+    let sure = Sure::of(&sure);
+    let duel = Duel { predictions, days: days.len(), known, dates, coming_back: back, sure, promises };
+    Outcome { duel, replay, to_save }
 }
 
 /// For each answer that tests the memory, its part and what FSRS expected.
@@ -231,7 +278,7 @@ mod tests {
     /// The made-up network guesses badly, so FSRS has to win.
     #[test]
     fn a_network_that_knows_nothing_does_not_pass() {
-        let (duel, _) = run(&history((0..70).chain(100..130)), model(), 130);
+        let duel = run(&history((0..70).chain(100..130)), model(), 130, None).duel;
         for contest in [&duel.known, &duel.dates] {
             assert!(contest.checks.is_enough, "{duel:?}");
             assert_eq!(contest.verdict, Verdict::Failed, "{duel:?}");
@@ -252,12 +299,13 @@ mod tests {
         for review in other.iter_mut().filter(|review| review.day == 100) {
             review.rating = if review.rating == 1 { 3 } else { 1 };
         }
-        let ((a, asked_a), (b, asked_b)) = (run(&went, model(), 100), run(&other, model(), 100));
+        let (a, b) = (run(&went, model(), 100, None), run(&other, model(), 100, None));
+        let (asked_a, asked_b, a, b) = (a.replay, b.replay, a.duel, b.duel);
         assert!(a.coming_back.recalled > b.coming_back.recalled);
         assert_eq!(a.coming_back.rwkv, b.coming_back.rwkv);
         let last = went.last().unwrap();
         assert_eq!(asked_a.expected(last), asked_b.expected(last));
-        assert_ne!(asked_a.expected(last), run(&went, model(), 101).1.expected(last));
+        assert_ne!(asked_a.expected(last), run(&went, model(), 101, None).replay.expected(last));
     }
 
     #[test]
@@ -273,9 +321,36 @@ mod tests {
     }
 
     #[test]
+    fn what_was_saved_changes_no_result() {
+        let reviews = history((0..70).chain(100..130));
+        let until = reviews.partition_point(|review| review.day < 120);
+        let saved = run(&reviews[..until], model(), 120, None).to_save.unwrap();
+        let (whole, went_on) = (run(&reviews, model(), 130, None), run(&reviews, model(), 130, Some(&saved)));
+        assert_eq!(whole.duel, went_on.duel);
+        assert!(went_on.to_save.is_some_and(|to_save| to_save.len() == whole.to_save.unwrap().len()));
+    }
+
+    #[test]
+    fn promises_are_sorted_by_their_size() {
+        let all = [(0.95, true), (0.9, true), (0.999, false), (0.85, true), (0.3, false), (0.5, true)];
+        let [low, half, seventy, eighty, ninety] = Promise::sorted(&all);
+        assert_eq!((low.answers, low.promised, low.recalled), (1, 0.3, 0.0));
+        assert_eq!((half.answers, half.promised, half.recalled), (1, 0.5, 1.0));
+        assert_eq!(seventy, Promise::default());
+        assert_eq!((eighty.answers, eighty.promised), (1, 0.85));
+        assert_eq!((ninety.answers, ninety.recalled), (3, 2.0 / 3.0));
+        assert!((ninety.promised - 2.849 / 3.0).abs() < 1e-9);
+
+        let duel = run(&history(0..70), model(), 70, None).duel;
+        for promises in [&duel.promises.fsrs, &duel.promises.rwkv] {
+            assert_eq!(promises.iter().map(|promise| promise.answers).sum::<usize>(), duel.predictions);
+        }
+    }
+
+    #[test]
     fn says_when_it_is_too_early() {
-        assert_eq!(run(&[], model(), 0).0.dates.verdict, Verdict::TooEarly);
-        let (few, _) = run(&history(0..12), model(), 12);
+        assert_eq!(run(&[], model(), 0, None).duel.dates.verdict, Verdict::TooEarly);
+        let few = run(&history(0..12), model(), 12, None).duel;
         assert_eq!((few.known.verdict, few.coming_back.answers), (Verdict::TooEarly, 0));
     }
 }

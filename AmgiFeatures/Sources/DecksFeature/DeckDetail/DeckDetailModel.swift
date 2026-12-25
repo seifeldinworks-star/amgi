@@ -39,6 +39,14 @@ final class DeckDetailModel {
     private var pace: StudyPace?
     /// How long the due cards should take, as fast as the user studies.
     var minutes: Int? { pace?.minutes(for: counts) }
+    /// The deck as it was read, and how long it takes to finish.
+    private var toFinish: (deck: ExamDeck, forecast: DeckFinish)?
+    /// Nil until the user chose.
+    private var daysAWeek: Int?
+    /// How long it takes to finish the deck. Nil when it has no new cards.
+    var finish: DeckFinishCardData? {
+        toFinish.map { Self.finish($0.deck, $0.forecast, daysAWeek: daysAWeek, waiting: counts) }
+    }
 
     var isEmpty: Bool { Self.isEmpty(cardTotal: cardTotal, counts: counts, childDecks: childDecks) }
 
@@ -52,6 +60,7 @@ final class DeckDetailModel {
     var exportInProgress = false
 
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
+    @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
     @ObservationIgnored @Dependency(\.collectionStore) private var store
     @ObservationIgnored private var statsTask: Task<Void, Never>?
@@ -64,6 +73,12 @@ final class DeckDetailModel {
 
     init(deck: DeckInfo) {
         self.deck = deck
+        daysAWeek = StudyDaysAWeek.load(deck.id)
+    }
+
+    func study(daysAWeek: Int) {
+        self.daysAWeek = daysAWeek
+        StudyDaysAWeek.save(daysAWeek, for: deck.id)
     }
 
     func loadCounts() async {
@@ -100,6 +115,8 @@ final class DeckDetailModel {
         statsTask = Task { [weak self, statsClient, store] in
             // The whole collection says more about the pace than one deck.
             if let pace = await store.pace(), !Task.isCancelled { self?.pace = pace }
+            let toFinish = await self?.readFinish()
+            if !Task.isCancelled { self?.toFinish = toFinish }
             // search syntax matches the Anki desktop "deck:" filter.
             let search = DeckSearch.term(deckName)
             let graphs = try? await statsClient.fetchGraphs(search, StreakCalculator.window)
@@ -115,6 +132,36 @@ final class DeckDetailModel {
             }
         }
     }
+
+    private func readFinish() async -> (ExamDeck, DeckFinish)? {
+        guard !deck.isFiltered, var read = try? await ExamDeck.read(deck), read.newCards > 0,
+              let forecast = try? await statsClient.finishDeck(deck.id, read.newCards, read.startedToday, read.newLimit)
+        else { return nil }
+        read.suspended = (try? await cardClient.search("\(DeckSearch.term(deck.name)) is:new is:suspended").count) ?? 0
+        return (read, forecast)
+    }
+
+    /// Without a choice it is for as many days a week as the user studied lately.
+    static func finish(
+        _ deck: ExamDeck, _ forecast: DeckFinish, daysAWeek: Int?, waiting: DeckCounts, today: Date = .now,
+        calendar: Calendar = .current
+    ) -> DeckFinishCardData {
+        let daysAWeek = daysAWeek ?? forecast.usualDays ?? 7
+        let plan = forecast.plans[daysAWeek - 1], minutes = plan.seconds / 60, hasPlan = deck.newLimit > 0
+        // Seven days a week leave out no day.
+        let studyDays = forecast.plans[6].days
+        let start = AnkiDay.start(of: today, rolloverHour: deck.rolloverHour, calendar: calendar)
+        return DeckFinishCardData(
+            newCards: deck.newCards, suspended: deck.suspended, minutes: whole(minutes),
+            likely: whole(minutes * DeckFinish.likely.lowerBound)...whole(minutes * DeckFinish.likely.upperBound),
+            isSettled: forecast.isSettled, daysAWeek: daysAWeek,
+            day: hasPlan ? calendar.date(byAdding: .day, value: plan.days - 1, to: start) : nil,
+            minutesPerDay: hasPlan ? whole(minutes / Double(studyDays)) : nil,
+            isHeldUp: waiting.newCount == 0 && waiting.reviewCount > 0 && deck.newLimit > deck.startedToday
+        )
+    }
+
+    private static func whole(_ minutes: Double) -> Int { max(1, Int(minutes.rounded())) }
 
     func showFeedback(_ text: String) {
         feedbackTask?.cancel()

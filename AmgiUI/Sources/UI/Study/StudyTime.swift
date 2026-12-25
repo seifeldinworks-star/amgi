@@ -29,4 +29,16 @@ public struct StudyTimeLabel: View {
             .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
         return L("about \(time)")
     }
+
+    static func text(rounded minutes: Int) -> String { L("about \(time(rounded: minutes))") }
+
+    /// An estimate over many days does not know the minute.
+    static func time(rounded minutes: Int) -> String {
+        let rounded = switch minutes {
+        case ..<10: minutes
+        case ..<120: Int((Double(minutes) / 5).rounded()) * 5
+        default: Int((Double(minutes) / 60).rounded()) * 60
+        }
+        return Duration.seconds(rounded * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
 }

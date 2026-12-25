@@ -40,6 +40,9 @@ enum AuxMethod {
     static let rwkvStates: UInt32 = 6
     static let studyTimes: UInt32 = 7
     static let startRwkv: UInt32 = 8
+    static let rwkvCard: UInt32 = 9
+    static let rwkvFading: UInt32 = 10
+    static let finishDeck: UInt32 = 11
 }
 
 enum CollectionOpsMethod {

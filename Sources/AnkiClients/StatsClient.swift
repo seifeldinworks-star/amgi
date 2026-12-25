@@ -19,15 +19,31 @@ public struct StatsClient: Sendable {
     public var studyData: @Sendable () async throws -> StudyData
     /// How long the user's cards take, and how long they studied today.
     public var studyPace: @Sendable () async throws -> StudyPace
+    /// How long a deck with its subdecks takes until its last new card.
+    /// `newCards` leaves out the suspended ones; `limit` is that of one day.
+    public var finishDeck: @Sendable (
+        _ deckId: DeckID, _ newCards: Int, _ startedToday: Int, _ limit: Int
+    ) async throws -> DeckFinish
     /// Whether systems and topics would help FSRS, tested on past answers.
     public var memoryTrial: @Sendable (_ cards: [MemoryTrial.Card]) async throws -> MemoryTrial
     /// Whether the RWKV network in this file predicts past answers better than
     /// FSRS, and what it then expects of each card.
     public var engineDuel: @Sendable (_ weights: URL) async throws -> EngineDuel
+    /// What RWKV knows about a card. Nil while FSRS does its work.
+    public var rwkvCard: @Sendable (_ cardId: CardID) async -> RwkvCard? = { _ in nil }
+    /// How fast a weak, a usual and a strong one of these cards fade by RWKV.
+    /// Empty while FSRS sets the dates.
+    public var rwkvFading: @Sendable (_ cardIds: [CardID]) async -> [ForgettingCurve] = { _ in [] }
 }
 
 extension StatsClient: TestDependencyKey {
-    public static let testValue = StatsClient()
+    /// FSRS does everything unless a test says otherwise.
+    public static let testValue: Self = {
+        var client = Self()
+        client.rwkvCard = { _ in nil }
+        client.rwkvFading = { _ in [] }
+        return client
+    }()
 }
 
 extension DependencyValues {

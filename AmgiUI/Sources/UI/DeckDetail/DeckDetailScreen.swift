@@ -15,6 +15,7 @@ import Theme
 /// Composition top→bottom (matches `design/deck.jsx`):
 ///   • Hero — large title, subtitle (+ Custom Study chip) and StudyButton
 ///   • DeckDetailTile — NEW / LEARNING / REVIEW counts
+///   • DeckFinishCard — while new cards are left
 ///   • DeckCustomStudyCard — filtered decks only (Rebuild / Empty)
 ///   • DeckSubdecksCard — if children
 ///   • heatmapSlot — Container-injected (R03)
@@ -26,6 +27,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
         case rebuild
         case emptyDeck
         case customStudy
+        case daysAWeek(Int)
         case subdeckSelected(DeckSubdeckRowData)
     }
 
@@ -63,6 +65,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                         heroSection
                             .onScrollVisibilityChange(threshold: 0.2) { isHeroVisible = $0 }
                         statsSection
+                        finishSection
                         customStudySection
                         subdecksSection
                         heatmapSection
@@ -127,6 +130,16 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                 .redacted(reason: .placeholder)
         case .loaded(let data):
             DeckDetailTile(data: data.tileCounts)
+        }
+    }
+
+    @ViewBuilder
+    private var finishSection: some View {
+        if let finish = loadedData?.finish {
+            VStack(alignment: .leading, spacing: 6) {
+                sectionHeader(L("Finish this deck"))
+                DeckFinishCard(data: finish) { onAction(.daysAWeek($0)) }
+            }
         }
     }
 
@@ -224,7 +237,8 @@ private let _krDefault = DeckDetailViewData(
     isEmpty: false,
     subdecks: _krChildren,
     insights: InsightsCardData(retention30dPercent: 86, avgCardsPerDay: 59, matureCards: 200),
-    isActionInFlight: false
+    isActionInFlight: false,
+    finish: .sample
 )
 
 private let _krFiltered = DeckDetailViewData(

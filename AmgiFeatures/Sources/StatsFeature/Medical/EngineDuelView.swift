@@ -40,6 +40,7 @@ struct EngineDuelView: View {
                     VerdictCard(verdict: duel.known.verdict, detail: detail(of: duel))
                     if duel.known.verdict != .tooEarly {
                         jobs(duel)
+                        PromisesChart(promises: duel.promises, setsDates: duel.dates.verdict == .passed)
                         PeriodsChart(periods: duel.known.periods)
                         if duel.comingBack.answers > 0 { ComingBackChart(back: duel.comingBack) }
                     }
@@ -165,6 +166,83 @@ private struct PeriodsChart: View {
     }
 }
 
+/// Whether the chances behind the dates come true.
+private struct PromisesChart: View {
+    let promises: EngineDuel.Promises
+    /// Whether RWKV does it, and not FSRS.
+    let setsDates: Bool
+
+    @Environment(\.palette) private var palette
+
+    private struct Bar: Identifiable {
+        let id: Int
+        let group: String
+        let name: String
+        let share: Double
+        let color: Color
+    }
+
+    var body: some View {
+        // A handful of answers says more about luck.
+        let shown = (setsDates ? promises.rwkv : promises.fsrs).filter { $0.answers >= 20 }
+        if !shown.isEmpty {
+            StatsSection(L("Promise and Reality")) {
+                Chart(bars(shown)) { bar in
+                    BarMark(x: .value(L("Promised"), bar.group), y: .value(L("Remembered"), bar.share))
+                        .foregroundStyle(bar.color)
+                        .position(by: .value(L("Type"), bar.name))
+                        .cornerRadius(AmgiSpacing.xs)
+                        .annotation(position: .top) {
+                            Text(whole(bar.share)).amgiFont(.caption).foregroundStyle(palette.textPrimary)
+                        }
+                }
+                .chartYScale(domain: 0...1.08)
+                .chartYAxis(.hidden)
+                .chartXAxis(.hidden)
+                .chartForegroundStyleScale([promised: promisedColor, came: cameColor])
+                .chartLegend(position: .bottom, alignment: .leading)
+                .frame(height: 200)
+                .padding(AmgiSpacing.md)
+                // The chart itself reads both bars as one sum.
+                .accessibilityChildren {
+                    ForEach(Array(shown.enumerated()), id: \.offset) { _, promise in
+                        Text(verbatim: "\(promised) \(whole(promise.promised)), \(came) \(whole(promise.recalled))")
+                    }
+                }
+                ResultRow(L("RWKV is off by"), points(promises.rwkv.miss))
+                ResultRow(L("FSRS is off by"), points(promises.fsrs.miss))
+            }
+            Text(
+                setsDates
+                    ? L("At each answer RWKV says how likely you will know the card when it comes back. Your past answers show how often that came true, from the least likely cards to the most likely.")
+                    : L("At each answer FSRS says how likely you will know the card when it comes back. Your past answers show how often that came true, from the least likely cards to the most likely.")
+            )
+            .amgiFont(.caption)
+            .foregroundStyle(palette.textSecondary)
+        }
+    }
+
+    private var promised: String { L("Promised") }
+    private var came: String { L("You remembered") }
+    private var promisedColor: Color { palette.fill(setsDates ? .info : .warning) }
+    private var cameColor: Color { palette.fill(.positive) }
+
+    private func bars(_ shown: [EngineDuel.Promise]) -> [Bar] {
+        shown.enumerated().flatMap { place, promise in
+            [
+                Bar(id: place * 2, group: "\(place)", name: promised, share: promise.promised, color: promisedColor),
+                Bar(id: place * 2 + 1, group: "\(place)", name: came, share: promise.recalled, color: cameColor),
+            ]
+        }
+    }
+
+    private func whole(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
+
+    private func points(_ miss: Double) -> String {
+        L("\((miss * 100).formatted(.number.precision(.fractionLength(0...1)))) points")
+    }
+}
+
 private struct ComingBackChart: View {
     let back: EngineDuel.ComingBack
 
@@ -173,7 +251,7 @@ private struct ComingBackChart: View {
     var body: some View {
         let bars = [
             (L("You remembered"), back.recalled, palette.fill(.positive)),
-            (L("RWKV expected"), back.rwkv, palette.fill(.accent)),
+            (L("RWKV expected"), back.rwkv, palette.fill(.info)),
             (L("FSRS expected"), back.fsrs, palette.fill(.warning)),
         ]
         StatsSection(L("After a Break")) {

@@ -20,6 +20,8 @@ public struct DeckDetailViewData: Equatable, Sendable {
     public let colorIndex: Int
     /// How long the due cards should take; nil while nobody knows.
     public let minutes: Int?
+    /// How long all its new cards will take; nil without any.
+    public let finish: DeckFinishCardData?
 
     public init(
         title: String,
@@ -31,7 +33,8 @@ public struct DeckDetailViewData: Equatable, Sendable {
         insights: InsightsCardData,
         isActionInFlight: Bool,
         colorIndex: Int = 0,
-        minutes: Int? = nil
+        minutes: Int? = nil,
+        finish: DeckFinishCardData? = nil
     ) {
         self.title = title
         self.subtitle = subtitle
@@ -43,6 +46,7 @@ public struct DeckDetailViewData: Equatable, Sendable {
         self.isActionInFlight = isActionInFlight
         self.colorIndex = colorIndex
         self.minutes = minutes
+        self.finish = finish
     }
 }
 

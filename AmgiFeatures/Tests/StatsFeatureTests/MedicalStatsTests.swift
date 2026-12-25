@@ -86,6 +86,43 @@ struct MedicalStatsTests {
         #expect(model.report?.all.tally.recall == 0.9)
     }
 
+    @Test func theForgettingCurvesComeFromTheEngineThatSetsTheDates() async {
+        let curve = ForgettingCurve(lasts: 9, span: 27, recall: [1, 0.8])
+        for (verdict, expected) in [(MemoryTrial.Verdict.passed, [curve]), (.failed, [])] {
+            let model = withDependencies {
+                $0.statsClient.studyData = {
+                    StudyData(
+                        decks: ["AnKing", "AnKing::Heart", "German"], notes: [.init(id: NoteID(1), tags: [])],
+                        cards: [
+                            .init(id: CardID(1), note: 0, deck: 0, recall: 0.9), .init(id: CardID(2), note: 0, deck: 1, recall: 0.9),
+                            .init(id: CardID(3), note: 0, deck: 1, recall: nil), .init(id: CardID(4), note: 0, deck: 2, recall: 0.9),
+                        ]
+                    )
+                }
+                $0.statsClient.engineDuel = { _ in Self.duel(verdict) }
+                $0.statsClient.rwkvFading = { cards in
+                    #expect(cards == [CardID(1), CardID(2)])
+                    return [curve]
+                }
+                $0.rwkvWeightsClient.file = { URL(filePath: "/weights") }
+            } operation: { MedicalStatsModel() }
+            await model.loadFading(in: "AnKing")
+            #expect(model.fading.isEmpty && model.version == 0)
+            await model.load(model.query(at: 1))
+            #expect(model.version == 1)
+            await model.loadFading(in: "AnKing")
+            #expect(model.fading == expected)
+        }
+    }
+
+    @Test func aMissCountsEachPromiseByItsAnswers() {
+        let promises: [EngineDuel.Promise] = [
+            .init(answers: 30, promised: 0.5, recalled: 0.4), .init(answers: 10, promised: 0.9, recalled: 0.92),
+        ]
+        #expect(abs(promises.miss - (30 * 0.1 + 10 * 0.02) / 40) < 1e-9)
+        #expect([EngineDuel.Promise]().miss == 0)
+    }
+
     @Test func rwkvIsOutAsSoonAsItFallsBehind() async {
         let isBetter = LockIsolated(true)
         let (model, file) = model { isBetter.value ? Self.duel(.passed, recall: [CardID(1): 0.4]) : Self.duel(.failed) }

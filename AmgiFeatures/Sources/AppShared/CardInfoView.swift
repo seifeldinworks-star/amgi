@@ -4,6 +4,7 @@
 //
 
 import AnkiKit
+import Charts
 import SwiftUI
 import Theme
 import UI
@@ -43,7 +44,7 @@ struct CardInfoView: View {
         case .loaded(let info):
             List {
                 if model.cards.count > 1 { cardPicker }
-                CardInfoSections(info: info)
+                CardInfoSections(info: info, rwkv: model.rwkv)
             }
             .scrollContentBackground(.hidden)
         case .failed(let message):
@@ -69,14 +70,36 @@ struct CardInfoView: View {
 
 private struct CardInfoSections: View {
     let info: CardInfo
+    let rwkv: RwkvCard?
 
     @Environment(\.palette) private var palette
 
     var body: some View {
-        if info.usesFSRS { memorySection }
+        if info.usesFSRS {
+            if let rwkv { rwkvSection(rwkv) }
+            memorySection
+        }
         scheduleSection
         cardSection
         historySection
+    }
+
+    /// The same numbers as those of FSRS below, so that both can be compared.
+    private func rwkvSection(_ card: RwkvCard) -> some View {
+        Section {
+            row(L("Retrievability"), CardInfoText.percent(card.recall))
+            row(L("Stability"), card.curve.map { CardInfoText.stability($0.lasts) })
+            row(L("Date set by"), card.dateBy.map { $0 == .rwkv ? "RWKV" : "FSRS" })
+            if let curve = card.curve { CardCurveChart(curve: curve, since: card.since) }
+            if card.curve == nil, info.reviews == 0 { note(L("RWKV starts with the first answer.")) }
+        } header: {
+            Text("Memory (RWKV)", bundle: .module)
+        } footer: {
+            if card.curve != nil {
+                Text("The curve is what RWKV expected at your latest answer. Its retrievability is for today and counts everything you have studied since.", bundle: .module)
+            }
+        }
+        .listRowBackground(palette.surfaceElevated)
     }
 
     private var memorySection: some View {
@@ -162,6 +185,47 @@ private struct CardInfoSections: View {
     }
 }
 
+/// How the chance to know the card falls after the latest answer.
+private struct CardCurveChart: View {
+    let curve: ForgettingCurve
+    let since: Double?
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        Chart {
+            ForEach(Array(curve.points.enumerated()), id: \.offset) { _, point in
+                LineMark(x: .value(L("Day"), point.day), y: .value(L("Remembered"), point.recall * 100))
+                    .foregroundStyle(palette.fill(.accent))
+                    .lineStyle(StrokeStyle(lineWidth: 4, lineCap: .round))
+            }
+            RuleMark(y: .value(L("Remembered"), 90))
+                .foregroundStyle(palette.textTertiary)
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            if let since, since >= 1 {
+                RuleMark(x: .value(L("Day"), since))
+                    .foregroundStyle(palette.textTertiary)
+                    .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        Text("Today", bundle: .module).amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                    }
+            }
+        }
+        .chartYScale(domain: 0...100)
+        .chartXScale(domain: 0...curve.span)
+        .chartYAxis {
+            AxisMarks(values: [0, 50, 90]) { value in
+                AxisGridLine()
+                AxisValueLabel { Text(CardInfoText.percent((value.as(Double.self) ?? 0) / 100) ?? "") }
+            }
+        }
+        .chartXAxisLabel(L("Days after the latest answer"))
+        .frame(height: 170)
+        .padding(.vertical, AmgiSpacing.sm)
+        // The rows above say it in numbers.
+        .accessibilityHidden(true)
+    }
+}
+
 private struct CardReviewRow: View {
     let review: CardInfo.Review
 
@@ -240,6 +304,9 @@ enum CardInfoText {
     static func percent(_ fraction: Double?) -> String? {
         fraction?.formatted(.percent.precision(.fractionLength(0)))
     }
+
+    /// RWKV gives a weak card less than a day.
+    static func stability(_ days: Double) -> String { days < 1 ? L("Less than a day") : span(days * 86_400) }
 
     /// The two biggest units, such as "1 month, 14 days".
     static func span(_ seconds: Double) -> String {
