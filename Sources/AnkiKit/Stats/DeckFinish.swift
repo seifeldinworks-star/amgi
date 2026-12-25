@@ -21,17 +21,16 @@ public struct DeckFinish: Equatable, Sendable {
     public let plans: [Plan]
     /// How many days a week the user studied lately. Nil in the first week.
     public let usualDays: Int?
+    /// Where the truth lies as a rule, as a share of the estimate.
+    public let likely: ClosedRange<Double>
     /// False in the first study days and in those after a long break, while the
     /// numbers still move a lot.
     public let isSettled: Bool
 
-    public init(plans: [Plan], usualDays: Int?, isSettled: Bool) {
+    public init(plans: [Plan], usualDays: Int?, likely: ClosedRange<Double>, isSettled: Bool) {
         self.plans = plans
         self.usualDays = usualDays
+        self.likely = likely
         self.isSettled = isSettled
     }
-
-    /// Where the truth lay for half of the people it was checked on, as a share
-    /// of the estimate.
-    public static let likely = 0.7...1.3
 }

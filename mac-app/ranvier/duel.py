@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 import aqt
-from anki.collection import Collection
 from aqt import gui_hooks
+from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
 from aqt.qt import QAction, QDialog, Qt, QVBoxLayout, qconnect
-from aqt.ranvier import deck, engine, home
-from aqt.ranvier.study import number, plural, row
+from aqt.ranvier import engine
+from aqt.ranvier.page import number, on_click, plural, row, section
 from aqt.utils import askUser, restoreGeom, saveGeom, showWarning
 from aqt.webview import AnkiWebView
 
@@ -34,7 +34,9 @@ ORIGIN = (
 
 
 def install() -> None:
-    gui_hooks.webview_did_receive_js_message.append(_on_message)
+    on_click("duel", DeckBrowser)(DuelDialog.open)
+    on_click("download", DuelDialog)(DuelDialog.download)
+    on_click("remove", DuelDialog)(DuelDialog.remove)
 
     def add_to_menu() -> None:
         mw = aqt.mw
@@ -43,22 +45,6 @@ def install() -> None:
         mw.form.menuTools.addAction(action)
 
     gui_hooks.main_window_did_init.append(add_to_menu)
-
-
-def _on_message(handled: tuple[bool, Any], message: str, context: Any) -> tuple[bool, Any]:
-    """What the pages of this package ask for."""
-    if not message.startswith("ranvier:"):
-        return handled
-    _, what, *rest = message.split(":")
-    if what == "duel":
-        DuelDialog.open()
-    elif what == "study":
-        home.study(aqt.mw.deckBrowser)
-    elif what == "days":
-        deck.choose_days(int(rest[0]))
-    elif isinstance(context, DuelDialog):
-        {"download": context.download, "remove": context.remove}[what]()
-    return True, None
 
 
 class DuelDialog(QDialog):
@@ -100,14 +86,10 @@ class DuelDialog(QDialog):
         self.web.stdHtml(f'<main class="rv-page">{body}</main>', head=head, context=self)
 
     def read(self) -> None:
-        if not engine.weights():
+        if not engine.has_network():
             return self.show_page(explanation())
         self.show_page('<p class="rv-wait">Going through your reviews...</p>')
-
-        def read(col: Collection) -> dict[str, Any] | None:
-            return engine.call(col, engine.DUEL, **engine.files(col))
-
-        self._run(read, lambda duel: self.show_page(result(duel)))
+        self._run(engine.duel, lambda duel: self.show_page(result(duel)))
 
     def download(self) -> None:
         self.show_page('<p class="rv-wait">Downloading...</p>')
@@ -139,18 +121,13 @@ def _percent(share: float) -> str:
     return f"{share * 100:.1f}".removesuffix(".0") + "%"
 
 
-def _section(title: str, body: str, note: str = "") -> str:
-    more = f'<p class="rv-caption">{note}</p>' if note else ""
-    return f'<h2 class="rv-heading">{title}</h2><section class="rv-card rv-rows">{body}</section>{more}'
-
-
 def _rules(title: str, checks: list[bool] | None) -> str:
     marks = {None: ("", "•"), True: ("good", "✓"), False: ("bad", "✗")}
     lines = []
     for place, text in enumerate(RULES):
         tone, mark = marks[checks[place] if checks else None]
         lines.append(f'<div class="rv-row"><span>{text}</span><b class="{tone}">{mark}</b></div>')
-    return _section(title, "".join(lines))
+    return section(title, "".join(lines))
 
 
 def explanation() -> str:
@@ -176,7 +153,7 @@ def result(duel: dict[str, Any]) -> str:
     parts += [
         _rules("Knowing What You Remember", known["checks"]),
         _rules("Setting the Next Date", dates["checks"]),
-        _section("Your Result", row("Answers predicted", number(duel["predictions"]))),
+        section("Your Result", row("Answers predicted", number(duel["predictions"]))),
         """<button class="rv-study rv-danger" onclick="pycmd('ranvier:remove')">Remove RWKV</button>""",
         f'<p class="rv-caption">{ORIGIN}</p>',
     ]
@@ -199,7 +176,7 @@ def _jobs(duel: dict[str, Any]) -> str:
     else:
         sets_dates = "Neither"
         detail = "FSRS is off in the deck options, so Anki's older rules set all dates."
-    return _section(
+    return section(
         "Who Does What",
         row("Knows what you remember now", winner(duel["known"]), "good")
         + gain(duel["known"])
@@ -247,7 +224,7 @@ def _promises(duel: dict[str, Any]) -> str:
         f'<p class="rv-key"><i style="background:var(--rv-fill-{color})"></i>Promised'
         '<i style="background:var(--rv-fill-positive)"></i>You remembered</p>'
     )
-    return _section(
+    return section(
         "Promise and Reality",
         chart + legend + row("RWKV is off by", miss("rwkv")) + row("FSRS is off by", miss("fsrs")),
         f"At each answer {name} says how likely you will know the card when it comes back. Your past answers show how"
@@ -260,7 +237,7 @@ def _periods(periods: list[float]) -> str:
         return ""
     most = max(abs(gain) for gain in periods) or 1
     chart = _columns([[(gain, _percent(gain), "positive" if gain > 0 else "danger")] for gain in periods], most)
-    return _section(
+    return section(
         "Less Error Than FSRS",
         chart,
         f"Your past in {plural(len(periods), 'part', 'parts')}, the newest on the right. Green means that RWKV was"
@@ -280,7 +257,7 @@ def _coming_back(back: dict[str, Any]) -> str:
             ("FSRS expected", "fsrs", "warning"),
         )
     )
-    return _section(
+    return section(
         "After a Break",
         bars,
         f"The {number(back['answers'])} answers of your first ten study days after a break of two weeks or more.",

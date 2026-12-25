@@ -24,6 +24,9 @@ public struct StatsClient: Sendable {
     public var finishDeck: @Sendable (
         _ deckId: DeckID, _ newCards: Int, _ startedToday: Int, _ limit: Int
     ) async throws -> DeckFinish
+    /// The days in a row, from the answers of each day; 0 is today, -1
+    /// yesterday. With `freezes` one missed day a week is forgiven.
+    public var streak: @Sendable (_ totals: [Int: Int], _ freezes: Bool) async throws -> DayStreak
     /// Whether systems and topics would help FSRS, tested on past answers.
     public var memoryTrial: @Sendable (_ cards: [MemoryTrial.Card]) async throws -> MemoryTrial
     /// Whether the RWKV network in this file predicts past answers better than
@@ -37,9 +40,10 @@ public struct StatsClient: Sendable {
 }
 
 extension StatsClient: TestDependencyKey {
-    /// FSRS does everything unless a test says otherwise.
+    /// FSRS does everything and nobody has a streak, unless a test says otherwise.
     public static let testValue: Self = {
         var client = Self()
+        client.streak = { _, _ in DayStreak() }
         client.rwkvCard = { _ in nil }
         client.rwkvFading = { _ in [] }
         return client

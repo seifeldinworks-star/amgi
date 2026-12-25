@@ -11,6 +11,7 @@ package import AppCore
 public import Dependencies
 import Foundation
 public import Observation
+import Sharing
 
 /// Single refresh authority for collection reads and the widgets. Screens key
 /// `.task(id: store.generation)`, so an invalidation re-runs their load.
@@ -64,6 +65,13 @@ public final class CollectionStore {
         try await reviewYears.value(at: { revision }) { [statsClient] in
             try await statsClient.fetchGraphs("", StreakCalculator.window)
         }
+    }
+
+    /// The days in a row in these reviews. A missed day a week is forgiven
+    /// unless the user turned that off.
+    package func streak(in reviews: [Int: ReviewCountsAndTimes.Reviews]) async throws -> DayStreak {
+        @Shared(.streakFreeze) var streakFreeze
+        return try await statsClient.streak(reviews.mapValues(\.total), streakFreeze)
     }
 
     /// How long the user's cards take. Nil when it cannot be read: the screens

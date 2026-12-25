@@ -7,23 +7,15 @@ from datetime import date, datetime
 import pytest
 from anki.collection import Collection
 
-from aqt.ranvier.study import Finish, Insights, Today, answers_by_day, color_indexes, rounded, streak
+from aqt.ranvier import engine
+from aqt.ranvier.page import rounded
+from aqt.ranvier.study import Finish, Insights, Today, answers_by_day, color_indexes
 
 
-@pytest.mark.parametrize(
-    "days, expected",
-    [
-        ([], 0),
-        ([0], 1),
-        ([-1, -2], 2),  # today has only begun
-        ([0, -2], 2),  # a freeze
-        ([0, -3], 1),  # two days in a row are too many
-        ([0, -2, -4], 2),  # and so are two in one week
-        ([0, -2, -3, -4, -5, -6, -7, -8, -10], 9),
-    ],
-)
-def test_streak(days: list[int], expected: int) -> None:
-    assert streak(dict.fromkeys(days, 5)) == expected
+def test_streak(col: Collection) -> None:
+    # The rules are tested in `anki-bridge-rs/src/streak.rs`. A freeze counts here.
+    assert engine.streak(col, {0: 5, -1: 0, -2: 5}) == 2
+    assert engine.streak(col, {}) == 0
 
 
 @pytest.mark.parametrize("minutes, text", [(0.2, "1m"), (8, "8m"), (62, "1h"), (68, "1h 10m"), (3100, "52h")])
@@ -67,6 +59,7 @@ def test_finish_and_insights(col: Collection) -> None:
     began = datetime.fromtimestamp(col.sched.day_cutoff - 86_400).date()
     assert finish.done_by(7) == began and isinstance(finish.done_by(1), date)
     assert finish.minutes(7) > 0 and finish.minutes_a_day(7)
+    assert finish.likely[0] < 1 < finish.likely[1]
     insights = Insights.read(col, "deck:Default")
     assert insights.mature == 20 and insights.streak == 0 and insights.last_studied
 

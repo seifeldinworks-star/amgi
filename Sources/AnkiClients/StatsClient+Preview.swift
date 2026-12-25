@@ -33,9 +33,10 @@ extension StatsClient {
             let days = newCards / max(1, limit) + 1
             return DeckFinish(
                 plans: (1...7).map { .init(days: days * 7 / $0, seconds: Double(newCards) * (170 - 5 * Double($0))) },
-                usualDays: 5, isSettled: true
+                usualDays: 5, likely: 0.7...1.3, isSettled: true
             )
         },
+        streak: { _, _ in DayStreak(days: 36, frozen: [-3]) },
         memoryTrial: { _ in
             MemoryTrial(
                 predictions: 14_598, days: 161, gain: .init(share: 0.012, low: 0.009, high: 0.016),

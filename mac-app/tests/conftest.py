@@ -6,6 +6,7 @@ import os
 import struct
 import tempfile
 from collections.abc import Iterator
+from itertools import count
 from math import prod
 from pathlib import Path
 
@@ -85,6 +86,9 @@ def empty_weights() -> bytes:
     return bytes(file)
 
 
+_filled = count()
+
+
 def fill(path: Path) -> None:
     """Twenty cards that were forgotten after one day and never after ten, which
     FSRS cannot believe. So even the empty network is better. And a new card."""
@@ -103,12 +107,14 @@ def fill(path: Path) -> None:
         with recursive steps(step) as (select 0 union all select step + 1 from steps where step < 71),
             learned(id, place) as (select id, row_number() over (order by id) from cards where id != ?1)
         insert into revlog select
-            (?2 - 43200 - 86400 * (420 - step / 2 * 11 - step % 2 - place % 7)) * 1000 + place,
+            (?2 - 43200 - 86400 * (420 - step / 2 * 11 - step % 2 - place % 7)) * 1000 + place + ?3,
             id, -1, iif(step % 2 = 1 and (place + step / 2) % 2 = 1, 1, 3), 10, 10, 2500, 900, step > 0
         from steps, learned
         """,
         new,
         end,
+        # The engine tells two collections apart by the times of their answers.
+        next(_filled) * 100,
     )
     col.db.execute(
         "update cards set type = 2, queue = 2, ivl = 100, due = 0, factor = 2500, reps = 72, mod = mod + 1,"
@@ -119,11 +125,23 @@ def fill(path: Path) -> None:
     col.close()
 
 
-@pytest.fixture
-def weights(tmp_path: Path) -> str:
-    path = tmp_path / "weights.bin"
+def add_network() -> None:
+    """Where the app would download it to, in the folder of the tests."""
+    from aqt.ranvier import engine
+
+    path = Path(engine.network_path())
+    assert path.is_relative_to(HOME)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(empty_weights())
-    return str(path)
+
+
+@pytest.fixture
+def network() -> Iterator[None]:
+    from aqt.ranvier import engine
+
+    add_network()
+    yield
+    Path(engine.network_path()).unlink(missing_ok=True)
 
 
 @pytest.fixture

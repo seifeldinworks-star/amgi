@@ -6,10 +6,9 @@
 //
 
 public import AnkiKit
-import Sharing
 
-/// Consecutive-day review-streak math. Pulled from `WriteWidgetSnapshot`
-/// so the widget writer and the Library hero card share one rule.
+/// What the days around a streak add up to. The streak itself comes from
+/// `CollectionStore.streak(in:)`.
 ///
 /// `reviews` is the same `[Int: ReviewCountsAndTimes.Reviews]` shape
 /// returned by `StatsClient.fetchGraphs(...).reviews.count` — key 0
@@ -18,22 +17,6 @@ public enum StreakCalculator {
     /// How many days of reviews to load for a streak. The same everywhere, so
     /// no screen stops counting before another.
     public static let window = 365
-
-    /// Consecutive days backward from today (or yesterday, if today is empty)
-    /// with at least one review. A missed day a week is forgiven unless the
-    /// user turned that off.
-    public static func read(
-        reviews: [Int: ReviewCountsAndTimes.Reviews], window: Int = window, freezes: Bool? = nil
-    ) -> DayStreak {
-        @Shared(.streakFreeze) var streakFreeze
-        return DayStreak(totals: reviews.mapValues(\.total), window: window, freezes: freezes ?? streakFreeze)
-    }
-
-    public static func streak(
-        reviews: [Int: ReviewCountsAndTimes.Reviews], window: Int = window, freezes: Bool? = nil
-    ) -> Int {
-        read(reviews: reviews, window: window, freezes: freezes).days
-    }
 
     public static func activeDays(
         reviews: [Int: ReviewCountsAndTimes.Reviews],

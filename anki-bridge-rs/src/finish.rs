@@ -36,6 +36,8 @@ pub struct Answer {
     /// How many days a week the deck was studied lately, or all decks while it is
     /// too new to tell.
     pub usual_days: Option<u32>,
+    /// See `LIKELY`.
+    pub likely: [f64; 2],
     /// Whether the user has studied long enough for their own pace to show.
     pub settled: bool,
 }
@@ -49,6 +51,9 @@ pub struct Plan {
 
 /// Without a limit there is no plan, and the time is that of Anki's default.
 const USUAL_LIMIT: u32 = 20;
+/// Where the truth lay for half of the people it was checked on, as shares of
+/// the estimate.
+const LIKELY: [f64; 2] = [0.7, 1.3];
 /// The user's pace moves most in the first study days, and again in those after
 /// a break of this many days.
 const SETTLED_AFTER: usize = 7;
@@ -76,7 +81,7 @@ pub fn run(request: &Request, log: &[Entry], cards: &HashMap<i64, bool>) -> Answ
         })
         .collect();
     let usual_days = deck.usual_days().or_else(|| all.usual_days());
-    Answer { plans, usual_days, settled: all.days_since_break() >= SETTLED_AFTER }
+    Answer { plans, usual_days, likely: LIKELY, settled: all.days_since_break() >= SETTLED_AFTER }
 }
 
 // MARK: - The past

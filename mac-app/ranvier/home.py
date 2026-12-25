@@ -10,20 +10,16 @@ from anki.decks import DeckId, DeckTreeNode
 from aqt import gui_hooks
 from aqt.deckbrowser import DeckBrowser, RenderDeckNodeContext
 from aqt.operations.deck import set_current_deck
-from aqt.ranvier import look
-from aqt.ranvier.study import Today, color_indexes, duration, load, number, plural, waiting
-from aqt.ranvier.wrap import replace
+from aqt.ranvier import latest, look
+from aqt.ranvier.page import duration, number, on_click, plural
+from aqt.ranvier.study import Today, color_indexes, waiting
+from aqt.ranvier.wrap import put, replace
 from aqt.utils import tr
 
 # Shows a calendar of its own in the same place.
 REVIEW_HEATMAP = "1771074083"
 
-_today: Today | None = None
-_colors: dict[int, int] = {}
-
-
-def install() -> None:
-    DeckBrowser._body = """
+PAGE = """
 <main class="rv-page">
 %(stats)s
 <h2 class="rv-heading">Decks</h2>
@@ -34,27 +30,23 @@ def install() -> None:
 <p class="rv-foot"><a href=# onclick="return pycmd('ranvier:duel')">FSRS or RWKV</a></p>
 </main>
 """
-    DeckBrowser._renderStats = _hero  # type: ignore[method-assign]
-    DeckBrowser._renderDeckTree = _decks  # type: ignore[method-assign]
-    DeckBrowser._render_deck_node = _deck  # type: ignore[method-assign]
+
+
+def install() -> None:
+    put(DeckBrowser, "_body", PAGE)
+    put(DeckBrowser, "_renderStats", _hero)
+    put(DeckBrowser, "_renderDeckTree", _decks)
+    put(DeckBrowser, "_render_deck_node", _deck)
     gui_hooks.deck_browser_did_render.append(lambda _browser: _show_activity())
-    gui_hooks.profile_will_close.append(_forget)
 
     @replace(DeckBrowser, "refresh")
     def refresh(original: Any, browser: DeckBrowser) -> None:
         original(browser)
         # The decks need not wait for the history.
-        load(Today.read, _keep)
+        latest.read_today(_show)
 
 
-def _forget() -> None:
-    global _today
-    _today = None
-
-
-def _keep(today: Today) -> None:
-    global _today
-    _today = today
+def _show() -> None:
     mw = aqt.mw
     if mw.state == "deckBrowser" and hasattr(mw.deckBrowser, "_render_data"):
         mw.web.eval(
@@ -75,12 +67,12 @@ def _hero(browser: DeckBrowser) -> str:
     )
     due = new + learn + review
     streak = time = bars = ""
-    if _today:
+    if today := latest.numbers.today:
         if due:
-            time = f'<p class="rv-strong">{look.icon("clock")}about {duration(_today.pace.minutes(new, learn, review))}</p>'
-        if _today.streak:
-            streak = f'<span class="rv-pill" title="Days in a row">{look.icon("flame")}{number(_today.streak)}</span>'
-        bars = _bars([_today.totals.get(offset, 0) for offset in range(-13, 1)])
+            time = f'<p class="rv-strong">{look.icon("clock")}about {duration(today.pace.minutes(new, learn, review))}</p>'
+        if today.streak:
+            streak = f'<span class="rv-pill" title="Days in a row">{look.icon("flame")}{number(today.streak)}</span>'
+        bars = _bars([today.totals.get(offset, 0) for offset in range(-13, 1)])
     return f"""
 <section id="rv-hero" class="rv-card rv-filled" style="--fill:var(--rv-banner)">
 <header><div><p>Due today</p><h1>{number(due)}</h1>
@@ -99,7 +91,8 @@ def _bars(values: list[int]) -> str:
     )
 
 
-def study(browser: DeckBrowser) -> None:
+@on_click("study", DeckBrowser)
+def _study(browser: DeckBrowser) -> None:
     """Straight to the cards of the first deck that has some."""
     deck = next((node for node in browser._render_data.tree.children if waiting(node)), None)
     if not deck:
@@ -118,8 +111,7 @@ def study(browser: DeckBrowser) -> None:
 
 
 def _decks(browser: DeckBrowser, tree: DeckTreeNode) -> str:
-    global _colors
-    _colors = color_indexes(browser._render_data.tree)
+    browser._ranvier_colors = color_indexes(browser._render_data.tree)  # type: ignore[attr-defined]
     context = RenderDeckNodeContext(current_deck_id=browser._render_data.current_deck_id)
     return browser._topLevelDragRow() + "".join(browser._render_deck_node(node, context) for node in tree.children)
 
@@ -130,7 +122,7 @@ def _deck(browser: DeckBrowser, node: DeckTreeNode, context: RenderDeckNodeConte
     did, total = node.deck_id, waiting(node)
     is_top = node.level == 1
     classes = ["deck"] + ["current"] * (did == context.current_deck_id) + ["rv-top"] * is_top
-    color = look.deck_color(_colors.get(did, 0))
+    color = look.deck_color(browser._ranvier_colors.get(did, 0))  # type: ignore[attr-defined]
     parts = [
         f'<span class="{name}-count">{number(count)} {label}</span>'
         for name, count, label in (
@@ -169,11 +161,12 @@ def _show_activity() -> None:
     mw = aqt.mw
     addons = mw.addonManager
     has_other = REVIEW_HEATMAP in addons.allAddons() and addons.isEnabled(REVIEW_HEATMAP)
-    if not _today or mw.state != "deckBrowser" or has_other:
+    today = latest.numbers.today
+    if not today or mw.state != "deckBrowser" or has_other:
         return
     mw.web.eval(
         "{const place = document.getElementById('rv-activity');"
-        f"if (place) place.innerHTML = {look.script(_activity(_today))};}}"
+        f"if (place) place.innerHTML = {look.script(_activity(today))};}}"
     )
 
 

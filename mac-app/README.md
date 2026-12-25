@@ -35,6 +35,19 @@ exam plan, the radar of medical systems, Decks for Today and the dictionary.
 | `icon/` | The app icon, made by `make.py` from the phone's |
 | `tests/` | The engine and the whole app, on collections made for the test |
 
+Inside `ranvier/`, each of these has one owner:
+
+| File | What only it knows |
+|---|---|
+| `wrap.py` | How to change a part of Anki. A part that is gone is an error |
+| `engine.py` | How to ask the phone's engine, and where the network lies |
+| `study.py` | How the numbers on the screens are counted |
+| `latest.py` | The numbers read last, which go when the profile closes |
+| `page.py` | How a card on a page looks, and which click belongs to which screen |
+
+`home.py`, `deck.py`, `review.py`, `card.py` and `duel.py` are the screens, on top
+of these.
+
 `scripts/build-mac-app.sh` fetches the version of Anki that `anki-upstream/`
 points to, applies the patches, copies the rest in and builds the app. It needs
 rustup, ninja and uv, and about 15 GB:
@@ -49,8 +62,9 @@ scripts/build-mac-app.sh        # build/mac-app/Ranvier.app
 ## A new version of Anki
 
 Move `anki-upstream/` to it, or try it first with `ANKI_REF=<tag>`. The build
-stops if a patch no longer applies and names it. The tests tell whether the
-Python still finds the parts of Anki it wraps.
+stops if a patch no longer applies and names it. The app does
+not start if a part of Anki that the Python changes is gone, and names it, so the
+tests show it at once.
 
 ## Limits
 

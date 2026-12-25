@@ -17,6 +17,7 @@
 use crate::finish;
 use crate::memory_trial;
 use crate::rwkv;
+use crate::streak;
 use crate::study_log;
 use crate::times;
 use anki::backend::Backend;
@@ -45,6 +46,7 @@ const START_RWKV: u32 = 8;
 const RWKV_CARD: u32 = 9;
 const RWKV_FADING: u32 = 10;
 const FINISH_DECK: u32 = 11;
+const STREAK: u32 = 12;
 
 /// Upstream's scheduler service, by number because its methods are private.
 const SCHEDULER: u32 = 13;
@@ -68,6 +70,7 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         RWKV_CARD => rwkv::card(backend, input),
         RWKV_FADING => rwkv::fading(backend, input),
         FINISH_DECK => finish_deck(backend, input),
+        STREAK => days_in_a_row(input),
         other => Err(error(
             ErrorKind::InvalidInput,
             format!("unknown aux method {other}"),
@@ -469,6 +472,16 @@ fn finish_deck(backend: &Backend, input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     let cards = cards.into_iter().map(|(card, is_suspended)| (card, is_suspended == 1)).collect();
     let log = study_log::all(backend, timing(backend)?.next_day_at)?;
     serde_json::to_vec(&finish::run(&request, &log, &cards))
+        .map_err(|e| error(ErrorKind::JsonError, format!("aux: encoding response: {e}")))
+}
+
+// MARK: - streak
+
+/// How many days in a row the user studied, from the answers of each day.
+fn days_in_a_row(input: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
+    let request: streak::Request = serde_json::from_slice(input)
+        .map_err(|e| error(ErrorKind::JsonError, format!("aux: decoding request: {e}")))?;
+    serde_json::to_vec(&streak::run(&request))
         .map_err(|e| error(ErrorKind::JsonError, format!("aux: encoding response: {e}")))
 }
 

@@ -25,10 +25,10 @@ def start() -> None:
     from aqt.main import AnkiQt
     from aqt.profiles import ProfileManager
     from aqt.ranvier import look
-    from aqt.ranvier.wrap import before
+    from aqt.ranvier.wrap import before, put, replace
 
-    ProfileManager._default_base = staticmethod(data_folder)  # type: ignore[method-assign]
-    aqt.AnkiApp.KEY = f"{NAME}-{aqt.AnkiApp.KEY}"
+    put(ProfileManager, "_default_base", staticmethod(data_folder))
+    put(aqt.AnkiApp, "KEY", f"{NAME}-{aqt.AnkiApp.KEY}")
     look.apply()
     # Home, its bars and the cards are one site with the same rights. One process
     # for them instead of three takes about 100 MB less.
@@ -43,16 +43,18 @@ def start() -> None:
     @before(AnkiQt, "__init__")
     def install(*_: Any) -> None:
         # Not sooner: Anki has no language yet while it is imported.
-        from aqt.ranvier import card, deck, duel, engine, home, review, speed
+        from aqt.ranvier import card, deck, duel, engine, home, latest, page, review, speed
 
-        for part in (engine, home, deck, review, card, duel, speed):
+        for part in (engine, latest, page, home, deck, review, card, duel, speed):
             part.install()
 
-    set_title = AnkiQt.setWindowTitle
-    AnkiQt.setWindowTitle = lambda self, title: set_title(self, re.sub(r"\bAnki$", NAME, title))  # type: ignore
+    @replace(AnkiQt, "setWindowTitle")
+    def set_title(original: Any, mw: AnkiQt, title: str) -> None:
+        original(mw, re.sub(r"\bAnki$", NAME, title))
+
     # An update of Anki would replace this app with it.
-    AnkiQt.setup_auto_update = lambda self, _log: None  # type: ignore
-    AnkiQt.on_check_for_updates = _explain_updates  # type: ignore
+    put(AnkiQt, "setup_auto_update", lambda mw, _log: None)
+    put(AnkiQt, "on_check_for_updates", _explain_updates)
 
 
 def _explain_updates(mw: Any) -> None:

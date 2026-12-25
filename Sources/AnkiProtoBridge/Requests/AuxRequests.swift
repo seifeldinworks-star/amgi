@@ -438,6 +438,8 @@ private struct FinishDeckResponse: Decodable {
 
     let plans: [Plan]
     let usualDays: Int?
+    /// The low and the high end.
+    let likely: [Double]
     let settled: Bool
 }
 
@@ -457,8 +459,36 @@ extension Request where Response == DeckFinish {
                 let response = try JSONDecoder().decode(FinishDeckResponse.self, from: $0)
                 return DeckFinish(
                     plans: response.plans.map { .init(days: $0.days, seconds: $0.seconds) },
-                    usualDays: response.usualDays, isSettled: response.settled
+                    usualDays: response.usualDays, likely: response.likely[0]...response.likely[1], isSettled: response.settled
                 )
+            }
+        )
+    }
+}
+
+// MARK: - streak
+
+private struct StreakRequest: Encodable {
+    let totals: [Int: Int]
+    let freezes: Bool
+}
+
+private struct StreakResponse: Decodable {
+    let days: Int
+    let frozen: Set<Int>
+}
+
+extension Request where Response == DayStreak {
+    /// Counted from the answers of each day; 0 is today, -1 yesterday. With
+    /// `freezes` one missed day a week is forgiven.
+    public static func streak(totals: [Int: Int], freezes: Bool) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.streak,
+            encode: { try JSONEncoder().encode(StreakRequest(totals: totals, freezes: freezes)) },
+            decode: {
+                let response = try JSONDecoder().decode(StreakResponse.self, from: $0)
+                return DayStreak(days: response.days, frozen: response.frozen)
             }
         )
     }

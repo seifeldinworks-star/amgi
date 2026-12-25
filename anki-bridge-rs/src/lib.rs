@@ -12,6 +12,7 @@ mod aux;
 mod finish;
 mod memory_trial;
 mod rwkv;
+mod streak;
 mod study_log;
 mod times;
 

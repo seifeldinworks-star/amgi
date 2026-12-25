@@ -3,35 +3,14 @@ same rules, as on the phone."""
 
 from __future__ import annotations
 
-import html
-import logging
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Any, ClassVar, TypeVar
 
-import aqt
-from anki.collection import Collection
+from anki.collection import Collection, SearchNode
 from anki.decks import DeckId, DeckTreeNode
-from aqt.operations import QueryOp
 from aqt.ranvier import engine
 
 YEAR = 365
-# A freeze covers one missed day, and the next one is ready a week later.
-DAYS_PER_FREEZE = 7
-# Where the time to finish a deck ends up as a rule, against the estimate.
-LIKELY = (0.7, 1.3)
-
-logger = logging.getLogger(__name__)
-T = TypeVar("T")
-
-
-def load(read: Callable[[Collection], T], show: Callable[[T], Any]) -> None:
-    """Reads in the background. A failure is logged and leaves the part out, as
-    the rest of the screen works without it."""
-    QueryOp(parent=aqt.mw, op=read, success=show).failure(
-        lambda error: logger.error("Ranvier could not read its numbers", exc_info=error)
-    ).run_in_background()
 
 
 def answers_by_day(col: Collection) -> dict[int, int]:
@@ -44,18 +23,6 @@ def answers_by_day(col: Collection) -> dict[int, int]:
     )
     # SQLite rounds to zero, and every answer came before the end of today.
     return {int(offset): count for offset, count in rows}
-
-
-def streak(totals: dict[int, int]) -> int:
-    days, pending, last_frozen = 0, False, None
-    for offset in range(0 if totals.get(0) else -1, -YEAR, -1):
-        if totals.get(offset):
-            days, pending = days + 1, False
-        elif pending or (last_frozen is not None and last_frozen - offset < DAYS_PER_FREEZE):
-            break
-        else:
-            pending, last_frozen = True, offset
-    return days
 
 
 def waiting(node: DeckTreeNode) -> int:
@@ -81,15 +48,10 @@ class Pace:
     """The seconds that a new, a learning and a review card take."""
 
     seconds: list[float]
-    # The one read last, for a screen that cannot wait.
-    latest: ClassVar[Pace | None] = None
 
     @staticmethod
     def read(col: Collection) -> Pace:
-        times = engine.call(col, engine.STUDY_TIMES)
-        assert times
-        Pace.latest = Pace(times["cards"])
-        return Pace.latest
+        return Pace(engine.seconds_a_card(col))
 
     def minutes(self, new: int, learn: int, review: int) -> int:
         seconds = sum(count * each for count, each in zip((new, learn, review), self.seconds))
@@ -101,16 +63,14 @@ class Today:
     """What the home screen shows above and below the decks."""
 
     totals: dict[int, int]
+    streak: int
     pace: Pace
     end: int
-    streak: int = field(init=False)
-
-    def __post_init__(self) -> None:
-        self.streak = streak(self.totals)
 
     @staticmethod
     def read(col: Collection) -> Today:
-        return Today(answers_by_day(col), Pace.read(col), col.sched.day_cutoff)
+        totals = answers_by_day(col)
+        return Today(totals, engine.streak(col, totals), Pace.read(col), col.sched.day_cutoff)
 
     def day(self, offset: int) -> date:
         # The day began a day before it ends, whatever its hour.
@@ -142,7 +102,7 @@ class Insights:
             cards_a_day=round(answers / 30) if answers else None,
             mature=counts.excluding_inactive.mature or counts.including_inactive.mature,
             last_studied=max((offset for offset, count in totals.items() if offset <= 0 and count), default=None),
-            streak=streak(totals),
+            streak=engine.streak(col, totals),
         )
 
 
@@ -157,6 +117,8 @@ class Finish:
     # For one to seven days of study a week: the days it takes and the seconds.
     plans: list[dict[str, float]]
     usual_days: int | None
+    # Where the time ends up as a rule, as shares of the estimate.
+    likely: tuple[float, float]
     is_settled: bool
     end: int
 
@@ -175,10 +137,7 @@ class Finish:
         else:
             presets = {it.config.id: it.config.config for it in options.all_config}
             limit = presets[options.current_deck.config_id].new_per_day
-        found = engine.call(
-            col, engine.FINISH_DECK, deck=deck, newCards=new_cards, startedToday=started, limit=limit
-        )
-        assert found
+        found = engine.finish(col, deck, new_cards, started, limit)
         return Finish(
             new_cards=new_cards,
             suspended=count("is:new is:suspended"),
@@ -186,6 +145,7 @@ class Finish:
             started_today=started,
             plans=found["plans"],
             usual_days=found["usualDays"],
+            likely=tuple(found["likely"]),
             is_settled=found["settled"],
             end=col.sched.day_cutoff,
         )
@@ -204,35 +164,17 @@ class Finish:
         return self.minutes(days_a_week) / self.plans[6]["days"] if self.limit else None
 
 
-def duration(minutes: float) -> str:
-    hours, rest = divmod(max(1, round(minutes)), 60)
-    return " ".join(part for part in (f"{hours:,}h" if hours else "", f"{rest}m" if rest else "") if part)
+@dataclass
+class DeckNumbers:
+    """What the screen of a deck shows below its counts."""
 
+    deck: DeckId
+    pace: Pace
+    finish: Finish | None
+    insights: Insights
 
-def rounded(minutes: float) -> str:
-    """An estimate over many days does not know the minute."""
-    if minutes < 10:
-        return duration(minutes)
-    step = 5 if minutes < 120 else 60
-    return duration(round(minutes / step) * step)
-
-
-def day_name(day: date) -> str:
-    return f"{day:%b} {day.day}, {day.year}"
-
-
-def number(value: int) -> str:
-    return f"{value:,}"
-
-
-def plural(count: int, one: str, many: str) -> str:
-    return f"{number(count)} {one if count == 1 else many}"
-
-
-def row(label: str, value: str, tone: str = "", detail: str = "") -> str:
-    """One line of a card. The label and value are plain text."""
-    more = f"<small>{html.escape(detail)}</small>" if detail else ""
-    return (
-        f'<div class="rv-row"><span>{html.escape(label)}{more}</span>'
-        f'<b class="{tone}">{html.escape(value)}</b></div>'
-    )
+    @staticmethod
+    def read(col: Collection) -> DeckNumbers:
+        deck = col.decks.get_current_id()
+        search = col.build_search_string(SearchNode(deck=col.decks.name(deck)))
+        return DeckNumbers(deck, Pace.read(col), Finish.read(col, deck, search), Insights.read(col, search))

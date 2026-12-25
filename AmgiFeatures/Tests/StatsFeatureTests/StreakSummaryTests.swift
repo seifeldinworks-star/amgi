@@ -32,18 +32,18 @@ struct StreakSummaryTests {
     @Test("the comparison is the last 30 active days against the 30 before them")
     func comparisonSpansTwoAdjacentMonths() {
         let r = reviews([0: 1, -1: 1, -2: 1, -10: 1, -29: 1, -30: 1, -59: 1])
-        let summary = StreakSummary(reviews: r.count, freezes: true)
+        let summary = StreakSummary(DayStreak(days: 3), reviews: r.count)
 
-        #expect(summary.days == 3)          // -3 and -4 are missing, so the run stops
+        #expect(summary.days == 3)
         #expect(summary.comparison == 3)    // 5 − 2
     }
 
     @Test("the week shows the day a freeze saved")
     func weekShowsTheFrozenDay() {
         let r = reviews([0: 1, -2: 1, -3: 1])
-        #expect(StreakSummary(reviews: r.count, freezes: true).week.map(\.state)
+        #expect(StreakSummary(DayStreak(days: 3, frozen: [-1]), reviews: r.count).week.map(\.state)
             == [.missed, .missed, .missed, .studied, .studied, .frozen, .studied])
-        #expect(StreakSummary(reviews: r.count, freezes: false).week.map(\.state)
+        #expect(StreakSummary(DayStreak(days: 1), reviews: r.count).week.map(\.state)
             == [.missed, .missed, .missed, .studied, .studied, .missed, .studied])
     }
 
@@ -75,6 +75,7 @@ struct StreakSummaryTests {
                     count: [0: ReviewCountsAndTimes.Reviews(learn: 4)]
                 ))
             }
+            $0.statsClient.streak = { totals, _ in DayStreak(days: totals.count) }
         } operation: {
             @Dependency(\.collectionStore) var store
             return (StatsDashboardModel(), store)

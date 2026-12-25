@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import ast
 import os
 import time
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import HOME, empty_weights, fill
-
+from conftest import HOME, add_network, fill
 
 SIDEBAR: dict[tuple[Any, str], Any] = {}
 
@@ -32,7 +33,6 @@ def mw() -> Iterator[Any]:
     import aqt
     import aqt.ranvier
     from aqt.profiles import ProfileManager
-    from aqt.ranvier import engine
 
     keep_sidebar()
     aqt.ranvier.start()
@@ -47,9 +47,7 @@ def mw() -> Iterator[Any]:
     pm.db.close()
     (base / "Test").mkdir(exist_ok=True)
     fill(base / "Test" / "collection.anki2")
-    os.makedirs(os.path.dirname(engine.weights_path()))
-    with open(engine.weights_path(), "wb") as file:
-        file.write(empty_weights())
+    add_network()
     assert aqt._run(["anki", "-p", "Test"], exec=False)
     wait(lambda: aqt.mw.state == "deckBrowser")
     yield aqt.mw
@@ -141,7 +139,7 @@ def test_a_review_with_dates_by_rwkv(mw: Any) -> None:
     mw.reviewer._answerCard(3)
     wait(lambda: mw.reviewer.card and mw.reviewer.card.id != card)
     assert mw.col.get_card(card).ivl == 2
-    assert engine.call(mw.col, engine.CARD, weights=engine.weights(), card=card)["dateBy"] == "rwkv"
+    assert engine.card(mw.col, card)["dateBy"] == "rwkv"
 
 
 def test_custom_scheduling_is_left_alone(mw: Any) -> None:
@@ -158,6 +156,18 @@ def test_custom_scheduling_is_left_alone(mw: Any) -> None:
     wait(lambda: mw.reviewer.card and mw.reviewer.card.id != card)
     assert mw.col.get_card(card).ivl == 44
     mw.col.remove_config("cardStateCustomizer")
+
+
+def test_only_our_own_pages_can_click_our_buttons(mw: Any) -> None:
+    from aqt import gui_hooks
+    from aqt.ranvier.duel import DuelDialog
+
+    def click(message: str, page: Any) -> tuple[bool, Any]:
+        return gui_hooks.webview_did_receive_js_message((False, None), message, page)
+
+    assert click("ranvier:duel", mw.reviewer) == (True, None) and DuelDialog._open is None
+    assert click("ranvier:remove", mw.deckBrowser) == (True, None)
+    assert click("study", mw.overview) == (False, None)
 
 
 def test_the_comparison(mw: Any) -> None:
@@ -185,6 +195,40 @@ def test_it_never_asks_for_an_update_of_anki(mw: Any, monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(aqt.update, "check_for_update", lambda: pytest.fail("Anki would replace this app"))
     mw.setup_auto_update([])
+
+
+def test_a_part_that_anki_no_longer_has_is_an_error() -> None:
+    from aqt.main import AnkiQt
+    from aqt.ranvier import wrap
+
+    with pytest.raises(AttributeError, match="AnkiQt.renamed"):
+        wrap.put(AnkiQt, "renamed", None)
+    with pytest.raises(AttributeError, match="AnkiQt.renamed"):
+        wrap.replace(AnkiQt, "renamed")(lambda original: None)
+    assert not hasattr(AnkiQt, "renamed")
+
+
+def test_parts_of_anki_are_only_changed_through_wrap() -> None:
+    import aqt.ranvier
+
+    found = []
+    for path in Path(aqt.ranvier.__file__).parent.glob("*.py"):
+        tree = ast.parse(path.read_text())
+        imported = {
+            (name.asname or name.name).split(".")[0]
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.Import, ast.ImportFrom)) and "ranvier" not in (getattr(node, "module", "") or "")
+            for name in node.names
+        }
+        for node in ast.walk(tree):
+            targets = node.targets if isinstance(node, ast.Assign) else [getattr(node, "target", None)]
+            for target in targets:
+                root = target
+                while isinstance(root, ast.Attribute):
+                    root = root.value
+                if isinstance(target, ast.Attribute) and isinstance(root, ast.Name) and root.id in imported:
+                    found.append(f"{path.name}:{target.lineno} {ast.unparse(target)}")
+    assert not found
 
 
 @pytest.fixture
@@ -254,7 +298,6 @@ def test_the_quick_sidebar_shows_the_same_as_anki(sidebar: Any, monkeypatch: pyt
 
 
 def test_a_tag_of_the_quick_sidebar_still_works(mw: Any, sidebar: Any) -> None:
-    from anki.collection import SearchNode
 
     refresh(sidebar)
     item = sidebar.find_item(lambda item: item.full_name == "Step::Heart")
@@ -275,3 +318,22 @@ def test_the_filter_waits_for_the_last_letter_only(sidebar: Any) -> None:
 
 def test_more_of_the_collection_stays_in_memory(mw: Any) -> None:
     assert mw.col.db.scalar("pragma cache_size") == -128 * 1024
+
+
+def test_no_number_of_one_profile_is_shown_in_the_next(mw: Any) -> None:
+    """The last test, as it closes the profile."""
+    from aqt.ranvier import latest
+
+    go_home(mw)
+    mw.moveToState("overview")
+    shows(mw.web, "Mature cards")
+    wait(lambda: latest.numbers.today and latest.numbers.deck and latest.numbers.pace)
+    late: list[int] = []
+    latest.load(lambda col: time.sleep(0.2) or 1, late.append)
+    mw.unloadProfile(lambda: None)
+    wait(lambda: mw.col is None)
+    assert latest.numbers == latest.Numbers()
+    for _ in range(50):
+        mw.app.processEvents()
+        time.sleep(0.01)
+    assert not late
