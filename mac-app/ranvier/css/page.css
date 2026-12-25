@@ -1,0 +1,126 @@
+/* The home screen, the screen of a deck and our own windows. */
+body { margin: 0; font-size: 15px; -webkit-user-select: none; }
+p { margin: 0; }
+.rv-page { max-width: 760px; margin: 0 auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+.rv-page p { line-height: 1.45; }
+.rv-heading { margin: 10px 4px 0; font-size: 20px; font-weight: 700; }
+#rv-more, #rv-activity { display: contents; }
+
+.rv-card { background: var(--rv-surface); border: 2px solid var(--border); border-bottom-width: 4px; border-radius: 22px; box-sizing: border-box; }
+
+/* A card in one strong color, with a darker lower edge. */
+.rv-filled { background: var(--fill); border-color: transparent; border-bottom-color: rgb(0 0 0 / .2); background-clip: border-box; background-origin: border-box; color: #fff; padding: 18px 20px; }
+.rv-filled header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.rv-filled header p { font-size: 13px; font-weight: 600; }
+.rv-filled h1 { font-size: 56px; line-height: 1.1; letter-spacing: -1.2px; margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rv-filled h1.rv-name { font-size: 28px; letter-spacing: -.3px; line-height: 1.25; }
+.rv-filled .rv-strong { font-size: 14px; font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+.rv-filled .rv-strong svg { width: 18px; height: 18px; }
+.rv-pill { display: flex; align-items: center; gap: 4px; background: var(--rv-surface); color: var(--rv-warning); border-radius: 99px; padding: 6px 12px; font-weight: 700; font-size: 14px; }
+.rv-pill svg { width: 20px; height: 20px; }
+.rv-bars { display: flex; align-items: flex-end; gap: 4px; height: 28px; margin: 16px 0; }
+.rv-bars i { flex: 1; border-radius: 2px; background: rgb(255 255 255 / .45); }
+.rv-bars i:last-child { background: #fff; }
+.rv-bars i.none { background: rgb(255 255 255 / .3); }
+#studiedToday, #studiedToday span { margin: 0; }
+#studiedToday { font-size: 12px; font-weight: 600; padding-top: 10px; text-align: center; }
+
+button.rv-study, #study.rv-study { width: 100%; margin: 0; box-sizing: border-box; appearance: none; border: 0; border-bottom: 4px solid rgb(0 0 0 / .2); border-radius: 14px; box-shadow: none; padding: 12px; font-size: 16px; font-weight: 700; cursor: pointer; background: #fff; background-clip: border-box; color: var(--fill, #fff); }
+.rv-filled button.rv-study, .rv-filled #study.rv-study { margin-top: 16px; background: #fff; color: var(--fill); border-bottom-color: rgb(0 0 0 / .18); }
+.rv-bars + button.rv-study { margin-top: 0; }
+button.rv-study:active { border-bottom-width: 0; margin-bottom: 4px; }
+.rv-filled button.rv-study:active { transform: translateY(2px); }
+button.rv-study:disabled { opacity: .55; cursor: default; }
+button.rv-study:focus-visible { outline: 3px solid var(--rv-fill-info); outline-offset: 2px; }
+.rv-accent { background: var(--rv-fill-accent) !important; color: #fff !important; }
+.rv-danger { background: var(--rv-fill-danger) !important; color: #fff !important; }
+
+/* The decks: each on the top level is a card of its own color. */
+table.rv-decks, .fancy table.rv-decks { display: block; border: 0; padding: 0; background: none; box-shadow: none; }
+.rv-decks tbody { display: flex; flex-direction: column; gap: 8px; }
+.rv-decks tr.top-level-drag-row { height: 6px; margin-bottom: -8px; border-radius: 3px; }
+.rv-decks tr.top-level-drag-row td { display: none; }
+.rv-decks tr.top-level-drag-row.drag-hover { background: var(--rv-fill-info); }
+.rv-decks tr.deck { display: flex; align-items: center; gap: 4px; cursor: pointer; box-sizing: border-box; border: 2px solid var(--border); border-bottom-width: 4px; border-radius: 16px; background: var(--rv-surface); padding: 5px 10px 5px 6px; margin-left: calc(var(--level) * 26px); }
+.rv-decks tr.deck td, .rv-decks tr.deck:hover td, .rv-decks tr.current td { display: block; background: none; border-radius: 0; border: 0; padding: 0; white-space: normal; }
+.rv-decks tr.rv-top { border-radius: 20px; background: var(--fill); background-clip: border-box; background-origin: border-box; border-color: transparent; border-bottom-color: rgb(0 0 0 / .2); color: #fff; padding: 9px 12px 9px 6px; }
+.rv-decks tr.rv-top:not(:nth-child(2)) { margin-top: 4px; }
+/* The deck that was opened last. */
+.rv-decks tr.current { box-shadow: 0 0 0 3px var(--canvas), 0 0 0 5px var(--border-strong); }
+.rv-decks tr.deck:hover { filter: brightness(1.05); }
+.rv-decks tr.deck.drag-hover { outline: 3px solid var(--rv-fill-info); outline-offset: 2px; }
+.rv-decks .collapse { display: flex; width: 28px; height: 32px; align-items: center; justify-content: center; color: inherit; }
+.rv-decks .collapse svg { transition: transform .15s; }
+.rv-decks .collapse.open svg { transform: rotate(90deg); }
+.rv-glyph { width: 18px; height: 18px; display: block; }
+.rv-decks td.decktd { flex: 1; min-width: 0; max-width: none; }
+.rv-decks a.deck, .rv-decks a.deck:hover { display: block; min-width: 0; color: inherit; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.rv-decks .rv-top a.deck { font-size: 17px; font-weight: 700; }
+.rv-decks small { font-size: 12px; font-weight: 600; color: var(--fg-subtle); }
+.rv-decks .rv-top small, .rv-decks .rv-top small span { color: #fff; }
+.rv-decks .rv-total { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fill); }
+.night-mode .rv-decks .rv-total { color: inherit; }
+.rv-decks .rv-top .rv-total { font-size: 22px; color: #fff; }
+.rv-decks .opts a { display: flex; color: inherit; padding: 7px 4px 7px 8px; opacity: .65; }
+.rv-decks .opts a:hover { opacity: 1; }
+
+.rv-year { padding: 16px 18px 12px; }
+.rv-year > svg { width: 100%; display: block; }
+.rv-year text { font: 600 9px var(--rv-font); fill: var(--fg-subtle); }
+.rv-year rect { fill: var(--rv-accent); }
+.rv-year .l0 { fill: var(--rv-separator); }
+.rv-year .l1 { fill-opacity: .2; } .rv-year .l2 { fill-opacity: .38; } .rv-year .l3 { fill-opacity: .56; } .rv-year .l4 { fill-opacity: .76; }
+.rv-year footer { display: flex; justify-content: space-between; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--fg-subtle); }
+.rv-legend { display: flex; align-items: center; gap: 6px; }
+.rv-foot { text-align: center; }
+.rv-foot a { color: var(--fg-link); font-weight: 600; text-decoration: none; }
+
+/* A deck. */
+.rv-counts { display: flex; padding: 14px 4px; text-align: center; }
+.rv-counts div { flex: 1; }
+.rv-counts div + div { border-left: 1px solid var(--rv-separator); }
+.rv-counts p { font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--fg-subtle); }
+.rv-counts b { font-size: 32px; font-variant-numeric: tabular-nums; }
+.rv-counts small { color: var(--fg-subtle); margin-left: 4px; }
+.rv-about { -webkit-user-select: text; }
+.rv-about:empty { display: none; }
+.rv-about .description { width: auto; padding: 0 4px; margin: 0; }
+
+.rv-rows { overflow: hidden; }
+.rv-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 6px 16px; box-sizing: border-box; }
+.rv-row + .rv-row, .rv-row + .rv-note { border-top: 1px solid var(--rv-separator); }
+.rv-row b { font-weight: 600; color: var(--fg-subtle); font-variant-numeric: tabular-nums; text-align: right; }
+.rv-row b.good { color: var(--rv-accent); }
+.rv-row b.bad { color: var(--rv-danger); }
+.rv-row small { display: block; color: var(--fg-subtle); font-size: 12px; margin-top: 2px; }
+.rv-row select { appearance: auto; font-size: 15px; color: var(--fg); background: var(--rv-surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; }
+.rv-note, .rv-caption { font-size: 12.5px; color: var(--fg-subtle); }
+.rv-note { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+.rv-caption { margin: -6px 6px 0; }
+.rv-wait { text-align: center; padding: 60px 0; font-weight: 600; color: var(--fg-subtle); }
+
+/* The comparison of the engines. */
+.rv-columns { display: flex; align-items: flex-end; justify-content: space-around; gap: 10px; padding: 36px 16px 14px; }
+.rv-columns div { display: flex; align-items: flex-end; gap: 4px; flex: 1; justify-content: center; }
+.rv-columns i { position: relative; flex: 1; max-width: 44px; border-radius: 6px; min-height: 2px; }
+.rv-columns b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font: 600 12px var(--rv-font); margin-bottom: 3px; }
+.rv-key { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 0 16px 14px; }
+.rv-key i { width: 12px; height: 12px; border-radius: 4px; }
+.rv-key i + i, .rv-key i:not(:first-child) { margin-left: 12px; }
+.rv-bar { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 10px; padding: 7px 16px; font-weight: 600; font-size: 13px; }
+.rv-bar:first-child { padding-top: 14px; } .rv-bar:last-child { padding-bottom: 14px; }
+.rv-bar i { display: block; border-radius: 8px; padding: 7px 0; text-align: right; font-style: normal; }
+.rv-bar b { color: #fff; padding-right: 10px; }
+
+.rv-curve { padding: 16px; border-top: 1px solid var(--rv-separator); }
+.rv-curve svg { width: 100%; display: block; }
+.rv-curve polyline { fill: none; stroke: var(--rv-fill-info); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.rv-curve .mark { stroke: var(--rv-separator); stroke-width: 2; }
+.rv-curve .now { stroke: var(--fg-subtle); stroke-width: 2; stroke-dasharray: 5 5; }
+.rv-curve footer { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--fg-subtle); margin-top: 6px; }
+
+/* The Review Heatmap add-on expects a centered page. */
+.rv-page .rh-container {
+    margin-inline: auto;
+    text-align: center;
+}

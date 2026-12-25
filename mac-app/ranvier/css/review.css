@@ -1,0 +1,26 @@
+#innertable { display: block; }
+#innertable > tbody, #innertable > tbody > tr { display: flex; width: 100%; align-items: center; box-sizing: border-box; }
+#innertable > tbody > tr { padding: 10px 12px; gap: 10px; min-height: 78px; }
+#middle { flex: 1; display: flex; justify-content: center; }
+#middle center, #middle table, #middle tbody { display: block; width: 100%; max-width: 760px; margin: 0 auto; }
+#middle tr { display: flex; gap: 10px; }
+#middle td, #middle td[align="center"] { flex: 1; padding: 0; }
+.stat { padding: 0; }
+.stat button { position: relative; margin: 0; min-width: 72px; }
+#time { position: static; transform: none; font-weight: 600; margin-left: 4px; }
+
+/* The words are above the button in Anki, and inside it here. */
+#middle button { width: 100%; min-width: 0; margin: 0; padding: 8px 6px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 2px; min-height: 54px; font-size: 16px; font-weight: 700; color: #fff; border: 0; border-bottom: 4px solid rgb(0 0 0 / .2); background: var(--rv-fill-info); background-clip: border-box; }
+#middle button:active { border-bottom-width: 0; margin-top: 2px; }
+#middle .nobold, #middle .stattxt { position: static; transform: none; font-size: 13px; font-weight: 700; color: #fff; }
+#middle button[data-ease="1"] { background: var(--rv-fill-danger); }
+#middle button[data-ease="2"] { background: var(--rv-fill-warning); }
+#middle button[data-ease="3"] { background: var(--rv-fill-positive); }
+#middle button[data-ease="4"] { background: var(--rv-fill-info); }
+
+/* Show Answer, with what is left. */
+#middle #ansbut { background: var(--rv-surface); color: var(--fg); border: 2px solid var(--border); border-bottom-width: 4px; }
+#middle #ansbut .stattxt { color: var(--fg-subtle); }
+#middle #ansbut .new-count { color: var(--state-new); }
+#middle #ansbut .learn-count { color: var(--state-learn); }
+#middle #ansbut .review-count { color: var(--state-review); }

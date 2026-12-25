@@ -1,0 +1,6 @@
+html, body, button, input, select { font-family: var(--rv-font); letter-spacing: .01em; }
+body { color: var(--fg); background: var(--canvas); }
+.new-count { color: var(--state-new); }
+.learn-count { color: var(--state-learn); }
+.review-count { color: var(--state-review); }
+.zero-count { color: var(--fg-disabled); }

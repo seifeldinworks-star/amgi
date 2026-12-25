@@ -65,6 +65,22 @@ struct DeckConfigStepsTests {
         #expect(model.currentAlert == nil)
     }
 
+    @Test(arguments: [("", "preset:\"Medicine\""), (" deck:German ", "deck:German")])
+    func optimizingLearnsFromSuspendedCardsToo(custom: String, expected: String) async {
+        let asked = Mutex("")
+        let model = withDependencies {
+            $0.deckClient.computeFsrsParams = { request in
+                asked.withLock { $0 = request.search }
+                throw CancellationError()
+            }
+        } operation: { model() }
+        model.apply(config: DeckConfig(name: "Medicine", config: .init(paramSearch: custom)), context: .init())
+
+        await model.optimizeCurrentPreset()
+        #expect(asked.withLock { $0 } == expected)
+        #expect(model.simulatorSearch == (custom.isEmpty ? "\(expected) -is:suspended" : expected))
+    }
+
     @Test func emptyStepsRemainEmpty() {
         let model = model()
         #expect(model.formatSteps([]).isEmpty)

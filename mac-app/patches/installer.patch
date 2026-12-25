@@ -1,0 +1,65 @@
+diff --git a/qt/installer/app/pyproject.toml b/qt/installer/app/pyproject.toml
+index 8602ea6..dcae929 100644
+--- a/qt/installer/app/pyproject.toml
++++ b/qt/installer/app/pyproject.toml
+@@ -3,8 +3,8 @@ requires-python = ">=3.10"
+ 
+ # This project was generated with 0.3.26 using template: https://github.com/beeware/briefcase-template @ v0.3.26
+ [tool.briefcase]
+-project_name = "Anki"
+-bundle = "net.ankiweb"
++project_name = "Ranvier"
++bundle = "com.seifeldinworks.ranvier"
+ url = "https://apps.ankiweb.net"
+ license = "AGPL-3.0-or-later"
+ license-files = ["LICENSE"]
+@@ -12,7 +12,7 @@ author = "Damien Elmes"
+ env_manager = "uv"
+ 
+ [tool.briefcase.app.anki]
+-formal_name = "Anki"
++formal_name = "Ranvier"
+ description = "An intelligent spaced-repetition learning system"
+ long_description = """Anki is a flashcard program that helps you spend more time on challenging material, and less on what you already know."""
+ sources = [
+@@ -90,27 +90,3 @@ supported = false
+ 
+ [tool.briefcase.app.anki.web]
+ supported = false
+-
+-[tool.briefcase.app.anki.document_type.apkg]
+-description = "Anki deck package"
+-extension = "apkg"
+-icon = "resources/anki"
+-mime_type = "application/x-apkg"
+-url = "https://docs.ankiweb.net/manual/exporting#deck-apkg"
+-macOS.CFBundleTypeRole = "Editor"
+-
+-[tool.briefcase.app.anki.document_type.colpkg]
+-description = "Anki collection package"
+-extension = "colpkg"
+-icon = "resources/anki"
+-mime_type = "application/x-colpkg"
+-url = "https://docs.ankiweb.net/manual/exporting#collection-colpkg"
+-macOS.CFBundleTypeRole = "Editor"
+-
+-[tool.briefcase.app.anki.document_type.ankiaddon]
+-description = "Anki add-on package"
+-extension = "ankiaddon"
+-icon = "resources/anki"
+-mime_type = "application/x-ankiaddon"
+-url = "https://docs.ankiweb.net/addons/sharing"
+-macOS.CFBundleTypeRole = "Editor"
+diff --git a/qt/tools/build_installer.py b/qt/tools/build_installer.py
+index 012f601..3c01f78 100644
+--- a/qt/tools/build_installer.py
++++ b/qt/tools/build_installer.py
+@@ -121,7 +121,7 @@ def get_briefcase_sources_path(out_dir: Path) -> Path:
+             / "anki"
+             / "macos"
+             / "app"
+-            / "Anki.app"
++            / "Ranvier.app"
+             / "Contents"
+             / "Resources"
+         )

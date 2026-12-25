@@ -115,8 +115,8 @@ final class DeckConfigModel {
         loaded.flatMap { l in l.context.allConfig.first(where: { $0.config.id == l.config.id })?.useCount } ?? 0
     }
 
-    var defaultParamSearch: String {
-        "\(DeckSearch.presetTerm(loaded?.config.name ?? deckName)) -is:suspended"
+    var presetSearch: String {
+        DeckSearch.presetTerm(loaded?.config.name ?? deckName)
     }
 
     // MARK: - Load / save

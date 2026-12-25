@@ -1,0 +1,56 @@
+diff --git a/pylib/rsbridge/Cargo.toml b/pylib/rsbridge/Cargo.toml
+index 22dca83..32c7990 100644
+--- a/pylib/rsbridge/Cargo.toml
++++ b/pylib/rsbridge/Cargo.toml
+@@ -16,7 +16,15 @@ test = false
+ 
+ [dependencies]
+ anki.workspace = true
++anki_proto.workspace = true
++memory-layers = { path = "ranvier/memory-layers" }
++prost.workspace = true
+ pyo3.workspace = true
++serde.workspace = true
++serde_json.workspace = true
++tempfile.workspace = true
++zip.workspace = true
++zstd.workspace = true
+ 
+ [features]
+ rustls = ["anki/rustls"]
+diff --git a/pylib/rsbridge/lib.rs b/pylib/rsbridge/lib.rs
+index 16e0a20..ab0959b 100644
+--- a/pylib/rsbridge/lib.rs
++++ b/pylib/rsbridge/lib.rs
+@@ -11,6 +11,22 @@ use pyo3::prelude::*;
+ use pyo3::types::PyBytes;
+ use pyo3::wrap_pyfunction;
+ 
++// Ranvier's additions, the same files as in its phone app.
++#[path = "ranvier/anki-bridge-rs/src/aux.rs"]
++mod aux;
++#[path = "ranvier/anki-bridge-rs/src/finish.rs"]
++mod finish;
++#[path = "ranvier/anki-bridge-rs/src/memory_trial.rs"]
++mod memory_trial;
++#[path = "ranvier/mac-app/rust/ranvier.rs"]
++mod ranvier;
++#[path = "ranvier/anki-bridge-rs/src/rwkv.rs"]
++mod rwkv;
++#[path = "ranvier/anki-bridge-rs/src/study_log.rs"]
++mod study_log;
++#[path = "ranvier/anki-bridge-rs/src/times.rs"]
++mod times;
++
+ #[pyclass(module = "_rsbridge")]
+ struct Backend {
+     backend: RustBackend,
+@@ -54,7 +70,7 @@ impl Backend {
+         input: &Bound<'a, PyBytes>,
+     ) -> PyResult<Bound<'a, PyBytes>> {
+         let in_bytes = input.as_bytes();
+-        py.detach(|| self.backend.run_service_method(service, method, in_bytes))
++        py.detach(|| ranvier::run(&self.backend, service, method, in_bytes))
+             .map(|out_bytes| {
+                 let out_obj = PyBytes::new(py, &out_bytes);
+                 out_obj

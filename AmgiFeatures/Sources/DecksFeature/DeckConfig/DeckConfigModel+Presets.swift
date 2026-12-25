@@ -96,7 +96,7 @@ extension DeckConfigModel {
         do {
             let edited = parseFloats(fsrsWeightsText)
             let request = FsrsOptimizeRequest(
-                search: effectiveParamSearch(),
+                search: optimizerSearch,
                 currentWeights: FsrsWeights(edited.isEmpty ? currentWeights(from: options) : edited),
                 // The engine reads the saved day in UTC; so does this.
                 ignoreRevlogsBefore: Self.day(from: options.ignoreRevlogsBeforeDate, in: .gmt),
@@ -163,7 +163,7 @@ extension DeckConfigModel {
             newCardsPerDay: newLimit.value,
             reviewsPerDay: mode == .workload ? 9999 : reviewLimit.value,
             maxIntervalDays: options.maximumReviewInterval,
-            search: effectiveParamSearch(),
+            search: simulatorSearch,
             ignoreNewLimit: newCardsIgnoreReviewLimit,
             suspendLeeches: options.leechAction == .suspend,
             leechThreshold: options.leechThreshold,
