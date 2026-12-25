@@ -55,9 +55,17 @@ extension DeckConfigModel {
         return cfg.fsrsParams4
     }
 
-    func effectiveParamSearch() -> String {
+    /// The cards whose answers FSRS learns from. Suspended ones count too: how
+    /// they were remembered says as much, and there can be many more of them.
+    var optimizerSearch: String { customSearch ?? presetSearch }
+
+    /// The cards the simulator takes for those still studied.
+    var simulatorSearch: String { customSearch ?? "\(presetSearch) -is:suspended" }
+
+    /// Set in Anki on the Mac, in the options of the preset.
+    private var customSearch: String? {
         let trimmed = options.paramSearch.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? defaultParamSearch : trimmed
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     /// Heuristic mirrored from upstream Anki: only relearning steps that fit

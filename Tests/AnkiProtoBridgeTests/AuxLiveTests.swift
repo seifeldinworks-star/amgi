@@ -537,7 +537,7 @@ import AnkiProto
 
     /// Saves the options of the deck, as the app does.
     private func save(
-        in backend: AnkiBackend, fsrs: Bool = true, reschedule: Bool = false,
+        in backend: AnkiBackend, mode: UpdateDeckConfigsMode = .normal, fsrs: Bool = true, reschedule: Bool = false,
         _ change: (inout DeckConfig.Config, inout DeckConfigsForUpdate.CurrentDeck.Limits) -> Void = { _, _ in }
     ) throws {
         let context = try backend.invoke(.deckConfigsForUpdate(deckId: DeckID(1)))
@@ -546,8 +546,21 @@ import AnkiProto
         var limits = deck.limits ?? .init()
         change(&preset.config, &limits)
         try backend.invoke(.updateDeckConfigs(UpdateDeckConfigsRequest(
-            targetDeckID: DeckID(1), configs: [preset], limits: limits, fsrs: fsrs, fsrsReschedule: reschedule
+            targetDeckID: DeckID(1), configs: [preset], mode: mode, limits: limits, fsrs: fsrs, fsrsReschedule: reschedule
         )))
+    }
+
+    /// Upstream leaves such cards out. `anki-optimize-suspended.patch` changes that.
+    @Test func updateDeckConfigs_optimizesAllPresetsWithSuspendedCardsToo() throws {
+        try withAnswersForRwkv("optimize-suspended") { backend, _ in
+            func weights() throws -> [Float] {
+                try #require(try backend.invoke(.deckConfigsForUpdate(deckId: DeckID(1))).allConfig.first).config.config.fsrsParams6
+            }
+            try backend.invoke(.suspendCards(cardIds: try backend.invoke(.searchCardIds(query: "deck:*"))))
+            #expect(try weights().isEmpty)
+            try save(in: backend, mode: .computeAllParams)
+            #expect(try weights().count == 21)
+        }
     }
 
     @Test func engineDuel_handsOverTheChancesOfTheBetterEngineAndChangesNothing() throws {

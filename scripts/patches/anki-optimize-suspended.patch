@@ -1,0 +1,25 @@
+diff --git a/rslib/src/deckconfig/update.rs b/rslib/src/deckconfig/update.rs
+index 3fd1fc6a5..142602cf6 100644
+--- a/rslib/src/deckconfig/update.rs
++++ b/rslib/src/deckconfig/update.rs
+@@ -24,10 +24,8 @@ use crate::scheduler::fsrs::memory_state::UpdateMemoryStateRequest;
+ use crate::scheduler::fsrs::params::ignore_revlogs_before_ms_from_config;
+ use crate::scheduler::fsrs::params::ComputeParamsRequest;
+ use crate::search::JoinSearches;
+-use crate::search::Negated;
+ use crate::search::Node;
+ use crate::search::SearchNode;
+-use crate::search::StateKind;
+ use crate::storage::comma_separated_ids;
+ 
+ #[derive(Debug, Clone)]
+@@ -379,8 +377,8 @@ impl Collection {
+         let config_len = req.configs.len() as u32;
+         for (idx, config) in req.configs.iter_mut().enumerate() {
+             let search = if config.inner.param_search.trim().is_empty() {
++                // Answers to cards that are suspended now say as much about the memory.
+                 SearchNode::Preset(config.name.clone())
+-                    .and(SearchNode::State(StateKind::Suspended).negated())
+                     .try_into_search()?
+                     .to_string()
+             } else {
