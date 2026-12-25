@@ -1,0 +1,14 @@
+diff --git a/qt/aqt/__init__.py b/qt/aqt/__init__.py
+index acb4dfb..de1ab5e 100644
+--- a/qt/aqt/__init__.py
++++ b/qt/aqt/__init__.py
+@@ -645,6 +645,9 @@ def write_profile_results() -> None:
+ def run() -> None:
+     print(f"Starting Anki {_version}...")
+     try:
++        import aqt.ranvier
++
++        aqt.ranvier.start()
+         _run()
+     except Exception:
+         traceback.print_exc()

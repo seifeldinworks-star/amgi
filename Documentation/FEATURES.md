@@ -18,7 +18,7 @@ What Ranvier does today. For how it is put together, see [ARCHITECTURE.md](ARCHI
 
 - **Hierarchical deck tree** — recursive expand/collapse with new/learning/review count badges on every node, as a list or a grid.
 - **Deck detail** — per-deck counts, retention, average cards/day, mature card count, and subdeck breakdown.
-- **Per-deck study options** — FSRS weights editor with optimizer and simulator, preset CRUD, Easy Days, bury rules, review timer, auto-advance.
+- **Per-deck study options** — FSRS weights editor with simulator and optimizer (which, unlike Anki, also learns from suspended cards), preset CRUD, Easy Days, bury rules, review timer, auto-advance.
 - **Custom study** — a session of forgotten cards, cards due in the next days, new cards, leeches, one tag, or everything you started. It shows how many cards match before you start, and says whether your answers change the schedule.
 - **Exam plan** — an exam date and a deck give the new cards needed each day, with days kept at the end for reviews only. Suspended cards are not counted, and one tap sets the daily limit.
 - **Time estimate** — how long the waiting cards should take, from the time that really passed between your own answers. A pause of more than two minutes does not count, and the latest study days count most. New, learning and review cards each have their own time, and a new user starts with typical ones. During a review the time left stands under the card counter. It goes down with every card, stands still while you are away, and follows the pace of the session.
@@ -71,6 +71,7 @@ What Ranvier does today. For how it is put together, see [ARCHITECTURE.md](ARCHI
 - **Word Spotlight** — words from your vocabulary deck on Home and Lock Screen widgets, with configurable rotation, a Next word action, and optional daily local reminders. Opening Ranvier replenishes the two-week schedule; viewing a word does not grade its card.
 - **Apple Watch app** — deck list, card review with audio playback, stats, and sync, with the Anki engine running on-device.
 - **Shortcuts and Siri** — study a deck, sync the collection, or ask how many cards are due, from Shortcuts, Spotlight, or by voice.
+- **Ranvier for the Mac** — Anki itself with the phone's engine and look, next to the normal Anki. You [build it yourself](../mac-app/README.md).
 
 ## Maintenance and appearance
 

@@ -1,0 +1,7 @@
+/* Anki's own pages: statistics, deck options, card info, the end of a deck. */
+html, body, button, input, select, textarea { font-family: var(--rv-font) !important; }
+body { background: var(--canvas) !important; color: var(--fg); font-size: inherit; -webkit-user-select: auto; }
+.container, .graph { --border-radius-medium: 18px; }
+.congrats { text-align: center; }
+.congrats h1 { font-weight: 800; }
+button, .btn { border-radius: 12px; }

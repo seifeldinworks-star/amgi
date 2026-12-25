@@ -138,6 +138,15 @@ puts them ready before it passes `UpdateDeckConfigs` on. The build script applie
 the patch to `anki-upstream/`, like the others. The review orders by retrievability
 and the simulator still use FSRS.
 
+### Optimizing FSRS
+
+Anki fits the FSRS weights to cards that are not suspended. Someone who suspends
+what they are done with would lose most of their answers that way, so
+`anki-optimize-suspended.patch` drops this for "Optimize All Presets", and
+`DeckConfigModel.optimizerSearch` for a single preset. A search set in the preset
+still wins. Anki on the Mac keeps its own default; [Ranvier for the Mac](../mac-app/README.md)
+has both buttons changed.
+
 ### Sessions in a planned order
 
 Your Session and the weak topics decide which card comes when. Anki sorts a

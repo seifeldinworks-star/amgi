@@ -1,0 +1,26 @@
+diff --git a/ts/routes/deck-options/AdvancedOptions.svelte b/ts/routes/deck-options/AdvancedOptions.svelte
+index 7a1f8ed..9784765 100644
+--- a/ts/routes/deck-options/AdvancedOptions.svelte
++++ b/ts/routes/deck-options/AdvancedOptions.svelte
+@@ -109,7 +109,7 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+             getIgnoredBeforeCount({
+                 search:
+                     $config.paramSearch ||
+-                    `preset:"${state.getCurrentNameForSearch()}" -is:suspended`,
++                    `preset:"${state.getCurrentNameForSearch()}"`,
+                 ignoreRevlogsBeforeDate,
+             }).then((resp) => {
+                 ignoreRevlogsBeforeCount = resp;
+diff --git a/ts/routes/deck-options/FsrsOptions.svelte b/ts/routes/deck-options/FsrsOptions.svelte
+index cf741f9..ded7b2e 100644
+--- a/ts/routes/deck-options/FsrsOptions.svelte
++++ b/ts/routes/deck-options/FsrsOptions.svelte
+@@ -78,7 +78,7 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+     const healthCheck = state.fsrsHealthCheck;
+ 
+     $: computing = computingParams || checkingParams;
+-    $: defaultparamSearch = `preset:"${state.getCurrentNameForSearch()}" -is:suspended`;
++    $: defaultparamSearch = `preset:"${state.getCurrentNameForSearch()}"`;
+     $: roundedRetention = Number(effectiveDesiredRetention.toFixed(2));
+     $: desiredRetentionWarning = getRetentionLongShortWarning(roundedRetention);
+ 
