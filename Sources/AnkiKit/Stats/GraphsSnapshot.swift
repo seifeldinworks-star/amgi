@@ -28,6 +28,9 @@ public struct GraphsSnapshot: Sendable, Hashable {
     public var fsrs: Bool
     public var stability: IntervalsBuckets
     public var trueRetention: TrueRetentionStats
+    /// How fast a weak, a usual and a strong card fade by the engine that sets
+    /// the dates. Empty while that is FSRS, whose `stability` says it.
+    public var fading: [ForgettingCurve] = []
 
     public init(
         buttons: ButtonsBuckets = ButtonsBuckets(),

@@ -17,8 +17,9 @@ import Foundation
 /// dates where it is proven to be better at it, and FSRS in every other case.
 public struct SchedulerClient: Sendable {
     /// Gets RWKV ready to set dates, if the user has it. Until this is done
-    /// FSRS sets them. Again after a sync and on a new day, it goes through all
-    /// answers and has to prove itself, which takes seconds.
+    /// FSRS sets them. After a sync and on a new day it has to prove itself again.
+    /// It goes through all answers the first time, which takes seconds, and later
+    /// only through the new ones. Nothing else waits for it.
     public var prepareDates: @Sendable () async throws -> Void
     /// Full queue fetch including scheduling states and pre-computed next intervals.
     public var getQueuedCards: @Sendable (_ fetchLimit: Int32) async throws -> QueuedCardsResult
@@ -51,8 +52,9 @@ extension SchedulerClient: DependencyKey {
 
         return Self(
             prepareDates: {
-                guard let file = weights.file() else { return }
-                try await backend.invoke(.startRwkv(weights: file.path))
+                let engine = RwkvEngine(backend: backend)
+                guard let file = weights.file() else { return engine.forget() }
+                try await engine.run { .startRwkv(weights: file.path, memory: $0) }
             },
             getQueuedCards: { fetchLimit in
                 var queue = try await backend.invoke(.getQueuedCards(fetchLimit: UInt32(clamping: max(0, fetchLimit))))

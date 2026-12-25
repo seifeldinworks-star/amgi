@@ -19,6 +19,8 @@ final class CardInfoModel {
     }
 
     private(set) var state = State.loading
+    /// What RWKV knows about the card. Nil while FSRS does its work.
+    private(set) var rwkv: RwkvCard?
     /// Changing it needs a `load()`.
     var cardId: CardID
     /// All cards of the note, in the order of its templates.
@@ -33,6 +35,7 @@ final class CardInfoModel {
 
     func load() async {
         let id = cardId
+        let rwkv = await stats.rwkvCard(id)
         let result: State
         do {
             let info = try await stats.cardInfo(id)
@@ -44,5 +47,6 @@ final class CardInfoModel {
         // Another card of the note was picked meanwhile.
         guard id == cardId else { return }
         state = result
+        self.rwkv = rwkv
     }
 }

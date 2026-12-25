@@ -49,7 +49,6 @@ struct StudyPaceTests {
 
     @Test func everyKindOfCardTakesItsOwnTime() {
         #expect(pace.minutes(for: DeckCounts(newCount: 3, learnCount: 6, reviewCount: 48)) == 12)
-        #expect(StudyPace().minutes(for: DeckCounts(newCount: 3, learnCount: 0, reviewCount: 0)) == nil)
     }
 
     @Test func anyCardTakesAMinuteAndNoCardTakesNone() {

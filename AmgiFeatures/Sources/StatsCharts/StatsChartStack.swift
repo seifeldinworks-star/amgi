@@ -29,7 +29,7 @@ public struct StatsChartStack: View {
         MemoryCard(retention: RetentionSummary(graphs, year: year, period: period), target: target)
         if graphs.fsrs {
             RetrievabilityChart(retrievability: graphs.retrievability)
-            ForgettingCurveChart(stability: graphs.stability)
+            ForgettingCurveChart(stability: graphs.stability, fading: graphs.fading)
         }
         RetentionChart(trueRetention: graphs.trueRetention, period: period, target: target)
         ButtonsChart(buttons: graphs.buttons, period: period)

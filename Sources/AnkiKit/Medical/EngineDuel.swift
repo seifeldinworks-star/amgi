@@ -41,6 +41,32 @@ public struct EngineDuel: Equatable, Sendable {
         }
     }
 
+    /// Promises of about the same size, and what became of them.
+    public struct Promise: Equatable, Sendable, Decodable {
+        public let answers: Int
+        /// The shares of cards that were promised and that were remembered.
+        public let promised: Double
+        public let recalled: Double
+
+        public init(answers: Int, promised: Double, recalled: Double) {
+            self.answers = answers
+            self.promised = promised
+            self.recalled = recalled
+        }
+    }
+
+    /// What each engine promised at an answer for the day the card came back,
+    /// the smallest promises first. A date is worth as much as such a promise.
+    public struct Promises: Equatable, Sendable, Decodable {
+        public let fsrs: [Promise]
+        public let rwkv: [Promise]
+
+        public init(fsrs: [Promise] = [], rwkv: [Promise] = []) {
+            self.fsrs = fsrs
+            self.rwkv = rwkv
+        }
+    }
+
     /// The conditions for passing: enough answers, a gain that matters, one
     /// that is no luck, and one that is still there.
     public struct Checks: Equatable, Sendable {
@@ -82,6 +108,7 @@ public struct EngineDuel: Equatable, Sendable {
     public let dates: Contest
     public let comingBack: ComingBack
     public let sure: Sure
+    public let promises: Promises
     /// Whether the deck options have FSRS on. Without it Anki's older rules set
     /// the dates and neither engine does.
     public let isFsrsOn: Bool
@@ -90,7 +117,7 @@ public struct EngineDuel: Equatable, Sendable {
 
     public init(
         predictions: Int, days: Int, known: Contest, dates: Contest, comingBack: ComingBack,
-        sure: Sure, isFsrsOn: Bool = true, recall: [CardID: Double] = [:]
+        sure: Sure, promises: Promises = Promises(), isFsrsOn: Bool = true, recall: [CardID: Double] = [:]
     ) {
         self.predictions = predictions
         self.days = days
@@ -98,8 +125,17 @@ public struct EngineDuel: Equatable, Sendable {
         self.dates = dates
         self.comingBack = comingBack
         self.sure = sure
+        self.promises = promises
         self.isFsrsOn = isFsrsOn
         self.recall = recall
+    }
+}
+
+extension [EngineDuel.Promise] {
+    /// How far a promise usually was from what came. Zero without any.
+    public var miss: Double {
+        let answers = reduce(0) { $0 + $1.answers }
+        return reduce(0) { $0 + abs($1.promised - $1.recalled) * Double($1.answers) } / Double(Swift.max(1, answers))
     }
 }
 

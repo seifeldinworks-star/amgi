@@ -77,6 +77,37 @@ struct StudyPlanModelTests {
         }
     }
 
+    @Test func aDeckSaysWhenItIsFinishedAndHowLongThatTakes() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let noon = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 10, hour: 12)))
+        // Ten days of study, today included; each one less a week takes less time.
+        let days = [70, 35, 24, 18, 14, 12, 10]
+        let plans = days.enumerated().map { DeckFinish.Plan(days: $1, seconds: Double(540 + $0 * 10) * 60) }
+        func finish(_ deck: ExamDeck, _ daysAWeek: Int? = nil, usual: Int? = 5, new: Int = 20) -> DeckFinishCardData {
+            DeckDetailModel.finish(
+                deck, DeckFinish(plans: plans, usualDays: usual, isSettled: true), daysAWeek: daysAWeek,
+                waiting: DeckCounts(newCount: new, learnCount: 0, reviewCount: 200), today: noon, calendar: calendar
+            )
+        }
+        func day(_ data: DeckFinishCardData) -> Int? { data.day.map { calendar.component(.day, from: $0) } }
+
+        var deck = ExamDeck(newCards: 290, startedToday: 10, suspended: 5, newLimit: 30)
+        let everyDay = finish(deck, 7)
+        #expect(everyDay.minutes == 600 && everyDay.likely == 420...780 && everyDay.minutesPerDay == 60)
+        #expect(day(everyDay) == 19 && everyDay.suspended == 5 && !everyDay.isHeldUp)
+
+        let usual = finish(deck)
+        #expect(usual.daysAWeek == 5 && usual.minutes == 580 && usual.minutesPerDay == 58 && day(usual) == 23)
+        #expect(finish(deck, usual: nil).daysAWeek == 7, "the first week, before a choice")
+
+        #expect(finish(deck, new: 0).isHeldUp, "the reviews fill the limit")
+        deck.startedToday = 30
+        #expect(!finish(deck, new: 0).isHeldUp, "today's new cards are done")
+        deck.newLimit = 0
+        let noLimit = finish(deck, 7)
+        #expect(noLimit.day == nil && noLimit.minutesPerDay == nil && noLimit.minutes == 600)
+    }
+
     @Test func theLibrarySaysWhenTheLimitIsTooLow() {
         let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: .now) ?? .now
         let date = Calendar.current.date(byAdding: .day, value: 17, to: noon) ?? noon

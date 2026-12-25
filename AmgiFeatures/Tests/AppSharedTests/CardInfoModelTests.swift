@@ -37,6 +37,27 @@ import Testing
         }
     }
 
+    @Test func whatRwkvKnowsBelongsToTheCardThatIsShown() async {
+        let known = RwkvCard(recall: 0.8, curve: nil, since: nil, dateBy: .rwkv)
+        await withDependencies {
+            $0.statsClient.cardInfo = { Self.info(of: $0) }
+            $0.statsClient.rwkvCard = { $0 == CardID(1) ? known : nil }
+            $0.cardClient.idsOfNotes = { _ in [CardID(1), CardID(2)] }
+        } operation: {
+            let model = CardInfoModel(cardId: CardID(1))
+            await model.load()
+            #expect(model.rwkv == known)
+            model.cardId = CardID(2)
+            await model.load()
+            #expect(model.rwkv == nil)
+        }
+    }
+
+    @Test func aStabilityBelowADayIsNotCountedInMinutes() {
+        #expect(CardInfoText.stability(0.004) == "Less than a day")
+        #expect(CardInfoText.stability(9.2) == "9 days")
+    }
+
     @Test func aDeletedCardSaysSo() async {
         await withDependencies {
             $0.statsClient.cardInfo = { _ in throw Gone() }

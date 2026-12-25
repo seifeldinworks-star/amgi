@@ -6,8 +6,11 @@
 //! integration manual of `JSchoreels/anki-rwkv` (MIT), model family "w64".
 //! The weights come in a file of their own and are not part of this code.
 
+pub(crate) mod saved;
+
 use std::collections::HashMap;
 use std::f32::consts::{E, PI};
+use std::hash::{DefaultHasher, Hasher};
 use std::sync::Arc;
 
 const FEATURES: usize = 92;
@@ -103,6 +106,8 @@ struct Mixer {
 }
 
 pub struct Model {
+    /// Tells one weight file from another.
+    pub(crate) mark: u64,
     enter: Linear<FEATURES, HIDDEN>,
     enter_norm: Norm<HIDDEN>,
     narrow: Linear<HIDDEN, WIDTH>,
@@ -215,7 +220,10 @@ impl Model {
     /// None if `file` is no weight file of this family.
     pub fn read(file: &[u8]) -> Option<Self> {
         let tensors = Tensors::read(file)?;
+        let mut mark = DefaultHasher::new();
+        mark.write(file);
         Some(Self {
+            mark: mark.finish(),
             enter: tensors.linear("features2card.0")?,
             enter_norm: tensors.norm("features2card.2")?,
             narrow: tensors.linear("features2card.3")?,
@@ -402,7 +410,7 @@ impl Model {
 // MARK: - Going through the answers
 
 /// One answer. Cards, notes and decks are numbered from 0 without gaps.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Review {
     pub card: u32,
     pub note: u32,
@@ -468,6 +476,10 @@ impl Replay {
             cards: HashMap::new(),
             count: Count { answers: 0, first_day: None, today: i32::MIN, answers_today: 0, cards_today: 0 },
         }
+    }
+
+    pub(crate) fn model(&self) -> &Model {
+        &self.model
     }
 
     /// The chance to recall the card, asked when it was shown. Looks at nothing

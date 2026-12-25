@@ -30,9 +30,6 @@ struct TodayPlan: Equatable, Sendable {
     /// would notice when the engine gets it wrong.
     static let checkedOneOf: Int64 = 10
 
-    /// Until the user's own pace is known.
-    private static let usual = StudyPace.PerCard(new: 50, learning: 25, review: 25)
-
     /// - Parameters:
     ///   - report: everything, whatever track and period the user looks at.
     ///   - minutes: for the whole day.
@@ -48,7 +45,7 @@ struct TodayPlan: Equatable, Sendable {
         let today = data.reviews.filter { $0.daysAgo == 0 }
         minutesDone = Int((pace.secondsToday / 60).rounded())
         var left = Double(minutes) * 60 - pace.secondsToday
-        let perCard = pace.perCard ?? Self.usual
+        let perCard = pace.perCard
 
         // Got wrong last time, or due again on the day it was answered.
         let latest = Dictionary(data.reviews.map { ($0.card, $0) }, uniquingKeysWith: { $1 })

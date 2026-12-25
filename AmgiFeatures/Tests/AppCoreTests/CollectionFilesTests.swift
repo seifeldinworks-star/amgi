@@ -9,7 +9,7 @@ import Testing
         let profile = root.appendingPathComponent("alpha")
         try fm.createDirectory(at: profile.appendingPathComponent("media"), withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
-        for name in ["collection.anki2", "collection.anki2-wal", "media.db", "media.db-shm", "media/test", "backup.apkg"] {
+        for name in ["collection.anki2", "collection.anki2-wal", "media.db", "media.db-shm", "media/test", "rwkv-memory.bin", "backup.apkg"] {
             try Data([1]).write(to: profile.appendingPathComponent(name))
         }
         try Data([2]).write(to: root.appendingPathComponent("sibling"))

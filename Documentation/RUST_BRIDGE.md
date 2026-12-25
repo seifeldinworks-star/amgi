@@ -109,10 +109,26 @@ on a new day or when the past changed, as after a sync or when a deck gets anoth
 date for "Ignore reviews before a date". Then RWKV has to pass both tests in
 `duel.rs` again. The pass rule is fixed: do not tune it.
 
+Going through all answers takes seconds. `memory-layers/src/walk.rs` therefore saves
+the network's memory as it was three days ago, with its past guesses, and the next
+start goes on from there with the same result to the last bit. The file is
+`rwkv-memory.bin` beside the collection. It only counts if the answers it has seen
+are exactly the first ones of today's log, seen by the same network; else all of
+them are gone through again. Count `VERSION` up when the network learns, guesses or
+is saved another way. The file can be deleted at any time and is not backed up.
+
+`startRwkv` and `engineDuel` bypass the lock of `AnkiBackend`, so the app stays
+usable meanwhile. `RwkvEngine` in `AnkiClients` tries again if a sync closes the
+collection in between.
+
 `SchedulerClient` asks it for the states of a card before the card is answered.
 It returns nothing while RWKV does not set the date: before the replay is ready,
 when the test of the dates is not passed, when it does not know the card's past, or
-when FSRS is off in the deck options. No card ever waits for it.
+when FSRS is off in the deck options. No card ever waits for a replay.
+
+With such a date the card gets the number of its answers under the key `rwkv` in
+Anki's custom data. As long as that number fits, RWKV set the date, which Card Info
+shows. An answer on another device changes the number, so it needs no clearing.
 
 `scripts/patches/anki-other-intervals.patch` is the seam in the engine. It hands
 Anki's scheduler other days than those of FSRS, for the desired retention of the
@@ -140,8 +156,9 @@ anki-bridge-rs/
 ├── src/aux.rs          — app-only JSON RPCs (service 200)
 ├── src/study_log.rs    — reads past answers, for all of those below
 ├── src/memory_trial.rs — the study log as input for the test of the layers
-├── src/rwkv.rs         — RWKV against FSRS, and the dates it sets
-├── src/times.rs        — how long cards take
+├── src/rwkv.rs         — RWKV against FSRS, the dates it sets, what it knows of a card
+├── src/times.rs        — how long each kind of card takes the user
+├── src/finish.rs       — how long a deck takes until its last new card
 ├── Cargo.toml          — depends on the vendored anki-upstream/rslib
 └── targets:
     aarch64-apple-ios              (device)

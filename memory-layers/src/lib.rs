@@ -18,6 +18,7 @@ mod layers;
 mod memory;
 pub mod rwkv;
 pub mod trial;
+mod walk;
 
 /// Where a card belongs. Topics are numbered across all systems, and each is
 /// in one system.

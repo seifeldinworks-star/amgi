@@ -58,6 +58,9 @@ package struct StatsDashboardView: View {
         .task(id: medical.query(at: store.generation)) {
             await medical.load(medical.query(at: store.generation))
         }
+        .task(id: FadingQuery(version: medical.version, deckName: selectedDeck?.name)) {
+            await medical.loadFading(in: selectedDeck?.name)
+        }
         .task(id: query) { await reloadStats() }
         .task(id: streakQuery) { await model.loadStreak(search: search) }
         .refreshable {
@@ -70,6 +73,11 @@ package struct StatsDashboardView: View {
 private struct StatsQuery: Equatable {
     let generation: Int
     let periodDays: Int
+    let deckName: String?
+}
+
+private struct FadingQuery: Equatable {
+    let version: Int
     let deckName: String?
 }
 
@@ -93,10 +101,9 @@ private extension StatsDashboardView {
 
     /// With what is known now from the engine that knows it best.
     var state: StatsDashboardContent.State {
-        guard case .loaded(var graphs) = model.state, let known = medical.known(in: selectedDeck?.name) else {
-            return model.state
-        }
-        graphs.retrievability = known
+        guard case .loaded(var graphs) = model.state else { return model.state }
+        if let known = medical.known(in: selectedDeck?.name) { graphs.retrievability = known }
+        graphs.fading = medical.fading
         return .loaded(graphs)
     }
 

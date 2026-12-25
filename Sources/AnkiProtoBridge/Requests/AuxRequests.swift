@@ -214,6 +214,7 @@ extension Request where Response == MemoryTrial {
 
 private struct RwkvRequest: Encodable {
     let weights: String
+    let memory: String
 }
 
 /// `response` in `rwkv.rs` has the order of the lists.
@@ -231,6 +232,7 @@ private struct EngineDuelResponse: Decodable {
     let dates: Contest
     let comingBack: EngineDuel.ComingBack
     let sure: EngineDuel.Sure
+    let promises: EngineDuel.Promises
     let isFsrsOn: Bool
     let cards: [Int64]
     let recall: [Double]
@@ -251,22 +253,30 @@ extension EngineDuel.Contest {
 
 extension Request where Response == EngineDuel {
     /// Tests on all past answers whether the RWKV network in the file at
-    /// `weights` predicts them better than FSRS. Only reads.
-    public static func engineDuel(weights: String) -> Self {
-        Self(
+    /// `weights` predicts them better than FSRS. Changes nothing in the
+    /// collection. What the network learned is kept in the file `memory`, which
+    /// makes the next time much faster.
+    ///
+    /// Works beside all other requests, and so fails if the collection is
+    /// closed meanwhile.
+    public static func engineDuel(weights: String, memory: String) -> Self {
+        var request = Self(
             serviceId: ServiceID.aux,
             methodId: AuxMethod.engineDuel,
-            encode: { try JSONEncoder().encode(RwkvRequest(weights: weights)) },
+            encode: { try JSONEncoder().encode(RwkvRequest(weights: weights, memory: memory)) },
             decode: {
                 let response = try JSONDecoder().decode(EngineDuelResponse.self, from: $0)
                 return EngineDuel(
                     predictions: response.predictions, days: response.days,
                     known: .init(response.known), dates: .init(response.dates),
-                    comingBack: response.comingBack, sure: response.sure, isFsrsOn: response.isFsrsOn,
+                    comingBack: response.comingBack, sure: response.sure, promises: response.promises,
+                    isFsrsOn: response.isFsrsOn,
                     recall: Dictionary(zip(response.cards.map { CardID($0) }, response.recall)) { $1 }
                 )
             }
         )
+        request.bypassesLock = true
+        return request
     }
 }
 
@@ -280,13 +290,89 @@ private struct RwkvStatesRequest: Encodable {
 
 extension Request where Response == Void {
     /// Lets the RWKV network go through all past answers, so that it can set
-    /// dates from then on. Takes seconds the first time and after a sync.
-    public static func startRwkv(weights: String) -> Self {
-        Self(
+    /// dates from then on. Takes seconds the first time, and works beside all
+    /// other requests like `engineDuel`.
+    public static func startRwkv(weights: String, memory: String) -> Self {
+        var request = Self(
             serviceId: ServiceID.aux,
             methodId: AuxMethod.startRwkv,
-            encode: { try JSONEncoder().encode(RwkvRequest(weights: weights)) },
+            encode: { try JSONEncoder().encode(RwkvRequest(weights: weights, memory: memory)) },
             decode: { _ in () }
+        )
+        request.bypassesLock = true
+        return request
+    }
+}
+
+private struct RwkvCardRequest: Encodable {
+    let weights: String
+    let card: Int64
+}
+
+private struct RwkvCardResponse: Decodable {
+    struct Curve: Decodable {
+        let since: Double
+        let lasts: Double
+        let span: Double
+        let recall: [Double]
+    }
+
+    let recall: Double?
+    let curve: Curve?
+    let dateBy: RwkvCard.Engine?
+}
+
+extension Request where Response == RwkvCard? {
+    /// What RWKV knows about a card. Nil while it is not ready or not proven,
+    /// and for a card whose past it does not know.
+    public static func rwkvCard(weights: String, cardId: CardID) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.rwkvCard,
+            encode: { try JSONEncoder().encode(RwkvCardRequest(weights: weights, card: cardId.rawValue)) },
+            decode: { bytes in
+                guard !bytes.isEmpty else { return nil }
+                let response = try JSONDecoder().decode(RwkvCardResponse.self, from: bytes)
+                return RwkvCard(
+                    recall: response.recall,
+                    curve: response.curve.map { ForgettingCurve(lasts: $0.lasts, span: $0.span, recall: $0.recall) },
+                    since: response.curve?.since, dateBy: response.dateBy
+                )
+            }
+        )
+    }
+}
+
+private struct RwkvFadingRequest: Encodable {
+    let weights: String
+    let cards: [Int64]
+}
+
+private struct RwkvFadingResponse: Decodable {
+    struct Line: Decodable {
+        let lasts: Double
+        let recall: [Double]
+    }
+
+    let span: Double
+    let lines: [Line]
+}
+
+extension Request where Response == [ForgettingCurve] {
+    /// How fast a weak, a usual and a strong one of these cards fade, in this
+    /// order. Empty unless RWKV sets the dates.
+    public static func rwkvFading(weights: String, cardIds: [CardID]) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.rwkvFading,
+            encode: {
+                try JSONEncoder().encode(RwkvFadingRequest(weights: weights, cards: cardIds.map(\.rawValue)))
+            },
+            decode: { bytes in
+                guard !bytes.isEmpty else { return [] }
+                let response = try JSONDecoder().decode(RwkvFadingResponse.self, from: bytes)
+                return response.lines.map { ForgettingCurve(lasts: $0.lasts, span: response.span, recall: $0.recall) }
+            }
         )
     }
 }
@@ -314,7 +400,7 @@ extension Request where Response == ReviewSchedulingStates? {
 
 private struct StudyTimesResponse: Decodable {
     /// For a new, a learning and a review card.
-    let cards: [Double]?
+    let cards: [Double]
     let today: Double
 }
 
@@ -327,8 +413,51 @@ extension Request where Response == StudyPace {
             decode: {
                 let times = try JSONDecoder().decode(StudyTimesResponse.self, from: $0)
                 return StudyPace(
-                    perCard: times.cards.map { .init(new: $0[0], learning: $0[1], review: $0[2]) },
+                    perCard: .init(new: times.cards[0], learning: times.cards[1], review: times.cards[2]),
                     secondsToday: times.today
+                )
+            }
+        )
+    }
+}
+
+// MARK: - finishDeck
+
+private struct FinishDeckRequest: Encodable {
+    let deck: Int64
+    let newCards: Int
+    let startedToday: Int
+    let limit: Int
+}
+
+private struct FinishDeckResponse: Decodable {
+    struct Plan: Decodable {
+        let days: Int
+        let seconds: Double
+    }
+
+    let plans: [Plan]
+    let usualDays: Int?
+    let settled: Bool
+}
+
+extension Request where Response == DeckFinish {
+    /// How long a deck with its subdecks takes until its last new card.
+    /// `newCards` leaves out the suspended ones; `limit` is that of one day.
+    public static func finishDeck(_ deckId: DeckID, newCards: Int, startedToday: Int, limit: Int) -> Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.finishDeck,
+            encode: {
+                try JSONEncoder().encode(
+                    FinishDeckRequest(deck: deckId.rawValue, newCards: newCards, startedToday: startedToday, limit: limit)
+                )
+            },
+            decode: {
+                let response = try JSONDecoder().decode(FinishDeckResponse.self, from: $0)
+                return DeckFinish(
+                    plans: response.plans.map { .init(days: $0.days, seconds: $0.seconds) },
+                    usualDays: response.usualDays, isSettled: response.settled
                 )
             }
         )

@@ -20,22 +20,20 @@ public struct StudyPace: Equatable, Sendable {
         }
     }
 
-    /// Nil while there are too few answers to tell.
-    public let perCard: PerCard?
+    public let perCard: PerCard
     /// Studied so far today.
     public let secondsToday: Double
 
-    public init(perCard: PerCard? = nil, secondsToday: Double = 0) {
+    /// Without numbers it is the pace of a typical user, where everyone starts.
+    public init(perCard: PerCard = .init(new: 40, learning: 25, review: 25), secondsToday: Double = 0) {
         self.perCard = perCard
         self.secondsToday = secondsToday
     }
 
     /// Whole minutes for these cards; at least one when there are any.
-    public func minutes(for counts: DeckCounts) -> Int? {
-        guard let perCard else { return nil }
-        guard counts.total > 0 else { return 0 }
+    public func minutes(for counts: DeckCounts) -> Int {
         let seconds = Double(counts.newCount) * perCard.new + Double(counts.learnCount) * perCard.learning
             + Double(counts.reviewCount) * perCard.review
-        return max(1, Int((seconds / 60).rounded()))
+        return seconds > 0 ? max(1, Int((seconds / 60).rounded())) : 0
     }
 }
