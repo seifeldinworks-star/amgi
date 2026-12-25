@@ -85,7 +85,7 @@ struct StudyPlanModelTests {
         let plans = days.enumerated().map { DeckFinish.Plan(days: $1, seconds: Double(540 + $0 * 10) * 60) }
         func finish(_ deck: ExamDeck, _ daysAWeek: Int? = nil, usual: Int? = 5, new: Int = 20) -> DeckFinishCardData {
             DeckDetailModel.finish(
-                deck, DeckFinish(plans: plans, usualDays: usual, isSettled: true), daysAWeek: daysAWeek,
+                deck, DeckFinish(plans: plans, usualDays: usual, likely: 0.7...1.3, isSettled: true), daysAWeek: daysAWeek,
                 waiting: DeckCounts(newCount: new, learnCount: 0, reviewCount: 200), today: noon, calendar: calendar
             )
         }

@@ -43,6 +43,7 @@ enum AuxMethod {
     static let rwkvCard: UInt32 = 9
     static let rwkvFading: UInt32 = 10
     static let finishDeck: UInt32 = 11
+    static let streak: UInt32 = 12
 }
 
 enum CollectionOpsMethod {

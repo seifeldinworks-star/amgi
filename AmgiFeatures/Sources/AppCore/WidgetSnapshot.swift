@@ -182,7 +182,7 @@ extension WidgetSnapshot {
         projected.learnCount = counts.learnCount
         projected.reviewCount = counts.reviewCount
         projected.reviewedToday = 0
-        // Same rule as StreakCalculator: a streak survives exactly one
+        // The widget cannot ask the engine. As in `streak.rs`, a streak survives exactly one
         // boundary, and only if the write day itself had reviews.
         projected.streak = (day == 1 && reviewedToday > 0) ? streak : 0
         let shift = min(day, lastSevenDays.count)

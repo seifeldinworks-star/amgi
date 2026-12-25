@@ -8,7 +8,8 @@ from typing import Any
 import aqt
 from aqt import gui_hooks
 from aqt.ranvier import engine, look
-from aqt.ranvier.study import load, row
+from aqt.ranvier.latest import load
+from aqt.ranvier.page import notes, row, section
 from aqt.webview import AnkiWebView
 
 NOTES = {
@@ -24,16 +25,15 @@ def install() -> None:
 
 def _on_page(web: AnkiWebView) -> None:
     page = re.match(r"/card-info/(\d+)", web.url().path())
-    weights = engine.weights()
-    if not page or not weights or not aqt.mw.col:
+    if not page or not engine.has_network() or not aqt.mw.col:
         return
     card = int(page[1])
 
     def show(found: dict[str, Any] | None) -> None:
         if found and not aqt.qt.sip.isdeleted(web):
-            web.eval(f"document.body.insertAdjacentHTML('afterbegin', {look.script(section(found))});")
+            web.eval(f"document.body.insertAdjacentHTML('afterbegin', {look.script(_memory(found))});")
 
-    load(lambda col: engine.call(col, engine.CARD, weights=weights, card=card), show)
+    load(lambda col: engine.card(col, card), show)
 
 
 def span(days: float) -> str:
@@ -44,18 +44,15 @@ def span(days: float) -> str:
     return f"{days / 30.44:.1f} months" if days < 730 else f"{days / 365.25:.1f} years"
 
 
-def section(found: dict[str, Any]) -> str:
+def _memory(found: dict[str, Any]) -> str:
     recall, curve, date_by = found["recall"], found["curve"], found["dateBy"]
     rows = [
         row("Retrievability", "-" if recall is None else f"{recall:.0%}", "good"),
         row("Stability", span(curve["lasts"]) if curve else "-", detail="Until the chance falls to 90%"),
         row("Date set by", {"rwkv": "RWKV", "fsrs": "FSRS"}.get(date_by, "-")),
     ]
-    return (
-        '<main class="rv-page"><h2 class="rv-heading">Memory (RWKV)</h2>'
-        f'<section class="rv-card rv-rows">{"".join(rows)}{_curve(curve) if curve else ""}'
-        f'<div class="rv-note"><p>{NOTES[bool(curve)]}</p></div></section></main>'
-    )
+    body = "".join(rows) + (_curve(curve) if curve else "") + notes(NOTES[bool(curve)])
+    return f'<main class="rv-page">{section("Memory (RWKV)", body)}</main>'
 
 
 def _curve(curve: dict[str, Any]) -> str:

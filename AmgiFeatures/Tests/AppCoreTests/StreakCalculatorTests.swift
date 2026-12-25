@@ -20,40 +20,6 @@ import AnkiKit
         return out
     }
 
-    @Test func emptyMapReturnsZero() {
-        #expect(StreakCalculator.streak(reviews: [:]) == 0)
-    }
-
-    @Test func consecutiveFromTodayCountsAllDays() {
-        let r = reviews([0: 5, -1: 3, -2: 1])
-        #expect(StreakCalculator.streak(reviews: r) == 3)
-    }
-
-    @Test func todayEmptyYesterdayFullCountsFromYesterday() {
-        let r = reviews([-1: 4, -2: 2, -3: 1])
-        #expect(StreakCalculator.streak(reviews: r) == 3)
-    }
-
-    @Test func gapStopsTheCount() {
-        let r = reviews([0: 5, -1: 3, -3: 1]) // missing -2
-        #expect(StreakCalculator.streak(reviews: r, freezes: false) == 2)
-        #expect(StreakCalculator.streak(reviews: r, freezes: true) == 3)
-    }
-
-    @Test func yesterdayMissedNeedsAFreeze() {
-        let r = reviews([-2: 5, -3: 3])
-        #expect(StreakCalculator.streak(reviews: r, freezes: false) == 0)
-        #expect(StreakCalculator.streak(reviews: r, freezes: true) == 2)
-        #expect(StreakCalculator.streak(reviews: reviews([-3: 5, -4: 3]), freezes: true) == 0)
-    }
-
-    @Test func windowLimitsLookback() {
-        // 30 consecutive days but window is 5
-        var offsets: [Int: Int] = [:]
-        for i in 0...29 { offsets[-i] = 1 }
-        #expect(StreakCalculator.streak(reviews: reviews(offsets), window: 5) == 5)
-    }
-
     @Test func lastNDaysReturnsCorrectLength() {
         let r = reviews([0: 5, -1: 3, -2: 1])
         let totals = StreakCalculator.lastNDaysTotals(reviews: r, days: 14)

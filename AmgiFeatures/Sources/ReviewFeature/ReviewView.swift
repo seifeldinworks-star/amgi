@@ -72,7 +72,8 @@ package struct ReviewView: View {
             ReviewAudioSession.apply(playInSilent: playAudioInSilentMode)
             session.start()
             if let year = try? await store.reviewYear().reviews.count {
-                session.dayRead(answers: year[0]?.total ?? 0, streak: StreakCalculator.streak(reviews: year))
+                let streak = (try? await store.streak(in: year))?.days ?? 0
+                session.dayRead(answers: year[0]?.total ?? 0, streak: streak)
             }
         }
         // `start()`'s failure is not here: that gets its own retry surface in

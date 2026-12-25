@@ -120,10 +120,11 @@ final class DeckDetailModel {
             // search syntax matches the Anki desktop "deck:" filter.
             let search = DeckSearch.term(deckName)
             let graphs = try? await statsClient.fetchGraphs(search, StreakCalculator.window)
+            let streak = if let graphs { (try? await store.streak(in: graphs.reviews.count))?.days ?? 0 } else { 0 }
             guard !Task.isCancelled, let self else { return }
             if let graphs {
                 self.cardTotal = graphs.cardCounts.includingInactive.total
-                self.statsSnapshot = DeckDetailStats.project(graphs: graphs, isEmpty: self.isEmpty)
+                self.statsSnapshot = DeckDetailStats.project(graphs: graphs, streak: streak, isEmpty: self.isEmpty)
             } else {
                 self.statsSnapshot = DeckDetailStats.Snapshot(
                     insights: .empty,
@@ -153,7 +154,7 @@ final class DeckDetailModel {
         let start = AnkiDay.start(of: today, rolloverHour: deck.rolloverHour, calendar: calendar)
         return DeckFinishCardData(
             newCards: deck.newCards, suspended: deck.suspended, minutes: whole(minutes),
-            likely: whole(minutes * DeckFinish.likely.lowerBound)...whole(minutes * DeckFinish.likely.upperBound),
+            likely: whole(minutes * forecast.likely.lowerBound)...whole(minutes * forecast.likely.upperBound),
             isSettled: forecast.isSettled, daysAWeek: daysAWeek,
             day: hasPlan ? calendar.date(byAdding: .day, value: plan.days - 1, to: start) : nil,
             minutesPerDay: hasPlan ? whole(minutes / Double(studyDays)) : nil,

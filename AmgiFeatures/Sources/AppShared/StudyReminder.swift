@@ -102,7 +102,7 @@ package final class StudyReminder {
             minutes: await store.pace()?.minutes(for: counts),
             answered: graphs.reviews.count[0]?.total ?? 0,
             goal: goal,
-            streak: StreakCalculator.streak(reviews: graphs.reviews.count),
+            streak: (try? await store.streak(in: graphs.reviews.count))?.days ?? 0,
             rolloverHour: graphs.rolloverHour
         )
     }

@@ -7,58 +7,38 @@ import html
 from typing import Any
 
 import aqt
-from anki.collection import Collection, SearchNode
+from anki.collection import Collection
 from anki.decks import DeckId
 from aqt import gui_hooks
 from aqt.overview import Overview, OverviewContent
-from aqt.ranvier import look
-from aqt.ranvier.study import (
-    LIKELY,
-    Finish,
-    Insights,
-    Pace,
-    color_indexes,
-    day_name,
-    duration,
-    load,
-    number,
-    plural,
-    rounded,
-    row,
-)
-from aqt.ranvier.wrap import replace
+from aqt.ranvier import latest, look
+from aqt.ranvier.page import day_name, duration, notes, number, on_click, plural, rounded, row, section
+from aqt.ranvier.study import Finish, Insights, color_indexes
+from aqt.ranvier.wrap import put, replace
 from aqt.utils import tr
 from aqt.webview import AnkiWebView, AnkiWebViewKind
 
 DAYS_KEY = "ranvierStudyDays"
-
-# The deck and what was read about it.
-_shown: tuple[DeckId, Pace, Finish | None, Insights] | None = None
-
-
-def install() -> None:
-    Overview._body = """
+PAGE = """
 <main class="rv-page">
 %(table)s
 <div class="rv-about">%(shareLink)s%(desc)s</div>
 <div id="rv-more"></div>
 </main>
 """
-    Overview._table = _table  # type: ignore[method-assign]
+
+
+def install() -> None:
+    put(Overview, "_body", PAGE)
+    put(Overview, "_table", _table)
     gui_hooks.overview_did_refresh.append(lambda _overview: _read())
     gui_hooks.overview_will_render_content.append(_name)
     gui_hooks.webview_did_inject_style_into_page.append(_when_finished)
-    gui_hooks.profile_will_close.append(_forget)
 
     @replace(Overview, "_desc")
     def describe(original: Any, overview: Overview, deck: dict[str, Any]) -> str:
         text = original(overview, deck)
         return "" if text == "<p>" else text
-
-
-def _forget() -> None:
-    global _shown
-    _shown = None
 
 
 def _name(_overview: Overview, content: OverviewContent) -> None:
@@ -108,20 +88,8 @@ def _color(col: Collection, deck: DeckId) -> str:
 
 
 def _read() -> None:
-    if _shown and _shown[0] == aqt.mw.col.decks.get_current_id():
-        _show()
-
-    def read(col: Collection) -> tuple[DeckId, Pace, Finish | None, Insights]:
-        deck = col.decks.get_current_id()
-        search = col.build_search_string(SearchNode(deck=col.decks.name(deck)))
-        return deck, Pace.read(col), Finish.read(col, deck, search), Insights.read(col, search)
-
-    def keep(found: tuple[DeckId, Pace, Finish | None, Insights]) -> None:
-        global _shown
-        _shown = found
-        _show()
-
-    load(read, keep)
+    _show()
+    latest.read_deck(_show)
 
 
 def _when_finished(web: AnkiWebView) -> None:
@@ -137,16 +105,14 @@ def _when_finished(web: AnkiWebView) -> None:
 
 def _show() -> None:
     mw = aqt.mw
-    if mw.state != "overview" or not _shown:
-        return
-    deck, pace, finish, insights = _shown
-    if deck != mw.col.decks.get_current_id():
+    found = latest.numbers.deck
+    if mw.state != "overview" or not found or found.deck != mw.col.decks.get_current_id():
         return
     counts = mw.col.sched.counts()
-    subtitle = _subtitle(insights)
+    subtitle = _subtitle(found.insights)
     if sum(counts):
-        subtitle = f"about {duration(pace.minutes(*counts))} · {subtitle}"
-    page = (_finish(finish, counts) if finish else "") + _insights(insights)
+        subtitle = f"about {duration(found.pace.minutes(*counts))} · {subtitle}"
+    page = (_finish(found.finish, counts) if found.finish else "") + _insights(found.insights)
     mw.web.eval(
         "{const more = document.getElementById('rv-more'), subtitle = document.getElementById('rv-subtitle');"
         f"if (more) more.innerHTML = {look.script(page)};"
@@ -169,7 +135,7 @@ def _insights(insights: Insights) -> str:
         row("Avg cards/day", "-" if insights.cards_a_day is None else number(insights.cards_a_day)),
         row("Mature cards", number(insights.mature)),
     ]
-    return f'<h2 class="rv-heading">Insights</h2><section class="rv-card rv-rows">{"".join(rows)}</section>'
+    return section("Insights", "".join(rows))
 
 
 # Finish this deck
@@ -182,8 +148,9 @@ def _days_a_week(finish: Finish, deck: DeckId) -> int:
     return chosen or finish.usual_days or 7
 
 
-def choose_days(days: int) -> None:
-    mw = aqt.mw
+@on_click("days", Overview)
+def _choose_days(_page: Any, value: str) -> None:
+    mw, days = aqt.mw, int(value)
     if 1 <= days <= 7:
         mw.pm.profile.setdefault(DAYS_KEY, {})[mw.col.decks.get_current_id()] = days
         _show()
@@ -191,11 +158,11 @@ def choose_days(days: int) -> None:
 
 def _finish(finish: Finish, counts: Any) -> str:
     days = _days_a_week(finish, aqt.mw.col.decks.get_current_id())
-    minutes = finish.minutes(days)
+    minutes, (low, high) = finish.minutes(days), finish.likely
     options = "".join(f"<option {'selected' if it == days else ''}>{it}</option>" for it in range(1, 8))
     rows = [
         row("Study time", f"about {rounded(minutes)}", "good"),
-        row("Likely", f"{rounded(minutes * LIKELY[0])} to {rounded(minutes * LIKELY[1])}"),
+        row("Likely", f"{rounded(minutes * low)} to {rounded(minutes * high)}"),
         '<label class="rv-row"><span>Study days a week</span>'
         f"""<select onchange="pycmd('ranvier:days:' + this.value)">{options}</select></label>""",
     ]
@@ -204,23 +171,20 @@ def _finish(finish: Finish, counts: Any) -> str:
         rows.append(row("Done by", day_name(done_by)))
         rows.append(row("Time per study day", f"about {rounded(minutes_a_day)}"))
     rows.append(row("New cards left", number(finish.new_cards)))
-    notes = [
+    remarks = [
         "All study until your last new card, reviews included. It is counted from your own cards, answers and"
         " speed, without pauses, and every study day makes it more yours."
     ]
     if not finish.is_settled:
-        notes.append(
+        remarks.append(
             "Ranvier is still learning your pace. In the first week of study, or after a long break, this changes the most."
         )
     if not done_by:
-        notes.append("This deck gives you no new cards. You can raise the limit in the deck options.")
+        remarks.append("This deck gives you no new cards. You can raise the limit in the deck options.")
     if counts[0] == 0 and counts[2] > 0 and finish.limit > finish.started_today:
-        notes.append(
+        remarks.append(
             "The waiting reviews fill today's limit, so no new cards come. Until you catch up, the day moves back."
         )
     if finish.suspended:
-        notes.append(f"Suspended new cards, not counted: {number(finish.suspended)}")
-    return (
-        f'<h2 class="rv-heading">Finish This Deck</h2><section class="rv-card rv-rows">{"".join(rows)}'
-        f'<div class="rv-note">{"".join(f"<p>{note}</p>" for note in notes)}</div></section>'
-    )
+        remarks.append(f"Suspended new cards, not counted: {number(finish.suspended)}")
+    return section("Finish This Deck", "".join(rows) + notes(*remarks))

@@ -22,8 +22,7 @@ struct StreakSummary: Equatable {
         self.week = week
     }
 
-    init(reviews: [Int: ReviewCountsAndTimes.Reviews], today: Date = .now, freezes: Bool? = nil) {
-        let streak = StreakCalculator.read(reviews: reviews, freezes: freezes)
+    init(_ streak: DayStreak, reviews: [Int: ReviewCountsAndTimes.Reviews], today: Date = .now) {
         days = streak.days
         comparison = StreakCalculator.activeDays(reviews: reviews, in: -29...0)
             - StreakCalculator.activeDays(reviews: reviews, in: -59...(-30))

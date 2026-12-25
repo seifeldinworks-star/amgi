@@ -191,7 +191,7 @@ private extension DeckListModel {
         let hero = HeroData(
             totalDue: due.total,
             deckCount: deckCount,
-            streak: StreakCalculator.streak(reviews: reviewCounts),
+            streak: (try? await store.streak(in: reviewCounts))?.days ?? 0,
             last14Days: StreakCalculator.lastNDaysTotals(reviews: reviewCounts, days: 14),
             minutes: await store.pace()?.minutes(for: due)
         )

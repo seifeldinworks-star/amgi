@@ -394,6 +394,20 @@ import AnkiProto
         }
     }
 
+    // MARK: - streak
+
+    @Test func streak_forgivesAMissedDayOnlyWithFreezes() throws {
+        try withScratchCollection("streak") { backend, _ in
+            let totals = [0: 5, -1: 0, -2: 3, -3: 1]
+            let forgiven = try backend.invoke(.streak(totals: totals, freezes: true))
+            #expect(forgiven == DayStreak(days: 3, frozen: [-1]))
+            let strict = try backend.invoke(.streak(totals: totals, freezes: false))
+            #expect(strict == DayStreak(days: 1))
+            let none = try backend.invoke(.streak(totals: [:], freezes: true))
+            #expect(none == DayStreak())
+        }
+    }
+
     // MARK: - finishDeck
 
     @Test func finishDeck_countsTheStartedCardsOfTheDeckAndOfThoseBelow() throws {
@@ -410,6 +424,7 @@ import AnkiProto
             let typical = try finish()
             #expect(typical.plans.map(\.days) == [35, 18, 12, 9, 7, 6, 5])
             #expect(typical.usualDays == nil && !typical.isSettled)
+            #expect(typical.likely.lowerBound < 1 && typical.likely.upperBound > 1)
             #expect(typical.plans.allSatisfy { (30 * 100...300 * 100).contains($0.seconds) }, "\(typical)")
 
             // Answered on each of the last ten days.

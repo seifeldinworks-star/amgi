@@ -8,7 +8,6 @@
 import Foundation
 import Theme
 import AnkiKit
-import AppCore
 import UI
 
 enum DeckDetailStats {
@@ -17,10 +16,10 @@ enum DeckDetailStats {
         let subtitle: String
     }
 
-    static func project(graphs: GraphsSnapshot, isEmpty: Bool) -> Snapshot {
+    static func project(graphs: GraphsSnapshot, streak: Int, isEmpty: Bool) -> Snapshot {
         Snapshot(
             insights: buildInsights(graphs: graphs),
-            subtitle: buildSubtitle(graphs: graphs, isEmpty: isEmpty)
+            subtitle: buildSubtitle(graphs: graphs, streak: streak, isEmpty: isEmpty)
         )
     }
 
@@ -54,13 +53,12 @@ enum DeckDetailStats {
 
     // MARK: - Subtitle
 
-    static func buildSubtitle(graphs: GraphsSnapshot, isEmpty: Bool) -> String {
+    static func buildSubtitle(graphs: GraphsSnapshot, streak: Int, isEmpty: Bool) -> String {
         if isEmpty {
             return L("No cards yet · Add some to start studying")
         }
 
         let reviews = graphs.reviews.count
-        let streak = StreakCalculator.streak(reviews: reviews)
         let lastOffset = reviews.filter { $0.key <= 0 && $0.value.total > 0 }.keys.max()
 
         let lastStudied: String

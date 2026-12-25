@@ -66,7 +66,8 @@ private func writeWidgetSnapshot(
         let graphs = try await collection.reviewYear()
         guard lifecycle.current == token else { return }
 
-        let streak = StreakCalculator.streak(reviews: graphs.reviews.count)
+        let streak = try await collection.streak(in: graphs.reviews.count).days
+        guard lifecycle.current == token else { return }
         let lastSevenDays = StreakCalculator.lastNDaysTotals(
             reviews: graphs.reviews.count, days: 7
         )

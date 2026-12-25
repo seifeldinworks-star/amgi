@@ -20,7 +20,7 @@ from aqt.browser.sidebar.tree import SidebarTreeView
 from aqt.main import AnkiQt
 from aqt.operations.tag import set_tag_collapsed
 from aqt.qt import QAbstractItemView, QItemSelectionModel, QModelIndex, QSignalBlocker, Qt
-from aqt.ranvier.wrap import replace
+from aqt.ranvier.wrap import put, replace
 from aqt.utils import tr
 
 # Anki keeps 40 MB of the collection in memory, and reads a bigger one from disk
@@ -152,13 +152,13 @@ def flags(model: SidebarModel, index: QModelIndex) -> Qt.ItemFlag:
 def install() -> None:
     gui_hooks.collection_did_load.append(lambda col: col.db.execute(f"pragma cache_size = -{CACHE_MB * 1024}"))
 
-    SidebarTreeView._tag_tree = tag_tree  # type: ignore
-    SidebarTreeView._expand_where_necessary = expand_where_necessary  # type: ignore
-    SidebarModel._cache_rows = cache_rows  # type: ignore
-    SidebarModel.search = search  # type: ignore
-    SidebarModel.index = index  # type: ignore
-    SidebarModel.flags = flags  # type: ignore
-    SidebarItemType.is_section_root = lambda kind: kind in SECTIONS  # type: ignore
+    put(SidebarTreeView, "_tag_tree", tag_tree)
+    put(SidebarTreeView, "_expand_where_necessary", expand_where_necessary)
+    put(SidebarModel, "_cache_rows", cache_rows)
+    put(SidebarModel, "search", search)
+    put(SidebarModel, "index", index)
+    put(SidebarModel, "flags", flags)
+    put(SidebarItemType, "is_section_root", lambda kind: kind in SECTIONS)
 
     @replace(SidebarSearchBar, "__init__")
     def answer_sooner(original: Any, bar: SidebarSearchBar, *args: Any) -> None:

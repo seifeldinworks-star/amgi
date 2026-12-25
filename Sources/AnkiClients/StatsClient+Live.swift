@@ -35,6 +35,9 @@ extension StatsClient: DependencyKey {
                     )
                 }
             },
+            streak: { totals, freezes in
+                try await backendOffload { try backend.invoke(.streak(totals: totals, freezes: freezes)) }
+            },
             memoryTrial: { cards in
                 try await backendOffload { try backend.invoke(.memoryTrial(of: cards)) }
             },

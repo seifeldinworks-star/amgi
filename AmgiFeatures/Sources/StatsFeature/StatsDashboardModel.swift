@@ -44,12 +44,15 @@ final class StatsDashboardModel {
         let graphs = search.isEmpty
             ? try? await store.reviewYear()
             : try? await statsClient.fetchGraphs(search, StreakCalculator.window)
+        let days = if let graphs { try? await store.streak(in: graphs.reviews.count) } else { DayStreak?.none }
         // A cancelled fetch fails too: the next one is already on its way.
         guard !Task.isCancelled else { return }
         year = graphs
         // Studying at 1 am still belongs to the day before.
-        streak = graphs.map {
-            StreakSummary(reviews: $0.reviews.count, today: AnkiDay.start(of: .now, rolloverHour: $0.rolloverHour))
+        streak = if let graphs, let days {
+            StreakSummary(days, reviews: graphs.reviews.count, today: AnkiDay.start(of: .now, rolloverHour: graphs.rolloverHour))
+        } else {
+            nil
         }
         heatmap = graphs.map {
             HeatmapCardData(
